@@ -7,9 +7,7 @@ locally. Its CLI initializes, installs, runs, checks, and diagnoses a
 repository's modules. wat's Go packages are internal: modules are added to wat
 itself rather than imported from outside.
 
-The project currently requires Go 1.26. The design is recorded in
-[ADR-0001](docs/decisions/0001-built-in-modules.md). wat does not ship modules
-yet, so `wat init` writes no module files and `wat check` and `wat hook` have
+The project currently requires Go 1.26. wat does not ship modules yet, so `wat init` writes no module files and `wat check` and `wat hook` have
 nothing to run until modules land.
 
 ## Quick start
