@@ -6,9 +6,11 @@ import (
 	"io"
 	"strings"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // Exit codes returned by Run.
@@ -33,7 +35,7 @@ type Deps struct {
 	// Config reads the module config files.
 	Config config.Deps
 	// Modules is every module wat knows; config files may only name these.
-	Modules []module.Module
+	Modules []modules.Module
 	// Stdout receives findings, one per line.
 	Stdout io.Writer
 	// Stderr receives usage and configuration errors and the errors checks
@@ -92,15 +94,15 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 // check returned one, and names the check ("module/check: could not check:
 // ..."). Both wat check and the Env that wat gives a hook run checks through
 // it.
-func RunCheck(ctx context.Context, root, moduleName string, c module.Check) ([]module.Finding, error) {
-	repo := module.NewRepo(root, moduleName, c.Name)
+func RunCheck(ctx context.Context, root, moduleName string, c checksapi.Check) ([]checksapi.Finding, error) {
+	repo := checksapi.NewRepo(root, moduleName, c.Name)
 	if err := c.Run(ctx, repo); err != nil {
 		return repo.Findings(), fmt.Errorf("%s/%s: could not check: %w", moduleName, c.Name, err)
 	}
 	return repo.Findings(), nil
 }
 
-func formatFinding(f module.Finding) string {
+func formatFinding(f checksapi.Finding) string {
 	if f.Where == "" {
 		return fmt.Sprintf("%s/%s: %s", f.Module, f.Check, f.Message)
 	}
@@ -109,18 +111,18 @@ func formatFinding(f module.Finding) string {
 
 type selection struct {
 	module string
-	check  module.Check
+	check  checksapi.Check
 }
 
 // selectChecks resolves args against the enabled checks of cfg. all lists
 // every module wat knows so that an argument for a module the repository has
 // not enabled gets a message that says so.
-func selectChecks(cfg *config.Config, all []module.Module, args []string) ([]selection, error) {
+func selectChecks(cfg *config.Config, all []modules.Module, args []string) ([]selection, error) {
 	enabled := make(map[string]config.Enabled, len(cfg.Modules))
 	for _, m := range cfg.Modules {
 		enabled[m.Module.Name] = m
 	}
-	known := make(map[string]module.Module, len(all))
+	known := make(map[string]modules.Module, len(all))
 	for _, m := range all {
 		known[m.Name] = m
 	}
@@ -146,7 +148,7 @@ func selectChecks(cfg *config.Config, all []module.Module, args []string) ([]sel
 		if !hasCheckNamed(known[modName], checkName) {
 			return nil, fmt.Errorf("module %q has no check %q", modName, checkName)
 		}
-		if !hasCheckNamed(module.Module{Checks: e.Checks}, checkName) {
+		if !hasCheckNamed(modules.Module{Checks: e.Checks}, checkName) {
 			return nil, fmt.Errorf("check %s/%s is not enabled in .wat/%s%s", modName, checkName, modName, config.Ext)
 		}
 		if wantedChecks[modName] == nil {
@@ -166,7 +168,7 @@ func selectChecks(cfg *config.Config, all []module.Module, args []string) ([]sel
 	return out, nil
 }
 
-func hasCheckNamed(m module.Module, name string) bool {
+func hasCheckNamed(m modules.Module, name string) bool {
 	for _, c := range m.Checks {
 		if c.Name == name {
 			return true

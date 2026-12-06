@@ -4,15 +4,16 @@ import (
 	"context"
 	"errors"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
-// moduleEnv is the module.Env of one enabled module.
+// moduleEnv is the common.Env of one enabled module.
 type moduleEnv struct {
 	root   string
 	module string
-	checks []module.Check
+	checks []checksapi.Check
 }
 
 // Root returns the absolute path of the directory that contains .wat/.
@@ -22,8 +23,8 @@ func (e moduleEnv) Root() string { return e.root }
 // checkrun.RunCheck and returns every finding they reported. A check that
 // fails does not stop the later ones; the error joins the failures of all of
 // them and is nil when every check ran.
-func (e moduleEnv) Checks(ctx context.Context) ([]module.Finding, error) {
-	var findings []module.Finding
+func (e moduleEnv) Checks(ctx context.Context) ([]checksapi.Finding, error) {
+	var findings []checksapi.Finding
 	var errs []error
 	for _, c := range e.checks {
 		fs, err := checkrun.RunCheck(ctx, e.root, e.module, c)

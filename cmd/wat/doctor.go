@@ -3,8 +3,9 @@ package main
 import (
 	"flag"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 func newDoctorCmd() *subcommandRunner {
@@ -29,7 +30,7 @@ func newDoctorCmd() *subcommandRunner {
 type doctorDeps struct {
 	doctor.Deps
 	// Modules is every module wat knows.
-	Modules []module.Module
+	Modules []modules.Module
 }
 
 func defaultDoctorDeps() doctorDeps {

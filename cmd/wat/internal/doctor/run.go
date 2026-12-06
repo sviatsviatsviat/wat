@@ -3,15 +3,16 @@ package doctor
 import (
 	"fmt"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // Run executes all doctor checks in order and returns the combined results:
 // the .wat/ project, its module configuration validated against mods, and the
 // installed hook entries against the events the enabled hooks target.
-func Run(deps Deps, mods []module.Module) []Result {
+func Run(deps Deps, mods []modules.Module) []Result {
 	var results []Result
 	ctx := Context{}
 

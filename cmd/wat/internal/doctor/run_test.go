@@ -6,21 +6,22 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
-	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/hookapis/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // demoOn is the config file of module demo that enables its one hook.
 const demoOn = ""
 
-func testModules() []module.Module {
-	return []module.Module{
+func testModules() []modules.Module {
+	return []modules.Module{
 		hooktest.SessionEndModule(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
 		{Name: "bare"},
 	}

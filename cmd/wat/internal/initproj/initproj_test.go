@@ -10,20 +10,23 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
-func ok(context.Context, *module.Repo) error { return nil }
+func ok(context.Context, *checksapi.Repo) error { return nil }
 
-func testModules() []module.Module {
-	return []module.Module{
-		{Name: "gh", Summary: "GitHub conventions", Checks: []module.Check{
+func testModules() []modules.Module {
+	return []modules.Module{
+		{Name: "gh", Summary: "GitHub conventions", Checks: []checksapi.Check{
 			{Name: "pr-title", Summary: "PR titles follow conventional commits", Run: ok},
 			{Name: "labels", Run: ok},
-		}, Hooks: []module.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
+		}, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
 		{Name: "bare"},
 	}
 }
@@ -150,7 +153,7 @@ func TestInit_errors(t *testing.T) {
 	boom := errors.New("boom")
 
 	t.Run("invalid module list", func(t *testing.T) {
-		err := Init(t.TempDir(), []module.Module{{Name: "Bad Name"}}, DefaultDeps(), &bytes.Buffer{})
+		err := Init(t.TempDir(), []modules.Module{{Name: "Bad Name"}}, DefaultDeps(), &bytes.Buffer{})
 		if err == nil || !strings.Contains(err.Error(), "invalid module list") {
 			t.Fatalf("err = %v", err)
 		}
@@ -191,10 +194,10 @@ func TestInit_errors(t *testing.T) {
 }
 
 func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
-	m := module.Module{Name: "x", Summary: "line one\nline two", Checks: []module.Check{
+	m := modules.Module{Name: "x", Summary: "line one\nline two", Checks: []checksapi.Check{
 		{Name: "c", Summary: "first\n[checks.evil]", Run: ok},
 	}}
-	cfg, err := config.Load(writeTemplate(t, m), []module.Module{m}, config.DefaultDeps())
+	cfg, err := config.Load(writeTemplate(t, m), []modules.Module{m}, config.DefaultDeps())
 	if err != nil {
 		t.Fatalf("template with multi-line summaries is not valid config: %v", err)
 	}
@@ -203,7 +206,7 @@ func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
 	}
 }
 
-func writeTemplate(t *testing.T, m module.Module) string {
+func writeTemplate(t *testing.T, m modules.Module) string {
 	t.Helper()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, m.Name+config.Ext), []byte(Template(m)), 0o600); err != nil {

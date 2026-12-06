@@ -10,10 +10,12 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/BurntSushi/toml"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Ext is the suffix of a module's config file.
@@ -42,31 +44,31 @@ type Config struct {
 // Enabled is a module the repository turned on.
 type Enabled struct {
 	// Module is the enabled module.
-	Module module.Module
+	Module modules.Module
 	// Checks are the module's checks that the config enables, in the
 	// module's own order. It is empty when the file enables none.
-	Checks []module.Check
+	Checks []checksapi.Check
 }
 
 // Targets returns the native events that the hooks of the enabled modules
 // handle: the union of their Targets, without duplicates, ordered by
 // agent and then event name. It is empty when no hook is enabled, and for a
 // nil Config.
-func (c *Config) Targets() []hookkit.Target {
+func (c *Config) Targets() []common.Target {
 	if c == nil {
 		return nil
 	}
-	var out []hookkit.Target
+	var out []common.Target
 	for _, m := range c.Modules {
 		for _, h := range m.Module.Hooks {
 			for _, t := range h.Targets() {
-				if !slices.ContainsFunc(out, func(o hookkit.Target) bool { return o.Agent == t.Agent && o.Event == t.Event }) {
+				if !slices.ContainsFunc(out, func(o common.Target) bool { return o.Agent == t.Agent && o.Event == t.Event }) {
 					out = append(out, t)
 				}
 			}
 		}
 	}
-	slices.SortFunc(out, func(a, b hookkit.Target) int {
+	slices.SortFunc(out, func(a, b common.Target) int {
 		return cmp.Or(strings.Compare(a.Agent, b.Agent), strings.Compare(a.Event, b.Event))
 	})
 	return out
@@ -100,8 +102,8 @@ type entry struct {
 // file that names no module in mods, an unknown check or key, a check table
 // without enabled, or invalid TOML. A watDir with no config files yields a
 // Config with no modules.
-func Load(watDir string, mods []module.Module, deps Deps) (*Config, error) {
-	if err := module.Validate(mods); err != nil {
+func Load(watDir string, mods []modules.Module, deps Deps) (*Config, error) {
+	if err := modules.Validate(mods); err != nil {
 		return nil, fmt.Errorf("invalid module list: %w", err)
 	}
 	entries, err := deps.ReadDir(watDir)
@@ -109,7 +111,7 @@ func Load(watDir string, mods []module.Module, deps Deps) (*Config, error) {
 		return nil, fmt.Errorf("read %s: %w", watDir, err)
 	}
 
-	byName := make(map[string]module.Module, len(mods))
+	byName := make(map[string]modules.Module, len(mods))
 	for _, m := range mods {
 		byName[m.Name] = m
 	}
@@ -152,7 +154,7 @@ func Load(watDir string, mods []module.Module, deps Deps) (*Config, error) {
 	return cfg, nil
 }
 
-func parse(m module.Module, data []byte) (Enabled, error) {
+func parse(m modules.Module, data []byte) (Enabled, error) {
 	var f file
 	md, err := toml.Decode(string(data), &f)
 	if err != nil {
@@ -220,7 +222,7 @@ next:
 	return unknown
 }
 
-func knownModules(mods []module.Module) string {
+func knownModules(mods []modules.Module) string {
 	names := make([]string, len(mods))
 	for i, m := range mods {
 		names[i] = m.Name

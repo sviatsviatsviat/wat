@@ -8,23 +8,24 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
-	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/hookapis/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
 	hostclaude "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // doctorConfig is the .wat/demo.toml that enables the demo module's one hook.
 const doctorConfig = ""
 
-func doctorTestModules() []module.Module {
-	return []module.Module{
+func doctorTestModules() []modules.Module {
+	return []modules.Module{
 		hooktest.SessionEndModule(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
 	}
 }

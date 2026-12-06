@@ -9,19 +9,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
-	"github.com/sviatsviatsviat/wat/internal/portable/posttool"
-	"github.com/sviatsviatsviat/wat/internal/portable/posttoolfailure"
-	"github.com/sviatsviatsviat/wat/internal/portable/precompact"
-	"github.com/sviatsviatsviat/wat/internal/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/portable/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/portable/sessionstart"
-	"github.com/sviatsviatsviat/wat/internal/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/portable/subagentstart"
-	"github.com/sviatsviatsviat/wat/internal/portable/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/portable/userprompt"
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/posttool"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/posttoolfailure"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/precompact"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/sessionend"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/sessionstart"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstart"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/userprompt"
 )
 
 // HookCase is one native event of a portable hook, for the agent whose
@@ -31,7 +33,7 @@ type HookCase struct {
 	// "posttoolfailure", "pretool", "sessionend", "sessionstart", "stop",
 	// "subagentstart", "subagentstop" or "userprompt".
 	Hook string
-	// Native is the name of the native event, as in hookkit.Target.Event.
+	// Native is the name of the native event, as in common.Target.Event.
 	Native string
 	// Payload is a minimal synthetic payload that the native Target decodes.
 	Payload string
@@ -55,35 +57,35 @@ type Response struct {
 type hookSpec struct {
 	// observe builds the hook with a Run that passes the Event it receives to
 	// see and returns a nil Result. A nil see builds the hook with a nil Run.
-	observe func(see func(event any) error) module.Hook
+	observe func(see func(event any) error) common.Hook
 	// results builds, by result name, the hook whose Run returns that Result.
-	results map[string]func() module.Hook
+	results map[string]func() common.Hook
 	// invalid builds hooks whose Run returns a Result that no agent can encode.
-	invalid []func() module.Hook
+	invalid []func() common.Hook
 }
 
 // hookSpecs describes every portable event. The result names are the keys of
 // HookCase.Responses.
 var hookSpecs = map[string]hookSpec{
-	"precompact":    observeOnly(func(run precompact.Run) module.Hook { return precompact.Hook{Run: run} }),
-	"sessionend":    observeOnly(func(run sessionend.Run) module.Hook { return sessionend.Hook{Run: run} }),
-	"subagentstart": observeOnly(func(run subagentstart.Run) module.Hook { return subagentstart.Hook{Run: run} }),
-	"userprompt":    observeOnly(func(run userprompt.Run) module.Hook { return userprompt.Hook{Run: run} }),
-	"stop": emitting(func(run stop.Run) module.Hook { return stop.Hook{Run: run} },
+	"precompact":    observeOnly(func(run precompact.Run) common.Hook { return precompact.Hook{Run: run} }),
+	"sessionend":    observeOnly(func(run sessionend.Run) common.Hook { return sessionend.Hook{Run: run} }),
+	"subagentstart": observeOnly(func(run subagentstart.Run) common.Hook { return subagentstart.Hook{Run: run} }),
+	"userprompt":    observeOnly(func(run userprompt.Run) common.Hook { return userprompt.Hook{Run: run} }),
+	"stop": emitting(func(run stop.Run) common.Hook { return stop.Hook{Run: run} },
 		map[string]*stop.Result{"follow up": stop.FollowUp("run the tests")}),
-	"subagentstop": emitting(func(run subagentstop.Run) module.Hook { return subagentstop.Hook{Run: run} },
+	"subagentstop": emitting(func(run subagentstop.Run) common.Hook { return subagentstop.Hook{Run: run} },
 		map[string]*subagentstop.Result{"follow up": subagentstop.FollowUp("run the tests")}),
-	"sessionstart": emitting(func(run sessionstart.Run) module.Hook { return sessionstart.Hook{Run: run} },
+	"sessionstart": emitting(func(run sessionstart.Run) common.Hook { return sessionstart.Hook{Run: run} },
 		map[string]*sessionstart.Result{"context": sessionstart.Context("be careful"), "empty context": sessionstart.Context("")}),
-	"posttoolfailure": emitting(func(run posttoolfailure.Run) module.Hook { return posttoolfailure.Hook{Run: run} },
+	"posttoolfailure": emitting(func(run posttoolfailure.Run) common.Hook { return posttoolfailure.Hook{Run: run} },
 		map[string]*posttoolfailure.Result{"context": posttoolfailure.Context("retry with -f")}),
-	"posttool": emitting(func(run posttool.Run) module.Hook { return posttool.Hook{Run: run} },
+	"posttool": emitting(func(run posttool.Run) common.Hook { return posttool.Hook{Run: run} },
 		map[string]*posttool.Result{
 			"context":                     posttool.Context("note"),
 			"context with updated output": posttool.Context("note").WithUpdatedOutput("new"),
 			"updated output only":         posttool.Context("").WithUpdatedOutput("new"),
 		}),
-	"pretool": emitting(func(run pretool.Run) module.Hook { return pretool.Hook{Run: run} },
+	"pretool": emitting(func(run pretool.Run) common.Hook { return pretool.Hook{Run: run} },
 		map[string]*pretool.Result{
 			"allow":                    pretool.Allow(),
 			"deny":                     pretool.Deny("no"),
@@ -95,27 +97,27 @@ var hookSpecs = map[string]hookSpec{
 		&pretool.Result{}, &pretool.Result{Decision: "maybe"}, &pretool.Result{UpdatedInput: map[string]any{"a": 1}}),
 }
 
-func observeOnly[E any](hook func(func(context.Context, module.Env, E) error) module.Hook) hookSpec {
-	return hookSpec{observe: func(see func(any) error) module.Hook {
+func observeOnly[E any](hook func(func(context.Context, common.Env, E) error) common.Hook) hookSpec {
+	return hookSpec{observe: func(see func(any) error) common.Hook {
 		if see == nil {
 			return hook(nil)
 		}
-		return hook(func(_ context.Context, _ module.Env, e E) error { return see(e) })
+		return hook(func(_ context.Context, _ common.Env, e E) error { return see(e) })
 	}}
 }
 
-func emitting[E, R any](hook func(adapt.Run[E, R]) module.Hook, results map[string]*R, invalid ...*R) hookSpec {
-	returning := func(res *R) func() module.Hook {
-		return func() module.Hook {
-			return hook(func(context.Context, module.Env, E) (*R, error) { return res, nil })
+func emitting[E, R any](hook func(adapt.Run[E, R]) common.Hook, results map[string]*R, invalid ...*R) hookSpec {
+	returning := func(res *R) func() common.Hook {
+		return func() common.Hook {
+			return hook(func(context.Context, common.Env, E) (*R, error) { return res, nil })
 		}
 	}
-	spec := hookSpec{results: map[string]func() module.Hook{}}
-	spec.observe = observeOnly(func(run func(context.Context, module.Env, E) error) module.Hook {
+	spec := hookSpec{results: map[string]func() common.Hook{}}
+	spec.observe = observeOnly(func(run func(context.Context, common.Env, E) error) common.Hook {
 		if run == nil {
 			return hook(nil)
 		}
-		return hook(func(ctx context.Context, env module.Env, e E) (*R, error) { return nil, run(ctx, env, e) })
+		return hook(func(ctx context.Context, env common.Env, e E) (*R, error) { return nil, run(ctx, env, e) })
 	}).observe
 	for name, res := range results {
 		spec.results[name] = returning(res)
@@ -131,7 +133,7 @@ func emitting[E, R any](hook func(adapt.Run[E, R]) module.Hook, results map[stri
 // and that each row's event passes the shared hook contract, reaches Run as the
 // expected Event and gets the expected response to every result of the event.
 // It fails the test for a row of an unknown Hook.
-func CheckHooks(t *testing.T, manifest module.Manifest, rows ...HookCase) {
+func CheckHooks(t *testing.T, manifest common.Manifest, rows ...HookCase) {
 	t.Helper()
 	var names []string
 	for _, row := range rows {
@@ -154,9 +156,9 @@ func CheckHooks(t *testing.T, manifest module.Manifest, rows ...HookCase) {
 	}
 }
 
-func checkHook(t *testing.T, spec hookSpec, manifest module.Manifest, rows []HookCase) {
+func checkHook(t *testing.T, spec hookSpec, manifest common.Manifest, rows []HookCase) {
 	t.Helper()
-	hook := func(see func(any) error) module.Hook { return resolve(spec.observe(see), manifest) }
+	hook := func(see func(any) error) common.Hook { return resolve(spec.observe(see), manifest) }
 	targets := hook(nil).Targets()
 	if len(targets) == 0 {
 		t.Fatal("the hook targets nothing")
@@ -180,7 +182,7 @@ func checkHook(t *testing.T, spec hookSpec, manifest module.Manifest, rows []Hoo
 	}
 }
 
-func checkResults(t *testing.T, spec hookSpec, manifest module.Manifest, c nativeCase, want map[string]Response) {
+func checkResults(t *testing.T, spec hookSpec, manifest common.Manifest, c nativeCase, want map[string]Response) {
 	t.Helper()
 	if len(want) != len(spec.results) {
 		t.Fatalf("%d expected responses for %d results", len(want), len(spec.results))
@@ -204,7 +206,7 @@ func checkResults(t *testing.T, spec hookSpec, manifest module.Manifest, c nativ
 
 // CheckIgnored requires that the named portable hook, resolved with manifest
 // alone, leaves the native event with payload unanswered and skips its Run.
-func CheckIgnored(t *testing.T, manifest module.Manifest, hook, native, payload string) {
+func CheckIgnored(t *testing.T, manifest common.Manifest, hook, native, payload string) {
 	t.Helper()
 	spec, ok := hookSpecs[hook]
 	if !ok {
@@ -222,13 +224,13 @@ func CheckIgnored(t *testing.T, manifest module.Manifest, hook, native, payload 
 
 // nativeCase is a native event, its Target and a payload that decodes with it.
 type nativeCase struct {
-	Target  hookkit.Target
+	Target  common.Target
 	Payload string
 }
 
 func (c nativeCase) name() string { return c.Target.Agent + "/" + c.Target.Event }
 
-func targetNamed(t *testing.T, targets []hookkit.Target, native string) hookkit.Target {
+func targetNamed(t *testing.T, targets []common.Target, native string) common.Target {
 	t.Helper()
 	for _, target := range targets {
 		if target.Event == native {
@@ -236,11 +238,11 @@ func targetNamed(t *testing.T, targets []hookkit.Target, native string) hookkit.
 		}
 	}
 	t.Fatalf("no target for native event %q", native)
-	return hookkit.Target{}
+	return common.Target{}
 }
 
-func resolve(h module.Hook, manifests ...module.Manifest) module.Hook {
-	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{h}}}, manifests...)
+func resolve(h common.Hook, manifests ...common.Manifest) common.Hook {
+	mods := modules.Resolve([]modules.Module{{Name: "t", Hooks: []common.Hook{h}}}, manifests...)
 	return mods[0].Hooks[0]
 }
 
@@ -250,9 +252,9 @@ type fakeEnv struct{}
 func (fakeEnv) Root() string { return "/repo" }
 
 // Checks reports a clean repository.
-func (fakeEnv) Checks(context.Context) ([]module.Finding, error) { return nil, nil }
+func (fakeEnv) Checks(context.Context) ([]checksapi.Finding, error) { return nil, nil }
 
-func decode(t *testing.T, c nativeCase) hookkit.Event {
+func decode(t *testing.T, c nativeCase) common.Event {
 	t.Helper()
 	ev, err := c.Target.Decode([]byte(c.Payload))
 	if err != nil {
@@ -263,7 +265,7 @@ func decode(t *testing.T, c nativeCase) hookkit.Event {
 
 // invoke decodes c.Payload, invokes h and renders the Output it returns the way
 // the hook dispatcher writes it. It fails the test when Invoke fails.
-func invoke(t *testing.T, h module.Hook, c nativeCase) Response {
+func invoke(t *testing.T, h common.Hook, c nativeCase) Response {
 	t.Helper()
 	out, err := h.Invoke(context.Background(), fakeEnv{}, c.Target, decode(t, c))
 	if err != nil {
@@ -275,7 +277,7 @@ func invoke(t *testing.T, h module.Hook, c nativeCase) Response {
 // render returns the Response for out as the hook dispatcher writes it: nothing
 // for a nil or zero output, otherwise the encoded body on stdout, or on stderr
 // when the output asks for that, and the output's exit code.
-func render(t *testing.T, out hookkit.Output) Response {
+func render(t *testing.T, out common.Output) Response {
 	t.Helper()
 	if out == nil || out.IsZero() {
 		return Response{}
@@ -287,13 +289,13 @@ func render(t *testing.T, out hookkit.Output) Response {
 	if len(body) == 0 {
 		return Response{Exit: exit}
 	}
-	if s, ok := out.(hookkit.BodyOnStderr); ok && s.BodyOnStderr() {
+	if s, ok := out.(common.BodyOnStderr); ok && s.BodyOnStderr() {
 		return Response{Stderr: strings.TrimRight(string(body), "\r\n") + "\n", Exit: exit}
 	}
 	return Response{Stdout: string(body), Exit: exit}
 }
 
-func requireTargets(t *testing.T, h module.Hook, want ...string) {
+func requireTargets(t *testing.T, h common.Hook, want ...string) {
 	t.Helper()
 	var got []string
 	for _, target := range h.Targets() {
@@ -341,7 +343,7 @@ func identify(t *testing.T, event any) observed {
 // nil Result gives a nil Output, Run's error is returned with a nil Output, a
 // nil Run is an error, Run sees the Event of c's agent and native name, and an
 // event of no route is an error.
-func contract(t *testing.T, c nativeCase, hook func(see func(any) error) module.Hook) {
+func contract(t *testing.T, c nativeCase, hook func(see func(any) error) common.Hook) {
 	t.Helper()
 	boom := errors.New("boom")
 	ev := decode(t, c)
@@ -379,9 +381,9 @@ type unknownPortable struct{ adapt.Unresolved }
 
 // CheckAgentManifest requires that manifest adopts every portable hook into a
 // native hook that targets agent alone, and adopts no hook of an unknown event.
-func CheckAgentManifest(t *testing.T, agent string, manifest module.Manifest) {
+func CheckAgentManifest(t *testing.T, agent string, manifest common.Manifest) {
 	t.Helper()
-	hooks := []module.Hook{
+	hooks := []common.Hook{
 		sessionstart.Hook{},
 		sessionend.Hook{},
 		userprompt.Hook{},

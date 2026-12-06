@@ -8,21 +8,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/modules"
 
-	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-func run(context.Context, *module.Repo) error { return nil }
+func run(context.Context, *checksapi.Repo) error { return nil }
 
-func testModules() []module.Module {
-	return []module.Module{
+func testModules() []modules.Module {
+	return []modules.Module{
 		{
 			Name:   "gh",
-			Checks: []module.Check{{Name: "pr-title", Run: run}, {Name: "labels", Run: run}, {Name: "size", Run: run}},
-			Hooks:  []module.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}},
+			Checks: []checksapi.Check{{Name: "pr-title", Run: run}, {Name: "labels", Run: run}, {Name: "size", Run: run}},
+			Hooks:  []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}},
 		},
-		{Name: "docs", Checks: []module.Check{{Name: "links", Run: run}}, Hooks: []module.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
+		{Name: "docs", Checks: []checksapi.Check{{Name: "links", Run: run}}, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
 		{Name: "bare"},
 	}
 }
@@ -209,7 +211,7 @@ func TestLoad_noModules(t *testing.T) {
 }
 
 func TestLoad_invalidModuleList(t *testing.T) {
-	_, err := Load(t.TempDir(), []module.Module{{Name: "a"}, {Name: "a"}}, DefaultDeps())
+	_, err := Load(t.TempDir(), []modules.Module{{Name: "a"}, {Name: "a"}}, DefaultDeps())
 	if err == nil || !strings.Contains(err.Error(), "invalid module list") {
 		t.Fatalf("Load error = %v, want invalid module list", err)
 	}

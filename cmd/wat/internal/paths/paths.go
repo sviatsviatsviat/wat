@@ -3,9 +3,9 @@ package paths
 import (
 	"path/filepath"
 
-	sdkclaude "github.com/sviatsviatsviat/wat/internal/agent/claude"
-	sdkcopilot "github.com/sviatsviatsviat/wat/internal/agent/copilot"
-	sdkcursor "github.com/sviatsviatsviat/wat/internal/agent/cursor"
+	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	sdkcopilot "github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
+	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
 
 // AgentConfig is one agent dialect and its well-known config path.

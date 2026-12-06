@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	sdkclaude "github.com/sviatsviatsviat/wat/internal/agent/claude"
-	sdkcopilot "github.com/sviatsviatsviat/wat/internal/agent/copilot"
-	sdkcursor "github.com/sviatsviatsviat/wat/internal/agent/cursor"
+	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	sdkcopilot "github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
+	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
 
 func TestConfigPath(t *testing.T) {

@@ -3,11 +3,11 @@ package hooktest_test
 import (
 	"testing"
 
-	claudepre "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/pretooluse"
-	copilotpre "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor"
-	cursorpre "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
+	claudepre "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	copilotpre "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
@@ -26,7 +26,7 @@ func TestPreToolHook(t *testing.T) {
 func TestPreToolOutputs(t *testing.T) {
 	tests := []struct {
 		name string
-		out  hookkit.Output
+		out  common.Output
 		body string
 		exit int
 	}{
