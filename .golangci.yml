@@ -10,6 +10,7 @@ linters:
     - errcheck
     - ineffassign
     - unused # Staticcheck U1000
+    - dupl
     - gosec
     - revive
     - misspell
