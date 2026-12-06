@@ -12,6 +12,7 @@ Read these committed references before changing behavior:
 ## Commands
 
 - Run `./scripts/check.sh` after the final change. Coding agents must get a passing run before reporting completion. The script checks module files with `go mod tidy -diff`, then runs vet, tests, lint, `deadcode` with test entry points, `jscpd` across Go source and tests, and the CLI build locally and in Linux CI. Success is silent. Every `deadcode` or `jscpd` finding fails the check. Go and pnpm fetch the pinned tools on first use. Outside the Dev Container, have Node.js and pnpm on `PATH`. CI also runs `govulncheck` on Linux and vet, tests and the build on Windows. [Dev Container](.devcontainer/README.md)
+- Run `./scripts/doctor.sh` to check that the tools `check.sh` and the contribution workflow (`git`, `gh`, `rg`) need are installed. It reports each missing tool and installs nothing.
 - Run `./scripts/build.sh` to build the CLI in the repository root (`wat` or `wat.exe`).
 - One package: `go test ./cmd/wat/internal/checkrun`. By name: `go test ./internal/hookapis/claude/... -run TestDecode_PreToolUse`. End to end, which builds the real CLI: `go test ./e2e`.
 - Lint alone: `golangci-lint run ./...`. Outside the Dev Container, install the pinned version: `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0`.
