@@ -15,16 +15,21 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-func TestAgentInstall_results(t *testing.T) {
-	watAbs := "/usr/bin/wat"
-	claudePath := "/project/.claude/settings.json"
-	expected := []string{"PreToolUse"}
+const (
+	installTestWatAbs     = "/usr/bin/wat"
+	installTestClaudePath = "/project/.claude/settings.json"
+)
 
+var installTestExpected = []string{"PreToolUse"}
+
+// claudeInstallResults runs agentInstall for Claude against a config holding body.
+func claudeInstallResults(body []byte) []Result {
+	return agentInstall(installTestConfig(body), "claude", installTestClaudePath, installTestWatAbs, installTestExpected)
+}
+
+func TestAgentInstall_results(t *testing.T) {
 	t.Run("missing", func(t *testing.T) {
-		deps := Deps{ReadFile: func(string) ([]byte, error) {
-			return []byte(`{"hooks":{}}`), nil
-		}}
-		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
+		results := claudeInstallResults([]byte(`{"hooks":{}}`))
 		if statusCount(results, Warn) == 0 {
 			t.Fatalf("expected missing Warn results, got %#v", results)
 		}
@@ -37,39 +42,37 @@ func TestAgentInstall_results(t *testing.T) {
 	})
 
 	t.Run("single", func(t *testing.T) {
-		body, err := claudeConfigJSON(watAbs, false)
+		body, err := claudeConfigJSON(installTestWatAbs, false)
 		if err != nil {
 			t.Fatal(err)
 		}
-		deps := installTestConfig(body)
-		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
+		results := claudeInstallResults(body)
 		if len(results) != 1 || results[0].Status != Pass {
 			t.Fatalf("want single Pass, got %#v", results)
 		}
 	})
 
 	t.Run("duplicate", func(t *testing.T) {
-		body, err := claudeConfigJSON(watAbs, true)
+		body, err := claudeConfigJSON(installTestWatAbs, true)
 		if err != nil {
 			t.Fatal(err)
 		}
-		deps := installTestConfig(body)
-		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
+		results := claudeInstallResults(body)
 		if !hasMessageContaining(results, "duplicate wat-managed entries") {
 			t.Fatalf("expected duplicate message, got %#v", results)
 		}
 	})
+}
 
+func TestAgentInstall_commandMismatches(t *testing.T) {
 	t.Run("invalid-command", func(t *testing.T) {
-		body := []byte(`{
+		results := claudeInstallResults([]byte(`{
 			"hooks": {
 				"PreToolUse": [{
 					"hooks": [{"type":"command","command":"/usr/bin/wat hook --agent claude --event NotARealEvent"}]
 				}]
 			}
-		}`)
-		deps := installTestConfig(body)
-		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
+		}`))
 		if !hasMessageContaining(results, "unregistered --event") {
 			t.Fatalf("expected unregistered event message, got %#v", results)
 		}
@@ -79,15 +82,13 @@ func TestAgentInstall_results(t *testing.T) {
 	})
 
 	t.Run("event-slot-mismatch", func(t *testing.T) {
-		body := []byte(`{
+		results := claudeInstallResults([]byte(`{
 			"hooks": {
 				"SessionStart": [{
 					"hooks": [{"type":"command","command":"/usr/bin/wat hook --agent claude --event PreToolUse"}]
 				}]
 			}
-		}`)
-		deps := installTestConfig(body)
-		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
+		}`))
 		if !hasMessageContaining(results, `hooks["SessionStart"] has --event "PreToolUse"`) {
 			t.Fatalf("expected event slot Warn, got %#v", results)
 		}
@@ -97,15 +98,13 @@ func TestAgentInstall_results(t *testing.T) {
 	})
 
 	t.Run("agent-slot-mismatch", func(t *testing.T) {
-		body := []byte(`{
+		results := claudeInstallResults([]byte(`{
 			"hooks": {
 				"PreToolUse": [{
 					"hooks": [{"type":"command","command":"/usr/bin/wat hook --agent cursor --event PreToolUse"}]
 				}]
 			}
-		}`)
-		deps := installTestConfig(body)
-		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
+		}`))
 		if !hasMessageContaining(results, `hooks["PreToolUse"] has --agent "cursor"`) {
 			t.Fatalf("expected agent slot Warn, got %#v", results)
 		}
@@ -115,7 +114,7 @@ func TestAgentInstall_results(t *testing.T) {
 	})
 }
 
-func TestCollectWatCommands(t *testing.T) {
+func TestCollectWatCommands_claude(t *testing.T) {
 	t.Run("claude", func(t *testing.T) {
 		body := []byte(`{
 			"hooks": {
@@ -146,7 +145,9 @@ func TestCollectWatCommands(t *testing.T) {
 			t.Fatalf("got err %v, want malformed hook entry", err)
 		}
 	})
+}
 
+func TestCollectWatCommands_flatAgents(t *testing.T) {
 	t.Run("copilot", func(t *testing.T) {
 		body := []byte(`{
 			"version": 1,

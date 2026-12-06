@@ -65,89 +65,7 @@ func hookModule() []modules.Module {
 // what the command layer adds: flag parsing, help and the exit-code mapping.
 func TestRunHook_exitCodes(t *testing.T) {
 	const payload = `{"hook_event_name":"TeammateIdle"}`
-	tests := []struct {
-		name       string
-		enabled    bool
-		args       []string
-		stdin      string // payload; empty means the TeammateIdle payload
-		wantCode   int
-		wantStderr string
-	}{
-		{
-			name:       "hook block passes through",
-			enabled:    true,
-			args:       []string{"--agent", "claude", "--event", "TeammateIdle"},
-			wantCode:   2,
-			wantStderr: "keep working",
-		},
-		{
-			name:     "disabled module does nothing",
-			args:     []string{"--agent", "claude", "--event", "TeammateIdle"},
-			wantCode: exitOK,
-		},
-		{
-			name:     "event without hooks",
-			enabled:  true,
-			args:     []string{"--agent", "claude", "--event", "Stop"},
-			wantCode: exitOK,
-		},
-		{
-			name:       "missing event",
-			enabled:    true,
-			args:       []string{"--agent", "claude"},
-			wantCode:   exitUsage,
-			wantStderr: "--agent and --event are required",
-		},
-		{
-			name:       "missing agent",
-			enabled:    true,
-			args:       []string{"--event", "Stop"},
-			wantCode:   exitUsage,
-			wantStderr: "--agent and --event are required",
-		},
-		{
-			name:       "unknown agent",
-			enabled:    true,
-			args:       []string{"--agent", "nosuch", "--event", "Stop"},
-			wantCode:   exitUsage,
-			wantStderr: "unknown agent dialect",
-		},
-		{
-			name:       "positional argument",
-			args:       []string{"--agent", "claude", "--event", "Stop", "extra"},
-			wantCode:   exitUsage,
-			wantStderr: "unexpected positional arguments",
-		},
-		{
-			name:       "unknown flag",
-			args:       []string{"-x"},
-			wantCode:   exitUsage,
-			wantStderr: "wat hook:",
-		},
-		{
-			name:       "hook failure fail-closed",
-			enabled:    true,
-			args:       []string{"--agent", "claude", "--event", "TeammateIdle", "--fail-closed"},
-			stdin:      "not json",
-			wantCode:   2,
-			wantStderr: "decode",
-		},
-		{
-			name:       "hook failure fail-open",
-			enabled:    true,
-			args:       []string{"--agent", "claude", "--event", "TeammateIdle"},
-			stdin:      "not json",
-			wantCode:   exitUsage,
-			wantStderr: "decode",
-		},
-		{
-			name:     "agent alias",
-			enabled:  true,
-			args:     []string{"--agent", "claude-code", "--event", "TeammateIdle"},
-			wantCode: 2,
-		},
-	}
-	for _, tt := range tests {
+	for _, tt := range runHookExitCodesCases {
 		t.Run(tt.name, func(t *testing.T) {
 			files := map[string]string{}
 			if tt.enabled {
@@ -174,6 +92,91 @@ func TestRunHook_exitCodes(t *testing.T) {
 			}
 		})
 	}
+}
+
+type runHookExitCodesCase struct {
+	name       string
+	enabled    bool
+	args       []string
+	stdin      string // payload; empty means the TeammateIdle payload
+	wantCode   int
+	wantStderr string
+}
+
+var runHookExitCodesCases = []runHookExitCodesCase{
+	{
+		name:       "hook block passes through",
+		enabled:    true,
+		args:       []string{"--agent", "claude", "--event", "TeammateIdle"},
+		wantCode:   2,
+		wantStderr: "keep working",
+	},
+	{
+		name:     "disabled module does nothing",
+		args:     []string{"--agent", "claude", "--event", "TeammateIdle"},
+		wantCode: exitOK,
+	},
+	{
+		name:     "event without hooks",
+		enabled:  true,
+		args:     []string{"--agent", "claude", "--event", "Stop"},
+		wantCode: exitOK,
+	},
+	{
+		name:       "missing event",
+		enabled:    true,
+		args:       []string{"--agent", "claude"},
+		wantCode:   exitUsage,
+		wantStderr: "--agent and --event are required",
+	},
+	{
+		name:       "missing agent",
+		enabled:    true,
+		args:       []string{"--event", "Stop"},
+		wantCode:   exitUsage,
+		wantStderr: "--agent and --event are required",
+	},
+	{
+		name:       "unknown agent",
+		enabled:    true,
+		args:       []string{"--agent", "nosuch", "--event", "Stop"},
+		wantCode:   exitUsage,
+		wantStderr: "unknown agent dialect",
+	},
+	{
+		name:       "positional argument",
+		args:       []string{"--agent", "claude", "--event", "Stop", "extra"},
+		wantCode:   exitUsage,
+		wantStderr: "unexpected positional arguments",
+	},
+	{
+		name:       "unknown flag",
+		args:       []string{"-x"},
+		wantCode:   exitUsage,
+		wantStderr: "wat hook:",
+	},
+	{
+		name:       "hook failure fail-closed",
+		enabled:    true,
+		args:       []string{"--agent", "claude", "--event", "TeammateIdle", "--fail-closed"},
+		stdin:      "not json",
+		wantCode:   2,
+		wantStderr: "decode",
+	},
+	{
+		name:       "hook failure fail-open",
+		enabled:    true,
+		args:       []string{"--agent", "claude", "--event", "TeammateIdle"},
+		stdin:      "not json",
+		wantCode:   exitUsage,
+		wantStderr: "decode",
+	},
+	{
+		name:     "agent alias",
+		enabled:  true,
+		args:     []string{"--agent", "claude-code", "--event", "TeammateIdle"},
+		wantCode: 2,
+	},
 }
 
 func TestRunHook_projectErrorsFailClosed(t *testing.T) {

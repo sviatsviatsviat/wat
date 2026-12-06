@@ -15,58 +15,7 @@ func TestEncode_Noop(t *testing.T) {
 }
 
 func TestDecode_BeforeMCPExecution_URLAndCommand(t *testing.T) {
-	tests := []struct {
-		name        string
-		raw         string
-		wantURL     string
-		wantCommand string
-		wantTool    string
-		wantModelID string
-	}{
-		{
-			name: "url_remote_server",
-			raw: `{
-				"hook_event_name":"beforeMCPExecution",
-				"conversation_id":"c1",
-				"generation_id":"g1",
-				"model":"gpt-5",
-				"model_id":"gpt-5-high",
-				"model_params":[{"id":"effort","value":"high"}],
-				"cursor_version":"1.7.2",
-				"workspace_roots":["/w"],
-				"cwd":"/w",
-				"tool_name":"MCP:browser_navigate",
-				"tool_input":"{\"url\":\"https://example.com\"}",
-				"url":"https://mcp.example/mcp"
-			}`,
-			wantURL:     "https://mcp.example/mcp",
-			wantCommand: "",
-			wantTool:    "MCP:browser_navigate",
-			wantModelID: "gpt-5-high",
-		},
-		{
-			name: "command_stdio_server",
-			raw: `{
-				"hook_event_name":"beforeMCPExecution",
-				"conversation_id":"c1",
-				"generation_id":"g1",
-				"model":"gpt-5",
-				"model_id":"gpt-5-high",
-				"cursor_version":"1.7.2",
-				"workspace_roots":["/w"],
-				"cwd":"/w",
-				"tool_name":"MCP:list_resources",
-				"tool_input":"{}",
-				"command":"npx @example/mcp-server"
-			}`,
-			wantURL:     "",
-			wantCommand: "npx @example/mcp-server",
-			wantTool:    "MCP:list_resources",
-			wantModelID: "gpt-5-high",
-		},
-	}
-
-	for _, tt := range tests {
+	for _, tt := range decodeBeforeMCPExecutionURLAndCommandCases {
 		t.Run(tt.name, func(t *testing.T) {
 			e := hooktest.Decode[Event](t, Target(), tt.raw)
 			if e.URL != tt.wantURL {
@@ -86,6 +35,59 @@ func TestDecode_BeforeMCPExecution_URLAndCommand(t *testing.T) {
 			}
 		})
 	}
+}
+
+type decodeBeforeMCPExecutionURLAndCommandCase struct {
+	name        string
+	raw         string
+	wantURL     string
+	wantCommand string
+	wantTool    string
+	wantModelID string
+}
+
+var decodeBeforeMCPExecutionURLAndCommandCases = []decodeBeforeMCPExecutionURLAndCommandCase{
+	{
+		name: "url_remote_server",
+		raw: `{
+				"hook_event_name":"beforeMCPExecution",
+				"conversation_id":"c1",
+				"generation_id":"g1",
+				"model":"gpt-5",
+				"model_id":"gpt-5-high",
+				"model_params":[{"id":"effort","value":"high"}],
+				"cursor_version":"1.7.2",
+				"workspace_roots":["/w"],
+				"cwd":"/w",
+				"tool_name":"MCP:browser_navigate",
+				"tool_input":"{\"url\":\"https://example.com\"}",
+				"url":"https://mcp.example/mcp"
+			}`,
+		wantURL:     "https://mcp.example/mcp",
+		wantCommand: "",
+		wantTool:    "MCP:browser_navigate",
+		wantModelID: "gpt-5-high",
+	},
+	{
+		name: "command_stdio_server",
+		raw: `{
+				"hook_event_name":"beforeMCPExecution",
+				"conversation_id":"c1",
+				"generation_id":"g1",
+				"model":"gpt-5",
+				"model_id":"gpt-5-high",
+				"cursor_version":"1.7.2",
+				"workspace_roots":["/w"],
+				"cwd":"/w",
+				"tool_name":"MCP:list_resources",
+				"tool_input":"{}",
+				"command":"npx @example/mcp-server"
+			}`,
+		wantURL:     "",
+		wantCommand: "npx @example/mcp-server",
+		wantTool:    "MCP:list_resources",
+		wantModelID: "gpt-5-high",
+	},
 }
 
 func TestEncode_BeforeMCPExecutionDeny(t *testing.T) {

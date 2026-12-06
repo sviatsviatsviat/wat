@@ -69,133 +69,7 @@ func setup(t *testing.T, files map[string]string, mods []modules.Module) (Deps, 
 }
 
 func TestRun(t *testing.T) {
-	tests := []struct {
-		name     string
-		files    map[string]string
-		args     []string
-		wantCode int
-		wantOut  string
-		wantErr  []string // substrings of stderr; nil means stderr is empty
-		wantRan  []string
-	}{
-		{
-			name:     "no modules enabled",
-			files:    map[string]string{},
-			wantCode: ExitOK,
-		},
-		{
-			name:     "passing checks only",
-			files:    map[string]string{"gamma.toml": "[checks.pass]\nenabled = true\n"},
-			wantCode: ExitOK,
-			wantRan:  []string{"pass"},
-		},
-		{
-			name:     "findings exit 1 and print module/check: where: message",
-			files:    map[string]string{"beta.toml": "[checks.pass]\nenabled = true\n[checks.fail]\nenabled = true\n"},
-			wantCode: ExitFindings,
-			wantOut:  "beta/fail: a.md:1: bad\nbeta/fail: worse\n",
-			wantRan:  []string{"pass", "fail"},
-		},
-		{
-			name:     "a check error exits 3, keeps its findings and does not stop later checks",
-			files:    map[string]string{"alpha.toml": allChecks, "beta.toml": "[checks.fail]\nenabled = true\n"},
-			wantCode: ExitError,
-			wantOut:  "alpha/fail: a.md:1: bad\nalpha/fail: worse\nalpha/error: partial: seen before the error\nbeta/fail: a.md:1: bad\nbeta/fail: worse\n",
-			wantErr:  []string{"alpha/error: could not check: disk on fire"},
-			wantRan:  []string{"pass", "fail", "error", "fail"},
-		},
-		{
-			name:     "disabled checks do not run",
-			files:    map[string]string{"alpha.toml": "[checks.pass]\nenabled = true\n[checks.fail]\nenabled = false\n"},
-			wantCode: ExitOK,
-			wantRan:  []string{"pass"},
-		},
-		{
-			name:     "module argument runs that module's enabled checks",
-			files:    map[string]string{"alpha.toml": "[checks.pass]\nenabled = true\n", "gamma.toml": "[checks.pass]\nenabled = true\n"},
-			args:     []string{"gamma"},
-			wantCode: ExitOK,
-			wantRan:  []string{"pass"},
-		},
-		{
-			name:     "check argument runs one check",
-			files:    map[string]string{"alpha.toml": allChecks},
-			args:     []string{"alpha/fail"},
-			wantCode: ExitFindings,
-			wantOut:  "alpha/fail: a.md:1: bad\nalpha/fail: worse\n",
-			wantRan:  []string{"fail"},
-		},
-		{
-			name:     "argument order does not change run order and duplicates run once",
-			files:    map[string]string{"alpha.toml": allChecks, "gamma.toml": "[checks.pass]\nenabled = true\n"},
-			args:     []string{"gamma", "alpha/fail", "alpha/pass", "alpha/pass", "gamma/pass"},
-			wantCode: ExitFindings,
-			wantOut:  "alpha/fail: a.md:1: bad\nalpha/fail: worse\n",
-			wantRan:  []string{"pass", "fail", "pass"},
-		},
-		{
-			name:     "unknown module",
-			files:    map[string]string{},
-			args:     []string{"nope"},
-			wantCode: ExitUsage,
-			wantErr:  []string{`unknown module "nope"`},
-		},
-		{
-			name:     "module without a config file",
-			files:    map[string]string{},
-			args:     []string{"alpha"},
-			wantCode: ExitUsage,
-			wantErr:  []string{`module "alpha" is not enabled`, ".wat/alpha.toml"},
-		},
-		{
-			name:     "unknown check",
-			files:    map[string]string{"alpha.toml": allChecks},
-			args:     []string{"alpha/nope"},
-			wantCode: ExitUsage,
-			wantErr:  []string{`module "alpha" has no check "nope"`},
-		},
-		{
-			name:     "disabled check",
-			files:    map[string]string{"alpha.toml": "[checks.pass]\nenabled = true\n"},
-			args:     []string{"alpha/fail"},
-			wantCode: ExitUsage,
-			wantErr:  []string{"check alpha/fail is not enabled"},
-		},
-		{
-			name:     "a bad argument runs nothing",
-			files:    map[string]string{"alpha.toml": allChecks},
-			args:     []string{"alpha/pass", "nope"},
-			wantCode: ExitUsage,
-			wantErr:  []string{`unknown module "nope"`},
-		},
-		{
-			name:     "malformed argument",
-			files:    map[string]string{"alpha.toml": allChecks},
-			args:     []string{"alpha/"},
-			wantCode: ExitUsage,
-			wantErr:  []string{`invalid argument "alpha/"`},
-		},
-		{
-			name:     "too many path parts",
-			files:    map[string]string{"alpha.toml": allChecks},
-			args:     []string{"alpha/fail/x"},
-			wantCode: ExitUsage,
-			wantErr:  []string{`invalid argument "alpha/fail/x"`},
-		},
-		{
-			name:     "configuration naming an unknown module",
-			files:    map[string]string{"nope.toml": ""},
-			wantCode: ExitError,
-			wantErr:  []string{"wat check:", `no module named "nope"`},
-		},
-		{
-			name:     "configuration naming an unknown check",
-			files:    map[string]string{"alpha.toml": "[checks.nope]\nenabled = true\n"},
-			wantCode: ExitError,
-			wantErr:  []string{`module "alpha" has no check "nope"`},
-		},
-	}
-	for _, tt := range tests {
+	for _, tt := range runCases {
 		t.Run(tt.name, func(t *testing.T) {
 			o := &order{}
 			deps, out, errOut := setup(t, tt.files, fixture(o))
@@ -221,6 +95,135 @@ func TestRun(t *testing.T) {
 			}
 		})
 	}
+}
+
+type runCase struct {
+	name     string
+	files    map[string]string
+	args     []string
+	wantCode int
+	wantOut  string
+	wantErr  []string // substrings of stderr; nil means stderr is empty
+	wantRan  []string
+}
+
+var runCases = []runCase{
+	{
+		name:     "no modules enabled",
+		files:    map[string]string{},
+		wantCode: ExitOK,
+	},
+	{
+		name:     "passing checks only",
+		files:    map[string]string{"gamma.toml": "[checks.pass]\nenabled = true\n"},
+		wantCode: ExitOK,
+		wantRan:  []string{"pass"},
+	},
+	{
+		name:     "findings exit 1 and print module/check: where: message",
+		files:    map[string]string{"beta.toml": "[checks.pass]\nenabled = true\n[checks.fail]\nenabled = true\n"},
+		wantCode: ExitFindings,
+		wantOut:  "beta/fail: a.md:1: bad\nbeta/fail: worse\n",
+		wantRan:  []string{"pass", "fail"},
+	},
+	{
+		name:     "a check error exits 3, keeps its findings and does not stop later checks",
+		files:    map[string]string{"alpha.toml": allChecks, "beta.toml": "[checks.fail]\nenabled = true\n"},
+		wantCode: ExitError,
+		wantOut:  "alpha/fail: a.md:1: bad\nalpha/fail: worse\nalpha/error: partial: seen before the error\nbeta/fail: a.md:1: bad\nbeta/fail: worse\n",
+		wantErr:  []string{"alpha/error: could not check: disk on fire"},
+		wantRan:  []string{"pass", "fail", "error", "fail"},
+	},
+	{
+		name:     "disabled checks do not run",
+		files:    map[string]string{"alpha.toml": "[checks.pass]\nenabled = true\n[checks.fail]\nenabled = false\n"},
+		wantCode: ExitOK,
+		wantRan:  []string{"pass"},
+	},
+	{
+		name:     "module argument runs that module's enabled checks",
+		files:    map[string]string{"alpha.toml": "[checks.pass]\nenabled = true\n", "gamma.toml": "[checks.pass]\nenabled = true\n"},
+		args:     []string{"gamma"},
+		wantCode: ExitOK,
+		wantRan:  []string{"pass"},
+	},
+	{
+		name:     "check argument runs one check",
+		files:    map[string]string{"alpha.toml": allChecks},
+		args:     []string{"alpha/fail"},
+		wantCode: ExitFindings,
+		wantOut:  "alpha/fail: a.md:1: bad\nalpha/fail: worse\n",
+		wantRan:  []string{"fail"},
+	},
+	{
+		name:     "argument order does not change run order and duplicates run once",
+		files:    map[string]string{"alpha.toml": allChecks, "gamma.toml": "[checks.pass]\nenabled = true\n"},
+		args:     []string{"gamma", "alpha/fail", "alpha/pass", "alpha/pass", "gamma/pass"},
+		wantCode: ExitFindings,
+		wantOut:  "alpha/fail: a.md:1: bad\nalpha/fail: worse\n",
+		wantRan:  []string{"pass", "fail", "pass"},
+	},
+	{
+		name:     "unknown module",
+		files:    map[string]string{},
+		args:     []string{"nope"},
+		wantCode: ExitUsage,
+		wantErr:  []string{`unknown module "nope"`},
+	},
+	{
+		name:     "module without a config file",
+		files:    map[string]string{},
+		args:     []string{"alpha"},
+		wantCode: ExitUsage,
+		wantErr:  []string{`module "alpha" is not enabled`, ".wat/alpha.toml"},
+	},
+	{
+		name:     "unknown check",
+		files:    map[string]string{"alpha.toml": allChecks},
+		args:     []string{"alpha/nope"},
+		wantCode: ExitUsage,
+		wantErr:  []string{`module "alpha" has no check "nope"`},
+	},
+	{
+		name:     "disabled check",
+		files:    map[string]string{"alpha.toml": "[checks.pass]\nenabled = true\n"},
+		args:     []string{"alpha/fail"},
+		wantCode: ExitUsage,
+		wantErr:  []string{"check alpha/fail is not enabled"},
+	},
+	{
+		name:     "a bad argument runs nothing",
+		files:    map[string]string{"alpha.toml": allChecks},
+		args:     []string{"alpha/pass", "nope"},
+		wantCode: ExitUsage,
+		wantErr:  []string{`unknown module "nope"`},
+	},
+	{
+		name:     "malformed argument",
+		files:    map[string]string{"alpha.toml": allChecks},
+		args:     []string{"alpha/"},
+		wantCode: ExitUsage,
+		wantErr:  []string{`invalid argument "alpha/"`},
+	},
+	{
+		name:     "too many path parts",
+		files:    map[string]string{"alpha.toml": allChecks},
+		args:     []string{"alpha/fail/x"},
+		wantCode: ExitUsage,
+		wantErr:  []string{`invalid argument "alpha/fail/x"`},
+	},
+	{
+		name:     "configuration naming an unknown module",
+		files:    map[string]string{"nope.toml": ""},
+		wantCode: ExitError,
+		wantErr:  []string{"wat check:", `no module named "nope"`},
+	},
+	{
+		name:     "configuration naming an unknown check",
+		files:    map[string]string{"alpha.toml": "[checks.nope]\nenabled = true\n"},
+		wantCode: ExitError,
+		wantErr:  []string{`module "alpha" has no check "nope"`},
+	},
 }
 
 func TestRun_passesRootToChecks(t *testing.T) {

@@ -72,61 +72,7 @@ func TestDecode_PermissionRequest(t *testing.T) {
 }
 
 func TestMerge_PermissionRequest(t *testing.T) {
-	tests := []struct {
-		name          string
-		a, b          Output
-		wantBehavior  string
-		wantMessage   string
-		wantSuppress  bool
-		wantInterrupt bool
-	}{
-		{
-			name:          "hard_deny_beats_allow",
-			a:             Allow(),
-			b:             Deny("blocked"),
-			wantBehavior:  "deny",
-			wantMessage:   "blocked",
-			wantSuppress:  false,
-			wantInterrupt: false,
-		},
-		{
-			name:          "soft_deny",
-			a:             Allow(),
-			b:             SoftDeny("confirm"),
-			wantBehavior:  "deny",
-			wantMessage:   "confirm",
-			wantSuppress:  true,
-			wantInterrupt: false,
-		},
-		{
-			name:          "hard_deny_beats_soft_deny",
-			a:             SoftDeny("soft"),
-			b:             Deny("hard"),
-			wantBehavior:  "deny",
-			wantMessage:   "hard",
-			wantSuppress:  false,
-			wantInterrupt: false,
-		},
-		{
-			name:          "soft_then_soft_keeps_suppress",
-			a:             SoftDeny("a"),
-			b:             SoftDeny("b"),
-			wantBehavior:  "deny",
-			wantMessage:   "b",
-			wantSuppress:  true,
-			wantInterrupt: false,
-		},
-		{
-			name:          "interrupt_sticky",
-			a:             Allow().WithInterrupt(true),
-			b:             Deny("no"),
-			wantBehavior:  "deny",
-			wantMessage:   "no",
-			wantSuppress:  false,
-			wantInterrupt: true,
-		},
-	}
-	for _, tt := range tests {
+	for _, tt := range mergePermissionRequestCases {
 		t.Run(tt.name, func(t *testing.T) {
 			merged, warnings, err := tt.a.Merge(tt.b.(common.Output))
 			if err != nil {
@@ -142,6 +88,63 @@ func TestMerge_PermissionRequest(t *testing.T) {
 			}
 		})
 	}
+}
+
+type mergePermissionRequestCase struct {
+	name          string
+	a, b          Output
+	wantBehavior  string
+	wantMessage   string
+	wantSuppress  bool
+	wantInterrupt bool
+}
+
+var mergePermissionRequestCases = []mergePermissionRequestCase{
+	{
+		name:          "hard_deny_beats_allow",
+		a:             Allow(),
+		b:             Deny("blocked"),
+		wantBehavior:  "deny",
+		wantMessage:   "blocked",
+		wantSuppress:  false,
+		wantInterrupt: false,
+	},
+	{
+		name:          "soft_deny",
+		a:             Allow(),
+		b:             SoftDeny("confirm"),
+		wantBehavior:  "deny",
+		wantMessage:   "confirm",
+		wantSuppress:  true,
+		wantInterrupt: false,
+	},
+	{
+		name:          "hard_deny_beats_soft_deny",
+		a:             SoftDeny("soft"),
+		b:             Deny("hard"),
+		wantBehavior:  "deny",
+		wantMessage:   "hard",
+		wantSuppress:  false,
+		wantInterrupt: false,
+	},
+	{
+		name:          "soft_then_soft_keeps_suppress",
+		a:             SoftDeny("a"),
+		b:             SoftDeny("b"),
+		wantBehavior:  "deny",
+		wantMessage:   "b",
+		wantSuppress:  true,
+		wantInterrupt: false,
+	},
+	{
+		name:          "interrupt_sticky",
+		a:             Allow().WithInterrupt(true),
+		b:             Deny("no"),
+		wantBehavior:  "deny",
+		wantMessage:   "no",
+		wantSuppress:  false,
+		wantInterrupt: true,
+	},
 }
 
 func TestStop_PermissionRequest(t *testing.T) {

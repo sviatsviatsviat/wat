@@ -118,76 +118,7 @@ func TestLoad(t *testing.T) {
 }
 
 func TestLoad_errors(t *testing.T) {
-	tests := []struct {
-		name  string
-		files map[string]string
-		want  []string
-	}{
-		{
-			name:  "unknown module",
-			files: map[string]string{"nope.toml": ""},
-			want:  []string{`nope.toml: no module named "nope"`, "known modules: gh, docs, bare"},
-		},
-		{
-			name:  "unknown check",
-			files: map[string]string{"gh.toml": "[checks.typo]\nenabled = true\n"},
-			want:  []string{"gh.toml:", `module "gh" has no check "typo"`, "pr-title, labels, size"},
-		},
-		{
-			name:  "unknown top-level key",
-			files: map[string]string{"gh.toml": "[tools.x]\nenabled = true\n"},
-			want:  []string{"gh.toml:", "unknown key tools"},
-		},
-		{
-			name:  "unknown check key",
-			files: map[string]string{"gh.toml": "[checks.labels]\nenabled = true\nlevel = 2\n"},
-			want:  []string{"gh.toml:", "unknown key checks.labels.level"},
-		},
-		{
-			name:  "enabled spelled with a capital",
-			files: map[string]string{"gh.toml": "[checks.labels]\nEnabled = true\n"},
-			want:  []string{"gh.toml:", "unknown key checks.labels.Enabled"},
-		},
-		{
-			name:  "checks table spelled with a capital",
-			files: map[string]string{"gh.toml": "[Checks.labels]\nenabled = true\n"},
-			want:  []string{"gh.toml:", "unknown key Checks"},
-		},
-		{
-			name:  "enabled repeated in another case does not override",
-			files: map[string]string{"gh.toml": "[checks.labels]\nenabled = false\nENABLED = true\n"},
-			want:  []string{"gh.toml:", "unknown key checks.labels.ENABLED"},
-		},
-		{
-			name:  "check table without enabled",
-			files: map[string]string{"gh.toml": "[checks.labels]\n"},
-			want:  []string{"gh.toml:", "checks.labels: enabled is required"},
-		},
-		{
-			name:  "enabled has the wrong type",
-			files: map[string]string{"gh.toml": "[checks.labels]\nenabled = \"yes\"\n"},
-			want:  []string{"gh.toml:", "enabled"},
-		},
-		{
-			name:  "hook tables are not configuration",
-			files: map[string]string{"gh.toml": "[hooks.guard]\nenabled = true\n"},
-			want:  []string{"gh.toml:", "unknown key hooks"},
-		},
-		{
-			name:  "invalid TOML",
-			files: map[string]string{"gh.toml": "[checks.labels\n"},
-			want:  []string{"gh.toml:"},
-		},
-		{
-			name: "every invalid file is reported",
-			files: map[string]string{
-				"gh.toml":   "[checks.typo]\nenabled = true\n",
-				"nope.toml": "",
-			},
-			want: []string{`module "gh" has no check "typo"`, `no module named "nope"`},
-		},
-	}
-	for _, tt := range tests {
+	for _, tt := range loadErrorsCases {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg, err := loadFixture(t, tt.files)
 			if err == nil {
@@ -200,6 +131,78 @@ func TestLoad_errors(t *testing.T) {
 			}
 		})
 	}
+}
+
+type loadErrorsCase struct {
+	name  string
+	files map[string]string
+	want  []string
+}
+
+var loadErrorsCases = []loadErrorsCase{
+	{
+		name:  "unknown module",
+		files: map[string]string{"nope.toml": ""},
+		want:  []string{`nope.toml: no module named "nope"`, "known modules: gh, docs, bare"},
+	},
+	{
+		name:  "unknown check",
+		files: map[string]string{"gh.toml": "[checks.typo]\nenabled = true\n"},
+		want:  []string{"gh.toml:", `module "gh" has no check "typo"`, "pr-title, labels, size"},
+	},
+	{
+		name:  "unknown top-level key",
+		files: map[string]string{"gh.toml": "[tools.x]\nenabled = true\n"},
+		want:  []string{"gh.toml:", "unknown key tools"},
+	},
+	{
+		name:  "unknown check key",
+		files: map[string]string{"gh.toml": "[checks.labels]\nenabled = true\nlevel = 2\n"},
+		want:  []string{"gh.toml:", "unknown key checks.labels.level"},
+	},
+	{
+		name:  "enabled spelled with a capital",
+		files: map[string]string{"gh.toml": "[checks.labels]\nEnabled = true\n"},
+		want:  []string{"gh.toml:", "unknown key checks.labels.Enabled"},
+	},
+	{
+		name:  "checks table spelled with a capital",
+		files: map[string]string{"gh.toml": "[Checks.labels]\nenabled = true\n"},
+		want:  []string{"gh.toml:", "unknown key Checks"},
+	},
+	{
+		name:  "enabled repeated in another case does not override",
+		files: map[string]string{"gh.toml": "[checks.labels]\nenabled = false\nENABLED = true\n"},
+		want:  []string{"gh.toml:", "unknown key checks.labels.ENABLED"},
+	},
+	{
+		name:  "check table without enabled",
+		files: map[string]string{"gh.toml": "[checks.labels]\n"},
+		want:  []string{"gh.toml:", "checks.labels: enabled is required"},
+	},
+	{
+		name:  "enabled has the wrong type",
+		files: map[string]string{"gh.toml": "[checks.labels]\nenabled = \"yes\"\n"},
+		want:  []string{"gh.toml:", "enabled"},
+	},
+	{
+		name:  "hook tables are not configuration",
+		files: map[string]string{"gh.toml": "[hooks.guard]\nenabled = true\n"},
+		want:  []string{"gh.toml:", "unknown key hooks"},
+	},
+	{
+		name:  "invalid TOML",
+		files: map[string]string{"gh.toml": "[checks.labels\n"},
+		want:  []string{"gh.toml:"},
+	},
+	{
+		name: "every invalid file is reported",
+		files: map[string]string{
+			"gh.toml":   "[checks.typo]\nenabled = true\n",
+			"nope.toml": "",
+		},
+		want: []string{`module "gh" has no check "typo"`, `no module named "nope"`},
+	},
 }
 
 func TestLoad_noModules(t *testing.T) {
