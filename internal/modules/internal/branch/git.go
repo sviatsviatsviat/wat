@@ -1,0 +1,176 @@
+package branch
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"unicode"
+)
+
+// ErrNoBase reports that the base does not name a commit: no such branch or
+// commit exists, or the repository has no commit yet. Callers match it with
+// errors.Is.
+var ErrNoBase = errors.New("the base does not name a commit")
+
+// Git reads one repository through the git on PATH. The zero value is not
+// usable; set Root.
+type Git struct {
+	// Root is the absolute path of the directory git runs in. Paths in the
+	// results are relative to it, so it should be the top of the working tree.
+	Root string
+}
+
+// Changes returns the files the branch changed since it left base, sorted by
+// path. The branch is what HEAD and the checkout hold: a file counts when a
+// commit after the merge base of base and HEAD changed it, when it has
+// uncommitted changes, or when it is untracked and not ignored. Files whose
+// text equals the merge base's, binary files (a NUL byte in the first 8000
+// bytes, as git judges) and directories such as submodules are left out.
+//
+// The error wraps ErrNoBase when base does not name a commit or HEAD has no
+// commit yet. It is a different error when base is malformed, when base and
+// HEAD share no history, when a path holds a newline, or when git fails; a
+// git failure includes the command and git's standard error.
+func (g Git) Changes(ctx context.Context, base string) ([]Change, error) {
+	if err := validateBase(base); err != nil {
+		return nil, err
+	}
+	baseSHA, err := g.resolveCommit(ctx, base)
+	if err != nil {
+		return nil, err
+	}
+	head, err := g.resolveCommit(ctx, "HEAD")
+	if err != nil {
+		return nil, err
+	}
+	mergeBase, err := g.mergeBase(ctx, head, baseSHA)
+	if err != nil {
+		return nil, err
+	}
+	paths, err := g.changedPaths(ctx, mergeBase, head)
+	if err != nil {
+		return nil, err
+	}
+	old, err := g.readBase(ctx, mergeBase, paths)
+	if err != nil {
+		return nil, err
+	}
+	root, err := os.OpenRoot(g.Root)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	var changes []Change
+	for i, path := range paths {
+		now, err := readCheckout(root, path)
+		if err != nil {
+			return nil, err
+		}
+		if old[i].skip || now.skip || old[i] == now {
+			continue
+		}
+		changes = append(changes, Change{
+			Path: path, Old: old[i].text, New: now.text,
+			OldExists: old[i].exists, NewExists: now.exists,
+		})
+	}
+	return changes, nil
+}
+
+// ExistsOnBase reports whether base has a file or directory at path, a
+// slash-separated path relative to Root. The error wraps ErrNoBase when base
+// does not name a commit. It is a different error when base is malformed,
+// when path is empty or holds a newline, or when git fails.
+func (g Git) ExistsOnBase(ctx context.Context, base, path string) (bool, error) {
+	if err := validateBase(base); err != nil {
+		return false, err
+	}
+	if path == "" {
+		return false, errors.New("the path is empty")
+	}
+	if err := validatePath(path); err != nil {
+		return false, err
+	}
+	baseSHA, err := g.resolveCommit(ctx, base)
+	if err != nil {
+		return false, err
+	}
+	cmd := exec.CommandContext(ctx, "git", "cat-file", "--batch-check")
+	out, err := g.run(cmd, baseSHA+":"+path+"\n")
+	if err != nil {
+		return false, err
+	}
+	return !strings.HasSuffix(strings.TrimSpace(string(out)), " missing"), nil
+}
+
+// StateDir returns the absolute path of the git directory of Root's working
+// tree, where a hook may keep state files. A linked working tree has its own
+// directory, so state does not leak between working trees, and git does not
+// track it. The directory exists. The error includes git's standard error when
+// Root is not in a git repository.
+func (g Git) StateDir(ctx context.Context) (string, error) {
+	cmd := exec.CommandContext(ctx, "git", "rev-parse", "--absolute-git-dir")
+	out, err := g.run(cmd, "")
+	if err != nil {
+		return "", err
+	}
+	return filepath.FromSlash(strings.TrimRight(string(out), "\r\n")), nil
+}
+
+// run starts cmd in Root with stdin on its standard input and returns its
+// standard output. The error includes the command and git's trimmed standard
+// error. The caller builds cmd from string literals only.
+func (g Git) run(cmd *exec.Cmd, stdin string) ([]byte, error) {
+	cmd.Dir = g.Root
+	cmd.Stdin = strings.NewReader(stdin)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("%s: %w: %s", strings.Join(cmd.Args, " "), err, strings.TrimSpace(stderr.String()))
+	}
+	return stdout.Bytes(), nil
+}
+
+// resolveCommit returns the id of the commit that rev names, or an error
+// wrapping ErrNoBase when it names none. rev is a validated base or "HEAD".
+func (g Git) resolveCommit(ctx context.Context, rev string) (string, error) {
+	cmd := exec.CommandContext(ctx, "git", "cat-file", "--batch-check")
+	out, err := g.run(cmd, rev+"^{commit}\n")
+	if err != nil {
+		return "", err
+	}
+	fields := strings.Fields(string(out))
+	if len(fields) != 3 || fields[1] != "commit" {
+		return "", fmt.Errorf("%q: %w", rev, ErrNoBase)
+	}
+	return fields[0], nil
+}
+
+// validateBase refuses a base that git could read as an option or that cannot
+// be written as one line of standard input.
+func validateBase(base string) error {
+	if base == "" {
+		return errors.New("the base is empty")
+	}
+	if strings.HasPrefix(base, "-") {
+		return fmt.Errorf("the base %q starts with a dash", base)
+	}
+	if strings.ContainsFunc(base, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+		return fmt.Errorf("the base %q holds white space or a control character", base)
+	}
+	return nil
+}
+
+// validatePath refuses a path that cannot be written as one line of standard
+// input.
+func validatePath(path string) error {
+	if strings.Contains(path, "\n") {
+		return fmt.Errorf("the path %q holds a newline, which git cannot read from a line", path)
+	}
+	return nil
+}
