@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -199,5 +200,48 @@ func wantFindings(t *testing.T, dir, want string) {
 	}
 	if stdout != want || stderr != "" {
 		t.Fatalf("stdout = %q, stderr = %q, want stdout %q", stdout, stderr, want)
+	}
+}
+
+func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
+	binary := buildWat(t)
+	dir := moduleProject(t, map[string]string{
+		"agent-context.toml": "[checks.agents-import]\nenabled = true\n[checks.skills]\nenabled = true\n",
+		"decisions.toml":     "[checks.records]\nenabled = true\n",
+		"ci-pins.toml":       "[checks.actions]\nenabled = true\n",
+	})
+	record := strings.Join([]string{
+		"# Use files", "", "## Context and Problem Statement", "", "Where?", "",
+		"## Considered Options", "", "- Files", "- Database", "",
+		"## Decision Outcome", "", `Chosen option: "Files", because it is simple.`, "", "",
+	}, "\n")
+	argued := strings.Join([]string{
+		"## Pros and Cons of the Options", "", "### Files", "", "- Good, because it is simple", "- Bad, because it is slow", "",
+		"### Database", "", "- Good, because it is fast", "- Bad, because it is heavy", "",
+	}, "\n")
+	writeTree(t, dir, map[string]string{
+		"CLAUDE.md":                      "# Notes\n",
+		".agents/skills/adr/SKILL.md":    "---\nname: other\ndescription: Records a decision.\n---\n",
+		"docs/decisions/0001-first.md":   record + argued,
+		"docs/decisions/0003-third.md":   record,
+		".github/workflows/ci.yml":       "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-go@v5.0.0\n      - uses: ./local\n",
+		".github/workflows/release.yaml": "steps:\n  - uses: a/b@main\n",
+	})
+	gitRepo(t, dir, "init", "--quiet")
+	gitRepo(t, dir, "add", ".")
+
+	wantLines := []string{
+		"agent-context/agents-import: CLAUDE.md: must import @AGENTS.md",
+		`agent-context/skills: .agents/skills/adr/SKILL.md: name "other" must equal directory "adr"`,
+		"agent-context/skills: .claude/skills: must be a symlink to ../.agents/skills",
+		"decisions/records: docs/decisions: number 0002 is missing",
+		`decisions/records: docs/decisions/0003-third.md: missing "## Pros and Cons of the Options"`,
+		"ci-pins/actions: .github/workflows/ci.yml:4: actions/checkout@v4 must pin an exact @vN.N.N tag",
+		"ci-pins/actions: .github/workflows/release.yaml:2: a/b@main must pin an exact @vN.N.N tag",
+	}
+	stdout, stderr, code := runWat(t, binary, dir, "check")
+	gotLines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
+	if code != 1 || stderr != "" || !slices.Equal(gotLines, wantLines) {
+		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s\nwant stdout lines:\n%s", code, stdout, stderr, strings.Join(wantLines, "\n"))
 	}
 }

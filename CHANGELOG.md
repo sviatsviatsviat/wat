@@ -46,6 +46,24 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   in `exempt`. A glob without `/` matches a file name at any depth; any other
   matches the whole path from the repository root, and `**` matches any number
   of directories. `wat init` writes both options with their defaults.
+- The `agent-context` module: its `agents-import` check reports a `CLAUDE.md`
+  that is missing or has no line that is exactly `@AGENTS.md`. Its `skills`
+  check reads each directory of `.agents/skills`: `SKILL.md` must exist, start
+  with `---` frontmatter whose `name` equals the directory (kebab-case) and
+  whose one-line `description` is at most 1024 characters. `.claude/skills`
+  must be a symlink to `../.agents/skills`, and must not exist without
+  `.agents/skills`. A folded `description: >` is read as `>`, and a checkout
+  without symlink support reports the link as missing.
+- The `decisions` module: its `records` check judges the architecture decision
+  records in `dir` (default `docs/decisions`, an option that must be relative
+  and inside the repository). Records are files named `NNNN-title.md`, numbered
+  from 0001 without a gap or a repeat, with a title and the sections of MADR
+  4.0.0 minimal plus `## Pros and Cons of the Options`, at least two considered
+  options each with a `Good, because` and a `Bad, because` argument, a
+  `Chosen option: "<option>", because <why>` outcome, no unfilled placeholder,
+  no reference to a missing ADR and no reference to source code. A filled-in
+  record kept in another Markdown file is reported. A repository without `dir`
+  passes.
 - The `changelog` module: its `format` check reports where `CHANGELOG.md`
   departs from Keep a Changelog 1.1.0, as `CHANGELOG.md:<line>: <problem>`: a
   missing file, a first section that is not `## [Unreleased]`, a release
@@ -57,6 +75,11 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   which requires a release section for every `vX.Y.Z[-pre]` tag reachable from
   HEAD. The `v-prefix` option (default `false`) makes release headings
   `## [vX.Y.Z] - YYYY-MM-DD`, as this changelog writes them.
+- The `ci-pins` module: its `actions` check reports each `uses:` in
+  `.github/workflows/*.yml` and `*.yaml` that does not end in an exact
+  `@vN.N.N` tag, as `<file>:<line>: <ref> must pin an exact @vN.N.N tag`.
+  Actions in the repository (`./…`) are skipped, `docker://` references are
+  reported, and a repository without workflows passes.
 
 ### Changed
 

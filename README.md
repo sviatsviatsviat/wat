@@ -9,14 +9,22 @@ itself rather than imported from outside.
 
 wat ships these modules, each with checks and no hooks yet:
 
+- `agent-context`: `agents-import` requires `CLAUDE.md` to import `@AGENTS.md`;
+  `skills` checks the skills in `.agents/skills` and that `.claude/skills` is a
+  symlink to them.
 - `docs`: `links` reports relative links in Markdown files that point to no
   file of the repository.
 - `files`: `size` reports regular files git tracks that are larger than
   `max-kib` KiB (default 512), except those matching a glob in `exempt`.
+- `decisions`: `records` checks that architecture decision records in `dir`
+  (default `docs/decisions`) follow the MADR minimal template with pros and
+  cons, are numbered without gaps and name no source code.
 - `changelog`: `format` reports where `CHANGELOG.md` departs from Keep a
   Changelog 1.1.0. `version-source` (default `none`) also compares the releases
   with `package.json` or the git tags, and `v-prefix` (default `false`) makes
   release headings `## [vX.Y.Z] - YYYY-MM-DD`.
+- `ci-pins`: `actions` reports GitHub Actions workflow steps whose `uses:` does
+  not pin an exact `@vN.N.N` tag.
 
 The checks read the repository through git, so run them in a git checkout.
 
