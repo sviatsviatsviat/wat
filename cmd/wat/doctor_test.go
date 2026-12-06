@@ -12,18 +12,18 @@ import (
 	hostclaude "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor"
-	"github.com/sviatsviatsviat/wat/internal/hook"
+	"github.com/sviatsviatsviat/wat/internal/hook/sessionend"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	sdkrun "github.com/sviatsviatsviat/wat/internal/run"
 )
+
+// doctorConfig is the .wat/demo.toml that enables the demo module's one hook.
+const doctorConfig = "[hooks.log]\nenabled = true\n"
 
 func doctorTestModules() []module.Module {
 	return []module.Module{{
 		Name: "demo",
-		Hooks: []sdkrun.Hooks{
-			hook.UseHooks().OnSessionEnd(func(context.Context, hook.SessionEndEvent) error { return nil }),
+		Hooks: []module.Hook{
+			sessionend.Hook{Name: "log", Run: func(context.Context, module.Env, sessionend.Event) error { return nil }},
 		},
 	}}
 }
@@ -114,7 +114,7 @@ func TestRunDoctor_missingInstallEntry(t *testing.T) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		t.Fatal(err)
 	}
-	delete(f.Hooks, cursor.EventSessionEnd)
+	delete(f.Hooks, cursorSessionEnd)
 	b, _ := json.MarshalIndent(f, "", "  ")
 	b = append(b, '\n')
 	if err := os.WriteFile(cursorPath, b, 0o644); err != nil {
@@ -154,7 +154,7 @@ func TestRunDoctor_invalidEventInConfig(t *testing.T) {
 	badCmd := watAbs + " hook --agent claude --event NotARealEvent"
 	settings := hostclaude.Settings{
 		Hooks: map[string][]hostclaude.MatcherGroup{
-			claude.EventPreToolUse: {{
+			claudePreToolUse: {{
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: badCmd}),
 				},
@@ -254,7 +254,7 @@ func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs
 	}
 
 	project = t.TempDir()
-	writeWatProjectFixture(t, project)
+	writeWatProjectFixture(t, project, doctorConfig)
 
 	watAbs = filepath.Join(project, "bin", "wat")
 	if !o.skipInstall {

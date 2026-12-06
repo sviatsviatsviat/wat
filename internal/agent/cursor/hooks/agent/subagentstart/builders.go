@@ -11,7 +11,7 @@ type Output = event.PermissionOutput
 
 // Allow returns an allow verdict.
 func Allow() Output {
-	return results{}.Allow()
+	return event.AllowPermission()
 }
 
 // Deny returns a deny verdict with a user-facing message. Cursor's subagentStart
@@ -19,11 +19,17 @@ func Allow() Output {
 // user_message with process exit 0 so the host applies the JSON permission
 // field instead of treating exit 2 stdout as the message body.
 func Deny(userMessage string) Output {
-	return results{}.Deny(userMessage)
+	return event.DenyPermissionUserMessage(userMessage)
 }
 
 // SoftDeny returns the same encoding as Deny. Cursor's subagentStart schema
 // has no "ask" value; SoftDeny exists so authors do not reach for a prompt API.
 func SoftDeny(userMessage string) Output {
-	return results{}.SoftDeny(userMessage)
+	return event.DenyPermissionUserMessage(userMessage)
+}
+
+// Noop returns an empty response (silent stdout). Prefer returning nil from a
+// hook unless chaining With* methods.
+func Noop() Output {
+	return event.NoopPermission()
 }

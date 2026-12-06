@@ -7,7 +7,7 @@ import (
 )
 
 // PostToolOutput is the response for post-tool events that accept host JSON.
-// Construct via PostToolResults builders and With* methods. A nil value is a no-op.
+// Construct via PostToolContext or NoopPostTool and With* methods. A nil value is a no-op.
 //
 // Cursor applies updated_mcp_tool_output and additional_context on generic
 // postToolUse. Dedicated afterMCPExecution is observe-only and does not honor
@@ -47,26 +47,14 @@ func (o postToolOutput) WithAdditionalContext(text string) PostToolOutput {
 	return o
 }
 
-// PostToolResults is the hook-scoped response builder supplied to On* handlers by registration.
-type PostToolResults interface {
-	// Context returns a context-injection-only PostTool result.
-	Context(text string) PostToolOutput
-	// Noop returns an empty response (silent stdout). Prefer nil from handlers when not chaining With*.
-	Noop() PostToolOutput
-	isPostToolResults()
-}
-
-type postToolResults struct{}
-
-func (postToolResults) isPostToolResults() {}
-
-// Context returns a context-injection-only PostTool result.
-func (postToolResults) Context(text string) PostToolOutput {
+// PostToolContext returns a context-injection-only PostTool result.
+func PostToolContext(text string) PostToolOutput {
 	return postToolOutput{additionalContext: text}
 }
 
-// Noop returns an empty response (silent stdout).
-func (postToolResults) Noop() PostToolOutput {
+// NoopPostTool returns an empty response (silent stdout), the base for
+// chaining With* methods without context.
+func NoopPostTool() PostToolOutput {
 	return postToolOutput{}
 }
 
@@ -109,9 +97,4 @@ func (o postToolOutput) Merge(other hookkit.Output) (hookkit.Output, []string, e
 // Stop reports whether remaining handlers should be skipped.
 func (o postToolOutput) Stop() bool {
 	return false
-}
-
-// NewPostToolResults returns a PostToolResults builder for handlers outside this package.
-func NewPostToolResults() PostToolResults {
-	return postToolResults{}
 }

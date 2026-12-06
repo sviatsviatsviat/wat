@@ -4,13 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_ConfigChange(t *testing.T) {
 	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"ConfigChange","source":"user_settings","file_path":"/Users/me/.claude/settings.json"}`, event.ConfigChange)
@@ -23,7 +18,7 @@ func TestDecode_ConfigChange(t *testing.T) {
 }
 
 func TestEncode_ConfigChangeBlock(t *testing.T) {
-	out, code, err := results{}.Block("reject settings").Encode()
+	out, code, err := Block("reject settings").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,13 +34,9 @@ func TestEncode_ConfigChangeBlock(t *testing.T) {
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

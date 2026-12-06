@@ -40,8 +40,3 @@ func decode(raw []byte) (hookkit.Event, error) {
 		e.CaptureDurationPresent(raw)
 	})
 }
-
-// register registers this hook event decoder on c.
-func register(c *hookkit.Codec) {
-	c.Register(event.AfterShellExecution, decode)
-}

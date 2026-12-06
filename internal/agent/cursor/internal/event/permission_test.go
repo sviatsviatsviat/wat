@@ -9,14 +9,14 @@ import (
 )
 
 func TestEncode_ZeroOutput(t *testing.T) {
-	out := permissionResults{}.Noop()
+	out := NoopPermission()
 	if !out.IsZero() {
 		t.Fatal("noop should be zero")
 	}
 }
 
 func TestEncode_PermissionUpdatedInput(t *testing.T) {
-	out, code, err := permissionResults{}.Allow().WithUpdatedInput(map[string]any{"command": "ls"}).Encode()
+	out, code, err := AllowPermission().WithUpdatedInput(map[string]any{"command": "ls"}).Encode()
 	if err != nil || code != 0 {
 		t.Fatalf("encode: %v code=%d", err, code)
 	}
@@ -26,8 +26,8 @@ func TestEncode_PermissionUpdatedInput(t *testing.T) {
 }
 
 func TestMerge_Permission_denyBeatsAllowAndStops(t *testing.T) {
-	a := permissionResults{}.Allow().WithUserMessage("ok")
-	b := permissionResults{}.Deny("blocked")
+	a := AllowPermission().WithUserMessage("ok")
+	b := DenyPermission("blocked")
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -48,8 +48,8 @@ func TestMerge_Permission_updatedInputOverwriteWarns(t *testing.T) {
 	first := map[string]any{"command": "a"}
 	second := map[string]any{"command": "b"}
 	orig := maps.Clone(first)
-	a := permissionResults{}.Allow().WithUpdatedInput(first)
-	b := permissionResults{}.Allow().WithUpdatedInput(second)
+	a := AllowPermission().WithUpdatedInput(first)
+	b := AllowPermission().WithUpdatedInput(second)
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -67,7 +67,7 @@ func TestMerge_Permission_updatedInputOverwriteWarns(t *testing.T) {
 }
 
 func TestMerge_Permission_askDoesNotStop(t *testing.T) {
-	out := permissionResults{}.Ask("confirm")
+	out := AskPermission("confirm")
 	if out.(permissionOutput).Stop() {
 		t.Fatal("ask should not stop")
 	}
@@ -75,7 +75,7 @@ func TestMerge_Permission_askDoesNotStop(t *testing.T) {
 
 func TestEncode_PermissionOnly_stripsMessages(t *testing.T) {
 	t.Run("deny", func(t *testing.T) {
-		out, code, err := GateResults{}.PermissionOnlyDeny().
+		out, code, err := PermissionOnlyDeny().
 			WithUserMessage("user").
 			WithAgentMessage("agent").
 			Encode()
@@ -91,7 +91,7 @@ func TestEncode_PermissionOnly_stripsMessages(t *testing.T) {
 		}
 	})
 	t.Run("allow", func(t *testing.T) {
-		out, code, err := GateResults{}.PermissionOnlyAllow().
+		out, code, err := PermissionOnlyAllow().
 			WithUserMessage("user").
 			WithAgentMessage("agent").
 			WithUpdatedInput(map[string]any{"path": "x"}).
@@ -110,7 +110,7 @@ func TestEncode_PermissionOnly_stripsMessages(t *testing.T) {
 }
 
 func TestEncode_DenyUserMessage_stripsChainedAgentFields(t *testing.T) {
-	out, code, err := GateResults{}.DenyUserMessage("blocked").
+	out, code, err := DenyPermissionUserMessage("blocked").
 		WithAgentMessage("agent").
 		WithUpdatedInput(map[string]any{"path": "secret"}).
 		Encode()

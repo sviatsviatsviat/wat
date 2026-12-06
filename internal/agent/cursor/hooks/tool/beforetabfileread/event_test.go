@@ -4,17 +4,11 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +23,7 @@ func mustDecode[E any](t *testing.T, raw string) E {
 }
 
 func TestEncode_TabFileReadAllow_permissionOnly(t *testing.T) {
-	out, code, err := results{}.Allow().Encode()
+	out, code, err := Allow().Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +34,7 @@ func TestEncode_TabFileReadAllow_permissionOnly(t *testing.T) {
 }
 
 func TestEncode_TabFileReadDeny_permissionOnlyExitZero(t *testing.T) {
-	out, code, err := results{}.Deny().Encode()
+	out, code, err := Deny().Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +45,7 @@ func TestEncode_TabFileReadDeny_permissionOnlyExitZero(t *testing.T) {
 }
 
 func TestEncode_TabFileReadDeny_ignoresChainedMessages(t *testing.T) {
-	out, code, err := results{}.Deny().
+	out, code, err := Deny().
 		WithUserMessage("user").
 		WithAgentMessage("agent").
 		WithUpdatedInput(map[string]any{"file_path": "x"}).
@@ -92,8 +86,4 @@ func assertPermissionOnlyJSON(t *testing.T, raw []byte, wantPermission string) {
 			t.Fatalf("beforeTabFileRead must not emit %s: %s", banned, raw)
 		}
 	}
-}
-
-func init() {
-	register(testCodec)
 }

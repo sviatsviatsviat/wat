@@ -14,11 +14,11 @@ type Output = stopevent.Output
 // (same stop_hook_active loop protection as FollowUp). Gate on
 // StopHookActive before returning Context.
 func Context(text string) Output {
-	return stopevent.NewResults(event.SubagentStop).Context(text)
+	return stopevent.ContextFor(event.SubagentStop, text)
 }
 
 // FollowUp blocks completion with decision "block" and feeds reason back
 // to Claude. Gate on StopHookActive before returning FollowUp.
 func FollowUp(reason string) Output {
-	return stopevent.NewResults(event.SubagentStop).FollowUp(reason)
+	return stopevent.FollowUpFor(event.SubagentStop, reason)
 }

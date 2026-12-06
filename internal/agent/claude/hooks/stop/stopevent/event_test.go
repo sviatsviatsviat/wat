@@ -7,13 +7,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
 
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
 func TestEncode_StopBlock(t *testing.T) {
-	out, _, err := NewResults(event.Stop).FollowUp("run the tests").Encode()
+	out, _, err := FollowUp("run the tests").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +20,7 @@ func TestEncode_StopBlock(t *testing.T) {
 }
 
 func TestEncode_StopContext(t *testing.T) {
-	out, code, err := NewResults(event.Stop).Context("keep going").Encode()
+	out, code, err := Context("keep going").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +37,7 @@ func TestEncode_StopContext(t *testing.T) {
 }
 
 func TestMerge_StopFollowUpWinsOverContext(t *testing.T) {
-	merged, _, err := NewResults(event.Stop).Context("ctx").Merge(NewResults(event.Stop).FollowUp("more").(hookkit.Output))
+	merged, _, err := Context("ctx").Merge(FollowUp("more").(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,13 +177,9 @@ func TestDecode_StopEmptyBackgroundArrays(t *testing.T) {
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

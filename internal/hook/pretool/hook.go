@@ -79,6 +79,9 @@ var _ module.Hook = Hook{}
 // HookName returns h.Name.
 func (h Hook) HookName() string { return h.Name }
 
+// HookSummary returns h.Summary.
+func (h Hook) HookSummary() string { return h.Summary }
+
 // Targets returns the native events of every agent that reports a tool call about to run.
 func (Hook) Targets() []hookkit.Target { return route.Targets(routes) }
 

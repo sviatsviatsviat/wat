@@ -59,13 +59,19 @@ var (
 )
 
 func TestResultHook_Targets(t *testing.T) {
-	h := ResultHook[pingEvent, pingOutput]{Name: "ping"}
-	if h.HookName() != "ping" {
-		t.Fatalf("HookName = %q", h.HookName())
+	h := ResultHook[pingEvent, pingOutput]{Name: "ping", Summary: "pings"}
+	if h.HookName() != "ping" || h.HookSummary() != "pings" {
+		t.Fatalf("HookName = %q, HookSummary = %q", h.HookName(), h.HookSummary())
 	}
 	got := h.Targets()
 	if len(got) != 1 || got[0].Agent != testTarget.Agent || got[0].Event != testTarget.Event {
 		t.Fatalf("Targets = %+v", got)
+	}
+}
+
+func TestObserveHook_Summary(t *testing.T) {
+	if got := (ObserveHook[pingEvent]{Name: "log", Summary: "logs"}).HookSummary(); got != "logs" {
+		t.Fatalf("HookSummary = %q", got)
 	}
 }
 

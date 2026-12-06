@@ -4,17 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
-func init() {
-	register(testCodec)
-}
 
 func TestErrorOccurred_DetailNull(t *testing.T) {
 	e := Event{Error: json.RawMessage("null")}
@@ -24,7 +15,7 @@ func TestErrorOccurred_DetailNull(t *testing.T) {
 }
 
 func TestDecode_ErrorOccurred(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(`{"hook_event_name":"ErrorOccurred","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","error":{"message":"slow down","name":"RateLimit"},"error_context":"model_call","recoverable":true}`))
+	ev, err := Target().Decode([]byte(`{"hook_event_name":"ErrorOccurred","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","error":{"message":"slow down","name":"RateLimit"},"error_context":"model_call","recoverable":true}`))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,16 +11,32 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 func ok(context.Context, *module.Repo) error { return nil }
+
+// stubHook is a module.Hook with a name and a summary.
+type stubHook struct{ name, summary string }
+
+func (h stubHook) HookName() string    { return h.name }
+func (h stubHook) HookSummary() string { return h.summary }
+func (stubHook) Targets() []hookkit.Target {
+	return []hookkit.Target{{Agent: "claude", Event: "PreToolUse"}}
+}
+func (stubHook) Invoke(context.Context, module.Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
+	return nil, nil
+}
 
 func testModules() []module.Module {
 	return []module.Module{
 		{Name: "gh", Summary: "GitHub conventions", Checks: []module.Check{
 			{Name: "pr-title", Summary: "PR titles follow conventional commits", Run: ok},
 			{Name: "labels", Run: ok},
+		}, Hooks: []module.Hook{
+			stubHook{name: "guard", summary: "Blocks pushes to main"},
+			stubHook{name: "notify"},
 		}},
 		{Name: "bare"},
 	}
@@ -40,14 +56,21 @@ func TestInit_createsConfigForEveryModule(t *testing.T) {
 	}
 	want := `# gh: GitHub conventions
 #
-# This file's presence enables the module. A check without a table here is off;
-# set enabled = false to switch one off.
+# This file's presence enables the module. A check or hook without a table here is
+# off; set enabled = false to switch one off.
 
 # PR titles follow conventional commits
 [checks.pr-title]
 enabled = true
 
 [checks.labels]
+enabled = true
+
+# Blocks pushes to main
+[hooks.guard]
+enabled = true
+
+[hooks.notify]
 enabled = true
 `
 	if string(got) != want {
@@ -69,7 +92,7 @@ enabled = true
 	}
 }
 
-func TestInit_generatedFilesLoadWithEveryCheckEnabled(t *testing.T) {
+func TestInit_generatedFilesLoadWithEveryCheckAndHookEnabled(t *testing.T) {
 	dir := t.TempDir()
 	mods := testModules()
 	if err := Init(dir, mods, DefaultDeps(), &bytes.Buffer{}); err != nil {
@@ -88,6 +111,15 @@ func TestInit_generatedFilesLoadWithEveryCheckEnabled(t *testing.T) {
 	}
 	if want := []string{"gh/pr-title", "gh/labels"}; !reflect.DeepEqual(enabled, want) {
 		t.Fatalf("enabled checks = %v, want %v", enabled, want)
+	}
+	var hooks []string
+	for _, m := range cfg.Modules {
+		for _, h := range m.Hooks {
+			hooks = append(hooks, m.Module.Name+"/"+h.HookName())
+		}
+	}
+	if want := []string{"gh/guard", "gh/notify"}; !reflect.DeepEqual(hooks, want) {
+		t.Fatalf("enabled hooks = %v, want %v", hooks, want)
 	}
 	if len(cfg.Modules) != 2 {
 		t.Fatalf("modules enabled = %d, want 2", len(cfg.Modules))
@@ -205,12 +237,12 @@ func TestInit_errors(t *testing.T) {
 func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
 	m := module.Module{Name: "x", Summary: "line one\nline two", Checks: []module.Check{
 		{Name: "c", Summary: "first\n[checks.evil]", Run: ok},
-	}}
+	}, Hooks: []module.Hook{stubHook{name: "h", summary: "first\n[hooks.evil]"}}}
 	cfg, err := config.Load(writeTemplate(t, m), []module.Module{m}, config.DefaultDeps())
 	if err != nil {
 		t.Fatalf("template with multi-line summaries is not valid config: %v", err)
 	}
-	if len(cfg.Modules) != 1 || len(cfg.Modules[0].Checks) != 1 {
+	if len(cfg.Modules) != 1 || len(cfg.Modules[0].Checks) != 1 || len(cfg.Modules[0].Hooks) != 1 {
 		t.Fatalf("config = %+v", cfg)
 	}
 }

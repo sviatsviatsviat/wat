@@ -2,13 +2,11 @@ package posttoolfailure_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	claudefail "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttoolusefailure"
 	copilotfail "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/posttoolusefailure"
 	cursorfail "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/posttoolusefailure"
-	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/hook/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/hook/posttoolfailure"
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -27,10 +25,7 @@ func hookReturning(res *posttoolfailure.Result) posttoolfailure.Hook {
 }
 
 func TestHook_Targets(t *testing.T) {
-	old := hook.UseHooks().OnPostToolFailure(func(context.Context, hook.PostToolFailureEvent, hook.PostToolFailureResults) (hook.PostToolFailureResult, error) {
-		return nil, nil
-	})
-	hooktest.MatchTargets(t, posttoolfailure.Hook{Name: "h"}, old)
+	hooktest.RequireTargets(t, posttoolfailure.Hook{Name: "h"}, "claude/PostToolUseFailure", "copilot/PostToolUseFailure", "cursor/postToolUseFailure")
 }
 
 func TestHook_Contract(t *testing.T) {
@@ -44,48 +39,54 @@ func TestHook_Contract(t *testing.T) {
 	})
 }
 
-func TestHook_RunSeesTheEventOfTheRegistrationPath(t *testing.T) {
+func TestHook_RunEvent(t *testing.T) {
+	// The JSON of the Event that Run receives, by "agent/event".
+	wantEvents := map[string]string{
+		"claude/PostToolUseFailure":  `{"Agent":"claude","Name":"PostToolUseFailure","Session":"s1","Cwd":"","TranscriptPath":"","Tool":{"Name":"bash","Native":"Bash","Input":{},"ID":"t1","Shell":"ls","MCP":false},"Result":{"Text":"","Raw":null,"Error":"boom","FailureType":"","DurationMs":0,"IsInterrupt":false}}`,
+		"copilot/PostToolUseFailure": `{"Agent":"copilot","Name":"PostToolUseFailure","Session":"s1","Cwd":"","TranscriptPath":"","Tool":{"Name":"bash","Native":"bash","Input":{},"ID":"","Shell":"ls","MCP":false},"Result":{"Text":"","Raw":null,"Error":"boom","FailureType":"","DurationMs":0,"IsInterrupt":false}}`,
+		"cursor/postToolUseFailure":  `{"Agent":"cursor","Name":"postToolUseFailure","Session":"c1","Cwd":"","TranscriptPath":"","Tool":{"Name":"bash","Native":"Shell","Input":{},"ID":"t1","Shell":"ls","MCP":false},"Result":{"Text":"","Raw":null,"Error":"boom","FailureType":"","DurationMs":0,"IsInterrupt":false}}`,
+	}
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
-			var want, got posttoolfailure.Event
-			hooktest.Dispatch(t, c, hook.UseHooks().OnPostToolFailure(func(_ context.Context, e hook.PostToolFailureEvent, _ hook.PostToolFailureResults) (hook.PostToolFailureResult, error) {
-				want = e
-				return nil, nil
-			}))
+			var got posttoolfailure.Event
 			hooktest.Invoke(t, posttoolfailure.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e posttoolfailure.Event) (*posttoolfailure.Result, error) {
 				got = e
 				return nil, nil
 			}}, c)
-			if want.Agent == "" {
-				t.Fatal("the registration path did not run")
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("Run saw %+v, the registration path saw %+v", got, want)
-			}
+			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
 }
 
-func TestHook_InvokeMatchesRegistration(t *testing.T) {
+func TestHook_InvokeResults(t *testing.T) {
 	results := []struct {
 		name string
 		res  *posttoolfailure.Result
-		old  func(hook.PostToolFailureResults) hook.PostToolFailureResult
 	}{
-		{"context", posttoolfailure.Context("retry with -f"), func(r hook.PostToolFailureResults) hook.PostToolFailureResult { return r.Context("retry with -f") }},
+		{"context", posttoolfailure.Context("retry with -f")},
+	}
+	// The response each result produces for each case, by "result/agent/event".
+	wantResponses := map[string]hooktest.Response{
+		"context/claude/PostToolUseFailure":  {Stdout: `{"hookSpecificOutput":{"additionalContext":"retry with -f","hookEventName":"PostToolUseFailure"}}`},
+		"context/copilot/PostToolUseFailure": {Stdout: `retry with -f`, Exit: 2},
+		"context/cursor/postToolUseFailure":  {},
 	}
 	for _, rc := range results {
 		for _, c := range cases {
-			t.Run(rc.name+"/"+c.Name(), func(t *testing.T) {
-				got := hooktest.Invoke(t, hookReturning(rc.res), c)
-				want := hooktest.Dispatch(t, c, hook.UseHooks().OnPostToolFailure(func(_ context.Context, _ hook.PostToolFailureEvent, r hook.PostToolFailureResults) (hook.PostToolFailureResult, error) {
-					return rc.old(r), nil
-				}))
-				if got != want {
-					t.Fatalf("Invoke wrote %+v, the registration path wrote %+v", got, want)
+			key := rc.name + "/" + c.Name()
+			t.Run(key, func(t *testing.T) {
+				want, ok := wantResponses[key]
+				if !ok {
+					t.Fatalf("no expected response for %s", key)
+				}
+				if got := hooktest.Invoke(t, hookReturning(rc.res), c); got != want {
+					t.Fatalf("response = %+v, want %+v", got, want)
 				}
 			})
 		}
+	}
+	if len(wantResponses) != len(results)*len(cases) {
+		t.Fatalf("%d expected responses for %d results and %d cases", len(wantResponses), len(results), len(cases))
 	}
 }
 

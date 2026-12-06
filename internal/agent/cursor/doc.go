@@ -1,34 +1,33 @@
-// Package cursor is the Cursor hook SDK. wat's built-in modules register
-// typed handlers with UseHooks and list the chain in their Hooks; wat hook
-// passes the chains of the enabled modules to run.Dispatch from
-// github.com/sviatsviatsviat/wat/internal/run.
+// Package cursor is the Cursor wire package: the identifiers shared by its
+// native event packages and the agent's fail-closed exit code. Each native
+// event has its own package under hooks/, which defines the decoded Event, its
+// Target (the agent, native event name and decoder wat dispatches with), the
+// Hook type a module lists, and the builders and Output of the response. A hook
+// returns a nil Output when it has no opinion, which writes nothing.
 //
-// # Registration
-//
-// UseHooks returns a registrar whose methods are named after the Cursor events
-// they register: SessionStart, SessionEnd, WorkspaceOpen, BeforeSubmitPrompt,
+// The events are SessionStart, SessionEnd, WorkspaceOpen, BeforeSubmitPrompt,
 // PreToolUse, PostToolUse, PostToolUseFailure, BeforeShellExecution,
 // AfterShellExecution, BeforeMCPExecution, AfterMCPExecution, BeforeReadFile,
 // AfterFileEdit, BeforeTabFileRead, AfterTabFileEdit, SubagentStart,
 // SubagentStop, Stop, AfterAgentResponse, AfterAgentThought and PreCompact.
 // SessionEnd, PostToolUseFailure, AfterShellExecution, AfterMCPExecution,
 // AfterFileEdit, AfterTabFileEdit, AfterAgentResponse and AfterAgentThought are
-// observe-only: their handlers return only an error.
+// observe-only: their hooks return only an error.
 //
 // Permission-gating events typically return exit code 2 on deny. SubagentStart,
 // BeforeReadFile, and BeforeTabFileRead deny use exit 0 with permission JSON so
 // Cursor applies the schema field. BeforeReadFile uses user_message (no ask or
 // agent_message). BeforeTabFileRead encodes allow|deny only (no ask or message
 // fields). BeforeShellExecution and BeforeMCPExecution enforce permission ask
-// (user approval); PreToolUseResults.Ask encodes ask but Cursor does not enforce
-// it today (prefer Allow or Deny); SubagentStart and BeforeReadFile expose
-// SoftDeny (same encoding as Deny) instead of Ask. BeforeSubmitPrompt blocks
+// (user approval); the preToolUse Ask builder encodes ask but Cursor does not enforce
+// it today (prefer Allow or Deny); SubagentStart and BeforeReadFile have a
+// SoftDeny builder (same encoding as Deny) instead of Ask. BeforeSubmitPrompt blocks
 // with continue:false and exit 0 (not exit 2); its hooks.json matcher value is
-// UserPromptSubmit. Handler errors exit 1 under Cursor's default fail-open
+// UserPromptSubmit. Hook errors exit 1 under Cursor's default fail-open
 // policy; for security-critical BeforeMCPExecution gates, set failClosed: true
 // in hooks.json so crash/timeout/invalid JSON blocks the tool.
 // BeforeMCPExecution is deferred / not available for cloud agents. Hook stdout
-// JSON is encoded internally from Output (sealed; only this package implements
+// JSON is encoded internally from Output (sealed; only the event packages implement
 // it). Payloads must include hook_event_name on the wire.
 //
 // AfterShellExecution, AfterMCPExecution, AfterFileEdit, and PostToolUseFailure
@@ -37,12 +36,7 @@
 //
 // Live subagentStart payloads may use automatic model sentinels
 // ("", "auto", "default", "inherit") and kebab-case subagent_type values;
-// see field godoc on SubagentStart.
-//
-// Tool input on PreToolUse and related events is typed as [Input] with AsShell,
-// AsRead, and related accessors (and Tool* name constants) in this package.
+// see field godoc on the subagentstart Event.
 //
 // Host behavior: https://cursor.com/docs/hooks.
-//
-// See ExampleUseHooks in example_test.go for a runnable example.
 package cursor

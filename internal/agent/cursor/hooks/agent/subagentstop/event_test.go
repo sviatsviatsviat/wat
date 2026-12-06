@@ -5,17 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,15 +107,11 @@ func TestDecode_SubagentStop_nullTranscript(t *testing.T) {
 }
 
 func TestEncode_SubagentStopFollowUp(t *testing.T) {
-	out, code, err := stopevent.NewResults().FollowUp("continue with next step").Encode()
+	out, code, err := stopevent.FollowUp("continue with next step").Encode()
 	if err != nil || code != 0 {
 		t.Fatalf("encode: %v code=%d", err, code)
 	}
 	if !strings.Contains(string(out), `"followup_message":"continue with next step"`) {
 		t.Fatalf("bad subagentStop output: %s", out)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

@@ -19,7 +19,7 @@ import (
 func Install(deps Deps, ctx Context) []Result {
 	var results []Result
 
-	if ctx.ManifestErr != nil {
+	if ctx.ConfigErr != nil {
 		return []Result{{
 			Group:   "install",
 			Status:  Fail,
@@ -70,7 +70,7 @@ func Install(deps Deps, ctx Context) []Result {
 		}
 	}
 	for _, cfg := range configs {
-		expected := ctx.Manifest.EventsFor(cfg.Agent)
+		expected := ctx.Config.Events(cfg.Agent)
 		if _, ok := present[cfg.Path]; !ok {
 			if len(expected) > 0 {
 				results = append(results, Result{
@@ -86,11 +86,11 @@ func Install(deps Deps, ctx Context) []Result {
 	}
 
 	results = append(results, disableAllHooks(deps, paths.ConfigPath(sdkclaude.Dialect, root))...)
-	if len(ctx.Manifest.Registrations) == 0 && FailCount(results) == 0 {
+	if len(ctx.Config.Targets()) == 0 && FailCount(results) == 0 {
 		results = append(results, Result{
 			Group:   "install",
 			Status:  Pass,
-			Message: "no enabled module registers hooks; no install entries required",
+			Message: "no enabled hook; no install entries required",
 		})
 	}
 

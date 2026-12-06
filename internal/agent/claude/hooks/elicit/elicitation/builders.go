@@ -2,15 +2,15 @@ package elicitation
 
 // Accept returns an accept action result.
 func Accept() Output {
-	return results{}.Accept()
+	return output{action: "accept"}
 }
 
 // Decline returns a decline action result.
 func Decline() Output {
-	return results{}.Decline()
+	return output{action: "decline"}
 }
 
 // Cancel returns a cancel action result.
 func Cancel() Output {
-	return results{}.Cancel()
+	return output{action: "cancel"}
 }

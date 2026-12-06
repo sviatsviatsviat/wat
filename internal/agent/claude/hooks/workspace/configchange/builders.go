@@ -10,13 +10,13 @@ import (
 type Output = event.DecisionOutput
 
 // Context returns a context-injection-only ConfigChange result.
-func Context(text string) Output {
-	return results{}.Context(text)
+func Context(text string) event.DecisionOutput {
+	return event.ContextDecision(event.ConfigChange, text)
 }
 
 // Block returns a decision:"block" result that rejects the config change
 // (except policy_settings, which Claude does not allow hooks to block).
 // Encodes with SuccessExit; Claude processes JSON only on exit 0.
-func Block(reason string) Output {
-	return results{}.Block(reason)
+func Block(reason string) event.DecisionOutput {
+	return event.BlockDecision(event.ConfigChange, reason)
 }

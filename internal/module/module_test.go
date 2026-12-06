@@ -5,9 +5,28 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
 func noop(context.Context, *Repo) error { return nil }
+
+// stubHook is a Hook with a fixed name and targets.
+type stubHook struct {
+	name    string
+	targets []hookkit.Target
+}
+
+func (h stubHook) HookName() string          { return h.name }
+func (stubHook) HookSummary() string         { return "" }
+func (h stubHook) Targets() []hookkit.Target { return h.targets }
+func (stubHook) Invoke(context.Context, Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
+	return nil, nil
+}
+
+func stub(name string) stubHook {
+	return stubHook{name: name, targets: []hookkit.Target{{Agent: "claude", Event: "PreToolUse"}}}
+}
 
 func TestValidate(t *testing.T) {
 	tests := []struct {
@@ -48,6 +67,27 @@ func TestValidate(t *testing.T) {
 			name:    "nil Run",
 			mods:    []Module{{Name: "gh", Checks: []Check{{Name: "x"}}}},
 			wantErr: "no Run function",
+		},
+		{name: "valid hooks", mods: []Module{{Name: "gh", Hooks: []Hook{stub("guard"), stub("notify")}}, {Name: "docs", Hooks: []Hook{stub("guard")}}}},
+		{
+			name:    "empty hook name",
+			mods:    []Module{{Name: "gh", Hooks: []Hook{stub("")}}},
+			wantErr: "hook name",
+		},
+		{
+			name:    "uppercase hook name",
+			mods:    []Module{{Name: "gh", Hooks: []Hook{stub("Guard")}}},
+			wantErr: "hook name",
+		},
+		{
+			name:    "duplicate hook",
+			mods:    []Module{{Name: "gh", Hooks: []Hook{stub("guard"), stub("guard")}}},
+			wantErr: `hook "guard" is defined more than once`,
+		},
+		{
+			name:    "hook without targets",
+			mods:    []Module{{Name: "gh", Hooks: []Hook{stubHook{name: "guard"}}}},
+			wantErr: `hook "guard" targets no native event`,
 		},
 	}
 	for _, tt := range tests {

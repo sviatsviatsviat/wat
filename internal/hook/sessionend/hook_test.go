@@ -2,13 +2,11 @@ package sessionend_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	claudeend "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionend"
 	copilotend "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/session/sessionend"
 	cursorend "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/session/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/hook/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/hook/sessionend"
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -21,8 +19,7 @@ var cases = []hooktest.Case{
 }
 
 func TestHook_Targets(t *testing.T) {
-	old := hook.UseHooks().OnSessionEnd(func(context.Context, hook.SessionEndEvent) error { return nil })
-	hooktest.MatchTargets(t, sessionend.Hook{Name: "h"}, old)
+	hooktest.RequireTargets(t, sessionend.Hook{Name: "h"}, "claude/SessionEnd", "copilot/SessionEnd", "cursor/sessionEnd")
 }
 
 func TestHook_Contract(t *testing.T) {
@@ -36,24 +33,21 @@ func TestHook_Contract(t *testing.T) {
 	})
 }
 
-func TestHook_RunSeesTheEventOfTheRegistrationPath(t *testing.T) {
+func TestHook_RunEvent(t *testing.T) {
+	// The JSON of the Event that Run receives, by "agent/event".
+	wantEvents := map[string]string{
+		"claude/SessionEnd":  `{"Agent":"claude","Name":"SessionEnd","Session":"s1","Cwd":"","TranscriptPath":"","Life":{"Source":"","Reason":"clear","Model":"","InitialPrompt":"","Background":false}}`,
+		"copilot/SessionEnd": `{"Agent":"copilot","Name":"SessionEnd","Session":"s1","Cwd":"","TranscriptPath":"","Life":{"Source":"","Reason":"complete","Model":"","InitialPrompt":"","Background":false}}`,
+		"cursor/sessionEnd":  `{"Agent":"cursor","Name":"sessionEnd","Session":"c1","Cwd":"","TranscriptPath":"","Life":{"Source":"","Reason":"completed","Model":"","InitialPrompt":"","Background":false}}`,
+	}
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
-			var want, got sessionend.Event
-			hooktest.Dispatch(t, c, hook.UseHooks().OnSessionEnd(func(_ context.Context, e hook.SessionEndEvent) error {
-				want = e
-				return nil
-			}))
+			var got sessionend.Event
 			hooktest.Invoke(t, sessionend.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e sessionend.Event) error {
 				got = e
 				return nil
 			}}, c)
-			if want.Agent == "" {
-				t.Fatal("the registration path did not run")
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("Run saw %+v, the registration path saw %+v", got, want)
-			}
+			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
 }

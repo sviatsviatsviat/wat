@@ -7,13 +7,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/runtime"
 )
 
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
 func TestEncode_PermissionRequestDenyInterrupt(t *testing.T) {
-	out, code, err := results{}.Deny("blocked").WithInterrupt(true).Encode()
+	out, code, err := Deny("blocked").WithInterrupt(true).Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +26,7 @@ func TestEncode_PermissionRequestSoftDeny_notUserPrompt(t *testing.T) {
 	// SoftDeny must not encode a confirmation / "ask" decision: Copilot's
 	// permissionRequest schema is allow|deny only. Soft deny is behavior deny
 	// with exit 0; Noop/empty stdout is the fall-through to user prompting.
-	out, code, err := results{}.SoftDeny("needs user confirmation").Encode()
+	out, code, err := SoftDeny("needs user confirmation").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,11 +43,11 @@ func TestEncode_PermissionRequestSoftDeny_notUserPrompt(t *testing.T) {
 	if !strings.Contains(got, `"message":"needs user confirmation"`) {
 		t.Fatalf("SoftDeny must keep message: %s", got)
 	}
-	if (results{}).SoftDeny("x").Stop() {
+	if SoftDeny("x").Stop() {
 		t.Fatal("SoftDeny must not Stop remaining handlers")
 	}
 
-	denyOut, denyCode, err := results{}.Deny("blocked").Encode()
+	denyOut, denyCode, err := Deny("blocked").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,11 +57,11 @@ func TestEncode_PermissionRequestSoftDeny_notUserPrompt(t *testing.T) {
 	if !strings.Contains(string(denyOut), `"behavior":"deny"`) {
 		t.Fatalf("Deny must encode deny: %s", denyOut)
 	}
-	if !(results{}).Deny("blocked").Stop() {
+	if !Deny("blocked").Stop() {
 		t.Fatal("hard Deny must Stop remaining handlers")
 	}
 
-	noopOut, noopCode, err := results{}.Noop().Encode()
+	noopOut, noopCode, err := Noop().Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +71,7 @@ func TestEncode_PermissionRequestSoftDeny_notUserPrompt(t *testing.T) {
 }
 
 func TestDecode_PermissionRequest(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(`{"hook_event_name":"PermissionRequest","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","tool_name":"create","tool_input":{"path":"a.txt"}}`))
+	ev, err := Target().Decode([]byte(`{"hook_event_name":"PermissionRequest","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","tool_name":"create","tool_input":{"path":"a.txt"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,8 +92,8 @@ func TestMerge_PermissionRequest(t *testing.T) {
 	}{
 		{
 			name:          "hard_deny_beats_allow",
-			a:             results{}.Allow(),
-			b:             results{}.Deny("blocked"),
+			a:             Allow(),
+			b:             Deny("blocked"),
 			wantBehavior:  "deny",
 			wantMessage:   "blocked",
 			wantSuppress:  false,
@@ -104,8 +101,8 @@ func TestMerge_PermissionRequest(t *testing.T) {
 		},
 		{
 			name:          "soft_deny",
-			a:             results{}.Allow(),
-			b:             results{}.SoftDeny("confirm"),
+			a:             Allow(),
+			b:             SoftDeny("confirm"),
 			wantBehavior:  "deny",
 			wantMessage:   "confirm",
 			wantSuppress:  true,
@@ -113,8 +110,8 @@ func TestMerge_PermissionRequest(t *testing.T) {
 		},
 		{
 			name:          "hard_deny_beats_soft_deny",
-			a:             results{}.SoftDeny("soft"),
-			b:             results{}.Deny("hard"),
+			a:             SoftDeny("soft"),
+			b:             Deny("hard"),
 			wantBehavior:  "deny",
 			wantMessage:   "hard",
 			wantSuppress:  false,
@@ -122,8 +119,8 @@ func TestMerge_PermissionRequest(t *testing.T) {
 		},
 		{
 			name:          "soft_then_soft_keeps_suppress",
-			a:             results{}.SoftDeny("a"),
-			b:             results{}.SoftDeny("b"),
+			a:             SoftDeny("a"),
+			b:             SoftDeny("b"),
 			wantBehavior:  "deny",
 			wantMessage:   "b",
 			wantSuppress:  true,
@@ -131,8 +128,8 @@ func TestMerge_PermissionRequest(t *testing.T) {
 		},
 		{
 			name:          "interrupt_sticky",
-			a:             results{}.Allow().WithInterrupt(true),
-			b:             results{}.Deny("no"),
+			a:             Allow().WithInterrupt(true),
+			b:             Deny("no"),
 			wantBehavior:  "deny",
 			wantMessage:   "no",
 			wantSuppress:  false,
@@ -163,10 +160,10 @@ func TestStop_PermissionRequest(t *testing.T) {
 		out  Output
 		want bool
 	}{
-		{name: "hard_deny", out: results{}.Deny("no"), want: true},
-		{name: "soft_deny", out: results{}.SoftDeny("confirm"), want: false},
-		{name: "allow", out: results{}.Allow(), want: false},
-		{name: "noop", out: results{}.Noop(), want: false},
+		{name: "hard_deny", out: Deny("no"), want: true},
+		{name: "soft_deny", out: SoftDeny("confirm"), want: false},
+		{name: "allow", out: Allow(), want: false},
+		{name: "noop", out: Noop(), want: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -175,8 +172,4 @@ func TestStop_PermissionRequest(t *testing.T) {
 			}
 		})
 	}
-}
-
-func init() {
-	register(testCodec)
 }

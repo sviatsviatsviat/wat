@@ -3,17 +3,11 @@ package beforereadfile
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +26,7 @@ func TestDecode_BeforeReadFile(t *testing.T) {
 }
 
 func TestEncode_BeforeReadFileDeny_userMessageExitZero(t *testing.T) {
-	out, code, err := results{}.Deny("sensitive file blocked").Encode()
+	out, code, err := Deny("sensitive file blocked").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +46,7 @@ func TestEncode_BeforeReadFileDeny_userMessageExitZero(t *testing.T) {
 }
 
 func TestEncode_BeforeReadFileSoftDeny_userMessage(t *testing.T) {
-	out, code, err := results{}.SoftDeny("confirm read").Encode()
+	out, code, err := SoftDeny("confirm read").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +69,7 @@ func TestEncode_BeforeReadFileSoftDeny_userMessage(t *testing.T) {
 }
 
 func TestEncode_BeforeReadFileDeny_stripsChainedAgentFields(t *testing.T) {
-	out, code, err := results{}.Deny("sensitive").
+	out, code, err := Deny("sensitive").
 		WithAgentMessage("agent").
 		WithUpdatedInput(map[string]any{"path": "secret"}).
 		Encode()
@@ -95,8 +89,4 @@ func TestEncode_BeforeReadFileDeny_stripsChainedAgentFields(t *testing.T) {
 	if strings.Contains(got, "updated_input") {
 		t.Fatalf("beforeReadFile must omit chained updated_input: %s", got)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

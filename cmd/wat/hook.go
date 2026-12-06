@@ -36,12 +36,12 @@ func newHookCmd() *subcommandRunner {
 	return &subcommandRunner{
 		name:    "hook",
 		summary: "run the enabled modules' hooks for one agent event",
-		long: "Run the hooks of the modules that the repository's .wat/<module>.toml files enable, for one native\n" +
-			"event that an agent reports, reading the event payload from stdin.\n\n" +
+		long: "Run the hooks that the repository's .wat/<module>.toml files enable with [hooks.<name>] tables, for\n" +
+			"one native event that an agent reports, reading the event payload from stdin.\n\n" +
 			"Installed commands pass --agent and --event, and both are required. wat reads the payload once,\n" +
 			"runs every hook that handles the event in module order, merges their responses, writes one\n" +
 			"response to stdout and exits with the agent's code. An event that no enabled hook handles writes\n" +
-			"no response, warns on stderr and exits 0. A payload that names a different agent or event only warns on stderr.\n\n" +
+			"no response, warns on stderr and exits 0.\n\n" +
 			"A hook, decode, merge or encode error exits 1, which Claude Code and Cursor treat as fail-open, and\n" +
 			"so does a missing .wat/ directory or invalid configuration. With --fail-closed these failures exit\n" +
 			"with the agent's deny code instead: 2 for Claude Code and Cursor. Copilot blocks on exit 1 and\n" +

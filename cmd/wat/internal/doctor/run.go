@@ -6,12 +6,11 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // Run executes all doctor checks in order and returns the combined results:
 // the .wat/ project, its module configuration validated against mods, and the
-// installed hook entries against the events the enabled modules register.
+// installed hook entries against the events the enabled hooks target.
 func Run(deps Deps, mods []module.Module) []Result {
 	var results []Result
 	ctx := Context{}
@@ -32,7 +31,7 @@ func Run(deps Deps, mods []module.Module) []Result {
 
 	cfg, err := config.Load(ctx.WatDir, mods, config.Deps{ReadDir: deps.ReadDir, ReadFile: deps.ReadFile})
 	if err != nil {
-		ctx.ManifestErr = err
+		ctx.ConfigErr = err
 		results = append(results, Result{
 			Group:   "config",
 			Status:  Fail,
@@ -40,7 +39,7 @@ func Run(deps Deps, mods []module.Module) []Result {
 			Fix:     "fix the .wat/*.toml files named above and re-run wat doctor",
 		})
 	} else {
-		ctx.Manifest = run.Inspect(cfg.Hooks()...)
+		ctx.Config = cfg
 		results = append(results, Result{
 			Group:   "config",
 			Status:  Pass,

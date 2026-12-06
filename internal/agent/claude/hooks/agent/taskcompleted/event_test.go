@@ -3,13 +3,8 @@ package taskcompleted
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_TaskCompleted(t *testing.T) {
 	ev := mustDecode[Event](t, `{
@@ -39,7 +34,7 @@ func TestDecode_TaskCompleted(t *testing.T) {
 }
 
 func TestEncode_TaskCompletedBlock(t *testing.T) {
-	out, code, err := results{}.Block("not done").Encode()
+	out, code, err := Block("not done").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,13 +46,9 @@ func TestEncode_TaskCompletedBlock(t *testing.T) {
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

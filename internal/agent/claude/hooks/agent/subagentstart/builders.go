@@ -10,6 +10,6 @@ import (
 type Output = event.CommonOutput
 
 // Context returns a context-injection-only SubagentStart result.
-func Context(text string) Output {
-	return results{}.Context(text)
+func Context(text string) event.CommonOutput {
+	return event.ContextOutput(event.SubagentStart, text)
 }

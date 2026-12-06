@@ -3,11 +3,12 @@ package copilot
 import (
 	"testing"
 
-	sdkcopilot "github.com/sviatsviatsviat/wat/internal/agent/copilot"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/agentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstop"
 )
 
 func TestMapAgentStop_StopHookActive(t *testing.T) {
-	ev := MapAgentStop(sdkcopilot.AgentStop{
+	ev := MapAgentStop(agentstop.Event{
 		StopReason:     "end_turn",
 		StopHookActive: true,
 	})
@@ -20,7 +21,7 @@ func TestMapAgentStop_StopHookActive(t *testing.T) {
 }
 
 func TestMapAgentStopAsSubagent_StopHookActive(t *testing.T) {
-	hook := sdkcopilot.AgentStop{
+	hook := agentstop.Event{
 		StopReason:     "end_turn",
 		StopHookActive: true,
 	}
@@ -35,7 +36,7 @@ func TestMapAgentStopAsSubagent_StopHookActive(t *testing.T) {
 }
 
 func TestMapSubagentStop_LastAssistantMessage(t *testing.T) {
-	hook := sdkcopilot.SubagentStop{
+	hook := subagentstop.Event{
 		StopReason:           "end_turn",
 		LastAssistantMessage: "full final subagent response",
 	}

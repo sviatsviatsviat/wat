@@ -10,13 +10,13 @@ import (
 type Output = posttooluse.Output
 
 // Context returns recovery guidance for PostToolUseFailure events.
-func Context(text string) Output {
-	return results{}.Context(text)
+func Context(text string) posttooluse.Output {
+	return posttooluse.FailureContext(text)
 }
 
 // Block returns a decision:"block" result with an agent-facing reason.
 // The tool already failed; Claude feeds the reason next to the failure.
 // Encodes with SuccessExit; Claude processes JSON only on exit 0.
-func Block(reason string) Output {
-	return results{}.Block(reason)
+func Block(reason string) posttooluse.Output {
+	return posttooluse.FailureBlock(reason)
 }

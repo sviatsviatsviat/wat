@@ -27,6 +27,9 @@ type Hook interface {
 	// HookName is the hook's name within its module and the key of its
 	// [hooks.<name>] table in the module's config. It is never empty.
 	HookName() string
+	// HookSummary is a one-line description of what the hook does. It may be
+	// empty.
+	HookSummary() string
 	// Targets lists the native events the hook handles, one for a hook of a
 	// native event package. It is never empty.
 	Targets() []hookkit.Target
@@ -73,6 +76,9 @@ type ResultHook[E TargetEvent, O hookkit.Output] struct {
 // HookName returns h.Name.
 func (h ResultHook[E, O]) HookName() string { return h.Name }
 
+// HookSummary returns h.Summary.
+func (h ResultHook[E, O]) HookSummary() string { return h.Summary }
+
 // Targets returns the single native event of E.
 func (ResultHook[E, O]) Targets() []hookkit.Target { return targetsOf[E]() }
 
@@ -118,6 +124,9 @@ type ObserveHook[E TargetEvent] struct {
 
 // HookName returns h.Name.
 func (h ObserveHook[E]) HookName() string { return h.Name }
+
+// HookSummary returns h.Summary.
+func (h ObserveHook[E]) HookSummary() string { return h.Summary }
 
 // Targets returns the single native event of E.
 func (ObserveHook[E]) Targets() []hookkit.Target { return targetsOf[E]() }

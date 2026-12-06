@@ -10,12 +10,12 @@ import (
 type Output = event.ExitBlockOutput
 
 // Context returns a context-injection-only TeammateIdle result.
-func Context(text string) Output {
-	return results{}.Context(text)
+func Context(text string) event.ExitBlockOutput {
+	return event.ContextExitBlock(event.TeammateIdle, text)
 }
 
 // Block prevents the teammate from going idle via Claude exit 2 and stderr.
 // Prefer Block over WithContinue(false); continue:false stops the teammate.
-func Block(reason string) Output {
-	return results{}.Block(reason)
+func Block(reason string) event.ExitBlockOutput {
+	return event.BlockExitBlock(event.TeammateIdle, reason)
 }

@@ -1,3 +1,3 @@
-// Package claude maps Claude Code native hook events into the unified model
-// and registers portable handlers onto the Claude SDK adapter.
+// Package claude maps Claude Code native hook events into the normalized model
+// that the portable hook packages under internal/hook use.
 package claude

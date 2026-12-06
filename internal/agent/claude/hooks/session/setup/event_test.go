@@ -7,20 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
 
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
-func init() {
-	register(testCodec)
-}
-
 func TestDecode(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(`{"session_id":"s","hook_event_name":"Setup","trigger":"init"}`))
+	ev, err := Target().Decode([]byte(`{"session_id":"s","hook_event_name":"Setup","trigger":"init"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +25,7 @@ func TestDecode(t *testing.T) {
 }
 
 func TestEncode_Context(t *testing.T) {
-	out, code, err := results{}.Context("deps installed").Encode()
+	out, code, err := Context("deps installed").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +48,7 @@ func TestEncode_Context(t *testing.T) {
 func TestEncode_Env(t *testing.T) {
 	envPath := filepath.Join(t.TempDir(), "env.sh")
 	t.Setenv("CLAUDE_ENV_FILE", envPath)
-	out, code, err := results{}.Noop().WithEnv(map[string]string{"FOO": "bar"}).Encode()
+	out, code, err := Noop().WithEnv(map[string]string{"FOO": "bar"}).Encode()
 	if err != nil {
 		t.Fatal(err)
 	}

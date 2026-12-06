@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"regexp"
-
-	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // Module is a unit of repository policy compiled into wat. A repository
@@ -20,13 +18,11 @@ type Module struct {
 	// Checks are the module's checks, in the order wat check runs them. The
 	// zero value is a module without checks.
 	Checks []Check
-	// Hooks are the module's hook registrations, run when the module is
-	// enabled: wat hook invokes every handler of every entry for the event it
-	// is given, in this order, and wat install registers the native events
-	// they cover. The zero value is a module without hooks. This is a
-	// temporary shape: it holds today's registrar values until per-event
-	// Hook types replace them.
-	Hooks []run.Hooks
+	// Hooks are the module's hooks, in the order wat hook invokes them for
+	// an event that several of them handle, and the events wat install
+	// registers for an enabled module are the Targets of its enabled hooks.
+	// The zero value is a module without hooks.
+	Hooks []Hook
 }
 
 // Check is one verification of a repository, run by wat check in CI and
@@ -99,9 +95,9 @@ func ValidName(name string) bool {
 	return validName.MatchString(name)
 }
 
-// Validate reports why mods is not a usable module list: a module or check
-// with an invalid or repeated name, or a check without a Run function. It
-// returns nil for an empty list.
+// Validate reports why mods is not a usable module list: a module, check or
+// hook with an invalid or repeated name, a check without a Run function, or a
+// hook that targets no native event. It returns nil for an empty list.
 func Validate(mods []Module) error {
 	modules := make(map[string]bool, len(mods))
 	for _, m := range mods {
@@ -124,6 +120,21 @@ func Validate(mods []Module) error {
 			checks[c.Name] = true
 			if c.Run == nil {
 				return fmt.Errorf("module %q: check %q has no Run function", m.Name, c.Name)
+			}
+		}
+
+		hooks := make(map[string]bool, len(m.Hooks))
+		for _, h := range m.Hooks {
+			name := h.HookName()
+			if !ValidName(name) {
+				return fmt.Errorf("module %q: hook name %q is invalid: use lower-case letters, digits and single hyphens", m.Name, name)
+			}
+			if hooks[name] {
+				return fmt.Errorf("module %q: hook %q is defined more than once", m.Name, name)
+			}
+			hooks[name] = true
+			if len(h.Targets()) == 0 {
+				return fmt.Errorf("module %q: hook %q targets no native event", m.Name, name)
 			}
 		}
 	}

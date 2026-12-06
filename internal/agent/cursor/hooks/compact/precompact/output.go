@@ -7,7 +7,7 @@ import (
 )
 
 // Output is the response for preCompact events.
-// Construct via Results builders. A nil value is a no-op.
+// Construct via the builders in this package. A nil value is a no-op.
 type Output interface {
 	hookkit.Output
 	isOutput()

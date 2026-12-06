@@ -10,12 +10,12 @@ import (
 type Output = event.DecisionOutput
 
 // Context returns a context-injection-only PreCompact result.
-func Context(text string) Output {
-	return results{}.Context(text)
+func Context(text string) event.DecisionOutput {
+	return event.ContextDecision(event.PreCompact, text)
 }
 
 // Block returns a decision:"block" result that prevents compaction.
 // Encodes with SuccessExit; Claude processes JSON only on exit 0.
-func Block(reason string) Output {
-	return results{}.Block(reason)
+func Block(reason string) event.DecisionOutput {
+	return event.BlockDecision(event.PreCompact, reason)
 }

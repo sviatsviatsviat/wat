@@ -4,13 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 const copilotVSCodeStop = `{
   "hook_event_name": "Stop",
@@ -23,7 +18,7 @@ const copilotVSCodeStop = `{
 }`
 
 func TestDecode_VSCodeStop(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(copilotVSCodeStop))
+	ev, err := Target().Decode([]byte(copilotVSCodeStop))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +44,7 @@ func TestDecode_VSCodeStop(t *testing.T) {
 }
 
 func TestEncode_StopFollowUp(t *testing.T) {
-	out, code, err := results{}.FollowUp("run the tests").Encode()
+	out, code, err := FollowUp("run the tests").Encode()
 	if err != nil || code != 0 {
 		t.Fatal(err, code)
 	}
@@ -67,7 +62,7 @@ func TestDecode_VSCodeStopWithAgentScope(t *testing.T) {
   "agent_name": "task",
   "stop_reason": "end_turn"
 }`
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +82,7 @@ func TestDecode_VSCodeStopWithAgentScope(t *testing.T) {
 }
 
 func TestDecode_AgentStop(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(`{"hook_event_name":"Stop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","stop_reason":"end_turn"}`))
+	ev, err := Target().Decode([]byte(`{"hook_event_name":"Stop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","stop_reason":"end_turn"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +93,7 @@ func TestDecode_AgentStop(t *testing.T) {
 }
 
 func TestDecode_AgentStopWithAgentScope(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(`{"hook_event_name":"Stop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","agent_name":"task","stop_reason":"end_turn","stop_hook_active":true}`))
+	ev, err := Target().Decode([]byte(`{"hook_event_name":"Stop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","agent_name":"task","stop_reason":"end_turn","stop_hook_active":true}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +104,7 @@ func TestDecode_AgentStopWithAgentScope(t *testing.T) {
 }
 
 func TestDecode_AgentStopStopHookActive(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(`{"hook_event_name":"Stop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","stop_reason":"end_turn","stop_hook_active":true}`))
+	ev, err := Target().Decode([]byte(`{"hook_event_name":"Stop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","stop_reason":"end_turn","stop_hook_active":true}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,8 +112,4 @@ func TestDecode_AgentStopStopHookActive(t *testing.T) {
 	if !e.StopHookActive || e.Reason() != "end_turn" || e.IsSubagent() {
 		t.Fatalf("AgentStop=%+v", e)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

@@ -10,7 +10,6 @@ import (
 	cursorread "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforereadfile"
 	cursorshell "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforeshellexecution"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/hook/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/hook/pretool"
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -32,10 +31,7 @@ func hookReturning(res *pretool.Result) pretool.Hook {
 }
 
 func TestHook_Targets(t *testing.T) {
-	old := hook.UseHooks().OnPreTool(func(context.Context, hook.PreToolEvent, hook.PreToolResults) (hook.PreToolResult, error) {
-		return nil, nil
-	})
-	hooktest.MatchTargets(t, pretool.Hook{Name: "h"}, old)
+	hooktest.RequireTargets(t, pretool.Hook{Name: "h"}, "claude/PreToolUse", "copilot/PreToolUse", "cursor/preToolUse", "cursor/beforeShellExecution", "cursor/beforeMCPExecution", "cursor/beforeReadFile")
 }
 
 func TestHook_Contract(t *testing.T) {
@@ -49,38 +45,74 @@ func TestHook_Contract(t *testing.T) {
 	})
 }
 
-func TestHook_InvokeMatchesRegistration(t *testing.T) {
+func TestHook_InvokeResults(t *testing.T) {
 	input := map[string]any{"command": "ls -la"}
 	results := []struct {
 		name string
 		res  *pretool.Result
-		old  func(hook.PreToolResults) hook.PreToolResult
 	}{
-		{"allow", pretool.Allow(), func(r hook.PreToolResults) hook.PreToolResult { return r.Allow() }},
-		{"deny", pretool.Deny("no"), func(r hook.PreToolResults) hook.PreToolResult { return r.Deny("no") }},
-		{"ask", pretool.Ask("sure?"), func(r hook.PreToolResults) hook.PreToolResult { return r.Ask("sure?") }},
-		{"allow with updated input", pretool.Allow().WithUpdatedInput(input), func(r hook.PreToolResults) hook.PreToolResult {
-			return r.Allow().WithUpdatedInput(input)
-		}},
-		{"deny with updated input", pretool.Deny("no").WithUpdatedInput(input), func(r hook.PreToolResults) hook.PreToolResult {
-			return r.Deny("no").WithUpdatedInput(input)
-		}},
-		{"ask with updated input", pretool.Ask("sure?").WithUpdatedInput(input), func(r hook.PreToolResults) hook.PreToolResult {
-			return r.Ask("sure?").WithUpdatedInput(input)
-		}},
+		{"allow", pretool.Allow()},
+		{"deny", pretool.Deny("no")},
+		{"ask", pretool.Ask("sure?")},
+		{"allow with updated input", pretool.Allow().WithUpdatedInput(input)},
+		{"deny with updated input", pretool.Deny("no").WithUpdatedInput(input)},
+		{"ask with updated input", pretool.Ask("sure?").WithUpdatedInput(input)},
+	}
+	// The response each result produces for each case, by "result/agent/event".
+	wantResponses := map[string]hooktest.Response{
+		"allow/claude/PreToolUse":                              {Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}`},
+		"allow/copilot/PreToolUse":                             {Stdout: `{"permission_decision":"allow"}`},
+		"allow/cursor/preToolUse":                              {Stdout: `{"permission":"allow"}`},
+		"allow/cursor/beforeShellExecution":                    {Stdout: `{"permission":"allow"}`},
+		"allow/cursor/beforeMCPExecution":                      {Stdout: `{"permission":"allow"}`},
+		"allow/cursor/beforeReadFile":                          {Stdout: `{"permission":"allow"}`},
+		"deny/claude/PreToolUse":                               {Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"no"}}`},
+		"deny/copilot/PreToolUse":                              {Stdout: `{"permission_decision":"deny","permission_decision_reason":"no"}`},
+		"deny/cursor/preToolUse":                               {Stdout: `{"agent_message":"no","permission":"deny"}`, Exit: 2},
+		"deny/cursor/beforeShellExecution":                     {Stdout: `{"agent_message":"no","permission":"deny"}`, Exit: 2},
+		"deny/cursor/beforeMCPExecution":                       {Stdout: `{"agent_message":"no","permission":"deny"}`, Exit: 2},
+		"deny/cursor/beforeReadFile":                           {Stdout: `{"permission":"deny","user_message":"no"}`},
+		"ask/claude/PreToolUse":                                {Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"sure?"}}`},
+		"ask/copilot/PreToolUse":                               {Stdout: `{"permission_decision":"ask","permission_decision_reason":"sure?"}`},
+		"ask/cursor/preToolUse":                                {Stdout: `{"agent_message":"sure?","permission":"ask"}`},
+		"ask/cursor/beforeShellExecution":                      {Stdout: `{"agent_message":"sure?","permission":"ask"}`},
+		"ask/cursor/beforeMCPExecution":                        {Stdout: `{"agent_message":"sure?","permission":"ask"}`},
+		"ask/cursor/beforeReadFile":                            {Stdout: `{"permission":"deny","user_message":"sure?"}`},
+		"allow with updated input/claude/PreToolUse":           {Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","updatedInput":{"command":"ls -la"}}}`},
+		"allow with updated input/copilot/PreToolUse":          {Stdout: `{"modified_args":{"command":"ls -la"},"permission_decision":"allow"}`},
+		"allow with updated input/cursor/preToolUse":           {Stdout: `{"permission":"allow","updated_input":{"command":"ls -la"}}`},
+		"allow with updated input/cursor/beforeShellExecution": {Stdout: `{"permission":"allow","updated_input":{"command":"ls -la"}}`},
+		"allow with updated input/cursor/beforeMCPExecution":   {Stdout: `{"permission":"allow","updated_input":{"command":"ls -la"}}`},
+		"allow with updated input/cursor/beforeReadFile":       {Stdout: `{"permission":"allow","updated_input":{"command":"ls -la"}}`},
+		"deny with updated input/claude/PreToolUse":            {Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"no","updatedInput":{"command":"ls -la"}}}`},
+		"deny with updated input/copilot/PreToolUse":           {Stdout: `{"modified_args":{"command":"ls -la"},"permission_decision":"deny","permission_decision_reason":"no"}`},
+		"deny with updated input/cursor/preToolUse":            {Stdout: `{"agent_message":"no","permission":"deny","updated_input":{"command":"ls -la"}}`, Exit: 2},
+		"deny with updated input/cursor/beforeShellExecution":  {Stdout: `{"agent_message":"no","permission":"deny","updated_input":{"command":"ls -la"}}`, Exit: 2},
+		"deny with updated input/cursor/beforeMCPExecution":    {Stdout: `{"agent_message":"no","permission":"deny","updated_input":{"command":"ls -la"}}`, Exit: 2},
+		"deny with updated input/cursor/beforeReadFile":        {Stdout: `{"permission":"deny","user_message":"no"}`},
+		"ask with updated input/claude/PreToolUse":             {Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"sure?","updatedInput":{"command":"ls -la"}}}`},
+		"ask with updated input/copilot/PreToolUse":            {Stdout: `{"modified_args":{"command":"ls -la"},"permission_decision":"ask","permission_decision_reason":"sure?"}`},
+		"ask with updated input/cursor/preToolUse":             {Stdout: `{"agent_message":"sure?","permission":"ask","updated_input":{"command":"ls -la"}}`},
+		"ask with updated input/cursor/beforeShellExecution":   {Stdout: `{"agent_message":"sure?","permission":"ask","updated_input":{"command":"ls -la"}}`},
+		"ask with updated input/cursor/beforeMCPExecution":     {Stdout: `{"agent_message":"sure?","permission":"ask","updated_input":{"command":"ls -la"}}`},
+		"ask with updated input/cursor/beforeReadFile":         {Stdout: `{"permission":"deny","user_message":"sure?"}`},
 	}
 	for _, rc := range results {
 		for _, c := range cases {
-			t.Run(rc.name+"/"+c.Name(), func(t *testing.T) {
-				got := hooktest.Invoke(t, hookReturning(rc.res), c)
-				want := hooktest.Dispatch(t, c, hook.UseHooks().OnPreTool(func(_ context.Context, _ hook.PreToolEvent, r hook.PreToolResults) (hook.PreToolResult, error) {
-					return rc.old(r), nil
-				}))
-				if got != want {
-					t.Fatalf("Invoke wrote %+v, the registration path wrote %+v", got, want)
+			key := rc.name + "/" + c.Name()
+			t.Run(key, func(t *testing.T) {
+				want, ok := wantResponses[key]
+				if !ok {
+					t.Fatalf("no expected response for %s", key)
+				}
+				if got := hooktest.Invoke(t, hookReturning(rc.res), c); got != want {
+					t.Fatalf("response = %+v, want %+v", got, want)
 				}
 			})
 		}
+	}
+	if len(wantResponses) != len(results)*len(cases) {
+		t.Fatalf("%d expected responses for %d results and %d cases", len(wantResponses), len(results), len(cases))
 	}
 }
 

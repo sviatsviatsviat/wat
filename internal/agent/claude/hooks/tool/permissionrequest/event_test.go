@@ -9,13 +9,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
 
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
 func TestEncode_PermissionRequestInterrupt(t *testing.T) {
-	out, _, err := results{}.Deny("policy").WithInterrupt(true).Encode()
+	out, _, err := Deny("policy").WithInterrupt(true).Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +34,7 @@ func TestEncode_PermissionRequestUpdatedPermissions(t *testing.T) {
 			RuleContent: "rm -rf node_modules",
 		}},
 	}}
-	out, code, err := results{}.Allow().WithUpdatedPermissions(updates).Encode()
+	out, code, err := Allow().WithUpdatedPermissions(updates).Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +56,7 @@ func TestEncode_PermissionRequestUpdatedPermissions(t *testing.T) {
 		t.Fatalf("entry = %v", entry)
 	}
 	// Deny must not emit updatedPermissions even if set.
-	denied, _, err := results{}.Deny("no").WithUpdatedPermissions(updates).Encode()
+	denied, _, err := Deny("no").WithUpdatedPermissions(updates).Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,8 +126,8 @@ func TestMerge_PermissionRequest_updatedPermissionsOverwriteWarns(t *testing.T) 
 	}}
 	origFirstRules := append([]event.PermissionRule(nil), first[0].Rules...)
 	origSecondDirs := append([]string(nil), second[0].Directories...)
-	a := results{}.Allow().WithUpdatedPermissions(first)
-	b := results{}.Allow().WithUpdatedPermissions(second)
+	a := Allow().WithUpdatedPermissions(first)
+	b := Allow().WithUpdatedPermissions(second)
 	// Mutate caller-owned nested slices after With*; merge must keep clones.
 	second[0].Directories[0] = "/mutated"
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
@@ -156,7 +153,7 @@ func TestMerge_PermissionRequest_updatedPermissionsOverwriteWarns(t *testing.T) 
 
 func TestEncode_PermissionRequestEchoSuggestion(t *testing.T) {
 	ev := mustDecode[Event](t, permissionRequestPayload, event.PermissionRequest)
-	out, _, err := results{}.Allow().WithUpdatedPermissions(ev.PermissionSuggestions).Encode()
+	out, _, err := Allow().WithUpdatedPermissions(ev.PermissionSuggestions).Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,13 +163,9 @@ func TestEncode_PermissionRequestEchoSuggestion(t *testing.T) {
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

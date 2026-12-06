@@ -10,11 +10,16 @@ import (
 type Output = event.PermissionOutput
 
 // Allow returns an allow verdict encoded as permission only.
-func Allow() Output {
-	return results{}.Allow()
+func Allow() event.PermissionOutput {
+	return event.PermissionOnlyAllow()
 }
 
 // Deny returns a deny verdict encoded as permission only with process exit 0.
-func Deny() Output {
-	return results{}.Deny()
+func Deny() event.PermissionOutput {
+	return event.PermissionOnlyDeny()
+}
+
+// Noop returns an empty response (silent stdout).
+func Noop() event.PermissionOutput {
+	return event.NoopPermission()
 }

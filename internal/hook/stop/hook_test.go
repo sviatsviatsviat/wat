@@ -2,13 +2,11 @@ package stop_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	claudestop "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/stop/stopevent"
 	copilotstop "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/agentstop"
 	cursorstop "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/hook/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/hook/stop"
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -27,10 +25,7 @@ func hookReturning(res *stop.Result) stop.Hook {
 }
 
 func TestHook_Targets(t *testing.T) {
-	old := hook.UseHooks().OnStop(func(context.Context, hook.StopEvent, hook.StopResults) (hook.StopResult, error) {
-		return nil, nil
-	})
-	hooktest.MatchTargets(t, stop.Hook{Name: "h"}, old)
+	hooktest.RequireTargets(t, stop.Hook{Name: "h"}, "claude/Stop", "copilot/Stop", "cursor/stop")
 }
 
 func TestHook_Contract(t *testing.T) {
@@ -44,48 +39,54 @@ func TestHook_Contract(t *testing.T) {
 	})
 }
 
-func TestHook_RunSeesTheEventOfTheRegistrationPath(t *testing.T) {
+func TestHook_RunEvent(t *testing.T) {
+	// The JSON of the Event that Run receives, by "agent/event".
+	wantEvents := map[string]string{
+		"claude/Stop":  `{"Agent":"claude","Name":"Stop","Session":"s1","Cwd":"","TranscriptPath":"","Turn":{"Status":"","LoopCount":0,"StopHookActive":false,"LastAssistantMessage":"done"},"Subagent":null}`,
+		"copilot/Stop": `{"Agent":"copilot","Name":"Stop","Session":"s1","Cwd":"","TranscriptPath":"","Turn":{"Status":"end_turn","LoopCount":0,"StopHookActive":false,"LastAssistantMessage":""},"Subagent":null}`,
+		"cursor/stop":  `{"Agent":"cursor","Name":"stop","Session":"c1","Cwd":"","TranscriptPath":"","Turn":{"Status":"completed","LoopCount":0,"StopHookActive":false,"LastAssistantMessage":""},"Subagent":null}`,
+	}
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
-			var want, got stop.Event
-			hooktest.Dispatch(t, c, hook.UseHooks().OnStop(func(_ context.Context, e hook.StopEvent, _ hook.StopResults) (hook.StopResult, error) {
-				want = e
-				return nil, nil
-			}))
+			var got stop.Event
 			hooktest.Invoke(t, stop.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e stop.Event) (*stop.Result, error) {
 				got = e
 				return nil, nil
 			}}, c)
-			if want.Agent == "" {
-				t.Fatal("the registration path did not run")
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("Run saw %+v, the registration path saw %+v", got, want)
-			}
+			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
 }
 
-func TestHook_InvokeMatchesRegistration(t *testing.T) {
+func TestHook_InvokeResults(t *testing.T) {
 	results := []struct {
 		name string
 		res  *stop.Result
-		old  func(hook.StopResults) hook.StopResult
 	}{
-		{"follow up", stop.FollowUp("run the tests"), func(r hook.StopResults) hook.StopResult { return r.FollowUp("run the tests") }},
+		{"follow up", stop.FollowUp("run the tests")},
+	}
+	// The response each result produces for each case, by "result/agent/event".
+	wantResponses := map[string]hooktest.Response{
+		"follow up/claude/Stop":  {Stdout: `{"decision":"block","reason":"run the tests"}`},
+		"follow up/copilot/Stop": {Stdout: `{"decision":"block","reason":"run the tests"}`},
+		"follow up/cursor/stop":  {Stdout: `{"followup_message":"run the tests"}`},
 	}
 	for _, rc := range results {
 		for _, c := range cases {
-			t.Run(rc.name+"/"+c.Name(), func(t *testing.T) {
-				got := hooktest.Invoke(t, hookReturning(rc.res), c)
-				want := hooktest.Dispatch(t, c, hook.UseHooks().OnStop(func(_ context.Context, _ hook.StopEvent, r hook.StopResults) (hook.StopResult, error) {
-					return rc.old(r), nil
-				}))
-				if got != want {
-					t.Fatalf("Invoke wrote %+v, the registration path wrote %+v", got, want)
+			key := rc.name + "/" + c.Name()
+			t.Run(key, func(t *testing.T) {
+				want, ok := wantResponses[key]
+				if !ok {
+					t.Fatalf("no expected response for %s", key)
+				}
+				if got := hooktest.Invoke(t, hookReturning(rc.res), c); got != want {
+					t.Fatalf("response = %+v, want %+v", got, want)
 				}
 			})
 		}
+	}
+	if len(wantResponses) != len(results)*len(cases) {
+		t.Fatalf("%d expected responses for %d results and %d cases", len(wantResponses), len(results), len(cases))
 	}
 }
 

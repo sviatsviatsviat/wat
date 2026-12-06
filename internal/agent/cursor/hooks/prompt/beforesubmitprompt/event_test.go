@@ -8,14 +8,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +27,7 @@ func mustDecode[E any](t *testing.T, raw string) E {
 }
 
 func TestEncode_BeforeSubmitPromptBlock(t *testing.T) {
-	out, code, err := results{}.Block("blocked").Encode()
+	out, code, err := Block("blocked").Encode()
 	if err != nil {
 		t.Fatalf("encode: %v", err)
 	}
@@ -75,7 +72,7 @@ func TestDecode_BeforeSubmitPrompt(t *testing.T) {
 
 func TestMerge_BeforeSubmitPrompt(t *testing.T) {
 	t.Run("continue_false_sticky", func(t *testing.T) {
-		a := results{}.Block("first")
+		a := Block("first")
 		b := output{}.WithContinue(true).WithUserMessage("second")
 		merged, warnings, err := a.Merge(b.(hookkit.Output))
 		if err != nil {
@@ -94,7 +91,7 @@ func TestMerge_BeforeSubmitPrompt(t *testing.T) {
 	})
 
 	t.Run("later_continue_true", func(t *testing.T) {
-		a := results{}.Noop()
+		a := Noop()
 		b := output{}.WithContinue(true)
 		merged, warnings, err := a.Merge(b.(hookkit.Output))
 		if err != nil {
@@ -113,7 +110,7 @@ func TestMerge_BeforeSubmitPrompt(t *testing.T) {
 	})
 
 	t.Run("type_mismatch", func(t *testing.T) {
-		_, _, err := results{}.Noop().Merge(stopevent.NewResults().Noop().(hookkit.Output))
+		_, _, err := Noop().Merge(stopevent.Noop().(hookkit.Output))
 		if err == nil || !strings.Contains(err.Error(), "merge type mismatch") {
 			t.Fatalf("err = %v", err)
 		}
@@ -128,7 +125,7 @@ func TestStop_BeforeSubmitPrompt(t *testing.T) {
 	}{
 		{name: "nil", out: output{}, want: false},
 		{name: "true", out: output{}.WithContinue(true).(output), want: false},
-		{name: "false", out: results{}.Block("x").(output), want: true},
+		{name: "false", out: Block("x").(output), want: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -137,8 +134,4 @@ func TestStop_BeforeSubmitPrompt(t *testing.T) {
 			}
 		})
 	}
-}
-
-func init() {
-	register(testCodec)
 }
