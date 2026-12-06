@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "UserPromptExpansion"
+
 // Event is the UserPromptExpansion hook event.
 type Event struct {
 	event.Envelope
@@ -22,12 +24,12 @@ type Event struct {
 }
 
 // EventName returns the hook event name.
-func (Event) EventName() string { return event.UserPromptExpansion }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Claude Code UserPromptExpansion hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.UserPromptExpansion, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

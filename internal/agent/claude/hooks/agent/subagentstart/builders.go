@@ -11,5 +11,5 @@ type Output = event.CommonOutput
 
 // Context returns a context-injection-only SubagentStart result.
 func Context(text string) event.CommonOutput {
-	return event.ContextOutput(event.SubagentStart, text)
+	return event.ContextOutput(hookEventName, text)
 }

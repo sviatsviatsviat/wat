@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_FileChanged(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"FileChanged","file_path":"/Users/my-project/.envrc","event":"change"}`, event.FileChanged)
+	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"FileChanged","file_path":"/Users/my-project/.envrc","event":"change"}`, hookEventName)
 	if ev.FilePath != "/Users/my-project/.envrc" {
 		t.Fatalf("FilePath = %q", ev.FilePath)
 	}

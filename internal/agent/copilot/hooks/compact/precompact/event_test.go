@@ -2,8 +2,6 @@ package precompact
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 func TestDecode_PreCompact(t *testing.T) {
@@ -12,7 +10,7 @@ func TestDecode_PreCompact(t *testing.T) {
 		t.Fatal(err)
 	}
 	e, ok := ev.(Event)
-	if !ok || e.Instructions() != "keep" || e.EventName() != event.PreCompact {
+	if !ok || e.Instructions() != "keep" || e.EventName() != hookEventName {
 		t.Fatalf("PreCompact=%+v", ev)
 	}
 }

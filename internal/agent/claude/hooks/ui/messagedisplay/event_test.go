@@ -2,12 +2,10 @@ package messagedisplay
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode_MessageDisplay(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"MessageDisplay","turn_id":"1","message_id":"m1","index":0,"final":true,"delta":"hi"}`, event.MessageDisplay)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"MessageDisplay","turn_id":"1","message_id":"m1","index":0,"final":true,"delta":"hi"}`, hookEventName)
 }
 
 func mustDecode[E any](t *testing.T, raw, wantName string) E {

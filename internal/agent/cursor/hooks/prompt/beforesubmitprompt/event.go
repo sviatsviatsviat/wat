@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "beforeSubmitPrompt"
+
 // Event is the beforeSubmitPrompt hook event. Cursor calls it after the user
 // hits send and before the backend request. In hooks.json, matchers for this
 // event are matched against the value UserPromptSubmit (a config filter string,
@@ -19,12 +21,12 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.BeforeSubmitPrompt }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Cursor beforeSubmitPrompt hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.BeforeSubmitPrompt, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

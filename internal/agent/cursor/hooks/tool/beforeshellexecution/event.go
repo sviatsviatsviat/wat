@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "beforeShellExecution"
+
 // Event is the beforeShellExecution hook event.
 //
 // Permission responses use allow, deny, or ask. Unlike preToolUse (where ask is
@@ -23,12 +25,12 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.BeforeShellExecution }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Cursor beforeShellExecution hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.BeforeShellExecution, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

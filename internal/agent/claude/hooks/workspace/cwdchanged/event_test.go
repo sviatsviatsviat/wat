@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_CwdChanged(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"CwdChanged","new_cwd":"/new","old_cwd":"/old"}`, event.CwdChanged)
+	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"CwdChanged","new_cwd":"/new","old_cwd":"/old"}`, hookEventName)
 	if ev.NewCwd != "/new" || ev.OldCwd != "/old" {
 		t.Fatalf("cwd fields = %+v", ev)
 	}

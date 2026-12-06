@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "PermissionRequest"
+
 // Event is the PermissionRequest hook event.
 type Event struct {
 	event.Envelope
@@ -17,12 +19,12 @@ type Event struct {
 }
 
 // EventName returns the hook event name.
-func (Event) EventName() string { return event.PermissionRequest }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Claude Code PermissionRequest hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.PermissionRequest, Decode: decode}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

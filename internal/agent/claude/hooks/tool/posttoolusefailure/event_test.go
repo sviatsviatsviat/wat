@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_PostToolUseFailure(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PostToolUseFailure","tool_name":"Bash","error":"timeout"}`, event.PostToolUseFailure)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PostToolUseFailure","tool_name":"Bash","error":"timeout"}`, hookEventName)
 }
 
 func TestEncode_PostToolUseFailureContext(t *testing.T) {
@@ -27,8 +27,8 @@ func TestEncode_PostToolUseFailureContext(t *testing.T) {
 	if !ok {
 		t.Fatalf("missing hookSpecificOutput: %s", out)
 	}
-	if hso["hookEventName"] != event.PostToolUseFailure {
-		t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], event.PostToolUseFailure)
+	if hso["hookEventName"] != hookEventName {
+		t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], hookEventName)
 	}
 	if hso["additionalContext"] != "retry with smaller input" {
 		t.Fatalf("additionalContext = %v", hso["additionalContext"])

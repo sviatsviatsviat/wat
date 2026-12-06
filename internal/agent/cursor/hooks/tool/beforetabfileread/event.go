@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "beforeTabFileRead"
+
 // Event is the beforeTabFileRead hook event.
 //
 // Tab (inline completions) only; Cursor does not run this hook in cloud agents.
@@ -20,12 +22,12 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.BeforeTabFileRead }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Cursor beforeTabFileRead hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.BeforeTabFileRead, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

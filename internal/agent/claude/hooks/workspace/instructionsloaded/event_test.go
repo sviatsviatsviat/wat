@@ -2,12 +2,10 @@ package instructionsloaded
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode_InstructionsLoaded(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"InstructionsLoaded","file_path":"/f","memory_type":"Project","load_reason":"session_start"}`, event.InstructionsLoaded)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"InstructionsLoaded","file_path":"/f","memory_type":"Project","load_reason":"session_start"}`, hookEventName)
 }
 
 func mustDecode[E any](t *testing.T, raw, wantName string) E {

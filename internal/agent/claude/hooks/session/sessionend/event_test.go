@@ -2,8 +2,6 @@ package sessionend
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode(t *testing.T) {
@@ -15,7 +13,7 @@ func TestDecode(t *testing.T) {
 	if !ok {
 		t.Fatalf("got %T", ev)
 	}
-	if typed.EventName() != event.SessionEnd || typed.Reason != "clear" {
+	if typed.EventName() != hookEventName || typed.Reason != "clear" {
 		t.Fatalf("%+v", typed)
 	}
 }

@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "FileChanged"
+
 // Event is the FileChanged hook event.
 type Event struct {
 	event.Envelope
@@ -16,12 +18,12 @@ type Event struct {
 }
 
 // EventName returns the hook event name.
-func (Event) EventName() string { return event.FileChanged }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Claude Code FileChanged hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.FileChanged, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

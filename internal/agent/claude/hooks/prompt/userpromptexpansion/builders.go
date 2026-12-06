@@ -11,11 +11,11 @@ type Output = event.DecisionOutput
 
 // Context returns a context-injection-only UserPromptExpansion result.
 func Context(text string) event.DecisionOutput {
-	return event.ContextDecision(event.UserPromptExpansion, text)
+	return event.ContextDecision(hookEventName, text)
 }
 
 // Block returns a decision:"block" result with an agent-facing reason.
 // Encodes with SuccessExit; Claude processes JSON only on exit 0.
 func Block(reason string) event.DecisionOutput {
-	return event.BlockDecision(event.UserPromptExpansion, reason)
+	return event.BlockDecision(hookEventName, reason)
 }

@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 const copilotSubagentStop = `{
@@ -34,7 +32,7 @@ func TestDecode_SubagentStop(t *testing.T) {
 	if e.Name() != "task" || e.DisplayName() != "Task" {
 		t.Fatalf("identity Name=%q DisplayName=%q", e.Name(), e.DisplayName())
 	}
-	if e.Reason() != "end_turn" || e.EventName() != event.SubagentStop {
+	if e.Reason() != "end_turn" || e.EventName() != hookEventName {
 		t.Fatalf("Reason=%q EventName=%q", e.Reason(), e.EventName())
 	}
 	if e.LastAssistantMessage != "full final subagent response" {

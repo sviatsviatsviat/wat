@@ -2,8 +2,6 @@ package postcompact
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode_PostCompact(t *testing.T) {
@@ -12,7 +10,7 @@ func TestDecode_PostCompact(t *testing.T) {
 		"hook_event_name":"PostCompact",
 		"trigger":"manual",
 		"compact_summary":"Summary of the compacted conversation..."
-	}`, event.PostCompact)
+	}`, hookEventName)
 	if ev.Trigger != "manual" {
 		t.Fatalf("Trigger = %q", ev.Trigger)
 	}

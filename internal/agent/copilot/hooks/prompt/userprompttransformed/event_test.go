@@ -3,8 +3,6 @@ package userprompttransformed
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 func TestDecode_UserPromptTransformed(t *testing.T) {
@@ -13,7 +11,7 @@ func TestDecode_UserPromptTransformed(t *testing.T) {
 		t.Fatal(err)
 	}
 	e, ok := ev.(Event)
-	if !ok || e.Prompt != "hello" || e.TransformedPrompt != "HELLO" || e.EventName() != event.UserPromptTransformed {
+	if !ok || e.Prompt != "hello" || e.TransformedPrompt != "HELLO" || e.EventName() != hookEventName {
 		t.Fatalf("UserPromptTransformed=%+v", ev)
 	}
 }

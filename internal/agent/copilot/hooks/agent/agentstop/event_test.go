@@ -3,8 +3,6 @@ package agentstop
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 const copilotVSCodeStop = `{
@@ -26,7 +24,7 @@ func TestDecode_VSCodeStop(t *testing.T) {
 	if !ok {
 		t.Fatalf("got %T", ev)
 	}
-	if stop.EventName() != event.AgentStop {
+	if stop.EventName() != hookEventName {
 		t.Fatalf("EventName=%q", stop.EventName())
 	}
 	if stop.HookEventName != "Stop" {
@@ -70,7 +68,7 @@ func TestDecode_VSCodeStopWithAgentScope(t *testing.T) {
 	if !ok {
 		t.Fatalf("got %T, want Event", ev)
 	}
-	if stop.EventName() != event.AgentStop {
+	if stop.EventName() != hookEventName {
 		t.Fatalf("EventName=%q", stop.EventName())
 	}
 	if !stop.IsSubagent() || stop.Name() != "task" {

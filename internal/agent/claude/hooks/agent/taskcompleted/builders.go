@@ -11,11 +11,11 @@ type Output = event.ExitBlockOutput
 
 // Context returns a context-injection-only TaskCompleted result.
 func Context(text string) event.ExitBlockOutput {
-	return event.ContextExitBlock(event.TaskCompleted, text)
+	return event.ContextExitBlock(hookEventName, text)
 }
 
 // Block prevents marking the task completed via Claude exit 2 and stderr.
 // Prefer Block over WithContinue(false); continue:false stops the teammate.
 func Block(reason string) event.ExitBlockOutput {
-	return event.BlockExitBlock(event.TaskCompleted, reason)
+	return event.BlockExitBlock(hookEventName, reason)
 }

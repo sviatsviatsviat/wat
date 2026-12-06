@@ -2,8 +2,6 @@ package stopfailure
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode_Failure(t *testing.T) {
@@ -13,7 +11,7 @@ func TestDecode_Failure(t *testing.T) {
 		"error":"rate_limit",
 		"error_details":"429 Too Many Requests",
 		"last_assistant_message":"API Error: Rate limit reached"
-	}`, event.StopFailure)
+	}`, hookEventName)
 	if ev.Error != "rate_limit" {
 		t.Fatalf("Error = %q", ev.Error)
 	}
