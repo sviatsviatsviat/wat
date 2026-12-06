@@ -17,6 +17,15 @@ type Check struct {
 	// unreadable file; wat check treats it differently from a finding.
 	// Run must be non-nil.
 	Run func(ctx context.Context, repo *Repo) error
+	// Options returns a new value holding the check's options at their
+	// defaults: a pointer to a struct whose exported fields carry toml tags
+	// naming the keys, and a doc tag with a one-line description that wat init
+	// writes as a comment. wat decodes the keys of the check's table other
+	// than enabled into it and gives it to Run as Repo.Options. When the value
+	// has a Validate() error method, a non-nil error makes the configuration
+	// invalid. Nil means the check takes no options, and any key besides
+	// enabled is an error.
+	Options func() any
 }
 
 // Finding is one violation reported by a check.

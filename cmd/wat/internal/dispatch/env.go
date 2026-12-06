@@ -7,13 +7,14 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 )
 
 // moduleEnv is the common.Env of one enabled module.
 type moduleEnv struct {
 	root   string
 	module string
-	checks []checksapi.Check
+	checks []config.EnabledCheck
 }
 
 // Root returns the absolute path of the directory that contains .wat/.

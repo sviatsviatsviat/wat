@@ -34,8 +34,8 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 		return nil, nil
 	})
 	c := &config.Config{Modules: []config.Enabled{
-		{Module: modules.Module{Name: otherName}, Checks: []checksapi.Check{other}},
-		{Module: modules.Module{Name: "docs", Hooks: []common.Hook{probe}}, Checks: []checksapi.Check{finding, failing}},
+		{Module: modules.Module{Name: otherName}, Checks: []config.EnabledCheck{{Check: other}}},
+		{Module: modules.Module{Name: "docs", Hooks: []common.Hook{probe}}, Checks: []config.EnabledCheck{{Check: finding}, {Check: failing}}},
 	}}
 
 	if got := run(t, c, `{}`); got != (result{}) {
@@ -55,16 +55,20 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 
 func TestModuleEnv_Checks(t *testing.T) {
 	ran := 0
-	ok := checksapi.Check{Name: "ok", Run: func(context.Context, *checksapi.Repo) error { ran++; return nil }}
+	var gotOptions any
+	ok := checksapi.Check{Name: "ok", Run: func(_ context.Context, r *checksapi.Repo) error { ran++; gotOptions = r.Options; return nil }}
 	bad := checksapi.Check{Name: badName, Run: func(_ context.Context, r *checksapi.Repo) error {
 		ran++
 		r.Fail("", "partial finding")
 		return errors.New("boom")
 	}}
-	env := moduleEnv{root: "/r", module: "m", checks: []checksapi.Check{bad, ok}}
+	env := moduleEnv{root: "/r", module: "m", checks: []config.EnabledCheck{{Check: bad}, {Check: ok, Options: "opts"}}}
 	findings, err := env.Checks(context.Background())
 	if ran != 2 {
 		t.Fatalf("checks run = %d, want both despite the failure", ran)
+	}
+	if gotOptions != "opts" {
+		t.Fatalf("Repo.Options = %v, want the configured options", gotOptions)
 	}
 	if len(findings) != 1 || findings[0].Message != "partial finding" {
 		t.Fatalf("findings = %v, want the one reported before the failure", findings)

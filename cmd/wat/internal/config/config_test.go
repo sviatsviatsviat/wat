@@ -2,6 +2,7 @@ package config
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -16,6 +17,7 @@ import (
 )
 
 const (
+	enableLabels           = "[checks.labels]\nenabled = true\n"
 	claudePreToolUseTarget = "claude/PreToolUse"
 	docsTOML               = "docs.toml"
 	ghTOML                 = "gh.toml"
@@ -24,11 +26,30 @@ const (
 
 func run(context.Context, *checksapi.Repo) error { return nil }
 
+// sampleOptions are the options of the size check of testModules.
+type sampleOptions struct {
+	Limit  int64    `toml:"limit" doc:"The limit,\nin KiB."`
+	Names  []string `toml:"names" doc:"Names to skip."`
+	Plain  string
+	Hidden string `toml:"-"`
+	_      int
+}
+
+func newSampleOptions() any { return &sampleOptions{Limit: 10, Names: []string{}, Plain: "p"} }
+
+// Validate rejects a negative limit.
+func (o *sampleOptions) Validate() error {
+	if o.Limit < 0 {
+		return errors.New("limit must not be negative")
+	}
+	return nil
+}
+
 func testModules() []modules.Module {
 	return []modules.Module{
 		{
 			Name:   "gh",
-			Checks: []checksapi.Check{{Name: "pr-title", Run: run}, {Name: "labels", Run: run}, {Name: "size", Run: run}},
+			Checks: []checksapi.Check{{Name: "pr-title", Run: run}, {Name: "labels", Run: run}, {Name: "size", Run: run, Options: newSampleOptions}},
 			Hooks:  []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}},
 		},
 		{Name: "docs", Checks: []checksapi.Check{{Name: "links", Run: run}}, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
@@ -57,7 +78,7 @@ func summary(cfg *Config) []string {
 	for _, m := range cfg.Modules {
 		names := make([]string, len(m.Checks))
 		for i, c := range m.Checks {
-			names[i] = c.Name
+			names[i] = c.Check.Name
 		}
 		out = append(out, m.Module.Name+": "+strings.Join(names, " "))
 	}
@@ -94,7 +115,7 @@ func TestLoad(t *testing.T) {
 			name: "modules follow the module list, not file names",
 			files: map[string]string{
 				docsTOML: "[checks.links]\nenabled = true\n",
-				ghTOML:   "[checks.labels]\nenabled = true\n",
+				ghTOML:   enableLabels,
 			},
 			want: []string{"gh: labels", "docs: links"},
 		},
@@ -198,6 +219,54 @@ var loadErrorsCases = []loadErrorsCase{
 		want:  []string{ghTOMLErrPrefix, "unknown key hooks"},
 	},
 	{
+		name:  "option keys on a check without options",
+		files: map[string]string{ghTOML: "[checks.labels]\nenabled = true\nlimit = 2\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key checks.labels.limit"},
+	},
+	{
+		name:  "option key misspelled in case",
+		files: map[string]string{ghTOML: "[checks.size]\nenabled = true\nLimit = 2\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key checks.size.Limit"},
+	},
+	{
+		name:  "option key misspelled",
+		files: map[string]string{ghTOML: "[checks.size]\nenabled = true\nlimt = 2\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key checks.size.limt"},
+	},
+	{
+		name:  "excluded and unexported fields are not options",
+		files: map[string]string{ghTOML: "[checks.size]\nenabled = true\nHidden = \"x\"\n_ = 1\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key checks.size.Hidden, checks.size._"},
+	},
+	{
+		name:  "enabled is not a table",
+		files: map[string]string{ghTOML: "[checks.size]\nenabled = true\n[checks.size.enabled]\nx = 1\n"},
+		want:  []string{ghTOMLErrPrefix},
+	},
+	{
+		name:  "option of the wrong type",
+		files: map[string]string{ghTOML: "[checks.size]\nenabled = true\nlimit = \"big\"\n"},
+		want:  []string{ghTOMLErrPrefix, "checks.size: ", "limit"},
+	},
+	{
+		name:  "option rejected by Validate",
+		files: map[string]string{ghTOML: "[checks.size]\nenabled = true\nlimit = -1\n"},
+		want:  []string{ghTOMLErrPrefix, "checks.size: limit must not be negative"},
+	},
+	{
+		name:  "a disabled check's invalid option is still reported",
+		files: map[string]string{ghTOML: "[checks.size]\nenabled = false\nlimit = -1\n"},
+		want:  []string{ghTOMLErrPrefix, "checks.size: limit must not be negative"},
+	},
+	{
+		name:  "option problems are collected and sorted with the others",
+		files: map[string]string{ghTOML: "[checks.size]\nenabled = true\nlimit = -1\n[checks.labels]\n[checks.typo]\nenabled = true\n"},
+		want: []string{
+			ghTOMLErrPrefix,
+			`checks.labels: enabled is required; checks.size: limit must not be negative; module "gh" has no check "typo"`,
+		},
+	},
+	{
 		name:  "invalid TOML",
 		files: map[string]string{ghTOML: "[checks.labels\n"},
 		want:  []string{ghTOMLErrPrefix},
@@ -210,6 +279,57 @@ var loadErrorsCases = []loadErrorsCase{
 		},
 		want: []string{`module "gh" has no check "typo"`, `no module named "nope"`},
 	},
+}
+
+func TestLoad_options(t *testing.T) {
+	tests := []struct {
+		name  string
+		table string
+		want  *sampleOptions
+	}{
+		{name: "no option keys leave the defaults", table: "enabled = true\n", want: &sampleOptions{Limit: 10, Names: []string{}, Plain: "p"}},
+		{name: "a key absent keeps its default", table: "enabled = true\nlimit = 3\n", want: &sampleOptions{Limit: 3, Names: []string{}, Plain: "p"}},
+		{name: "keys replace their defaults", table: "enabled = true\nlimit = 0\nnames = [\"a\", \"b\"]\n", want: &sampleOptions{Limit: 0, Names: []string{"a", "b"}, Plain: "p"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := loadFixture(t, map[string]string{ghTOML: "[checks.size]\n" + tt.table})
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			got := cfg.Modules[0].Checks[0]
+			if got.Check.Name != "size" || !reflect.DeepEqual(got.Options, tt.want) {
+				t.Fatalf("check %s options = %+v, want %+v", got.Check.Name, got.Options, tt.want)
+			}
+		})
+	}
+
+	t.Run("a check without options has none", func(t *testing.T) {
+		cfg, err := loadFixture(t, map[string]string{ghTOML: enableLabels})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := cfg.Modules[0].Checks[0].Options; got != nil {
+			t.Fatalf("options = %+v, want nil", got)
+		}
+	})
+	t.Run("a disabled check is not enabled whatever its options", func(t *testing.T) {
+		cfg, err := loadFixture(t, map[string]string{ghTOML: "[checks.size]\nenabled = false\nlimit = 3\n"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(cfg.Modules[0].Checks) != 0 {
+			t.Fatalf("checks = %+v, want none", cfg.Modules[0].Checks)
+		}
+	})
+	t.Run("each load starts from fresh defaults", func(t *testing.T) {
+		files := map[string]string{ghTOML: "[checks.size]\nenabled = true\nlimit = 3\n"}
+		first, _ := loadFixture(t, files)
+		second, _ := loadFixture(t, files)
+		if first.Modules[0].Checks[0].Options == second.Modules[0].Checks[0].Options {
+			t.Fatal("two loads share one options value")
+		}
+	})
 }
 
 func TestLoad_noModules(t *testing.T) {
@@ -246,7 +366,7 @@ func TestLoad_readFileError(t *testing.T) {
 
 func TestLoad_doesNotRetainModuleList(t *testing.T) {
 	mods := testModules()
-	dir := writeFiles(t, map[string]string{ghTOML: "[checks.labels]\nenabled = true\n"})
+	dir := writeFiles(t, map[string]string{ghTOML: enableLabels})
 	cfg, err := Load(dir, mods, DefaultDeps())
 	if err != nil {
 		t.Fatal(err)

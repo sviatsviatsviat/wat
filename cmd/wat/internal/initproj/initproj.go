@@ -58,7 +58,11 @@ func Init(root string, mods []modules.Module, deps Deps, out io.Writer) error {
 			return err
 		}
 		if !exists {
-			if err := deps.WriteFile(path, []byte(Template(m)), 0o644); err != nil {
+			content, err := Template(m)
+			if err != nil {
+				return fmt.Errorf("template for module %s: %w", m.Name, err)
+			}
+			if err := deps.WriteFile(path, []byte(content), 0o644); err != nil {
 				return fmt.Errorf("write %s: %w", path, err)
 			}
 		}
@@ -69,8 +73,10 @@ func Init(root string, mods []modules.Module, deps Deps, out io.Writer) error {
 
 // Template returns the content of the .wat/<module>.toml that Init writes for
 // m: a header naming the module and, for every check in the module's order,
-// its summary as a comment above a table that enables it.
-func Template(m modules.Module) string {
+// its summary as a comment above a table that enables it and sets each option
+// of the check at its default, after the option's description as a comment. The
+// error is non-nil when a check's options cannot be written (config.OptionLines).
+func Template(m modules.Module) (string, error) {
 	var b strings.Builder
 	b.WriteString("# " + m.Name)
 	if m.Summary != "" {
@@ -83,8 +89,13 @@ func Template(m modules.Module) string {
 			b.WriteString("# " + oneLine(c.Summary) + "\n")
 		}
 		b.WriteString("[checks." + c.Name + "]\nenabled = true\n")
+		opts, err := config.OptionLines(c)
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(opts)
 	}
-	return b.String()
+	return b.String(), nil
 }
 
 // oneLine keeps a summary on one comment line, so that it cannot end the

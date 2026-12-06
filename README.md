@@ -12,7 +12,7 @@ wat ships these modules, each with checks and no hooks yet:
 - `docs`: `links` reports relative links in Markdown files that point to no
   file of the repository.
 - `files`: `size` reports regular files git tracks that are larger than
-  512 KiB.
+  `max-kib` KiB (default 512), except those matching a glob in `exempt`.
 
 The checks read the repository through git, so run them in a git checkout.
 
@@ -49,11 +49,16 @@ wat init
 
 `wat init` creates `.wat/` with one `<module>.toml` for every module compiled
 into wat. A file's presence enables its module and all of its hooks, and each
-check is turned on or off in it:
+check is turned on or off in it. A check's table also holds the options that
+check declares, which `wat init` writes with their defaults; a key the table
+omits keeps its default, and an unknown key or an invalid value is a
+configuration error:
 
 ```toml
 [checks.size]
 enabled = true
+max-kib = 1024
+exempt = ["pnpm-lock.yaml", "testdata/**"]
 ```
 
 Edit the files, or delete one to disable its module, then install the hooks

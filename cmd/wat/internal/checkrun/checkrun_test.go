@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -255,6 +256,41 @@ func TestRun_passesRootToChecks(t *testing.T) {
 	}
 	if gotRoot != root {
 		t.Fatalf("Repo.Root = %q, want %q", gotRoot, root)
+	}
+}
+
+func TestRun_passesOptionsToChecks(t *testing.T) {
+	type limit struct {
+		KiB int64 `toml:"kib"`
+	}
+	var got []any
+	record := func(options func() any) checksapi.Check {
+		return checksapi.Check{Name: "opt", Options: options, Run: func(_ context.Context, repo *checksapi.Repo) error {
+			got = append(got, repo.Options)
+			return nil
+		}}
+	}
+	tests := []struct {
+		name  string
+		check checksapi.Check
+		toml  string
+		want  any
+	}{
+		{name: "configured", check: record(func() any { return &limit{KiB: 5} }), toml: "[checks.opt]\nenabled = true\nkib = 9\n", want: &limit{KiB: 9}},
+		{name: "defaults", check: record(func() any { return &limit{KiB: 5} }), toml: "[checks.opt]\nenabled = true\n", want: &limit{KiB: 5}},
+		{name: "none", check: record(nil), toml: "[checks.opt]\nenabled = true\n", want: nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got = nil
+			deps, _, errOut := setup(t, map[string]string{alphaTOML: tt.toml}, []modules.Module{{Name: moduleAlpha, Checks: []checksapi.Check{tt.check}}})
+			if code := Run(context.Background(), nil, deps); code != ExitOK {
+				t.Fatalf("exit = %d, stderr %q", code, errOut)
+			}
+			if len(got) != 1 || !reflect.DeepEqual(got[0], tt.want) {
+				t.Fatalf("Repo.Options = %#v, want [%#v]", got, tt.want)
+			}
+		})
 	}
 }
 
