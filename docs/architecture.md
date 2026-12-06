@@ -2,8 +2,8 @@
 
 `wat` separates native hook protocols, portable policy, process dispatch, and
 CLI orchestration. The central design rule is that protocol-specific behavior
-stays in its agent SDK while the portable SDK depends on those SDKs and adapts
-only their common behavior.
+stays in its agent package while the portable `internal/hook` package depends on
+those packages and adapts only their common behavior.
 
 ## Decisions
 
@@ -16,42 +16,44 @@ describe the current code and are rewritten as that move lands.
 `wat hook`, `wat install`, `wat doctor` and `wat init` over the enabled
 modules' hooks, which replaced `wat run`, `wat test` and the `.wat/hooks.go`
 project, are its second; modules still register hooks through today's
-`run.Hooks` values until the SDK is restructured.
+`run.Hooks` values until the hook packages are restructured. Moving the former
+public SDK to `internal/hook`, `internal/agent/*` and `internal/run` was its
+third; nothing outside this repository imports them.
 
 ## Dependency direction
 
 ```text
 cmd/wat
-  -> sdk/claude, sdk/copilot, sdk/cursor
-  -> sdk/run
+  -> internal/agent/claude, internal/agent/copilot, internal/agent/cursor
+  -> internal/run
   -> internal/modules
 
 cmd/wat/internal/config
   -> internal/module
-  -> sdk/run
+  -> internal/run
   -> github.com/BurntSushi/toml
 
 internal/modules
   -> internal/module
 
 internal/module
-  -> sdk/run
+  -> internal/run
 
-sdk/agnostic
-  -> sdk/claude, sdk/copilot, sdk/cursor
-  -> sdk/run
+internal/hook
+  -> internal/agent/claude, internal/agent/copilot, internal/agent/cursor
+  -> internal/run
 
-sdk/claude, sdk/copilot, sdk/cursor
-  -> sdk/run
+internal/agent/claude, internal/agent/copilot, internal/agent/cursor
+  -> internal/run
   -> internal/hookkit
 
-sdk/run
+internal/run
   -> internal/hookkit
 ```
 
 The only third-party runtime dependency is the TOML parser, imported by
 `cmd/wat/internal/config` alone ([ADR-0002](decisions/0002-toml-dependency.md)).
-The per-agent SDKs do not import `sdk/agnostic`; reversing that edge would
+The per-agent packages do not import `internal/hook`; reversing that edge would
 create both an import cycle and an ownership problem.
 
 ## Package responsibilities
@@ -73,9 +75,9 @@ agents' native config files.
 The [`e2e`](../e2e/) package owns public end-to-end coverage: it builds
 `cmd/wat`, creates a real `.wat/` project, and exercises CLI commands.
 
-### `sdk/run`
+### `internal/run`
 
-`run` is the public process boundary. SDK registrars implement `run.Hooks` and
+`run` is the process boundary. The registrars implement `run.Hooks` and
 contribute native handlers to a sealed registry.
 
 `Dispatch` performs one dispatch cycle for a given agent and event, decoding
@@ -89,9 +91,9 @@ returns the native dialect/event manifest that `wat install` and `wat doctor`
 derive from the enabled modules' hooks. Registration metadata must therefore
 never be maintained in a separate CLI table.
 
-### Per-agent SDKs
+### Per-agent packages
 
-`sdk/claude`, `sdk/copilot`, and `sdk/cursor` own their complete native wire
+`internal/agent/claude`, `internal/agent/copilot`, and `internal/agent/cursor` own their complete native wire
 contracts:
 
 - event-name and dialect constants;
@@ -101,33 +103,33 @@ contracts:
 - payload detection and codec registration;
 - a fluent `UseHooks` registrar.
 
-Public package roots are facades. Most public types are aliases to vertical
+Agent package roots are facades. Most exported types are aliases to vertical
 event packages, one per native event:
 
 ```text
-sdk/<agent>/internal/hooks/<domain>/<event>/
+internal/agent/<agent>/internal/hooks/<domain>/<event>/
 ```
 
 Each event package owns its input, decoding, registration and, for
 result-emitting events, its builder and sealed output;
 [AGENTS.md](../AGENTS.md#how-we-build-things-copy-these-not-nearby-code)
-names the packages to copy. Wire field clusters that several events of one SDK
-share live once in that SDK's `internal/event`, and shared native concepts in its
+names the packages to copy. Wire field clusters that several events of one agent
+share live once in that agent's `internal/event`, and shared native concepts in its
 `internal/event`, `internal/runtime` or `internal/tools`, aliased deliberately
-from the package root. Native SDKs never share these types with each other.
+from the package root. Native agent packages never share these types with each other.
 
-Not every decoded event is registerable. The public `UseHooks` methods are the
+Not every decoded event is registerable. The exported `UseHooks` methods are the
 supported handler surface; decode-only event types serve internal adapters.
 
-### `sdk/agnostic`
+### `internal/hook`
 
-The portable SDK is an adapter layer, not a fourth wire protocol.
+The portable package is an adapter layer, not a fourth wire protocol.
 
-`sdk/agnostic/internal/model` defines the normalized leaf events and portable
+`internal/hook/internal/model` defines the normalized leaf events and portable
 result interfaces. Per-agent adapter packages:
 
 ```text
-sdk/agnostic/internal/{claude,copilot,cursor}
+internal/hook/internal/{claude,copilot,cursor}
 ```
 
 map native input to a normalized event, wrap native result builders behind the
@@ -135,12 +137,12 @@ portable interface, and return native outputs. A root `On*` method appends all
 supported native registrations to one deferred registrar.
 
 Canonical tool names and typed portable inputs live in
-`sdk/agnostic/tools`. Native names are always preserved on `ToolCall.Native`;
+`internal/hook/tools`. Native names are always preserved on `ToolCall.Native`;
 normalization must not discard protocol information.
 
 Portable APIs expose only behavior that all three agents can represent
 honestly. Agent-specific fields such as Claude session environment or Cursor
-prompt blocking remain in the native SDKs.
+prompt blocking remain in the native agent packages.
 
 ### `internal/module` and `internal/modules`
 
@@ -155,9 +157,9 @@ temporary shape that per-event hook types replace.
 
 ### `internal/hookkit`
 
-`hookkit` is the module-private protocol machinery the native SDKs share. It
-is not an author-facing SDK. Public packages should expose typed concepts,
-not leak general-purpose hookkit helpers merely for convenience.
+`hookkit` is the protocol machinery the native agent packages share. Their
+package roots should expose typed concepts, not general-purpose hookkit helpers
+merely for convenience.
 
 ## Core implementation patterns
 
@@ -196,8 +198,8 @@ document the deliberate downgrade; do not fabricate parity.
 
 ## Architectural invariants
 
-- Native SDKs never import `sdk/agnostic`.
-- Native wire encoding stays inside the owning SDK.
+- Native agent packages never import `internal/hook`.
+- Native wire encoding stays inside the owning agent package.
 - `wat install` and `wat doctor` derive registered events from `run.Inspect`
   over the enabled modules' hooks; the CLI keeps no event table of its own.
 - The TOML parser is the only third-party runtime dependency and only

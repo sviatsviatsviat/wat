@@ -11,9 +11,9 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/sdk/claude"
-	sdkrun "github.com/sviatsviatsviat/wat/sdk/run"
+	sdkrun "github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // captureStreams replaces the command's stdout and stderr for the test.

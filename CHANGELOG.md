@@ -18,12 +18,6 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   run or the configuration is invalid. The command needs only a `.wat/`
   directory, not `hooks.go` or `go.mod`. No modules ship yet, so the command
   runs nothing until the first one is added.
-- `run.Dispatch(ctx, agent, event, in, out, errw, hooks...)` in `sdk/run` runs
-  one hook cycle for the given agent and event in process and returns the exit
-  code instead of exiting the process. `run.Serve` is unchanged.
-- `claude.FailClosedExit`, `copilot.FailClosedExit` and `cursor.FailClosedExit`
-  name the exit code that makes each agent deny when the runner itself fails
-  (2, 1 and 2).
 
 ### Changed
 
@@ -60,6 +54,10 @@ The project intends to use [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- **Breaking:** the public SDK packages `sdk/agnostic`, `sdk/claude`,
+  `sdk/copilot`, `sdk/cursor` and `sdk/run` are no longer importable. They are
+  internal to wat and used to write its built-in modules; a Go module that
+  imported them must move its hooks into a module compiled into wat.
 - **Breaking:** `wat test` and its `--fixture`, `--expect` and `--verbose`
   flags are removed, together with the `.wat/testdata` fixtures it used.
 

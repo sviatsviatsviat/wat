@@ -11,10 +11,10 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude"
+	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/sdk/agnostic"
-	"github.com/sviatsviatsviat/wat/sdk/claude"
-	"github.com/sviatsviatsviat/wat/sdk/run"
+	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 const sessionStartPayload = `{"session_id":"s","hook_event_name":"SessionStart","source":"startup"}`
@@ -22,7 +22,7 @@ const sessionStartPayload = `{"session_id":"s","hook_event_name":"SessionStart",
 // portableContext adds text as session context through a portable hook.
 func portableContext(name, text string) module.Module {
 	return module.Module{Name: name, Hooks: []run.Hooks{
-		agnostic.UseHooks().OnSessionStart(func(_ context.Context, _ agnostic.SessionStartEvent, r agnostic.SessionStartResults) (agnostic.SessionStartResult, error) {
+		hook.UseHooks().OnSessionStart(func(_ context.Context, _ hook.SessionStartEvent, r hook.SessionStartResults) (hook.SessionStartResult, error) {
 			return r.Context(text), nil
 		}),
 	}}

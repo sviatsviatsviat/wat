@@ -16,11 +16,11 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	sdkclaude "github.com/sviatsviatsviat/wat/internal/agent/claude"
+	sdkcopilot "github.com/sviatsviatsviat/wat/internal/agent/copilot"
+	sdkcursor "github.com/sviatsviatsviat/wat/internal/agent/cursor"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	sdkclaude "github.com/sviatsviatsviat/wat/sdk/claude"
-	sdkcopilot "github.com/sviatsviatsviat/wat/sdk/copilot"
-	sdkcursor "github.com/sviatsviatsviat/wat/sdk/cursor"
-	"github.com/sviatsviatsviat/wat/sdk/run"
+	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // AgentPlan selects which agent configs to install.

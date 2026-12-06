@@ -24,7 +24,7 @@ The change is everything the branch differs from its base, committed or not. The
 - `git diff --merge-base <base>` for tracked files.
 - `git ls-files --others --exclude-standard` for new files; read each one.
 
-Judge the change against AGENTS.md, the godoc and comments of every package it touches, the package ownership and invariants in `docs/architecture.md`, and, for wire behavior, the host documentation the native SDK's package godoc links. Read the surrounding code and the callers of what changed, not only the hunks. Find callers, references and implementations of Go symbols with the Serena tools; use text search for literals, config, docs and fixtures.
+Judge the change against AGENTS.md, the godoc and comments of every package it touches, the package ownership and invariants in `docs/architecture.md`, and, for wire behavior, the host documentation the native agent package's godoc links. Read the surrounding code and the callers of what changed, not only the hunks. Find callers, references and implementations of Go symbols with the Serena tools; use text search for literals, config, docs and fixtures.
 
 ## What to report
 
@@ -36,7 +36,7 @@ Categories:
 - **scope**: a change the request does not need: a drive-by refactor, rename or reformat, unrequested work, or another package's design "fixed" in passing.
 - **design**: a structure that makes the code harder to change, test or reason about, with that cost stated: a unit with several responsibilities, coupling through shared mutable state, an abstraction that leaks its implementation, a misleading name, or logic that should be tested with injected dependencies entangled with process, file system or environment access. "Could be cleaner" is not a finding.
 - **overengineering**: an abstraction, option or generic parameter without a concrete responsibility or two call sites today; speculative events or extensibility; code the change made dead but kept.
-- **convention**: breaks a rule in AGENTS.md or a package's godoc, for example registration outside `bind.go`, a native SDK importing `sdk/agnostic`, wire behavior outside its owning SDK, a CLI event list not derived from `run.Inspect`, or godoc that restates the name instead of giving meaning.
+- **convention**: breaks a rule in AGENTS.md or a package's godoc, for example registration outside `bind.go`, a native agent package importing `internal/hook`, wire behavior outside its owning agent package, a CLI event list not derived from `run.Inspect`, or godoc that restates the name instead of giving meaning.
 - **check-gaming**: a check suppressed, skipped or loosened; a test that cannot fail or only mirrors the implementation; an exemption the user did not consent to.
 - **tests**: a requested or changed behavior without a behavior test at the right layer (unit with injected dependencies, or `e2e/` for the public CLI and hook flow); a bug fix whose test would pass without the fix.
 - **docs**: docs that disagree with what ships, planned behavior documented as shipped, godoc, help, a guide or the README not updated with what it describes, a change users can observe without a `CHANGELOG.md` entry, or a document that restates the code.
