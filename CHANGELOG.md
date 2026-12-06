@@ -30,7 +30,6 @@ The project intends to use [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **Breaking:** Building wat from source now requires Go 1.27.4 or newer.
 - **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module
   compiled into wat, enabling all of the module's checks with their summaries as
   comments; its hooks are active whenever the file exists. It
