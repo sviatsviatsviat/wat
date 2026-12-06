@@ -109,6 +109,11 @@ func TestIsWatManagedCommand_recognizesQuotedAndBasename(t *testing.T) {
 			want:    true,
 		},
 		{
+			name:    "other wat subcommand",
+			command: `/usr/local/bin/wat check --agent claude --event PreToolUse`,
+			want:    false,
+		},
+		{
 			name:    "other path with wat basename",
 			command: `/other/wat hook --agent claude --event PreToolUse`,
 			want:    true,
@@ -133,36 +138,9 @@ func TestIsWatManagedCommand_recognizesQuotedAndBasename(t *testing.T) {
 	}
 }
 
-func TestLegacyRunCommands(t *testing.T) {
-	watAbs := "/usr/bin/wat"
-	legacy := watAbs + " run --agent claude --event PreToolUse"
-	current := watAbs + " hook --agent claude --event PreToolUse"
-
-	if !IsLegacyRunCommand(legacy) || IsLegacyRunCommand(current) {
-		t.Fatalf("IsLegacyRunCommand: legacy = %v, current = %v", IsLegacyRunCommand(legacy), IsLegacyRunCommand(current))
-	}
-	if IsLegacyRunCommand(watAbs + " run --agent claude") {
-		t.Fatal("a command without --event is not a wat entry")
-	}
-	// Install must replace and remove entries an older wat wrote.
-	if !IsWatManagedCommand(legacy, "claude", "PreToolUse", watAbs) {
-		t.Fatal("legacy run entry must count as wat-managed for its event")
-	}
-	if !IsWatManagedAgentCommand(legacy, "claude", watAbs) {
-		t.Fatal("legacy run entry must count as wat-managed for its agent")
-	}
-	if agent, event, ok := ParseWatFlags(legacy); !ok || agent != "claude" || event != "PreToolUse" {
-		t.Fatalf("ParseWatFlags(legacy) = %q, %q, %v", agent, event, ok)
-	}
-	if IsWatManagedCommand(watAbs+" test --agent claude --event PreToolUse", "claude", "PreToolUse", watAbs) {
-		t.Fatal("only hook and run are wat commands")
-	}
-}
-
 func TestMentionsWatCommand(t *testing.T) {
 	for command, want := range map[string]bool{
 		"/usr/bin/wat hook --agent claude --event Stop": true,
-		"/usr/bin/wat run --agent claude --event Stop":  true,
 		"echo unrelated":     false,
 		"/usr/bin/wat check": false,
 	} {

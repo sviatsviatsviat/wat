@@ -36,20 +36,6 @@ func TestWatCheck_emptyProject(t *testing.T) {
 	}
 }
 
-func TestWatCheck_ignoresLegacyProjectFiles(t *testing.T) {
-	binary := buildWat(t)
-	dir := moduleProject(t, map[string]string{
-		"hooks.go":   "package main\n",
-		"go.mod":     "module wat-hooks\n",
-		".gitignore": ".cache/\n",
-	})
-
-	stdout, stderr, code := runWat(t, binary, dir, "check")
-	if code != 0 {
-		t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
-	}
-}
-
 func TestWatCheck_unknownModuleConfig(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{"nosuchmodule.toml": "[checks.x]\nenabled = true\n"})

@@ -15,7 +15,7 @@ func TestHandler_EffectiveCommand(t *testing.T) {
 		h    copilot.Handler
 		want string
 	}{
-		{name: "command", h: copilot.Handler{Command: "wat run"}, want: "wat run"},
+		{name: "command", h: copilot.Handler{Command: "wat hook"}, want: "wat hook"},
 		{name: "bash", h: copilot.Handler{Bash: "echo hi"}, want: "echo hi"},
 		{name: "powershell", h: copilot.Handler{PowerShell: "Write-Host hi"}, want: "Write-Host hi"},
 		{name: "command precedence", h: copilot.Handler{Command: "a", Bash: "b", PowerShell: "c"}, want: "a"},

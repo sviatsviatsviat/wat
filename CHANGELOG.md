@@ -9,6 +9,13 @@ The project intends to use [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `wat hook --agent <agent> --event <event>` runs the hooks of the modules that
+  `.wat/<module>.toml` files enable; both flags are required. An event that no
+  enabled hook handles writes no response, warns on stderr and exits 0. A
+  missing `.wat/` directory, an invalid configuration, or a hook, decode, merge
+  or encode error exits 1, or with `--fail-closed` the agent's deny code: 2 for
+  Claude Code and Cursor, and 1 for Copilot, which blocks on exit 1 and treats
+  exit 2 as a warning, so the flag changes nothing there.
 - `wat check [module | module/check ...]` runs the checks that a repository's
   `.wat/<module>.toml` files enable and prints each finding as
   `module/check: where: message`. A module's file enables the module and lists
@@ -16,44 +23,28 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   not listed are disabled, and an unknown module, check or key is an error.
   Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not
   run or the configuration is invalid. The command needs only a `.wat/`
-  directory, not `hooks.go` or `go.mod`. No modules ship yet, so the command
-  runs nothing until the first one is added.
+  directory. No modules ship yet, so the command runs nothing until the first
+  one is added.
 
 ### Changed
 
-- **Breaking:** `wat run` is now `wat hook` and requires both `--agent` and
-  `--event`; it runs the hooks of the modules that `.wat/<module>.toml` files
-  enable instead of a built `.wat/hooks.go` binary. An event that no enabled
-  hook handles writes no response, warns on stderr and exits 0. A missing
-  `.wat/` directory, an invalid configuration, or a hook, decode, merge or
-  encode error exits 1, or with `--fail-closed` the agent's deny code: 2 for
-  Claude Code and Cursor, and 1 for Copilot, which blocks on exit 1 and treats
-  exit 2 as a warning, so the flag changes nothing there. `wat run
-  --fail-closed` exited 2 for Copilot too, which let the operation proceed.
-  Re-run `wat install` so the agents' configs call `wat hook`.
-- **Breaking:** `.wat/hooks.go` projects are no longer built or run. A `.wat/`
-  directory now holds one `<module>.toml` file per enabled module, and wat
-  needs no Go toolchain, `go.mod` or build cache to run hooks. Hooks that
-  lived in a project's `hooks.go` must be provided by a module compiled into
-  wat.
 - **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module
   compiled into wat, enabling all of the module's checks with their summaries
-  as comments, instead of scaffolding `hooks.go`, `go.mod` and fixtures. It
+  as comments. It
   never overwrites an existing file, reports each path as created or kept, and
   its `--force` flag is gone.
 - **Breaking:** `wat install` derives the events to install from the hooks of
   the enabled modules, without building anything, and writes
-  `wat hook --agent <agent> --event <event>` commands. Entries written by
-  `wat run` are recognized as wat-managed and are replaced or removed when you
-  re-run `wat install`; `wat doctor` fails on them until you do.
+  `wat hook --agent <agent> --event <event>` commands.
 - **Breaking:** `wat doctor` is reduced to the `.wat/` directory, the module
   configuration, and the installed entries against the expected events
-  (missing, stale, duplicate, legacy `wat run`, invalid commands, wat on
+  (missing, stale, duplicate, invalid commands, wat on
   `PATH`). It no longer checks the Go toolchain, `go.mod`, compilation or the
   hook cache. Exit codes are unchanged.
 
 ### Removed
 
+- **Breaking:** `wat run` is removed; agent configs call `wat hook --agent <agent> --event <event>` (re-run `wat install`).
 - **Breaking:** the public SDK packages `sdk/agnostic`, `sdk/claude`,
   `sdk/copilot`, `sdk/cursor` and `sdk/run` are no longer importable. They are
   internal to wat and used to write its built-in modules; a Go module that

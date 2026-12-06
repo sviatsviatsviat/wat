@@ -111,31 +111,6 @@ func TestAgentInstall_results(t *testing.T) {
 	})
 }
 
-func TestAgentInstall_legacyRunCommand(t *testing.T) {
-	watAbs := "/usr/bin/wat"
-	body := []byte(`{
-		"hooks": {
-			"PreToolUse": [{
-				"hooks": [{"type":"command","command":"/usr/bin/wat run --agent claude --event PreToolUse"}]
-			}]
-		}
-	}`)
-	deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
-	results := agentInstall(deps, "claude", "/project/.claude/settings.json", watAbs, []string{"PreToolUse"})
-
-	if !hasMessageContaining(results, `uses the removed "wat run" command`) {
-		t.Fatalf("expected the legacy entry to fail, got %#v", results)
-	}
-	if !hasMessageContaining(results, "missing hook entry for PreToolUse") {
-		t.Fatalf("a legacy entry must not count as the installed hook entry, got %#v", results)
-	}
-	for _, r := range results {
-		if r.Status == Fail && r.Fix != "run wat install --agent claude" {
-			t.Fatalf("Fix = %q, want the reinstall command", r.Fix)
-		}
-	}
-}
-
 func TestCollectWatCommands(t *testing.T) {
 	t.Run("claude", func(t *testing.T) {
 		body := []byte(`{

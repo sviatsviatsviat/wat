@@ -158,67 +158,60 @@ func TestInstallProject_mergePreservesUnrelated(t *testing.T) {
 }
 
 func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
-	for name, subcommand := range map[string]string{"current": "hook", "legacy run": "run"} {
-		t.Run(name, func(t *testing.T) {
-			project := t.TempDir()
-			writeWatProjectFixture(t, project)
+	project := t.TempDir()
+	writeWatProjectFixture(t, project)
 
-			watAbs := filepath.Join(project, "bin", "wat")
-			cursorPath := filepath.Join(project, ".cursor", "hooks.json")
-			if err := os.MkdirAll(filepath.Dir(cursorPath), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			seed := hostcursor.File{
-				Version: 1,
-				Hooks: map[string][]json.RawMessage{
-					"preToolUse": {
-						mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " " + subcommand + " --agent cursor --event preToolUse"}),
-						mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: "echo keep-me"}),
-					},
-					// An event no enabled hook handles: its wat entry is stale.
-					"stop": {
-						mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " " + subcommand + " --agent cursor --event stop"}),
-					},
-				},
-			}
-			b, _ := json.MarshalIndent(seed, "", "  ")
-			b = append(b, '\n')
-			if err := os.WriteFile(cursorPath, b, 0o644); err != nil {
-				t.Fatal(err)
-			}
+	watAbs := filepath.Join(project, "bin", "wat")
+	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
+	if err := os.MkdirAll(filepath.Dir(cursorPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	seed := hostcursor.File{
+		Version: 1,
+		Hooks: map[string][]json.RawMessage{
+			"preToolUse": {
+				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " hook --agent cursor --event preToolUse"}),
+				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: "echo keep-me"}),
+			},
+			// An event no enabled hook handles: its wat entry is stale.
+			"stop": {
+				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " hook --agent cursor --event stop"}),
+			},
+		},
+	}
+	b, _ := json.MarshalIndent(seed, "", "  ")
+	b = append(b, '\n')
+	if err := os.WriteFile(cursorPath, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
 
-			deps := installTestDeps(project)
-			if err := installcfg.Install(installcfg.Config{
-				Agents:  installcfg.AgentPlan{Cursor: true},
-				WatPath: watAbs,
-				Modules: installTestModules(),
-			}, deps); err != nil {
-				t.Fatalf("installProject: %v", err)
-			}
+	deps := installTestDeps(project)
+	if err := installcfg.Install(installcfg.Config{
+		Agents:  installcfg.AgentPlan{Cursor: true},
+		WatPath: watAbs,
+		Modules: installTestModules(),
+	}, deps); err != nil {
+		t.Fatalf("installProject: %v", err)
+	}
 
-			gotBytes, err := os.ReadFile(cursorPath)
-			if err != nil {
-				t.Fatalf("read %s: %v", cursorPath, err)
-			}
-			if strings.Contains(string(gotBytes), " run --agent") {
-				t.Fatalf("a wat run entry survived the reinstall:\n%s", gotBytes)
-			}
-			var got hostcursor.File
-			if err := json.Unmarshal(gotBytes, &got); err != nil {
-				t.Fatalf("parse %s: %v", cursorPath, err)
-			}
-			if _, ok := got.Hooks["stop"]; ok {
-				t.Fatalf("stale stop entry was kept: %#v", got.Hooks["stop"])
-			}
-			var commands []string
-			for _, raw := range got.Hooks["preToolUse"] {
-				commands = append(commands, parseHandler[hostcursor.Handler](t, raw).Command)
-			}
-			want := []string{"echo keep-me", installcfg.WatHookCommand(watAbs, "cursor", "preToolUse")}
-			if !reflect.DeepEqual(commands, want) {
-				t.Fatalf("preToolUse commands = %q, want %q", commands, want)
-			}
-		})
+	gotBytes, err := os.ReadFile(cursorPath)
+	if err != nil {
+		t.Fatalf("read %s: %v", cursorPath, err)
+	}
+	var got hostcursor.File
+	if err := json.Unmarshal(gotBytes, &got); err != nil {
+		t.Fatalf("parse %s: %v", cursorPath, err)
+	}
+	if _, ok := got.Hooks["stop"]; ok {
+		t.Fatalf("stale stop entry was kept: %#v", got.Hooks["stop"])
+	}
+	var commands []string
+	for _, raw := range got.Hooks["preToolUse"] {
+		commands = append(commands, parseHandler[hostcursor.Handler](t, raw).Command)
+	}
+	want := []string{"echo keep-me", installcfg.WatHookCommand(watAbs, "cursor", "preToolUse")}
+	if !reflect.DeepEqual(commands, want) {
+		t.Fatalf("preToolUse commands = %q, want %q", commands, want)
 	}
 }
 
@@ -440,65 +433,58 @@ func TestInstallProject_claudeMergePreservesUnrelated(t *testing.T) {
 }
 
 func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
-	for name, subcommand := range map[string]string{"current": "hook", "legacy run": "run"} {
-		t.Run(name, func(t *testing.T) {
-			project := t.TempDir()
-			writeWatProjectFixture(t, project)
+	project := t.TempDir()
+	writeWatProjectFixture(t, project)
 
-			watAbs := filepath.Join(project, "bin", "wat")
-			event := claude.EventPreToolUse
-			seed := hostclaude.Settings{
-				Hooks: map[string][]hostclaude.MatcherGroup{
-					event: {
-						{
-							Hooks: []json.RawMessage{
-								mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " " + subcommand + " --agent claude --event " + event}),
-							},
-						},
+	watAbs := filepath.Join(project, "bin", "wat")
+	event := claude.EventPreToolUse
+	seed := hostclaude.Settings{
+		Hooks: map[string][]hostclaude.MatcherGroup{
+			event: {
+				{
+					Hooks: []json.RawMessage{
+						mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " hook --agent claude --event " + event}),
 					},
 				},
-			}
-			claudePath := filepath.Join(project, ".claude", "settings.json")
-			if err := os.MkdirAll(filepath.Dir(claudePath), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			b, _ := json.MarshalIndent(seed, "", "  ")
-			b = append(b, '\n')
-			if err := os.WriteFile(claudePath, b, 0o644); err != nil {
-				t.Fatal(err)
-			}
+			},
+		},
+	}
+	claudePath := filepath.Join(project, ".claude", "settings.json")
+	if err := os.MkdirAll(filepath.Dir(claudePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.MarshalIndent(seed, "", "  ")
+	b = append(b, '\n')
+	if err := os.WriteFile(claudePath, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
 
-			deps := installTestDeps(project)
-			if err := installcfg.Install(installcfg.Config{
-				Agents:  installcfg.AgentPlan{Claude: true},
-				WatPath: watAbs,
-				Modules: installTestModules(),
-			}, deps); err != nil {
-				t.Fatalf("installProject: %v", err)
-			}
+	deps := installTestDeps(project)
+	if err := installcfg.Install(installcfg.Config{
+		Agents:  installcfg.AgentPlan{Claude: true},
+		WatPath: watAbs,
+		Modules: installTestModules(),
+	}, deps); err != nil {
+		t.Fatalf("installProject: %v", err)
+	}
 
-			gotBytes, err := os.ReadFile(claudePath)
-			if err != nil {
-				t.Fatalf("read %s: %v", claudePath, err)
-			}
-			if strings.Contains(string(gotBytes), " run --agent") {
-				t.Fatalf("a wat run entry survived the reinstall:\n%s", gotBytes)
-			}
-			var got hostclaude.Settings
-			if err := json.Unmarshal(gotBytes, &got); err != nil {
-				t.Fatalf("parse %s: %v", claudePath, err)
-			}
-			var commands []string
-			for _, g := range got.Hooks[event] {
-				for _, raw := range g.Hooks {
-					commands = append(commands, parseHandler[hostclaude.Handler](t, raw).Command)
-				}
-			}
-			want := []string{installcfg.WatHookCommand(watAbs, "claude", event)}
-			if !reflect.DeepEqual(commands, want) {
-				t.Fatalf("%s commands = %q, want %q", event, commands, want)
-			}
-		})
+	gotBytes, err := os.ReadFile(claudePath)
+	if err != nil {
+		t.Fatalf("read %s: %v", claudePath, err)
+	}
+	var got hostclaude.Settings
+	if err := json.Unmarshal(gotBytes, &got); err != nil {
+		t.Fatalf("parse %s: %v", claudePath, err)
+	}
+	var commands []string
+	for _, g := range got.Hooks[event] {
+		for _, raw := range g.Hooks {
+			commands = append(commands, parseHandler[hostclaude.Handler](t, raw).Command)
+		}
+	}
+	want := []string{installcfg.WatHookCommand(watAbs, "claude", event)}
+	if !reflect.DeepEqual(commands, want) {
+		t.Fatalf("%s commands = %q, want %q", event, commands, want)
 	}
 }
 

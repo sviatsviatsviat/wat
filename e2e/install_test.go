@@ -26,16 +26,14 @@ func TestWatInstall_withoutModulesWritesNoEntries(t *testing.T) {
 	}
 }
 
-func TestWatInstall_removesOldWatRunEntries(t *testing.T) {
+func TestWatInstall_keepsForeignEntries(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, nil)
 	cursorDir := filepath.Join(dir, ".cursor")
 	if err := os.MkdirAll(cursorDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	seed := `{"version":1,"hooks":{"stop":[` +
-		`{"type":"command","command":"wat run --agent cursor --event stop"},` +
-		`{"type":"command","command":"echo keep-me"}]}}`
+	seed := `{"version":1,"hooks":{"stop":[{"type":"command","command":"echo keep-me"}]}}`
 	if err := os.WriteFile(filepath.Join(cursorDir, "hooks.json"), []byte(seed), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +46,7 @@ func TestWatInstall_removesOldWatRunEntries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(got), "wat run") || !strings.Contains(string(got), "echo keep-me") {
+	if !strings.Contains(string(got), "echo keep-me") {
 		t.Fatalf("hooks.json after install:\n%s", got)
 	}
 }

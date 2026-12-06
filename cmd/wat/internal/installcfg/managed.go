@@ -7,8 +7,7 @@ import (
 	"unicode"
 )
 
-// ParseWatFlags extracts --agent and --event from a wat hook shell command, or
-// from a legacy wat run one.
+// ParseWatFlags extracts --agent and --event from a wat hook shell command.
 func ParseWatFlags(command string) (agent, event string, ok bool) {
 	fields := splitCommandFields(command)
 	for i := 0; i < len(fields)-1; i++ {
@@ -23,14 +22,14 @@ func ParseWatFlags(command string) (agent, event string, ok bool) {
 }
 
 // IsWatManagedCommand reports whether command is a wat-managed hook entry for
-// agent and event. A legacy "wat run" entry counts as managed, so that install
-// replaces and removes it; IsLegacyRunCommand tells it apart.
+// agent and event; any other entry, however it mentions wat, is foreign and
+// left untouched.
 func IsWatManagedCommand(command, agent, event, watAbs string) bool {
 	parsedAgent, parsedEvent, ok := ParseWatFlags(command)
 	if !ok || parsedAgent != agent || parsedEvent != event {
 		return false
 	}
-	return isWatRunExecutable(command, watAbs)
+	return isWatHookCommand(command, watAbs)
 }
 
 // IsWatManagedAgentCommand reports whether command is a wat-managed hook entry
@@ -40,20 +39,12 @@ func IsWatManagedAgentCommand(command, agent, watAbs string) bool {
 	if !ok || parsedAgent != agent {
 		return false
 	}
-	return isWatRunExecutable(command, watAbs)
+	return isWatHookCommand(command, watAbs)
 }
 
-// IsLegacyRunCommand reports whether command has the shape of an entry that an
-// older wat wrote, "wat run --agent A --event E". wat no longer has a run
-// command, so such an entry only works after wat install rewrites it.
-func IsLegacyRunCommand(command string) bool {
+func isWatHookCommand(command, watAbs string) bool {
 	fields := splitCommandFields(strings.TrimSpace(command))
-	return len(fields) == 6 && fields[1] == legacyRunCommand
-}
-
-func isWatRunExecutable(command, watAbs string) bool {
-	fields := splitCommandFields(strings.TrimSpace(command))
-	if len(fields) != 6 || (fields[1] != hookCommand && fields[1] != legacyRunCommand) {
+	if len(fields) != 6 || fields[1] != hookCommand {
 		return false
 	}
 	program := fields[0]
@@ -65,10 +56,7 @@ func isWatRunExecutable(command, watAbs string) bool {
 	return base == "wat"
 }
 
-const (
-	hookCommand      = "hook"
-	legacyRunCommand = "run"
-)
+const hookCommand = "hook"
 
 // WatHookCommand builds the shell command wat install writes for an agent event.
 // Paths that contain whitespace or shell metacharacters are double-quoted with
@@ -78,11 +66,11 @@ func WatHookCommand(watAbs, agent, event string) string {
 }
 
 // MentionsWatCommand reports whether command looks like an entry that wat
-// install writes or an older wat wrote, "<wat> hook|run --agent ...". It is a
+// install writes, "<wat> hook --agent ...". It is a
 // cheap filter for finding candidates; ParseWatFlags and the IsWatManaged
 // functions decide whether a candidate is valid.
 func MentionsWatCommand(command string) bool {
-	return strings.Contains(command, hookCommand+" --agent ") || strings.Contains(command, legacyRunCommand+" --agent ")
+	return strings.Contains(command, hookCommand+" --agent ")
 }
 
 func quoteShellArg(s string) string {
