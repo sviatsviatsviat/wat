@@ -87,6 +87,24 @@ func TestNewRepo_listsFilesWithGit(t *testing.T) {
 	}
 }
 
+func TestNewRepo_listsTagsReachableFromHead(t *testing.T) {
+	root := t.TempDir()
+	runGit(t, root, "init", "--quiet")
+	commit := []string{"-c", "user.name=wat", "-c", "user.email=wat@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "x"}
+	runGit(t, root, commit...)
+	runGit(t, root, "tag", "v1.1.0-rc.1")
+	runGit(t, root, "tag", "v1.0.0")
+	runGit(t, root, "switch", "--quiet", "--create", "side")
+	runGit(t, root, commit...)
+	runGit(t, root, "tag", "v2.0.0")
+	runGit(t, root, "switch", "--quiet", "-")
+
+	tags, err := NewRepo(root, "m", "c").Tags(context.Background())
+	if want := []string{"v1.0.0", "v1.1.0-rc.1"}; err != nil || !reflect.DeepEqual(tags, want) {
+		t.Fatalf("Tags = %q, %v; want %q", tags, err, want)
+	}
+}
+
 func TestNewRepo_gitErrorQuotesStderr(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(root))
@@ -98,5 +116,8 @@ func TestNewRepo_gitErrorQuotesStderr(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "git ls-files -z") || !strings.Contains(err.Error(), "not a git repository") {
 			t.Fatalf("err = %v, want one naming the command and quoting git's stderr", err)
 		}
+	}
+	if _, err := repo.Tags(context.Background()); err == nil || !strings.Contains(err.Error(), "git tag --merged HEAD") || !strings.Contains(err.Error(), "not a git repository") {
+		t.Fatalf("Tags err = %v, want one naming the command and quoting git's stderr", err)
 	}
 }
