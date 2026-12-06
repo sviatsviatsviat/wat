@@ -2,6 +2,7 @@ package portable
 
 import (
 	"encoding/json"
+
 	"github.com/sviatsviatsviat/wat/internal/module"
 	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
 	portablepretool "github.com/sviatsviatsviat/wat/internal/portable/pretool"
