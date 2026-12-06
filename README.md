@@ -9,6 +9,11 @@ Copilot, and Cursor. It provides:
 
 The project currently requires Go 1.26.
 
+The accepted direction is to ship hooks and checks as modules compiled into
+`wat`, configured by TOML files in `.wat/`; see
+[ADR-0001](docs/decisions/0001-built-in-modules.md). `wat check` is the first
+step; hook projects work as described below until the rest lands.
+
 ## Quick start
 
 Install the CLI:
@@ -65,7 +70,8 @@ Run the command from a directory inside the target project, or set
 
 ## Commands
 
-`wat init`, `wat install`, `wat run`, `wat test`, `wat doctor` and `wat version`.
+`wat init`, `wat install`, `wat run`, `wat test`, `wat check`, `wat doctor` and
+`wat version`.
 `wat help` describes them, project discovery and the exit codes; `wat <command> -h`
 gives a command's behavior and flags.
 

@@ -7,6 +7,18 @@ The project intends to use [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `wat check [module | module/check ...]` runs the checks that a repository's
+  `.wat/<module>.toml` files enable and prints each finding as
+  `module/check: where: message`. A module's file enables the module and lists
+  its checks as `[checks.<name>]` tables with `enabled = true|false`; checks
+  not listed are disabled, and an unknown module, check or key is an error.
+  Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not
+  run or the configuration is invalid. The command needs only a `.wat/`
+  directory, not `hooks.go` or `go.mod`. No modules ship yet, so the command
+  runs nothing until the first one is added.
+
 ## [v0.4.0-alpha] - 2026-08-04
 
 ### Added

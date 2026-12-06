@@ -1,0 +1,163 @@
+package checkrun
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/internal/module"
+)
+
+// Exit codes returned by Run.
+const (
+	// ExitOK means every selected check ran and none reported a finding.
+	ExitOK = 0
+	// ExitFindings means at least one check reported a finding and none
+	// failed to run. It equals ExitUsage by design.
+	ExitFindings = 1
+	// ExitUsage means an argument names an unknown module or check, or one
+	// the repository has not enabled; nothing ran.
+	ExitUsage = 1
+	// ExitError means the project or its configuration could not be loaded,
+	// or a check returned an error. It takes precedence over ExitFindings.
+	ExitError = 3
+)
+
+// Deps holds the injectable dependencies of Run.
+type Deps struct {
+	// Project locates the repository root.
+	Project project.Deps
+	// Config reads the module config files.
+	Config config.Deps
+	// Modules is every module wat knows; config files may only name these.
+	Modules []module.Module
+	// Stdout receives findings, one per line.
+	Stdout io.Writer
+	// Stderr receives usage and configuration errors and the errors checks
+	// return.
+	Stderr io.Writer
+}
+
+// Run executes wat check. args are the selections: "module" selects the
+// enabled checks of an enabled module and "module/check" one enabled check.
+// With no args every enabled check runs. Selected checks run in module order,
+// then check order, whatever the order of args, and a failing check does not
+// stop the later ones. Each finding is printed to stdout as
+// "module/check: where: message", without "where: " when the finding has no
+// location; each check error is printed to stderr as "module/check: could not check: error".
+func Run(ctx context.Context, args []string, deps Deps) int {
+	root, err := project.ResolveRoot(deps.Project)
+	if err != nil {
+		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", err)
+		return ExitError
+	}
+	cfg, err := config.Load(project.Dir(root), deps.Modules, deps.Config)
+	if err != nil {
+		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", err)
+		return ExitError
+	}
+	selected, err := selectChecks(cfg, deps.Modules, args)
+	if err != nil {
+		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", err)
+		return ExitUsage
+	}
+
+	var findings, failed bool
+	for _, s := range selected {
+		repo := module.NewRepo(root, s.module, s.check.Name)
+		runErr := s.check.Run(ctx, repo)
+		for _, f := range repo.Findings() {
+			findings = true
+			_, _ = fmt.Fprintln(deps.Stdout, formatFinding(f))
+		}
+		if runErr != nil {
+			failed = true
+			_, _ = fmt.Fprintf(deps.Stderr, "%s/%s: could not check: %v\n", s.module, s.check.Name, runErr)
+		}
+	}
+	switch {
+	case failed:
+		return ExitError
+	case findings:
+		return ExitFindings
+	}
+	return ExitOK
+}
+
+func formatFinding(f module.Finding) string {
+	if f.Where == "" {
+		return fmt.Sprintf("%s/%s: %s", f.Module, f.Check, f.Message)
+	}
+	return fmt.Sprintf("%s/%s: %s: %s", f.Module, f.Check, f.Where, f.Message)
+}
+
+type selection struct {
+	module string
+	check  module.Check
+}
+
+// selectChecks resolves args against the enabled checks of cfg. all lists
+// every module wat knows so that an argument for a module the repository has
+// not enabled gets a message that says so.
+func selectChecks(cfg *config.Config, all []module.Module, args []string) ([]selection, error) {
+	enabled := make(map[string]config.Enabled, len(cfg.Modules))
+	for _, m := range cfg.Modules {
+		enabled[m.Module.Name] = m
+	}
+	known := make(map[string]module.Module, len(all))
+	for _, m := range all {
+		known[m.Name] = m
+	}
+
+	wholeModule := map[string]bool{}
+	wantedChecks := map[string]map[string]bool{}
+	for _, arg := range args {
+		modName, checkName, hasCheck := strings.Cut(arg, "/")
+		if modName == "" || (hasCheck && checkName == "") || strings.Contains(checkName, "/") {
+			return nil, fmt.Errorf("invalid argument %q: want module or module/check", arg)
+		}
+		if _, ok := known[modName]; !ok {
+			return nil, fmt.Errorf("unknown module %q", modName)
+		}
+		e, ok := enabled[modName]
+		if !ok {
+			return nil, fmt.Errorf("module %q is not enabled: create .wat/%s%s", modName, modName, config.Ext)
+		}
+		if !hasCheck {
+			wholeModule[modName] = true
+			continue
+		}
+		if !hasCheckNamed(known[modName], checkName) {
+			return nil, fmt.Errorf("module %q has no check %q", modName, checkName)
+		}
+		if !hasCheckNamed(module.Module{Checks: e.Checks}, checkName) {
+			return nil, fmt.Errorf("check %s/%s is not enabled in .wat/%s%s", modName, checkName, modName, config.Ext)
+		}
+		if wantedChecks[modName] == nil {
+			wantedChecks[modName] = map[string]bool{}
+		}
+		wantedChecks[modName][checkName] = true
+	}
+
+	var out []selection
+	for _, m := range cfg.Modules {
+		for _, c := range m.Checks {
+			if len(args) == 0 || wholeModule[m.Module.Name] || wantedChecks[m.Module.Name][c.Name] {
+				out = append(out, selection{module: m.Module.Name, check: c})
+			}
+		}
+	}
+	return out, nil
+}
+
+func hasCheckNamed(m module.Module, name string) bool {
+	for _, c := range m.Checks {
+		if c.Name == name {
+			return true
+		}
+	}
+	return false
+}
