@@ -91,6 +91,15 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   `.wat/exemptions.toml`, with `[[hooks.config]]` tables for the files that
   configure checks. `wat init` writes defaults that protect wat's own
   `.wat/*.toml` files and hook entries.
+- The `dependencies` module: a hook that asks the user before an agent adds a
+  dependency. Before a Bash call, its PreTool hook asks when the command, with
+  the redirections that create no file removed, matches a pattern of
+  `commands`. Before an Edit or Write of a `[[hooks.manifest]]` file, it asks
+  when the change adds a dependency name, read as the keys of the file's
+  `json-keys` objects or as the first group of its `line` pattern; a manifest
+  that does not parse gets no opinion. Every pattern is a Go regular expression
+  in the `[hooks]` table of `.wat/dependencies.toml`, which `wat init` writes
+  empty, so the hook does nothing until a repository fills it in.
 
 ### Changed
 

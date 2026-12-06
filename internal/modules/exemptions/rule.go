@@ -44,7 +44,7 @@ func newRule(s *settings) (*rule, error) {
 		patterns []string
 		into     *[]*regexp.Regexp
 	}{{s.Inline, &r.inline}, {s.Weakening, &r.weakening}, {s.SkipLists, &r.skipLists}} {
-		if *set.into, err = compileAll(set.patterns); err != nil {
+		if *set.into, err = consent.CompileAll(set.patterns); err != nil {
 			return nil, err
 		}
 	}
@@ -58,19 +58,6 @@ func newRule(s *settings) (*rule, error) {
 		r.config = append(r.config, cr)
 	}
 	return r, nil
-}
-
-// compileAll compiles each pattern.
-func compileAll(patterns []string) ([]*regexp.Regexp, error) {
-	out := make([]*regexp.Regexp, 0, len(patterns))
-	for _, p := range patterns {
-		re, err := regexp.Compile(p)
-		if err != nil {
-			return nil, fmt.Errorf("pattern %q: %w", p, err)
-		}
-		out = append(out, re)
-	}
-	return out, nil
 }
 
 // empty reports whether the rule can never find anything: no file is a code

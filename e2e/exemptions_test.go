@@ -17,6 +17,13 @@ const (
 	weakFiles    = "[checks.size]\nenabled = false\n"
 	hookStop     = "Stop"
 	eventKey     = "hook_event_name"
+	hookPreTool  = "PreToolUse"
+	toolNameKey  = "tool_name"
+	toolInputKey = "tool_input"
+	toolEdit     = "Edit"
+	filePathKey  = "file_path"
+	oldStringKey = "old_string"
+	newStringKey = "new_string"
 )
 
 // exemptionsRepo returns a git repository whose main branch holds a
@@ -48,20 +55,27 @@ func claudePayload(t *testing.T, dir string, fields map[string]any) string {
 	return string(raw)
 }
 
-func TestWatHook_exemptionsAsksBeforeAnInlineExemption(t *testing.T) {
-	binary := buildWat(t)
-	dir := exemptionsRepo(t, jsExemptions)
-
+// preToolStdout runs the PreToolUse hook of the built wat in dir with the
+// Claude tool call, requires a clean exit, and returns what it printed.
+func preToolStdout(t *testing.T, binary, dir, tool string, input map[string]any) string {
+	t.Helper()
 	payload := claudePayload(t, dir, map[string]any{
-		eventKey:      "PreToolUse",
-		"tool_name":   "Edit",
-		"tool_input":  map[string]any{"file_path": filepath.Join(dir, "src", "a.ts"), "old_string": "run();", "new_string": eslintLine},
+		eventKey:      hookPreTool,
+		toolNameKey:   tool,
+		toolInputKey:  input,
 		"tool_use_id": "t1",
 	})
-	stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(payload), cmdHook, flagAgent, agentClaude, flagEvent, "PreToolUse")
+	stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(payload), cmdHook, flagAgent, agentClaude, flagEvent, hookPreTool)
 	if code != 0 || stderr != "" {
-		t.Fatalf("exit = %d, stderr = %q, want 0 and empty\nstdout:\n%s", code, stderr, stdout)
+		t.Fatalf("%s: exit = %d, stderr = %q, want 0 and empty\nstdout:\n%s", tool, code, stderr, stdout)
 	}
+	return stdout
+}
+
+// permissionOf returns the permission decision and reason in the stdout of a
+// PreToolUse hook.
+func permissionOf(t *testing.T, stdout string) (decision, reason string) {
+	t.Helper()
 	var out struct {
 		Output struct {
 			Decision string `json:"permissionDecision"`
@@ -71,19 +85,23 @@ func TestWatHook_exemptionsAsksBeforeAnInlineExemption(t *testing.T) {
 	if err := json.Unmarshal([]byte(stdout), &out); err != nil {
 		t.Fatalf("stdout = %q: %v", stdout, err)
 	}
+	return out.Output.Decision, out.Output.Reason
+}
+
+func TestWatHook_exemptionsAsksBeforeAnInlineExemption(t *testing.T) {
+	binary := buildWat(t)
+	dir := exemptionsRepo(t, jsExemptions)
+	file := filepath.Join(dir, "src", "a.ts")
+
+	stdout := preToolStdout(t, binary, dir, toolEdit, map[string]any{filePathKey: file, oldStringKey: "run();", newStringKey: eslintLine})
+	decision, reason := permissionOf(t, stdout)
 	want := "Exemption guard: an inline check exemption in src/a.ts. Suppressing or weakening a check needs the user's consent. (AGENTS.md \"Exemptions\")"
-	if out.Output.Decision != "ask" || out.Output.Reason != want {
-		t.Fatalf("decision = %q, reason = %q, want an ask with %q", out.Output.Decision, out.Output.Reason, want)
+	if decision != "ask" || reason != want {
+		t.Fatalf("decision = %q, reason = %q, want an ask with %q", decision, reason, want)
 	}
 
-	harmless := claudePayload(t, dir, map[string]any{
-		eventKey:     "PreToolUse",
-		"tool_name":  "Edit",
-		"tool_input": map[string]any{"file_path": filepath.Join(dir, "src", "a.ts"), "old_string": "run();", "new_string": "other();"},
-	})
-	stdout, stderr, code = runWatWithStdin(t, binary, dir, strings.NewReader(harmless), cmdHook, flagAgent, agentClaude, flagEvent, "PreToolUse")
-	if code != 0 || stdout != "" || stderr != "" {
-		t.Fatalf("a harmless edit: exit = %d, stdout = %q, stderr = %q, want a silent success", code, stdout, stderr)
+	if stdout := preToolStdout(t, binary, dir, toolEdit, map[string]any{filePathKey: file, oldStringKey: "run();", newStringKey: "other();"}); stdout != "" {
+		t.Fatalf("a harmless edit: stdout = %q, want a silent success", stdout)
 	}
 }
 

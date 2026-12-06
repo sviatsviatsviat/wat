@@ -31,6 +31,11 @@ wat ships these modules, with checks or hooks:
   `[hooks]` table of `.wat/exemptions.toml`, which wat ships with no language
   patterns, so a repository lists its own inline exemptions, ignore files and
   config files; the defaults protect wat's own `.wat/*.toml` and hook entries.
+- `dependencies`: a hook that asks the user before an agent adds a dependency,
+  with a shell command that matches one of `commands` or with an Edit or Write
+  that adds a name to a `[[hooks.manifest]]` file. Both lists are in the
+  `[hooks]` table of `.wat/dependencies.toml`, which wat ships empty, so the
+  hook does nothing until a repository names its commands and manifests.
 
 The checks read the repository through git, so run them in a git checkout.
 
