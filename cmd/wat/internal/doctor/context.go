@@ -2,10 +2,16 @@ package doctor
 
 import "github.com/sviatsviatsviat/wat/sdk/run"
 
-// Context carries resolved project state shared across doctor checks.
+// Context carries the project state that the install checks verify.
 type Context struct {
-	WatDir      string
-	WatErr      error
-	Manifest    run.Manifest
+	// WatDir is the .wat/ directory of the project; it is empty when WatErr
+	// is set.
+	WatDir string
+	// WatErr is why no .wat/ directory was found.
+	WatErr error
+	// Manifest holds the native events that the enabled modules register.
+	Manifest run.Manifest
+	// ManifestErr is set when the module configuration is invalid, so that
+	// Manifest cannot be trusted.
 	ManifestErr error
 }

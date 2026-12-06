@@ -81,54 +81,6 @@ func moduleRoot(t *testing.T) string {
 	return filepath.Dir(mod)
 }
 
-func watModuleVersion(t *testing.T, binary string) string {
-	t.Helper()
-
-	cmd := exec.Command("go", "version", "-m", binary)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("go version -m: %v\n%s", err, out)
-	}
-	for _, line := range strings.Split(string(out), "\n") {
-		line = strings.TrimSpace(line)
-		if !strings.HasPrefix(line, "mod\t") {
-			continue
-		}
-		fields := strings.Fields(line)
-		if len(fields) >= 3 && fields[2] != "" && fields[2] != "(devel)" {
-			return fields[2]
-		}
-	}
-	// Local builds often report (devel); init still needs a require version,
-	// and the replace directive below points at the checkout.
-	return "v0.0.0-e2e-000000000000"
-}
-
-// initProjectWithReplace scaffolds .wat/ with wat init after seeding go.mod with
-// a replace directive so tidy resolves the local checkout.
-func initProjectWithReplace(t *testing.T) string {
-	t.Helper()
-
-	binary := buildWat(t)
-	version := watModuleVersion(t, binary)
-	dir := t.TempDir()
-	watDir := filepath.Join(dir, ".wat")
-	if err := os.MkdirAll(watDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-
-	goMod := "module wat-hooks\n\ngo 1.26\n\nrequire github.com/sviatsviatsviat/wat " + version + "\n\nreplace github.com/sviatsviatsviat/wat => " + filepath.ToSlash(moduleRoot(t)) + "\n"
-	if err := os.WriteFile(filepath.Join(watDir, "go.mod"), []byte(goMod), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	stdout, stderr, code := runWat(t, binary, dir, "init")
-	if code != 0 {
-		t.Fatalf("wat init exit = %d\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
-	}
-	return dir
-}
-
 func runWat(t *testing.T, binary, dir string, args ...string) (stdout, stderr string, exitCode int) {
 	t.Helper()
 	return runWatWithStdin(t, binary, dir, nil, args...)
@@ -158,9 +110,4 @@ func runWatWithStdin(t *testing.T, binary, dir string, stdin io.Reader, args ...
 		}
 	}
 	return outBuf.String(), errBuf.String(), exitCode
-}
-
-func fixturePath(t *testing.T, agent, name string) string {
-	t.Helper()
-	return filepath.Join(moduleRoot(t), "e2e", "testdata", agent, name)
 }

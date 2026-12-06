@@ -1,231 +1,225 @@
 package initproj
 
 import (
-	"io"
+	"bytes"
+	"context"
+	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
-func TestGoMod_requiresVersion(t *testing.T) {
-	tests := []struct {
-		name    string
-		version string
-		wantErr string
-		want    []string
-	}{
-		{
-			name:    "empty",
-			version: "",
-			wantErr: "wat module version",
-		},
-		{
-			name:    "valid",
-			version: "v0.0.0-test-000000000000",
-			want: []string{
-				"github.com/sviatsviatsviat/wat v0.0.0-test-000000000000",
-				"module wat-hooks",
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := GoMod(tt.version)
-			if tt.wantErr != "" {
-				if err == nil {
-					t.Fatal("expected error for empty version")
-				}
-				if !strings.Contains(err.Error(), tt.wantErr) {
-					t.Fatalf("error = %q", err.Error())
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, want := range tt.want {
-				if !strings.Contains(got, want) {
-					t.Fatalf("go.mod = %q, missing %q", got, want)
-				}
-			}
-		})
+func ok(context.Context, *module.Repo) error { return nil }
+
+func testModules() []module.Module {
+	return []module.Module{
+		{Name: "gh", Summary: "GitHub conventions", Checks: []module.Check{
+			{Name: "pr-title", Summary: "PR titles follow conventional commits", Run: ok},
+			{Name: "labels", Run: ok},
+		}},
+		{Name: "bare"},
 	}
 }
 
-func TestInit_createsScaffold(t *testing.T) {
+func TestInit_createsConfigForEveryModule(t *testing.T) {
 	dir := t.TempDir()
-	var gotCmdName string
-	var gotCmdArgs []string
-	var gotCmd *exec.Cmd
-	deps := DefaultDeps()
-	deps.Command = func(name string, args ...string) *exec.Cmd {
-		gotCmdName = name
-		gotCmdArgs = append([]string(nil), args...)
-		gotCmd = exec.Command("go", "version")
-		return gotCmd
+	var out bytes.Buffer
+
+	if err := Init(dir, testModules(), DefaultDeps(), &out); err != nil {
+		t.Fatal(err)
 	}
 
-	if err := Init(dir, false, "v0.0.0-test-000000000000", deps, io.Discard, io.Discard); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-
-	hooks, err := os.ReadFile(filepath.Join(dir, ".wat", "hooks.go"))
+	got, err := os.ReadFile(filepath.Join(dir, ".wat", "gh.toml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(hooks), "agnostic.UseHooks()") {
-		t.Fatalf("hooks.go missing UseHooks: %s", hooks)
+	want := `# gh: GitHub conventions
+#
+# This file's presence enables the module. A check without a table here is off;
+# set enabled = false to switch one off.
+
+# PR titles follow conventional commits
+[checks.pr-title]
+enabled = true
+
+[checks.labels]
+enabled = true
+`
+	if string(got) != want {
+		t.Fatalf("gh.toml:\n%s\nwant:\n%s", got, want)
 	}
-	if !strings.Contains(string(hooks), "OnSessionStart") {
-		t.Fatalf("hooks.go missing OnSessionStart: %s", hooks)
+	if _, err := os.Stat(filepath.Join(dir, ".wat", "bare.toml")); err != nil {
+		t.Fatalf("module without checks must still get a file: %v", err)
 	}
-	goMod, err := os.ReadFile(filepath.Join(dir, ".wat", "go.mod"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(goMod), "github.com/sviatsviatsviat/wat v0.0.0-test-000000000000") {
-		t.Fatalf("go.mod = %s", goMod)
-	}
-	gitignore, err := os.ReadFile(filepath.Join(dir, ".wat", ".gitignore"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(gitignore), ".cache/") {
-		t.Fatalf(".gitignore = %s", gitignore)
-	}
-	if gotCmdName != "go" || len(gotCmdArgs) != 2 || gotCmdArgs[0] != "mod" || gotCmdArgs[1] != "tidy" {
-		t.Fatalf("expected go mod tidy, got %s %v", gotCmdName, gotCmdArgs)
-	}
-	if gotCmd == nil || gotCmd.Dir != filepath.Join(dir, ".wat") {
-		t.Fatalf("tidy Dir = %v", gotCmd)
+	if wantOut := "created .wat/\ncreated .wat/gh.toml\ncreated .wat/bare.toml\n"; out.String() != wantOut {
+		t.Fatalf("stdout = %q, want %q", out.String(), wantOut)
 	}
 
-	for _, rel := range []string{
-		filepath.Join("testdata", "cursor", "session_start.json"),
-		filepath.Join("testdata", "cursor", "session_start.expect.json"),
-		filepath.Join("testdata", "claude", "session_start.json"),
-		filepath.Join("testdata", "claude", "session_start.expect.json"),
-		filepath.Join("testdata", "copilot", "session_start.json"),
-		filepath.Join("testdata", "copilot", "session_start.expect.json"),
-	} {
-		path := filepath.Join(dir, ".wat", rel)
-		body, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatalf("missing scaffold fixture %s: %v", rel, err)
-		}
-		if strings.Contains(rel, "expect") {
-			if !strings.Contains(string(body), "wat hooks are active") {
-				t.Fatalf("%s missing expect substring: %s", rel, body)
-			}
-			continue
-		}
-		if !strings.Contains(string(body), "hook_event_name") {
-			t.Fatalf("%s missing hook_event_name: %s", rel, body)
-		}
+	entries, err := os.ReadDir(filepath.Join(dir, ".wat"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf(".wat/ holds %d entries, want only the two module files", len(entries))
 	}
 }
 
-func TestInit_refusesOverwriteWithoutForce(t *testing.T) {
+func TestInit_generatedFilesLoadWithEveryCheckEnabled(t *testing.T) {
 	dir := t.TempDir()
-	deps := DefaultDeps()
-	deps.Command = func(string, ...string) *exec.Cmd {
-		return exec.Command("go", "version")
+	mods := testModules()
+	if err := Init(dir, mods, DefaultDeps(), &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
 	}
 
-	if err := Init(dir, false, "v0.0.0-test", deps, io.Discard, io.Discard); err != nil {
-		t.Fatalf("first Init: %v", err)
+	cfg, err := config.Load(filepath.Join(dir, ".wat"), mods, config.DefaultDeps())
+	if err != nil {
+		t.Fatalf("config.Load: %v", err)
 	}
-	err := Init(dir, false, "v0.0.0-test", deps, io.Discard, io.Discard)
-	if err == nil {
-		t.Fatal("expected overwrite error")
+	var enabled []string
+	for _, m := range cfg.Modules {
+		for _, c := range m.Checks {
+			enabled = append(enabled, m.Module.Name+"/"+c.Name)
+		}
 	}
-	if !strings.Contains(err.Error(), "--force") {
-		t.Fatalf("error = %q", err.Error())
+	if want := []string{"gh/pr-title", "gh/labels"}; !reflect.DeepEqual(enabled, want) {
+		t.Fatalf("enabled checks = %v, want %v", enabled, want)
 	}
-	if err := Init(dir, true, "v0.0.0-test", deps, io.Discard, io.Discard); err != nil {
-		t.Fatalf("Init with force: %v", err)
+	if len(cfg.Modules) != 2 {
+		t.Fatalf("modules enabled = %d, want 2", len(cfg.Modules))
 	}
 }
 
-func TestInit_preservesExistingGitignore(t *testing.T) {
+func TestInit_neverOverwrites(t *testing.T) {
 	dir := t.TempDir()
-	deps := DefaultDeps()
-	deps.Command = func(string, ...string) *exec.Cmd {
-		return exec.Command("go", "version")
-	}
 	watDir := filepath.Join(dir, ".wat")
-	if err := os.MkdirAll(watDir, 0o750); err != nil {
+	if err := os.MkdirAll(watDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	custom := []byte("# custom\n*.tmp\n")
-	if err := os.WriteFile(filepath.Join(watDir, ".gitignore"), custom, 0o600); err != nil {
+	custom := "[checks.labels]\nenabled = false\n"
+	if err := os.WriteFile(filepath.Join(watDir, "gh.toml"), []byte(custom), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := Init(dir, true, "v0.0.0-test", deps, io.Discard, io.Discard); err != nil {
-		t.Fatalf("Init: %v", err)
+	var out bytes.Buffer
+
+	if err := Init(dir, testModules(), DefaultDeps(), &out); err != nil {
+		t.Fatal(err)
 	}
-	got, err := os.ReadFile(filepath.Join(watDir, ".gitignore"))
+
+	got, err := os.ReadFile(filepath.Join(watDir, "gh.toml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != string(custom) {
-		t.Fatalf(".gitignore overwritten: %q", got)
+	if string(got) != custom {
+		t.Fatalf("gh.toml was changed:\n%s", got)
+	}
+	if want := "kept .wat/\nkept .wat/gh.toml\ncreated .wat/bare.toml\n"; out.String() != want {
+		t.Fatalf("stdout = %q, want %q", out.String(), want)
+	}
+
+	// A second run keeps everything.
+	out.Reset()
+	if err := Init(dir, testModules(), DefaultDeps(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if want := "kept .wat/\nkept .wat/gh.toml\nkept .wat/bare.toml\n"; out.String() != want {
+		t.Fatalf("second run stdout = %q, want %q", out.String(), want)
 	}
 }
 
-func TestInit_addsGitignoreWhenHooksExistWithoutForce(t *testing.T) {
+func TestInit_withoutModulesCreatesOnlyTheDirectory(t *testing.T) {
 	dir := t.TempDir()
-	deps := DefaultDeps()
-	deps.Command = func(string, ...string) *exec.Cmd {
-		return exec.Command("go", "version")
-	}
-	watDir := filepath.Join(dir, ".wat")
-	if err := os.MkdirAll(watDir, 0o750); err != nil {
-		t.Fatal(err)
-	}
-	hooksPath := filepath.Join(watDir, "hooks.go")
-	originalHooks := []byte("package hooks\n")
-	if err := os.WriteFile(hooksPath, originalHooks, 0o600); err != nil {
+	var out bytes.Buffer
+
+	if err := Init(dir, nil, DefaultDeps(), &out); err != nil {
 		t.Fatal(err)
 	}
 
-	err := Init(dir, false, "v0.0.0-test", deps, io.Discard, io.Discard)
-	if err == nil {
-		t.Fatal("expected overwrite error")
-	}
-	if !strings.Contains(err.Error(), "--force") {
-		t.Fatalf("error = %q", err.Error())
-	}
-
-	gitignore, err := os.ReadFile(filepath.Join(watDir, ".gitignore"))
-	if err != nil {
-		t.Fatalf("missing .gitignore after non-force re-run: %v", err)
-	}
-	if !strings.Contains(string(gitignore), ".cache/") {
-		t.Fatalf(".gitignore = %s", gitignore)
-	}
-	hooks, err := os.ReadFile(hooksPath)
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(hooks) != string(originalHooks) {
-		t.Fatalf("hooks.go overwritten: %q", hooks)
+	if len(entries) != 1 || entries[0].Name() != ".wat" || !entries[0].IsDir() {
+		t.Fatalf("entries = %v, want only .wat/", entries)
+	}
+	inner, err := os.ReadDir(filepath.Join(dir, ".wat"))
+	if err != nil || len(inner) != 0 {
+		t.Fatalf(".wat/ = %v, err = %v, want empty", inner, err)
+	}
+	if out.String() != "created .wat/\n" {
+		t.Fatalf("stdout = %q", out.String())
 	}
 }
 
-func TestWriteFileIfMissing_rejectsDirectory(t *testing.T) {
+func TestInit_errors(t *testing.T) {
+	boom := errors.New("boom")
+
+	t.Run("invalid module list", func(t *testing.T) {
+		err := Init(t.TempDir(), []module.Module{{Name: "Bad Name"}}, DefaultDeps(), &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), "invalid module list") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run(".wat is a file", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, ".wat"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		err := Init(dir, testModules(), DefaultDeps(), &bytes.Buffer{})
+		if err == nil || !strings.Contains(err.Error(), "not a directory") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run("write failure", func(t *testing.T) {
+		deps := DefaultDeps()
+		deps.WriteFile = func(string, []byte, os.FileMode) error { return boom }
+		err := Init(t.TempDir(), testModules(), deps, &bytes.Buffer{})
+		if !errors.Is(err, boom) {
+			t.Fatalf("err = %v, want it to wrap the write error", err)
+		}
+	})
+
+	t.Run("stat failure on a module file", func(t *testing.T) {
+		dir := t.TempDir()
+		deps := DefaultDeps()
+		realStat := deps.Stat
+		deps.Stat = func(path string) (os.FileInfo, error) {
+			if strings.HasSuffix(path, config.Ext) {
+				return nil, boom
+			}
+			return realStat(path)
+		}
+		err := Init(dir, testModules(), deps, &bytes.Buffer{})
+		if !errors.Is(err, boom) {
+			t.Fatalf("err = %v, want it to wrap the stat error", err)
+		}
+	})
+}
+
+func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
+	m := module.Module{Name: "x", Summary: "line one\nline two", Checks: []module.Check{
+		{Name: "c", Summary: "first\n[checks.evil]", Run: ok},
+	}}
+	cfg, err := config.Load(writeTemplate(t, m), []module.Module{m}, config.DefaultDeps())
+	if err != nil {
+		t.Fatalf("template with multi-line summaries is not valid config: %v", err)
+	}
+	if len(cfg.Modules) != 1 || len(cfg.Modules[0].Checks) != 1 {
+		t.Fatalf("config = %+v", cfg)
+	}
+}
+
+func writeTemplate(t *testing.T, m module.Module) string {
+	t.Helper()
 	dir := t.TempDir()
-	path := filepath.Join(dir, "session_start.json")
-	if err := os.MkdirAll(path, 0o750); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, m.Name+config.Ext), []byte(Template(m)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	err := writeFileIfMissing(path, []byte("{}"), DefaultDeps())
-	if err == nil {
-		t.Fatal("expected error for directory path")
-	}
-	if !strings.Contains(err.Error(), "not a regular file") {
-		t.Fatalf("error = %q", err)
-	}
+	return dir
 }

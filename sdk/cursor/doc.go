@@ -1,5 +1,6 @@
-// Package cursor is the Cursor hook SDK. Hook authors register typed handlers
-// with UseHooks, then pass the chain to run.Serve from
+// Package cursor is the Cursor hook SDK. wat's built-in modules register
+// typed handlers with UseHooks and list the chain in their Hooks; wat hook
+// passes the chains of the enabled modules to run.Dispatch from
 // github.com/sviatsviatsviat/wat/sdk/run.
 //
 // # Registration

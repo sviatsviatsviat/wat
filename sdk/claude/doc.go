@@ -1,5 +1,6 @@
-// Package claude is the Claude Code hook SDK. Hook authors register typed
-// handlers with UseHooks, then pass the chain to run.Serve from
+// Package claude is the Claude Code hook SDK. wat's built-in modules register
+// typed handlers with UseHooks and list the chain in their Hooks; wat hook
+// passes the chains of the enabled modules to run.Dispatch from
 // github.com/sviatsviatsviat/wat/sdk/run.
 //
 // Handlers build responses with hook-scoped *Results builders (and With* for

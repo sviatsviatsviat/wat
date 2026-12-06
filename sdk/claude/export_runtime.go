@@ -28,3 +28,7 @@ const HandlerErrorExit = event.HandlerErrorExit
 // Claude feeds stderr to the model and ignores stdout JSON. Other Claude denies use
 // exit 0 with JSON decision fields instead.
 const BlockExit = event.BlockExit
+
+// FailClosedExit is the exit code a runner uses to make Claude deny when the
+// runner itself fails (2, a blocking error; exit 1 is non-blocking).
+const FailClosedExit = event.FailClosedExit

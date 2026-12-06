@@ -5,21 +5,34 @@ import (
 	"fmt"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
+	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/modules"
 )
+
+// initDeps holds the dependencies of wat init. Tests replace watInitDepsFn to
+// supply their own modules and file system.
+type initDeps struct {
+	initproj.Deps
+	// Modules is every module wat knows; init writes a file for each.
+	Modules []module.Module
+}
+
+var watInitDepsFn = func() initDeps {
+	return initDeps{Deps: initproj.DefaultDeps(), Modules: modules.All()}
+}
 
 func newInitCmd() *subcommandRunner {
 	fs := flag.NewFlagSet("init", flag.ContinueOnError)
-	force := fs.Bool("force", false, "overwrite existing .wat/hooks.go")
 	return &subcommandRunner{
 		name:    "init",
-		summary: "scaffold a .wat/ hook project",
-		long: "Create .wat/go.mod, .wat/hooks.go, and .wat/.gitignore under the optional path (default: current working directory).\n\n" +
-			"hooks.go is an importable package that exports var Hooks []run.Hooks; the scaffold registers one\n" +
-			"OnSessionStart handler that adds the context \"wat hooks are active\". Starter fixtures with expect\n" +
-			"sidecars are written to .wat/testdata/<agent>/session_start.json for each agent, then go mod tidy runs.\n\n" +
-			"go.mod requires this binary's own module version, so wat must carry module or VCS build\n" +
-			"information (do not build it with -buildvcs=false).\n\n" +
-			"Safe to re-run: existing go.mod, .gitignore, and testdata fixtures are preserved; a missing .gitignore is still created. .wat/hooks.go requires --force to overwrite.",
+		summary: "create .wat/ with a config file for every module",
+		usage:   "[path]",
+		long: "Create the .wat/ directory under the optional path (default: current working directory) and, for\n" +
+			"every module compiled into wat, a .wat/<module>.toml that enables all of the module's checks, each\n" +
+			"with its summary as a comment. A file's presence enables its module; edit it to turn checks off,\n" +
+			"or delete it to disable the module.\n\n" +
+			"Each path is reported on stdout as created or kept. Safe to re-run: existing files are never\n" +
+			"overwritten, so new modules get their file and your edits stay.",
 		fs: fs,
 		run: func() int {
 			args := fs.Args()
@@ -31,7 +44,8 @@ func newInitCmd() *subcommandRunner {
 			if len(args) == 1 {
 				root = args[0]
 			}
-			if err := initproj.Init(root, *force, watModuleVersionFn(), initproj.DefaultDeps(), stdout, stderr); err != nil {
+			deps := watInitDepsFn()
+			if err := initproj.Init(root, deps.Modules, deps.Deps, stdout); err != nil {
 				_, _ = fmt.Fprintf(stderr, "wat init: %v\n", err)
 				return exitRuntimeFailure
 			}

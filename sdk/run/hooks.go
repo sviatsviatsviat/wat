@@ -10,7 +10,7 @@ import (
 // Same name merges across Ensure calls: detect and codec from the first call win;
 // later calls return the existing Dialect for attaching more handlers.
 //
-// Registry is sealed: only sdk/run can provide implementations (via Serve).
+// Registry is sealed: only sdk/run can provide implementations (via Dispatch, Serve and Inspect).
 type Registry interface {
 	Ensure(name string, detect hookkit.DetectFunc, codec *hookkit.Codec) *hookkit.Dialect
 	registry()
@@ -25,7 +25,7 @@ type Hooks interface {
 // ManifestVersion is the current registration manifest schema version.
 const ManifestVersion = 1
 
-// Registration describes one native agent event with authored handlers.
+// Registration describes one native agent event with registered handlers.
 type Registration struct {
 	// Dialect is the native agent dialect.
 	Dialect string `json:"dialect"`
@@ -35,7 +35,7 @@ type Registration struct {
 	HandlerCount int `json:"handler_count"`
 }
 
-// Manifest describes the native registrations contributed by authored hooks.
+// Manifest describes the native registrations contributed by hooks.
 type Manifest struct {
 	// Version is the manifest schema version.
 	Version int `json:"version"`

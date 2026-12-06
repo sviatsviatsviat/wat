@@ -8,12 +8,13 @@
 // Agnostic depends on the per-agent SDKs; those SDKs remain usable without
 // agnostic. Agent-only capabilities (BlockPrompt, Env, HaltSession, and others)
 // belong in sdk/claude, sdk/copilot, and sdk/cursor, and portable and native
-// registrations can be passed to run.Serve together.
+// registrations can be passed to run.Dispatch together.
 //
 // # Registration
 //
-// UseHooks returns a fluent registrar; chain its On* methods and pass the chain
-// to run.Serve from github.com/sviatsviatsviat/wat/sdk/run. Each method
+// UseHooks returns a fluent registrar; chain its On* methods and list the chain
+// in a module's Hooks, which wat hook passes to run.Dispatch from
+// github.com/sviatsviatsviat/wat/sdk/run. Each method
 // installs these native events (Claude; Copilot; Cursor) and gives its handler
 // these result builders:
 //

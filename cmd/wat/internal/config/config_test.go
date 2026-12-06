@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/module"
+	sdkrun "github.com/sviatsviatsviat/wat/sdk/run"
 )
 
 func run(context.Context, *module.Repo) error { return nil }
@@ -235,5 +236,40 @@ func TestLoad_doesNotRetainModuleList(t *testing.T) {
 	mods[0].Name = "changed"
 	if cfg.Modules[0].Module.Name != "gh" {
 		t.Fatalf("module name = %q, want gh", cfg.Modules[0].Module.Name)
+	}
+}
+
+type stubHooks string
+
+func (stubHooks) Contribute(sdkrun.Registry) {}
+
+func TestConfig_Hooks(t *testing.T) {
+	mods := []module.Module{
+		{Name: "gh", Hooks: []sdkrun.Hooks{stubHooks("gh-1"), stubHooks("gh-2")}},
+		{Name: "docs", Hooks: []sdkrun.Hooks{stubHooks("docs-1")}},
+		{Name: "off", Hooks: []sdkrun.Hooks{stubHooks("off-1")}},
+		{Name: "bare"},
+	}
+	// docs is listed before gh in the files, but module order decides.
+	dir := writeFiles(t, map[string]string{"docs.toml": "", "gh.toml": "", "bare.toml": ""})
+	cfg, err := Load(dir, mods, DefaultDeps())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+	for _, h := range cfg.Hooks() {
+		got = append(got, string(h.(stubHooks)))
+	}
+	if want := []string{"gh-1", "gh-2", "docs-1"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("Hooks = %v, want %v", got, want)
+	}
+
+	empty, err := Load(writeFiles(t, nil), mods, DefaultDeps())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hooks := empty.Hooks(); hooks == nil || len(hooks) != 0 {
+		t.Fatalf("Hooks of an empty config = %#v, want a non-nil empty slice", hooks)
 	}
 }

@@ -1,5 +1,6 @@
-// Package copilot is the GitHub Copilot hook SDK. Hook authors register
-// typed handlers with UseHooks, then pass the chain to run.Serve from
+// Package copilot is the GitHub Copilot hook SDK. wat's built-in modules
+// register typed handlers with UseHooks and list the chain in their Hooks;
+// wat hook passes the chains of the enabled modules to run.Dispatch from
 // github.com/sviatsviatsviat/wat/sdk/run.
 //
 // The supported host wire is the Copilot hooks-reference PascalCase event
@@ -43,7 +44,7 @@
 //
 // Example:
 //
-//	run.Serve(
+//	run.Dispatch(ctx, copilot.Dialect, "PreToolUse", in, out, errw,
 //	    copilot.UseHooks().PreToolUse(func(ctx context.Context, hook copilot.PreToolUse, r copilot.PreToolResults) (copilot.PreToolOutput, error) {
 //	        if hook.NativeToolName() == "bash" {
 //	            return r.Deny("blocked"), nil

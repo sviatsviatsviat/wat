@@ -15,9 +15,9 @@ func ExampleUseHooks() {
 		}
 		return r.Noop(), nil
 	})
-	// Hook entrypoint: run.Serve(hooks)
+	// Module registration: module.Module{Hooks: []run.Hooks{hooks}}
 	_ = hooks
-	_ = run.Serve
+	_ = run.Dispatch
 }
 
 // ExampleBeforeMCPExecution gates a remote MCP server by URL. For

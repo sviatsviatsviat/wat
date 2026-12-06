@@ -1,154 +1,96 @@
 package main
 
 import (
-	"bytes"
+	"context"
 	"encoding/json"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/buildcache"
 	hostclaude "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/proctest"
+	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/sdk/agnostic"
 	"github.com/sviatsviatsviat/wat/sdk/claude"
-	"github.com/sviatsviatsviat/wat/sdk/copilot"
 	"github.com/sviatsviatsviat/wat/sdk/cursor"
 	sdkrun "github.com/sviatsviatsviat/wat/sdk/run"
 )
 
-func TestRunDoctor_missingGo(t *testing.T) {
-	project, watAbs := doctorTestProject(t)
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{buildOK: true})
-	deps.LookPath = func(name string) (string, error) {
-		if name == "go" {
-			return "", os.ErrNotExist
-		}
-		return exec.LookPath(name)
-	}
-
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitCheckFailed {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "go not found on PATH") {
-		t.Fatalf("output: %s", outBuf.String())
-	}
-}
-
-func TestRunDoctor_goVersionTooOld(t *testing.T) {
-	project, watAbs := doctorTestProject(t)
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{
-		goVersion: "go version go1.25.0 linux/amd64",
-		buildOK:   true,
-	})
-
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitCheckFailed {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "does not satisfy go 1.26") {
-		t.Fatalf("output: %s", outBuf.String())
-	}
+func doctorTestModules() []module.Module {
+	return []module.Module{{
+		Name: "demo",
+		Hooks: []sdkrun.Hooks{
+			agnostic.UseHooks().OnSessionEnd(func(context.Context, agnostic.SessionEndEvent) error { return nil }),
+		},
+	}}
 }
 
 func TestRunDoctor_missingWatProject(t *testing.T) {
 	dir := t.TempDir()
-	deps := doctorTestDeps(t, dir, filepath.Join(dir, "wat"), doctorTestGoDeps{
-		goVersion: "go version go1.26.0 linux/amd64",
-		buildOK:   true,
-	})
+	deps := doctorTestDeps(dir, filepath.Join(dir, "wat"))
 
 	outBuf := captureStdout(t)
 	code := runDoctor(deps)
 	if code != exitCheckFailed {
 		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
 	}
-	if !strings.Contains(outBuf.String(), "no .wat/ project found") {
+	if !strings.Contains(outBuf.String(), "no .wat/ directory found") {
 		t.Fatalf("output: %s", outBuf.String())
 	}
 }
 
-func TestRunDoctor_compileError(t *testing.T) {
+func TestRunDoctor_invalidConfig(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
-	if err := os.WriteFile(filepath.Join(project, ".wat", "hooks.go"), []byte("package main\n\nfunc main() {\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(project, ".wat", "nosuch.toml"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{
-		goVersion: "go version go1.26.0 linux/amd64",
-		buildOK:   false,
-		buildErr:  "syntax error",
-	})
+	deps := doctorTestDeps(project, watAbs)
 
 	outBuf := captureStdout(t)
 	code := runDoctor(deps)
 	if code != exitCheckFailed {
 		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
 	}
-	if !strings.Contains(outBuf.String(), "go build failed") {
+	if !strings.Contains(outBuf.String(), `no module named "nosuch"`) {
 		t.Fatalf("output: %s", outBuf.String())
 	}
 }
 
-func TestRunDoctor_cacheNotWritable(t *testing.T) {
+func TestRunDoctor_allPass(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{
-		goVersion: "go version go1.26.0 linux/amd64",
-		buildOK:   true,
-	})
-	cacheDir := filepath.Join(project, ".wat", ".cache")
-	deps.WriteFile = func(path string, data []byte, perm os.FileMode) error {
-		if strings.HasPrefix(path, cacheDir) {
-			return os.ErrPermission
-		}
-		return os.WriteFile(path, data, perm)
-	}
-
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitCheckFailed {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), ".wat/.cache/") {
-		t.Fatalf("output: %s", outBuf.String())
-	}
-}
-
-func TestRunDoctor_coldCache(t *testing.T) {
-	project, watAbs := doctorTestProject(t)
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{
-		goVersion: "go version go1.26.0 linux/amd64",
-		buildOK:   true,
-	})
+	deps := doctorTestDeps(project, watAbs)
 
 	outBuf := captureStdout(t)
 	code := runDoctor(deps)
 	if code != exitOK {
 		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
 	}
-	if !strings.Contains(outBuf.String(), "no cached binary") {
+	if strings.Contains(outBuf.String(), "FAIL") || strings.Contains(outBuf.String(), "WARN") {
 		t.Fatalf("output: %s", outBuf.String())
+	}
+}
+
+func TestRunDoctor_emptyProject(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, ".wat"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	deps := doctorTestDeps(dir, filepath.Join(dir, "wat"))
+	deps.Modules = nil
+
+	outBuf := captureStdout(t)
+	if code := runDoctor(deps); code != exitOK {
+		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
 	}
 }
 
 func TestRunDoctor_watNotOnPath(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{
-		goVersion: "go version go1.26.0 linux/amd64",
-		buildOK:   true,
-	})
-	deps.LookPath = func(name string) (string, error) {
-		if name == "wat" {
-			return "", os.ErrNotExist
-		}
-		return exec.LookPath(name)
-	}
+	deps := doctorTestDeps(project, watAbs)
+	deps.LookPath = func(string) (string, error) { return "", os.ErrNotExist }
 
 	outBuf := captureStdout(t)
 	code := runDoctor(deps)
@@ -162,10 +104,7 @@ func TestRunDoctor_watNotOnPath(t *testing.T) {
 
 func TestRunDoctor_missingInstallEntry(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{
-		goVersion: "go version go1.26.0 linux/amd64",
-		buildOK:   true,
-	})
+	deps := doctorTestDeps(project, watAbs)
 	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
 	var f hostcursor.File
 	data, err := os.ReadFile(cursorPath)
@@ -192,14 +131,61 @@ func TestRunDoctor_missingInstallEntry(t *testing.T) {
 	}
 }
 
+func TestRunDoctor_staleEntryOfDisabledModule(t *testing.T) {
+	project, watAbs := doctorTestProject(t)
+	if err := os.Remove(filepath.Join(project, ".wat", "demo.toml")); err != nil {
+		t.Fatal(err)
+	}
+	deps := doctorTestDeps(project, watAbs)
+
+	outBuf := captureStdout(t)
+	code := runDoctor(deps)
+	if code != exitCheckFailed {
+		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
+	}
+	if !strings.Contains(outBuf.String(), "unregistered --event") {
+		t.Fatalf("output: %s", outBuf.String())
+	}
+}
+
+func TestRunDoctor_legacyRunEntry(t *testing.T) {
+	project, watAbs := doctorTestProject(t)
+	claudePath := filepath.Join(project, ".claude", "settings.json")
+	settings := hostclaude.Settings{
+		Hooks: map[string][]hostclaude.MatcherGroup{
+			claude.EventSessionEnd: {{
+				Hooks: []json.RawMessage{
+					mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " run --agent claude --event " + claude.EventSessionEnd}),
+				},
+			}},
+		},
+	}
+	b, _ := json.MarshalIndent(settings, "", "  ")
+	if err := os.WriteFile(claudePath, append(b, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	deps := doctorTestDeps(project, watAbs)
+
+	outBuf := captureStdout(t)
+	code := runDoctor(deps)
+	if code != exitCheckFailed {
+		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
+	}
+	if !strings.Contains(outBuf.String(), `removed "wat run" command`) {
+		t.Fatalf("output: %s", outBuf.String())
+	}
+	if !strings.Contains(outBuf.String(), "fix: run wat install --agent claude") {
+		t.Fatalf("output lacks the reinstall fix: %s", outBuf.String())
+	}
+}
+
 func TestRunDoctor_invalidEventInConfig(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
 	claudePath := filepath.Join(project, ".claude", "settings.json")
-	event := claude.EventPreToolUse
-	badCmd := watAbs + " run --agent claude --event NotARealEvent"
+	badCmd := watAbs + " hook --agent claude --event NotARealEvent"
 	settings := hostclaude.Settings{
 		Hooks: map[string][]hostclaude.MatcherGroup{
-			event: {{
+			claude.EventPreToolUse: {{
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: badCmd}),
 				},
@@ -212,13 +198,8 @@ func TestRunDoctor_invalidEventInConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{
-		goVersion: "go version go1.26.0 linux/amd64",
-		buildOK:   true,
-	})
-
 	outBuf := captureStdout(t)
-	code := runDoctor(deps)
+	code := runDoctor(doctorTestDeps(project, watAbs))
 	if code != exitCheckFailed {
 		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
 	}
@@ -245,14 +226,8 @@ func TestRunDoctor_disableAllHooks(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{
-		goVersion: "go version go1.26.0 linux/amd64",
-		buildOK:   true,
-	})
-	warmDoctorCache(t, project, deps)
-
 	outBuf := captureStdout(t)
-	code := runDoctor(deps)
+	code := runDoctor(doctorTestDeps(project, watAbs))
 	if code != exitOK {
 		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
 	}
@@ -263,13 +238,9 @@ func TestRunDoctor_disableAllHooks(t *testing.T) {
 
 func TestRunDoctor_noInstallConfigs(t *testing.T) {
 	project, watAbs := doctorTestProject(t, doctorProjectOpts{skipInstall: true})
-	deps := doctorTestDeps(t, project, watAbs, doctorTestGoDeps{
-		goVersion: "go version go1.26.0 linux/amd64",
-		buildOK:   true,
-	})
 
 	outBuf := captureStdout(t)
-	code := runDoctor(deps)
+	code := runDoctor(doctorTestDeps(project, watAbs))
 	if code != exitOK {
 		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
 	}
@@ -278,16 +249,34 @@ func TestRunDoctor_noInstallConfigs(t *testing.T) {
 	}
 }
 
-type doctorTestGoDeps struct {
-	goVersion string
-	buildOK   bool
-	buildErr  string
+func TestRunDoctor_noLongerChecksTheToolchain(t *testing.T) {
+	project, watAbs := doctorTestProject(t)
+	deps := doctorTestDeps(project, watAbs)
+	lookPath := deps.LookPath
+	deps.LookPath = func(name string) (string, error) {
+		if name != "wat" {
+			t.Errorf("doctor looked up %q, want only wat", name)
+		}
+		return lookPath(name)
+	}
+
+	outBuf := captureStdout(t)
+	if code := runDoctor(deps); code != exitOK {
+		t.Fatalf("exit = %d\n%s", code, outBuf.String())
+	}
+	for _, gone := range []string{"toolchain", "script", "cache"} {
+		if strings.Contains(outBuf.String(), gone) {
+			t.Fatalf("output mentions %q: %s", gone, outBuf.String())
+		}
+	}
 }
 
 type doctorProjectOpts struct {
 	skipInstall bool
 }
 
+// doctorTestProject creates a repository whose .wat/ enables the demo module
+// and installs its hooks for every agent.
 func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs string) {
 	t.Helper()
 	var o doctorProjectOpts
@@ -296,120 +285,40 @@ func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs
 	}
 
 	project = t.TempDir()
-	watDir := filepath.Join(project, ".wat")
-	if err := os.MkdirAll(filepath.Join(watDir, ".cache"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	hooksSource := `package hooks
-
-import (
-	"context"
-
-	"github.com/sviatsviatsviat/wat/sdk/agnostic"
-	"github.com/sviatsviatsviat/wat/sdk/run"
-)
-
-var Hooks = []run.Hooks{
-	agnostic.UseHooks().OnSessionEnd(func(context.Context, agnostic.SessionEndEvent) error {
-		return nil
-	}),
-}
-`
-	if err := os.WriteFile(filepath.Join(watDir, "hooks.go"), []byte(hooksSource), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	goMod := "module wat-hooks\n\ngo 1.26\n\nrequire github.com/sviatsviatsviat/wat v0.0.0\n"
-	if err := os.WriteFile(filepath.Join(watDir, "go.mod"), []byte(goMod), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeWatProjectFixture(t, project)
 
 	watAbs = filepath.Join(project, "bin", "wat")
 	if !o.skipInstall {
-		deps := installcfg.DefaultDeps()
-		deps.Getwd = func() (string, error) { return project, nil }
 		if err := installcfg.Install(installcfg.Config{
-			Agents:   installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
-			WatPath:  watAbs,
-			Manifest: doctorTestManifest(),
-		}, deps); err != nil {
+			Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
+			WatPath: watAbs,
+			Modules: doctorTestModules(),
+		}, installTestDeps(project)); err != nil {
 			t.Fatalf("installProject: %v", err)
 		}
 	}
 	return project, watAbs
 }
 
-func doctorTestDeps(t *testing.T, project, watAbs string, goCfg doctorTestGoDeps) doctorDeps {
-	t.Helper()
+func doctorTestDeps(project, watAbs string) doctorDeps {
 	deps := defaultDoctorDeps()
+	deps.Modules = doctorTestModules()
+	deps.Getenv = func(string) string { return "" }
+	deps.LookupEnv = func(string) (string, bool) { return "", false }
 	deps.Getwd = func() (string, error) { return project, nil }
 	deps.LookPath = func(name string) (string, error) {
-		switch name {
-		case "wat":
+		if name == "wat" {
 			return watAbs, nil
-		case "go":
-			return "go", nil
-		default:
-			return exec.LookPath(name)
 		}
-	}
-	deps.Command = func(name string, args ...string) *exec.Cmd {
-		if name == "go" && len(args) >= 2 && args[0] == "env" && args[1] == "GOVERSION" {
-			return proctest.Println("go1.26.0")
-		}
-		if name == "go" && len(args) > 0 && args[0] == "version" {
-			return proctest.Println(goCfg.goVersion)
-		}
-		if name == "go" && len(args) >= 3 && args[0] == "build" {
-			if goCfg.buildOK {
-				out := args[2]
-				return proctest.Touch(out)
-			}
-			msg := goCfg.buildErr
-			if msg == "" {
-				msg = "build failed"
-			}
-			return proctest.Fail(msg)
-		}
-		return exec.Command(name, args...)
-	}
-	deps.LoadManifest = func(string, string, buildcache.Deps, io.Writer) (sdkrun.Manifest, error) {
-		return *doctorTestManifest(), nil
+		return exec.LookPath(name)
 	}
 	return deps
 }
 
-func doctorTestManifest() *sdkrun.Manifest {
-	return &sdkrun.Manifest{
-		Version: 1,
-		Registrations: []sdkrun.Registration{
-			{Dialect: claude.Dialect, Event: claude.EventSessionEnd, HandlerCount: 1},
-			{Dialect: copilot.Dialect, Event: copilot.EventSessionEnd, HandlerCount: 1},
-			{Dialect: cursor.Dialect, Event: cursor.EventSessionEnd, HandlerCount: 1},
-		},
-	}
-}
-
-func warmDoctorCache(t *testing.T, project string, deps doctorDeps) {
-	t.Helper()
-	watDir := filepath.Join(project, ".wat")
-	bc := buildcache.Adapt(deps.Getenv, deps.Stat, deps.ReadDir, deps.ReadFile, deps.MkdirAll, deps.WriteFile, deps.Command)
-	key, err := buildcache.CacheKey(watDir, deps.WatVersion, bc)
-	if err != nil {
-		t.Fatal(err)
-	}
-	binPath := buildcache.BinaryPath(watDir, key)
-	if err := os.MkdirAll(filepath.Dir(binPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(binPath, []byte("binary"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func captureStdout(t *testing.T) *bytes.Buffer {
+func captureStdout(t *testing.T) *strings.Builder {
 	t.Helper()
 	prevStdout := stdout
-	buf := &bytes.Buffer{}
+	buf := &strings.Builder{}
 	stdout = buf
 	t.Cleanup(func() { stdout = prevStdout })
 	return buf
