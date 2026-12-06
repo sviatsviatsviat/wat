@@ -11,15 +11,7 @@ import (
 func TestWat_usage(t *testing.T) {
 	binary := buildWat(t)
 
-	tests := []struct {
-		name         string
-		args         []string
-		wantErr      bool
-		wantCode     int
-		wantOutput   string
-		wantOnStdout bool
-		emptyWorkDir bool
-	}{
+	tests := []usageCase{
 		{
 			name:       "help",
 			args:       []string{"help"},
@@ -111,46 +103,57 @@ func TestWat_usage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cmd := exec.Command(binary, tt.args...)
-			if tt.emptyWorkDir {
-				cmd.Dir = t.TempDir()
-				cmd.Env = append(cmd.Environ(), "WAT_PROJECT_DIR=")
-			}
-			var stdout, stderr bytes.Buffer
-			cmd.Stdout = &stdout
-			cmd.Stderr = &stderr
-			err := cmd.Run()
-			if tt.wantErr {
-				if err == nil {
-					t.Fatal("expected non-zero exit")
-				}
-				var exitErr *exec.ExitError
-				if !errors.As(err, &exitErr) {
-					t.Fatalf("expected exit error, got %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
-				}
-				if code := exitErr.ExitCode(); code != tt.wantCode {
-					t.Fatalf("exit code = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, stdout.String(), stderr.String())
-				}
-				got := stderr.String()
-				if tt.wantOnStdout {
-					got = stdout.String()
-				}
-				if !strings.Contains(got, tt.wantOutput) {
-					stream := "stderr"
-					if tt.wantOnStdout {
-						stream = "stdout"
-					}
-					t.Fatalf("%s missing %q:\n%s", stream, tt.wantOutput, got)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("unexpected error: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
-			}
-			if !strings.Contains(stdout.String(), tt.wantOutput) {
-				t.Fatalf("stdout missing %q:\n%s", tt.wantOutput, stdout.String())
-			}
+			runUsageCase(t, binary, tt)
 		})
+	}
+}
+
+type usageCase struct {
+	name         string
+	args         []string
+	wantErr      bool
+	wantCode     int
+	wantOutput   string
+	wantOnStdout bool
+	emptyWorkDir bool
+}
+
+func runUsageCase(t *testing.T, binary string, tt usageCase) {
+	t.Helper()
+	cmd := exec.Command(binary, tt.args...)
+	if tt.emptyWorkDir {
+		cmd.Dir = t.TempDir()
+		cmd.Env = append(cmd.Environ(), "WAT_PROJECT_DIR=")
+	}
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+	if !tt.wantErr {
+		if err != nil {
+			t.Fatalf("unexpected error: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
+		}
+		if !strings.Contains(stdout.String(), tt.wantOutput) {
+			t.Fatalf("stdout missing %q:\n%s", tt.wantOutput, stdout.String())
+		}
+		return
+	}
+	if err == nil {
+		t.Fatal("expected non-zero exit")
+	}
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		t.Fatalf("expected exit error, got %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
+	}
+	if code := exitErr.ExitCode(); code != tt.wantCode {
+		t.Fatalf("exit code = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, stdout.String(), stderr.String())
+	}
+	stream, got := "stderr", stderr.String()
+	if tt.wantOnStdout {
+		stream, got = "stdout", stdout.String()
+	}
+	if !strings.Contains(got, tt.wantOutput) {
+		t.Fatalf("%s missing %q:\n%s", stream, tt.wantOutput, got)
 	}
 }
 

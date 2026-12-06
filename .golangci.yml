@@ -12,6 +12,7 @@ linters:
     - unused # Staticcheck U1000
     - dupl
     - gocritic
+    - gocognit
     - depguard
     - gosec
     - revive

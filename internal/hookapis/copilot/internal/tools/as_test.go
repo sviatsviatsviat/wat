@@ -5,21 +5,31 @@ import (
 	"testing"
 )
 
-func TestAsAccessors_RuntimeAndClaudeNames(t *testing.T) {
+type accessorCase struct {
+	name  string
+	tool  string
+	raw   string
+	check func(Input, *testing.T)
+}
+
+func runAccessorCases(t *testing.T, cases []accessorCase) {
+	t.Helper()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tc.check(NewInput(tc.tool, json.RawMessage(tc.raw)), t)
+		})
+	}
+}
+
+func TestAsAccessors_FileAndShellTools(t *testing.T) {
 	t.Parallel()
-	cases := []struct {
-		name   string
-		tool   string
-		raw    string
-		check  func(Input, *testing.T)
-		reject string
-	}{
+	runAccessorCases(t, []accessorCase{
 		{
-			name:   "bash_runtime",
-			tool:   "bash",
-			raw:    `{"command":"ls"}`,
-			check:  assertBashInput,
-			reject: "edit",
+			name:  "bash_runtime",
+			tool:  "bash",
+			raw:   `{"command":"ls"}`,
+			check: assertBashInput,
 		},
 		{
 			name:  "bash_claude",
@@ -37,7 +47,6 @@ func TestAsAccessors_RuntimeAndClaudeNames(t *testing.T) {
 					t.Fatalf("AsView = %+v, %v", got, ok)
 				}
 			},
-			reject: "bash",
 		},
 		{
 			name: "create_write",
@@ -117,6 +126,12 @@ func TestAsAccessors_RuntimeAndClaudeNames(t *testing.T) {
 				}
 			},
 		},
+	})
+}
+
+func TestAsAccessors_SearchWebAndTaskTools(t *testing.T) {
+	t.Parallel()
+	runAccessorCases(t, []accessorCase{
 		{
 			name: "glob",
 			tool: "Glob",
@@ -194,28 +209,25 @@ func TestAsAccessors_RuntimeAndClaudeNames(t *testing.T) {
 				}
 			},
 		},
-	}
+	})
+}
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			in := NewInput(tc.tool, json.RawMessage(tc.raw))
-			tc.check(in, t)
-			if tc.reject != "" {
-				bad := NewInput(tc.reject, json.RawMessage(tc.raw))
-				switch tc.name {
-				case "bash_runtime":
-					if _, ok := bad.AsBash(); ok {
-						t.Fatal("AsBash should reject edit")
-					}
-				case "view_read":
-					if _, ok := bad.AsView(); ok {
-						t.Fatal("AsView should reject bash")
-					}
-				}
-			}
-		})
-	}
+func TestAsAccessors_RejectOtherToolNames(t *testing.T) {
+	t.Parallel()
+	t.Run("bash payload under edit", func(t *testing.T) {
+		t.Parallel()
+		bad := NewInput("edit", json.RawMessage(`{"command":"ls"}`))
+		if _, ok := bad.AsBash(); ok {
+			t.Fatal("AsBash should reject edit")
+		}
+	})
+	t.Run("read payload under bash", func(t *testing.T) {
+		t.Parallel()
+		bad := NewInput("bash", json.RawMessage(`{"file_path":"/a","offset":2,"limit":5}`))
+		if _, ok := bad.AsView(); ok {
+			t.Fatal("AsView should reject bash")
+		}
+	})
 }
 
 func assertBashInput(in Input, t *testing.T) {
