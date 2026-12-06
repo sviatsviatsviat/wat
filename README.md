@@ -65,16 +65,9 @@ Run the command from a directory inside the target project, or set
 
 ## Commands
 
-| Command | Purpose |
-|---|---|
-| `wat init [path]` | Create `.wat/` module, hooks scaffold, `.gitignore`, starter testdata, and cache dir |
-| `wat install` | Reconcile registered native events into the selected agent configs |
-| `wat run` | Build on a cache miss, then execute the hook process against stdin |
-| `wat test` | Run a fixture (optional expect sidecar) and print a report |
-| `wat doctor` | Check Go, the hook project, cache, manifest, and installed configs |
-| `wat version` | Print the module / CLI version (same string used for init and cache) |
-
-Use `wat help` and `wat <command> -h` for the exact flags.
+`wat init`, `wat install`, `wat run`, `wat test`, `wat doctor` and `wat version`.
+`wat help` describes them, project discovery and the exit codes; `wat <command> -h`
+gives a command's behavior and flags.
 
 ## Choose an SDK
 
@@ -93,25 +86,21 @@ bootstrap for `.wat/` projects.
 
 ## Documentation
 
-| Document | Read it for |
-|---|---|
-| [Using wat](docs/usage.md) | Installation, project discovery, commands, cache behavior, exit codes, and troubleshooting |
-| [SDK API](docs/sdk.md) | Portable and native registration APIs, event/result patterns, and examples |
-| [Architecture](docs/architecture.md) | Package boundaries, request lifecycle, and implementation patterns |
-| [Agent protocols](docs/agent-formats.md) | Event coverage, tool normalization, and native protocol differences |
-| [Claude protocols](docs/agents/claude.md) | Claude event capabilities, block/exit policy, WorktreeCreate, and stop loops |
-| [Copilot protocols](docs/agents/copilot.md) | Copilot wire surface, Ask/cloud constraints, and stop loops |
-| [Cursor protocols](docs/agents/cursor.md) | Cursor event capabilities, permissions, host constraints, and payload details |
-| [Contributing](CONTRIBUTING.md) | Development workflow, tests, docs, commits, and pull requests |
-| [Changelog](CHANGELOG.md) | User-visible changes by release |
-
-Browse package documentation locally:
+The SDK is documented in godoc; each package overview lists its registration
+methods:
 
 ```bash
 go doc github.com/sviatsviatsviat/wat/sdk/agnostic
 go doc github.com/sviatsviatsviat/wat/sdk/claude
+go doc github.com/sviatsviatsviat/wat/sdk/copilot
+go doc github.com/sviatsviatsviat/wat/sdk/cursor
 go doc github.com/sviatsviatsviat/wat/sdk/run
 ```
+
+Each native package overview also describes what its agent does with hook
+output and links the agent's hook documentation. [Architecture](docs/architecture.md) explains
+the package design, [Contributing](CONTRIBUTING.md) how to make a change, and the
+[Changelog](CHANGELOG.md) what each release changed.
 
 ## Development
 
@@ -123,7 +112,8 @@ go build ./cmd/wat
 ```
 
 The repository also provides a pinned Linux development environment in
-[`.devcontainer/`](.devcontainer/README.md).
+[`.devcontainer/`](.devcontainer/README.md). People and coding agents follow
+[AGENTS.md](AGENTS.md).
 
 ## License
 

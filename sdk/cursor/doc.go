@@ -2,6 +2,18 @@
 // with UseHooks, then pass the chain to run.Serve from
 // github.com/sviatsviatsviat/wat/sdk/run.
 //
+// # Registration
+//
+// UseHooks returns a registrar whose methods are named after the Cursor events
+// they register: SessionStart, SessionEnd, WorkspaceOpen, BeforeSubmitPrompt,
+// PreToolUse, PostToolUse, PostToolUseFailure, BeforeShellExecution,
+// AfterShellExecution, BeforeMCPExecution, AfterMCPExecution, BeforeReadFile,
+// AfterFileEdit, BeforeTabFileRead, AfterTabFileEdit, SubagentStart,
+// SubagentStop, Stop, AfterAgentResponse, AfterAgentThought and PreCompact.
+// SessionEnd, PostToolUseFailure, AfterShellExecution, AfterMCPExecution,
+// AfterFileEdit, AfterTabFileEdit, AfterAgentResponse and AfterAgentThought are
+// observe-only: their handlers return only an error.
+//
 // Permission-gating events typically return exit code 2 on deny. SubagentStart,
 // BeforeReadFile, and BeforeTabFileRead deny use exit 0 with permission JSON so
 // Cursor applies the schema field. BeforeReadFile uses user_message (no ask or
@@ -24,10 +36,12 @@
 //
 // Live subagentStart payloads may use automatic model sentinels
 // ("", "auto", "default", "inherit") and kebab-case subagent_type values;
-// see field godoc on SubagentStart and docs/agent-formats.md.
+// see field godoc on SubagentStart.
 //
 // Tool input on PreToolUse and related events is typed as [Input] with AsShell,
 // AsRead, and related accessors (and Tool* name constants) in this package.
+//
+// Host behavior: https://cursor.com/docs/hooks.
 //
 // See ExampleUseHooks in example_test.go for a runnable example.
 package cursor

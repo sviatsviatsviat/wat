@@ -27,7 +27,12 @@ func newTestCmd() *subcommandRunner {
 			"locally. Optional --event is forwarded as a dispatch hint (same as wat run).\n\n" +
 			"When <fixture>.expect.json exists (or --expect is set), wat test also asserts exit code,\n" +
 			"decision, and stdout substrings from that document. A matching expect run exits 0; a\n" +
-			"mismatch exits 1. Without an expect document, the command returns the hook exit code.",
+			"mismatch exits 1. Without an expect document, the command returns the hook exit code.\n\n" +
+			"An expect document is a JSON object with any of these fields; unknown fields are rejected:\n\n" +
+			"\texit             exact hook process exit code\n" +
+			"\tdecision         recognized decision from hook stdout, such as deny or allow\n" +
+			"\tstdout_contains  substrings hook stdout must contain\n" +
+			"\tstdout_empty     whether hook stdout, trimmed, must be empty",
 		fs:     fs,
 		shared: shared,
 		run: func() int {

@@ -135,6 +135,15 @@ func rootUsage() string {
 		_, _ = fmt.Fprintf(tw, "\t%s\t%s\n", subcommands[i].name, subcommands[i].summary)
 	}
 	_ = tw.Flush()
-	fmt.Fprint(&b, "\nUse \"wat <command> -h\" for more information about a command.\n")
+	fmt.Fprint(&b, "\nUse \"wat <command> -h\" for more information about a command.\n\n")
+	fmt.Fprint(&b, "Commands that need a project search upward from the current directory for a .wat/\n" +
+		"directory holding hooks.go and go.mod. WAT_PROJECT_DIR names the directory that contains\n" +
+		".wat/ and skips the search.\n\n")
+	fmt.Fprint(&b, "Exit codes:\n\n" +
+		"\t0\tsuccess, or a wat test run whose expect document matched\n" +
+		"\t1\tinvalid usage, a hook build failure, a hook runtime or protocol error, or an expect mismatch\n" +
+		"\t2\ta wat run --fail-closed build failure, or a host denial that uses exit 2\n" +
+		"\t3\truntime failure: no project, unreadable fixture, failed install, or missing version build info\n" +
+		"\t4\tat least one wat doctor check failed\n")
 	return b.String()
 }
