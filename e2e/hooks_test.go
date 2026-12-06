@@ -24,7 +24,7 @@ func TestWatInit_createsOnlyTheWatDirectory(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	if stdout != "created .wat/\ncreated .wat/docs.toml\ncreated .wat/files.toml\n" || stderr != "" {
+	if stdout != "created .wat/\ncreated .wat/docs.toml\ncreated .wat/files.toml\ncreated .wat/changelog.toml\n" || stderr != "" {
 		t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
 	}
 
@@ -39,12 +39,12 @@ func TestWatInit_createsOnlyTheWatDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(inner) != 2 || inner[0].Name() != "docs.toml" || inner[1].Name() != filesTOML {
-		t.Fatalf(".wat/ holds %v, want docs.toml and files.toml", inner)
+	if len(inner) != 3 || inner[0].Name() != changelogTOML || inner[1].Name() != "docs.toml" || inner[2].Name() != filesTOML {
+		t.Fatalf(".wat/ holds %v, want changelog.toml, docs.toml and files.toml", inner)
 	}
 
 	stdout, _, code = runWat(t, binary, dir, "init")
-	if code != 0 || stdout != "kept .wat/\nkept .wat/docs.toml\nkept .wat/files.toml\n" {
+	if code != 0 || stdout != "kept .wat/\nkept .wat/docs.toml\nkept .wat/files.toml\nkept .wat/changelog.toml\n" {
 		t.Fatalf("re-run: exit = %d, stdout = %q", code, stdout)
 	}
 }

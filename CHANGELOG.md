@@ -44,6 +44,17 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   in `exempt`. A glob without `/` matches a file name at any depth; any other
   matches the whole path from the repository root, and `**` matches any number
   of directories. `wat init` writes both options with their defaults.
+- The `changelog` module: its `format` check reports where `CHANGELOG.md`
+  departs from Keep a Changelog 1.1.0, as `CHANGELOG.md:<line>: <problem>`: a
+  missing file, a first section that is not `## [Unreleased]`, a release
+  heading that is not `## [X.Y.Z] - YYYY-MM-DD`, a release with no entry or
+  not older than the one above it by SemVer 2.0.0 precedence, and a `###`
+  heading that is not one of the six kinds or repeats within a section. The
+  `version-source` option is `none` (default), `package-json`, which requires
+  the `version` of `package.json` to equal the newest release, or `git-tags`,
+  which requires a release section for every `vX.Y.Z[-pre]` tag reachable from
+  HEAD. The `v-prefix` option (default `false`) makes release headings
+  `## [vX.Y.Z] - YYYY-MM-DD`, as this changelog writes them.
 
 ### Changed
 

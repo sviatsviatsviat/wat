@@ -1,6 +1,7 @@
 package modules
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/modules/changelog"
 	"github.com/sviatsviatsviat/wat/internal/modules/docs"
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
 )
@@ -16,5 +17,6 @@ func All() []Module {
 	return []Module{
 		{Name: "docs", Summary: "Markdown documentation stays consistent with the repository's files.", Checks: docs.Checks()},
 		{Name: "files", Summary: "The files git tracks stay small.", Checks: files.Checks()},
+		{Name: "changelog", Summary: "CHANGELOG.md follows Keep a Changelog.", Checks: changelog.Checks()},
 	}
 }

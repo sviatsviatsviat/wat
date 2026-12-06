@@ -35,6 +35,13 @@ type Repo struct {
 	// start or exited non-zero, and then includes git's standard error.
 	// NewRepo sets one that runs the git on PATH; a test may replace it.
 	UnignoredFiles func(ctx context.Context) ([]string, error)
+	// Tags returns the names of the tags reachable from HEAD ("git tag
+	// --merged HEAD"): in git's order, which sorts by name. The result is empty
+	// when there are none. The error is non-nil when git could not start or
+	// exited non-zero, for example in a repository whose HEAD has no commit,
+	// and then includes git's standard error. NewRepo sets one that runs the
+	// git on PATH; a test may replace it.
+	Tags func(ctx context.Context) ([]string, error)
 	// Options holds the check's options as the repository configured them:
 	// the value Check.Options returned, with the keys of the check's table
 	// decoded into it. It is nil when the check takes no options. NewRepo
@@ -48,8 +55,8 @@ type Repo struct {
 
 // NewRepo returns the Repo for one run of the named check of the named
 // module against the repository at root, reading its files with
-// os.DirFS(root) and listing them with TrackedFiles and UnignoredFiles, which
-// run the git on PATH in root.
+// os.DirFS(root) and listing its files and tags with TrackedFiles,
+// UnignoredFiles and Tags, which run the git on PATH in root.
 func NewRepo(root, moduleName, checkName string) *Repo {
 	return &Repo{
 		Root: root,
@@ -57,33 +64,40 @@ func NewRepo(root, moduleName, checkName string) *Repo {
 		TrackedFiles: func(ctx context.Context) ([]string, error) {
 			cmd := exec.CommandContext(ctx, "git", "ls-files", "-z")
 			cmd.Dir = root
-			return listFiles(cmd)
+			return listLines(cmd, "\x00")
 		},
 		UnignoredFiles: func(ctx context.Context) ([]string, error) {
 			cmd := exec.CommandContext(ctx, "git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
 			cmd.Dir = root
-			return listFiles(cmd)
+			return listLines(cmd, "\x00")
+		},
+		Tags: func(ctx context.Context) ([]string, error) {
+			cmd := exec.CommandContext(ctx, "git", "tag", "--merged", "HEAD")
+			cmd.Dir = root
+			return listLines(cmd, "\n")
 		},
 		module: moduleName,
 		check:  checkName,
 	}
 }
 
-// listFiles runs cmd and splits its NUL-separated standard output into paths.
-func listFiles(cmd *exec.Cmd) ([]string, error) {
+// listLines runs cmd and splits its standard output at sep into the non-empty
+// items. Git separates paths with NUL because a path may hold a newline; a tag
+// name may not.
+func listLines(cmd *exec.Cmd, sep string) ([]string, error) {
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w: %s", strings.Join(cmd.Args, " "), err, strings.TrimSpace(stderr.String()))
 	}
-	var paths []string
-	for p := range strings.SplitSeq(string(out), "\x00") {
-		if p != "" {
-			paths = append(paths, p)
+	var items []string
+	for item := range strings.SplitSeq(string(out), sep) {
+		if item != "" {
+			items = append(items, item)
 		}
 	}
-	return paths, nil
+	return items, nil
 }
 
 // Fail records a violation of the check that owns r. where locates it and may

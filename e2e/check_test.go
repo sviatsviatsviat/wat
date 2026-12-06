@@ -10,8 +10,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-// filesTOML is the config file of the files module.
-const filesTOML = "files.toml"
+// Config files of the modules.
+const (
+	filesTOML     = "files.toml"
+	changelogTOML = "changelog.toml"
+)
 
 func moduleProject(t *testing.T, files map[string]string) string {
 	t.Helper()
@@ -167,6 +170,33 @@ func TestWatCheck_docsAndFilesModules(t *testing.T) {
 	want := "docs/links: README.md:1: broken link docs/plan.md\n" +
 		"docs/links: untracked-new.md:1: broken link gone.md\n" +
 		"files/size: fixture.bin: 513 KiB is over the 512 KiB limit\n"
+	if stdout != want || stderr != "" {
+		t.Fatalf("stdout = %q, stderr = %q, want stdout %q", stdout, stderr, want)
+	}
+}
+
+func TestWatCheck_changelogFormatOptions(t *testing.T) {
+	dir := moduleProject(t, map[string]string{
+		changelogTOML: "[checks.format]\nenabled = true\nv-prefix = true\n",
+	})
+	writeTree(t, dir, map[string]string{
+		"CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n## [v1.0.0] - 2026-01-02\n\n## [0.9.0] - 2026-01-01\n\n### Added\n\n- A thing.\n",
+	})
+	gitRepo(t, dir, "init", "--quiet")
+	gitRepo(t, dir, "add", ".")
+
+	wantFindings(t, dir, "changelog/format: CHANGELOG.md:5: release 1.0.0 has no entries\n"+
+		"changelog/format: CHANGELOG.md:7: \"## [0.9.0] - 2026-01-01\" must be \"## [vX.Y.Z] - YYYY-MM-DD\"\n")
+}
+
+// wantFindings runs wat check in dir and fails the test unless it exits 1 and
+// prints exactly want on stdout and nothing on stderr.
+func wantFindings(t *testing.T, dir, want string) {
+	t.Helper()
+	stdout, stderr, code := runWat(t, buildWat(t), dir, "check")
+	if code != 1 {
+		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
+	}
 	if stdout != want || stderr != "" {
 		t.Fatalf("stdout = %q, stderr = %q, want stdout %q", stdout, stderr, want)
 	}
