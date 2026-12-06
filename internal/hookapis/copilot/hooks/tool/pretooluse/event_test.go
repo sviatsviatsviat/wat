@@ -9,6 +9,8 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/runtime"
 )
@@ -117,6 +119,13 @@ func TestMerge_PreTool_denyBeatsAllowAndStops(t *testing.T) {
 	if !merged.Stop() {
 		t.Fatal("deny should stop")
 	}
+}
+
+func TestMerge_PreTool_equalRankReasonsJoin(t *testing.T) {
+	hooktest.AssertEqualRankReasonsJoin(t, Ask, Deny, func(o common.Output) (string, string) {
+		f := o.(output).Fields
+		return string(f.decision), f.reason
+	})
 }
 
 func TestMerge_PreTool_modifiedArgsOverwriteWarns(t *testing.T) {

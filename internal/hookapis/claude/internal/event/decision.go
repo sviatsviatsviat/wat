@@ -54,7 +54,8 @@ func ApplyBlock(top map[string]any, block bool, reason string) {
 }
 
 // MergeBlock applies the precedence of Claude's JSON block decisions. A block
-// wins over an absent decision and a later block can replace its explanation.
+// wins over an absent decision, and the explanations of two blocks are joined in
+// call order.
 func MergeBlock(a bool, aReason string, b bool, bReason string) (bool, string) {
 	left, right := "", ""
 	if a {

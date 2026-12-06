@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 const (
@@ -56,6 +58,13 @@ func TestMerge_Permission_updatedInputOverwriteWarns(t *testing.T) {
 	if !maps.Equal(first, orig) {
 		t.Fatalf("caller map mutated")
 	}
+}
+
+func TestMerge_Permission_equalRankAgentMessagesJoin(t *testing.T) {
+	hooktest.AssertEqualRankReasonsJoin(t, AskPermission, DenyPermission, func(o common.Output) (string, string) {
+		f := o.(permissionOutput).Fields
+		return string(f.decision), f.agentMessage
+	})
 }
 
 func TestMerge_Permission_askDoesNotStop(t *testing.T) {

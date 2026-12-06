@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
@@ -218,6 +219,71 @@ func Merge(t testing.TB, a, b common.Output, wantWarnings ...string) common.Outp
 		t.Fatalf("warnings = %v, want %v", warnings, wantWarnings)
 	}
 	return merged
+}
+
+// Reasons and decisions the merge assertions below build their responses from.
+const (
+	firstReason   = "first"
+	secondReason  = "second"
+	sameReason    = "same"
+	joinedReasons = firstReason + "\n\n" + secondReason
+	askDecision   = "ask"
+	denyDecision  = "deny"
+)
+
+// AssertFollowUpsJoin checks that merging two follow-up responses built by
+// followUp joins their reasons in hook order, with a blank line between them,
+// and that two identical reasons stay one. field is the encoded JSON key that
+// carries the reason; each of wantAlso must also appear in the encoded body.
+func AssertFollowUpsJoin[O common.Output](t *testing.T, followUp func(string) O, field string, wantAlso ...string) {
+	t.Helper()
+	tests := []struct{ name, first, second, want string }{
+		{"two follow-ups join in hook order", firstReason, secondReason, joinedReasons},
+		{"identical follow-ups are not repeated", sameReason, sameReason, sameReason},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := Encode(t, Merge(t, followUp(tt.first), followUp(tt.second)), 0)
+			want, err := json.Marshal(map[string]string{field: tt.want})
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Strip the braces so the pair matches inside a larger object.
+			wantPair := string(want[1 : len(want)-1])
+			for _, sub := range append([]string{wantPair}, wantAlso...) {
+				if !strings.Contains(string(out), sub) {
+					t.Fatalf("merged output = %s, want it to contain %s", out, sub)
+				}
+			}
+		})
+	}
+}
+
+// AssertEqualRankReasonsJoin checks the permission merge of an agent: two asks
+// or two denies join their reasons in hook order, a deny beats an earlier ask
+// and keeps only its own reason, and identical reasons stay one. decide reads
+// the decision and its reason from a merged response.
+func AssertEqualRankReasonsJoin[O common.Output](t *testing.T, ask, deny func(string) O, decide func(common.Output) (decision, reason string)) {
+	t.Helper()
+	tests := []struct {
+		name         string
+		a, b         O
+		wantDecision string
+		wantReason   string
+	}{
+		{"asks join", ask(firstReason), ask(secondReason), askDecision, joinedReasons},
+		{"denies join", deny(firstReason), deny(secondReason), denyDecision, joinedReasons},
+		{"ask then deny keeps the deny reason", ask(firstReason), deny(secondReason), denyDecision, secondReason},
+		{"identical reasons are not repeated", ask(sameReason), ask(sameReason), askDecision, sameReason},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			decision, reason := decide(Merge(t, tt.a, tt.b))
+			if decision != tt.wantDecision || reason != tt.wantReason {
+				t.Fatalf("decision = %q reason = %q, want %q %q", decision, reason, tt.wantDecision, tt.wantReason)
+			}
+		})
+	}
 }
 
 // TargetCase describes one package's target, event type and hook. Extra holds

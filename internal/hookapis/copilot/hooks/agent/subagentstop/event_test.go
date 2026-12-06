@@ -111,6 +111,10 @@ func TestMerge_SubagentStopTakesLast(t *testing.T) {
 	}
 }
 
+func TestMerge_SubagentStopFollowUpsJoin(t *testing.T) {
+	hooktest.AssertFollowUpsJoin(t, FollowUp, "reason", `"decision":"block"`)
+}
+
 func TestMerge_SubagentStopFollowUpStops(t *testing.T) {
 	a := ModifiedResponse("rewrite")
 	b := FollowUp("continue")

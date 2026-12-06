@@ -71,12 +71,9 @@ func (f subagentStopFields) EncodeFields() ([]byte, int, error) {
 
 // MergeFields folds the response fields for this event.
 func (f subagentStopFields) MergeFields(b subagentStopFields) (common.Output, []string, error) {
-	reason, warnReason := common.TakeLastString("reason", f.reason, b.reason)
+	reason := common.JoinReasons(f.reason, b.reason)
 	modified, warnMod := common.TakeLastString("modifiedResponse", f.modifiedResponse, b.modifiedResponse)
 	var warnings []string
-	if warnReason != "" {
-		warnings = append(warnings, warnReason)
-	}
 	if warnMod != "" {
 		warnings = append(warnings, warnMod)
 	}

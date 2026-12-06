@@ -3,6 +3,8 @@ package agentstop
 import (
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const (
@@ -114,4 +116,8 @@ func TestDecode_AgentStopStopHookActive(t *testing.T) {
 	if !e.StopHookActive || e.Reason() != endTurnReason || e.IsSubagent() {
 		t.Fatalf("AgentStop=%+v", e)
 	}
+}
+
+func TestMerge_StopFollowUpsJoin(t *testing.T) {
+	hooktest.AssertFollowUpsJoin(t, FollowUp, "reason", `"decision":"block"`)
 }
