@@ -6,15 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agent/claude"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/teammateidle"
-	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/agent/teammateidle"
 )
 
 // captureStreams replaces the command's stdout and stderr for the test.
@@ -28,7 +30,7 @@ func captureStreams(t *testing.T) (out, errOut *bytes.Buffer) {
 }
 
 // useHookDeps replaces watHookDepsFn with deps for the repository at root.
-func useHookDeps(t *testing.T, root, stdin string, mods []module.Module) {
+func useHookDeps(t *testing.T, root, stdin string, mods []modules.Module) {
 	t.Helper()
 	prev := watHookDepsFn
 	watHookDepsFn = func() hookcmd.Deps {
@@ -51,9 +53,9 @@ func useHookDeps(t *testing.T, root, stdin string, mods []module.Module) {
 	t.Cleanup(func() { watHookDepsFn = prev })
 }
 
-func hookModule() []module.Module {
-	return []module.Module{{Name: "demo", Hooks: []module.Hook{
-		teammateidle.Hook{Run: func(context.Context, module.Env, teammateidle.Event) (teammateidle.Output, error) {
+func hookModule() []modules.Module {
+	return []modules.Module{{Name: "demo", Hooks: []common.Hook{
+		teammateidle.Hook{Run: func(context.Context, common.Env, teammateidle.Event) (teammateidle.Output, error) {
 			return claude.BlockExit(teammateidle.Target(), "keep working"), nil
 		}},
 	}}}

@@ -12,7 +12,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
-	sdkclaude "github.com/sviatsviatsviat/wat/internal/agent/claude"
+	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 )
 
 // Install verifies wat on PATH and installed hook config entries.

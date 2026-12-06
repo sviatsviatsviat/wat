@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
@@ -16,10 +18,9 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	sdkclaude "github.com/sviatsviatsviat/wat/internal/agent/claude"
-	sdkcopilot "github.com/sviatsviatsviat/wat/internal/agent/copilot"
-	sdkcursor "github.com/sviatsviatsviat/wat/internal/agent/cursor"
-	"github.com/sviatsviatsviat/wat/internal/module"
+	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	sdkcopilot "github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
+	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
 
 // AgentPlan selects which agent configs to install.
@@ -54,7 +55,7 @@ type Config struct {
 	WatPath string
 	// Modules is every module wat knows. Install registers the native events
 	// of the hooks of those the repository enables.
-	Modules []module.Module
+	Modules []modules.Module
 }
 
 // Deps holds injectable dependencies for Install.

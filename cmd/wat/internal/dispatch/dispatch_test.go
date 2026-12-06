@@ -9,9 +9,10 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 type testEvent struct{ raw string }
@@ -38,7 +39,7 @@ func (o foldOutput) Encode() ([]byte, int, error) {
 
 func (o foldOutput) BodyOnStderr() bool { return o.bodyOnStderr }
 
-func (o foldOutput) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
+func (o foldOutput) Merge(other common.Output) (common.Output, []string, error) {
 	b, ok := other.(foldOutput)
 	if !ok {
 		return nil, nil, fmt.Errorf("merge type mismatch: want foldOutput, got %T", other)
@@ -67,44 +68,44 @@ type otherOutput struct{ body string }
 func (o otherOutput) IsZero() bool                 { return o.body == "" }
 func (o otherOutput) Encode() ([]byte, int, error) { return []byte(o.body), 0, nil }
 func (o otherOutput) Stop() bool                   { return false }
-func (o otherOutput) Merge(hookkit.Output) (hookkit.Output, []string, error) {
+func (o otherOutput) Merge(common.Output) (common.Output, []string, error) {
 	return nil, nil, fmt.Errorf("merge type mismatch: want otherOutput, got %T", o)
 }
 
-// fakeHook is a module.Hook that targets the given events and calls run.
+// fakeHook is a common.Hook that targets the given events and calls run.
 type fakeHook struct {
 	name    string
-	targets []hookkit.Target
-	run     func(ctx context.Context, env module.Env, ev hookkit.Event) (hookkit.Output, error)
+	targets []common.Target
+	run     func(ctx context.Context, env common.Env, ev common.Event) (common.Output, error)
 }
 
-func (h fakeHook) Targets() []hookkit.Target { return h.targets }
-func (h fakeHook) Invoke(ctx context.Context, env module.Env, _ hookkit.Target, ev hookkit.Event) (hookkit.Output, error) {
+func (h fakeHook) Targets() []common.Target { return h.targets }
+func (h fakeHook) Invoke(ctx context.Context, env common.Env, _ common.Target, ev common.Event) (common.Output, error) {
 	return h.run(ctx, env, ev)
 }
 
 // decodes counts the calls of the decoder of the target made by target.
 var decodeCalls atomic.Int32
 
-func target(agent, event string) hookkit.Target {
-	return hookkit.Target{Agent: agent, Event: event, Decode: func(raw []byte) (hookkit.Event, error) {
+func target(agent, event string) common.Target {
+	return common.Target{Agent: agent, Event: event, Decode: func(raw []byte) (common.Event, error) {
 		decodeCalls.Add(1)
 		return testEvent{raw: string(raw)}, nil
 	}}
 }
 
-func returning(out hookkit.Output) func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error) {
-	return func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error) { return out, nil }
+func returning(out common.Output) func(context.Context, common.Env, common.Event) (common.Output, error) {
+	return func(context.Context, common.Env, common.Event) (common.Output, error) { return out, nil }
 }
 
-func hook(name string, run func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error)) fakeHook {
-	return fakeHook{name: name, targets: []hookkit.Target{target("fake", "TestEvent")}, run: run}
+func hook(name string, run func(context.Context, common.Env, common.Event) (common.Output, error)) fakeHook {
+	return fakeHook{name: name, targets: []common.Target{target("fake", "TestEvent")}, run: run}
 }
 
 func cfg(mods ...config.Enabled) *config.Config { return &config.Config{Modules: mods} }
 
-func enabled(name string, hooks ...module.Hook) config.Enabled {
-	return config.Enabled{Module: module.Module{Name: name, Hooks: hooks}}
+func enabled(name string, hooks ...common.Hook) config.Enabled {
+	return config.Enabled{Module: modules.Module{Name: name, Hooks: hooks}}
 }
 
 type result struct {
@@ -123,7 +124,7 @@ func run(t *testing.T, c *config.Config, agent, event, stdin string) result {
 func TestRun_decodesOnceAndInvokesEveryHook(t *testing.T) {
 	decodeCalls.Store(0)
 	var calls atomic.Int32
-	check := func(_ context.Context, _ module.Env, ev hookkit.Event) (hookkit.Output, error) {
+	check := func(_ context.Context, _ common.Env, ev common.Event) (common.Output, error) {
 		calls.Add(1)
 		if got := ev.(testEvent).raw; got != `{"ok":true}` {
 			t.Errorf("event = %q", got)
@@ -147,7 +148,7 @@ func TestRun_decodesOnceAndInvokesEveryHook(t *testing.T) {
 func TestRun_invokesInModuleOrderThenHookOrder(t *testing.T) {
 	var order []string
 	rec := func(name string) fakeHook {
-		return hook(name, func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error) {
+		return hook(name, func(context.Context, common.Env, common.Event) (common.Output, error) {
 			order = append(order, name)
 			return nil, nil
 		})
@@ -162,12 +163,12 @@ func TestRun_invokesInModuleOrderThenHookOrder(t *testing.T) {
 func TestRun_selectsOnlyHooksOfTheRequestedEvent(t *testing.T) {
 	var called []string
 	rec := func(name, agent, event string) fakeHook {
-		return fakeHook{name: name, targets: []hookkit.Target{target(agent, event)}, run: func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error) {
+		return fakeHook{name: name, targets: []common.Target{target(agent, event)}, run: func(context.Context, common.Env, common.Event) (common.Output, error) {
 			called = append(called, name)
 			return nil, nil
 		}}
 	}
-	multi := fakeHook{name: "multi", targets: []hookkit.Target{target("other", "X"), target("fake", "TestEvent")}, run: func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error) {
+	multi := fakeHook{name: "multi", targets: []common.Target{target("other", "X"), target("fake", "TestEvent")}, run: func(context.Context, common.Env, common.Event) (common.Output, error) {
 		called = append(called, "multi")
 		return nil, nil
 	}}
@@ -271,7 +272,7 @@ func TestRun_stopSkipsLaterHooks(t *testing.T) {
 	var later atomic.Int32
 	c := cfg(
 		enabled("a", hook("deny", returning(foldOutput{body: "deny", stop: true}))),
-		enabled("b", hook("later", func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error) {
+		enabled("b", hook("later", func(context.Context, common.Env, common.Event) (common.Output, error) {
 			later.Add(1)
 			return foldOutput{body: "later"}, nil
 		})),
@@ -283,10 +284,10 @@ func TestRun_stopSkipsLaterHooks(t *testing.T) {
 }
 
 func TestRun_failuresExitOne(t *testing.T) {
-	boom := func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error) {
+	boom := func(context.Context, common.Env, common.Event) (common.Output, error) {
 		return foldOutput{body: "ignored"}, errors.New("boom")
 	}
-	badDecode := fakeHook{name: "bad", targets: []hookkit.Target{{Agent: "fake", Event: "TestEvent", Decode: func([]byte) (hookkit.Event, error) {
+	badDecode := fakeHook{name: "bad", targets: []common.Target{{Agent: "fake", Event: "TestEvent", Decode: func([]byte) (common.Event, error) {
 		return nil, errors.New("not json")
 	}}}, run: returning(nil)}
 	tests := []struct {
@@ -318,10 +319,10 @@ func TestRun_failuresExitOne(t *testing.T) {
 func TestRun_hookErrorStopsLaterHooks(t *testing.T) {
 	var later atomic.Int32
 	c := cfg(enabled("a",
-		hook("bad", func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error) {
+		hook("bad", func(context.Context, common.Env, common.Event) (common.Output, error) {
 			return nil, errors.New("boom")
 		}),
-		hook("later", func(context.Context, module.Env, hookkit.Event) (hookkit.Output, error) {
+		hook("later", func(context.Context, common.Env, common.Event) (common.Output, error) {
 			later.Add(1)
 			return nil, nil
 		}),

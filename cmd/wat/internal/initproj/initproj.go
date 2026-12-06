@@ -8,9 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // Deps holds injectable file system dependencies for Init.
@@ -33,8 +34,8 @@ func DefaultDeps() Deps {
 // already exists is never read or overwritten, so a repository's edits survive
 // a re-run. Init reports each path it created or kept on out, in module order,
 // and stops at the first error.
-func Init(root string, mods []module.Module, deps Deps, out io.Writer) error {
-	if err := module.Validate(mods); err != nil {
+func Init(root string, mods []modules.Module, deps Deps, out io.Writer) error {
+	if err := modules.Validate(mods); err != nil {
 		return fmt.Errorf("invalid module list: %w", err)
 	}
 	absRoot, err := filepath.Abs(root)
@@ -69,7 +70,7 @@ func Init(root string, mods []module.Module, deps Deps, out io.Writer) error {
 // Template returns the content of the .wat/<module>.toml that Init writes for
 // m: a header naming the module and, for every check in the module's order,
 // its summary as a comment above a table that enables it.
-func Template(m module.Module) string {
+func Template(m modules.Module) string {
 	var b strings.Builder
 	b.WriteString("# " + m.Name)
 	if m.Summary != "" {

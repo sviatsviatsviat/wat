@@ -7,18 +7,20 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // order records the checks that ran, in run order.
 type order struct{ ran []string }
 
-func (o *order) check(name string, f func(*module.Repo) error) module.Check {
-	return module.Check{Name: name, Run: func(_ context.Context, repo *module.Repo) error {
+func (o *order) check(name string, f func(*checksapi.Repo) error) checksapi.Check {
+	return checksapi.Check{Name: name, Run: func(_ context.Context, repo *checksapi.Repo) error {
 		o.ran = append(o.ran, name)
 		if f == nil {
 			return nil
@@ -27,26 +29,26 @@ func (o *order) check(name string, f func(*module.Repo) error) module.Check {
 	}}
 }
 
-func fixture(o *order) []module.Module {
-	failing := func(repo *module.Repo) error {
+func fixture(o *order) []modules.Module {
+	failing := func(repo *checksapi.Repo) error {
 		repo.Fail("a.md:1", "bad")
 		repo.Fail("", "worse")
 		return nil
 	}
-	erroring := func(repo *module.Repo) error {
+	erroring := func(repo *checksapi.Repo) error {
 		repo.Fail("partial", "seen before the error")
 		return errors.New("disk on fire")
 	}
-	return []module.Module{
-		{Name: "alpha", Checks: []module.Check{o.check("pass", nil), o.check("fail", failing), o.check("error", erroring)}},
-		{Name: "beta", Checks: []module.Check{o.check("pass", nil), o.check("fail", failing)}},
-		{Name: "gamma", Checks: []module.Check{o.check("pass", nil)}},
+	return []modules.Module{
+		{Name: "alpha", Checks: []checksapi.Check{o.check("pass", nil), o.check("fail", failing), o.check("error", erroring)}},
+		{Name: "beta", Checks: []checksapi.Check{o.check("pass", nil), o.check("fail", failing)}},
+		{Name: "gamma", Checks: []checksapi.Check{o.check("pass", nil)}},
 	}
 }
 
 const allChecks = "[checks.pass]\nenabled = true\n[checks.fail]\nenabled = true\n[checks.error]\nenabled = true\n"
 
-func setup(t *testing.T, files map[string]string, mods []module.Module) (Deps, *bytes.Buffer, *bytes.Buffer) {
+func setup(t *testing.T, files map[string]string, mods []modules.Module) (Deps, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
 	root := hooktest.Project(t, files)
 	var out, errOut bytes.Buffer
@@ -223,7 +225,7 @@ func TestRun(t *testing.T) {
 
 func TestRun_passesRootToChecks(t *testing.T) {
 	var gotRoot string
-	mods := []module.Module{{Name: "alpha", Checks: []module.Check{{Name: "root", Run: func(_ context.Context, repo *module.Repo) error {
+	mods := []modules.Module{{Name: "alpha", Checks: []checksapi.Check{{Name: "root", Run: func(_ context.Context, repo *checksapi.Repo) error {
 		gotRoot = repo.Root
 		return nil
 	}}}}}

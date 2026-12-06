@@ -7,13 +7,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
-func useInitModules(t *testing.T, mods []module.Module) {
+func useInitModules(t *testing.T, mods []modules.Module) {
 	t.Helper()
 	prev := watInitDepsFn
 	watInitDepsFn = func() initDeps {
@@ -25,8 +27,8 @@ func useInitModules(t *testing.T, mods []module.Module) {
 // The files init writes are covered in the initproj package; these tests cover
 // what the command layer adds: the path argument, help and the exit-code mapping.
 func TestRunInit(t *testing.T) {
-	mods := []module.Module{{Name: "demo", Summary: "a demo", Checks: []module.Check{
-		{Name: "one", Summary: "first", Run: func(context.Context, *module.Repo) error { return nil }},
+	mods := []modules.Module{{Name: "demo", Summary: "a demo", Checks: []checksapi.Check{
+		{Name: "one", Summary: "first", Run: func(context.Context, *checksapi.Repo) error { return nil }},
 	}}}
 
 	t.Run("writes under the path argument", func(t *testing.T) {

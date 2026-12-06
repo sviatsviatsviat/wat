@@ -8,48 +8,50 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agent/claude"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
-	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/hookapis/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	claudeidle "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/teammateidle"
-	claudestart "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionstart"
-	"github.com/sviatsviatsviat/wat/internal/module"
-	portablestart "github.com/sviatsviatsviat/wat/internal/portable/sessionstart"
+	claudeidle "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/agent/teammateidle"
+	claudestart "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/session/sessionstart"
+	portablestart "github.com/sviatsviatsviat/wat/internal/hookapis/portable/sessionstart"
 )
 
 const sessionStartPayload = `{"session_id":"s","hook_event_name":"SessionStart","source":"startup"}`
 
 // portableContext adds text as session context through a portable hook named
 // "ctx".
-func portableContext(name, text string) module.Module {
-	run := func(context.Context, module.Env, portablestart.Event) (*portablestart.Result, error) {
+func portableContext(name, text string) modules.Module {
+	run := func(context.Context, common.Env, portablestart.Event) (*portablestart.Result, error) {
 		return portablestart.Context(text), nil
 	}
-	return module.Resolve([]module.Module{{Name: name, Hooks: []module.Hook{portablestart.Hook{Run: run}}}},
+	return modules.Resolve([]modules.Module{{Name: name, Hooks: []common.Hook{portablestart.Hook{Run: run}}}},
 		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())[0]
 }
 
 // nativeContext adds text as session context through a Claude hook named
 // "ctx".
-func nativeContext(name, text string) module.Module {
-	return module.Module{Name: name, Hooks: []module.Hook{
-		claudestart.Hook{Run: func(context.Context, module.Env, claudestart.Event) (claudestart.Output, error) {
+func nativeContext(name, text string) modules.Module {
+	return modules.Module{Name: name, Hooks: []common.Hook{
+		claudestart.Hook{Run: func(context.Context, common.Env, claudestart.Event) (claudestart.Output, error) {
 			return claudestart.Context(text), nil
 		}},
 	}}
 }
 
 // idleBlocker blocks an idle teammate through a Claude hook named "ctx".
-func idleBlocker(name string) module.Module {
-	return module.Module{Name: name, Hooks: []module.Hook{
-		claudeidle.Hook{Run: func(context.Context, module.Env, claudeidle.Event) (claudeidle.Output, error) {
+func idleBlocker(name string) modules.Module {
+	return modules.Module{Name: name, Hooks: []common.Hook{
+		claudeidle.Hook{Run: func(context.Context, common.Env, claudeidle.Event) (claudeidle.Output, error) {
 			return claude.BlockExit(claudeidle.Target(), "keep working"), nil
 		}},
 	}}
@@ -80,7 +82,7 @@ type result struct {
 	stdout, stderr string
 }
 
-func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...module.Module) result {
+func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...modules.Module) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	code := Run(context.Background(), cfg, Deps{
@@ -132,7 +134,7 @@ func TestRun_onlyEnabledModulesRun(t *testing.T) {
 func TestRun_noEnabledHooks(t *testing.T) {
 	for _, tt := range []struct {
 		name string
-		mod  module.Module
+		mod  modules.Module
 	}{
 		{"portable hook without config", portableContext("alpha", "one")},
 		{"native hook without config", nativeContext("alpha", "one")},

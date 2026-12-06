@@ -4,8 +4,9 @@ import (
 	"flag"
 	"fmt"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // initDeps holds the dependencies of wat init. Tests replace watInitDepsFn to
@@ -13,7 +14,7 @@ import (
 type initDeps struct {
 	initproj.Deps
 	// Modules is every module wat knows; init writes a file for each.
-	Modules []module.Module
+	Modules []modules.Module
 }
 
 var watInitDepsFn = func() initDeps {

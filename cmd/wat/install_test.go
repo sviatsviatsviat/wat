@@ -10,6 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
@@ -17,12 +20,11 @@ import (
 	hostcopilot "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/copilot"
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude"
-	claudepre "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/pretooluse"
-	copilotpre "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor"
-	cursorpre "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	claudepre "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/tool/pretooluse"
+	copilotpre "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 )
 
 func TestInstallProject_freshInstallAll(t *testing.T) {
@@ -170,7 +172,7 @@ func TestInstallProject_noHooksDoesNotCreateConfigs(t *testing.T) {
 	if err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 		WatPath: filepath.Join(project, "bin", "wat"),
-		Modules: []module.Module{{Name: "demo"}},
+		Modules: []modules.Module{{Name: "demo"}},
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -501,31 +503,31 @@ const (
 	cursorSessionEnd  = "sessionEnd"
 )
 
-func claudePreToolHook() module.Hook {
-	return claudepre.Hook{Run: func(context.Context, module.Env, claudepre.Event) (claudepre.Output, error) {
+func claudePreToolHook() common.Hook {
+	return claudepre.Hook{Run: func(context.Context, common.Env, claudepre.Event) (claudepre.Output, error) {
 		return nil, nil
 	}}
 }
 
-func copilotPreToolHook() module.Hook {
-	return copilotpre.Hook{Run: func(context.Context, module.Env, copilotpre.Event) (copilotpre.Output, error) {
+func copilotPreToolHook() common.Hook {
+	return copilotpre.Hook{Run: func(context.Context, common.Env, copilotpre.Event) (copilotpre.Output, error) {
 		return nil, nil
 	}}
 }
 
-func cursorPreToolHook() module.Hook {
-	return cursorpre.Hook{Run: func(context.Context, module.Env, cursorpre.Event) (cursorpre.Output, error) {
+func cursorPreToolHook() common.Hook {
+	return cursorpre.Hook{Run: func(context.Context, common.Env, cursorpre.Event) (cursorpre.Output, error) {
 		return nil, nil
 	}}
 }
 
-func demoModule(hooks ...module.Hook) module.Module {
-	return module.Module{Name: "demo", Hooks: hooks}
+func demoModule(hooks ...common.Hook) modules.Module {
+	return modules.Module{Name: "demo", Hooks: hooks}
 }
 
 // installTestModules has a PreToolUse hook for every agent.
-func installTestModules() []module.Module {
-	return []module.Module{demoModule(claudePreToolHook(), copilotPreToolHook(), cursorPreToolHook())}
+func installTestModules() []modules.Module {
+	return []modules.Module{demoModule(claudePreToolHook(), copilotPreToolHook(), cursorPreToolHook())}
 }
 
 func mustHandlerRaw[T any](t *testing.T, h T) json.RawMessage {
@@ -558,7 +560,7 @@ func countClaudeWatHandlers(t *testing.T, hooks []json.RawMessage, agent, event 
 	return n
 }
 
-func useInstallDeps(t *testing.T, project string, mods []module.Module) {
+func useInstallDeps(t *testing.T, project string, mods []modules.Module) {
 	t.Helper()
 	prev := watInstallDepsFn
 	watInstallDepsFn = func() installDeps {
@@ -569,9 +571,9 @@ func useInstallDeps(t *testing.T, project string, mods []module.Module) {
 
 func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 	project := hooktest.Project(t, map[string]string{"on.toml": ""})
-	mods := []module.Module{
-		{Name: "off", Hooks: []module.Hook{cursorPreToolHook()}},
-		{Name: "on", Hooks: []module.Hook{claudePreToolHook()}},
+	mods := []modules.Module{
+		{Name: "off", Hooks: []common.Hook{cursorPreToolHook()}},
+		{Name: "on", Hooks: []common.Hook{claudePreToolHook()}},
 	}
 
 	watAbs := filepath.Join(project, "bin", "wat")

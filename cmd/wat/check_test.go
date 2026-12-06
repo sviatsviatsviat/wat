@@ -6,20 +6,22 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // The check behavior is covered in the checkrun package; these tests cover
 // what the command layer adds: flag parsing, help and the exit-code mapping.
 func TestRunCheck_exitCodes(t *testing.T) {
-	mods := []module.Module{{Name: "demo", Checks: []module.Check{
-		{Name: "clean", Run: func(context.Context, *module.Repo) error { return nil }},
-		{Name: "dirty", Run: func(_ context.Context, repo *module.Repo) error {
+	mods := []modules.Module{{Name: "demo", Checks: []checksapi.Check{
+		{Name: "clean", Run: func(context.Context, *checksapi.Repo) error { return nil }},
+		{Name: "dirty", Run: func(_ context.Context, repo *checksapi.Repo) error {
 			repo.Fail("x.md:2", "broken")
 			return nil
 		}},

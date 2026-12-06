@@ -4,8 +4,9 @@ import (
 	"flag"
 	"fmt"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // installDeps holds the dependencies of wat install. Tests replace
@@ -14,7 +15,7 @@ type installDeps struct {
 	installcfg.Deps
 	// Modules is every module wat knows; install registers the events of the
 	// hooks of those the repository enables.
-	Modules []module.Module
+	Modules []modules.Module
 }
 
 var watInstallDepsFn = func() installDeps {

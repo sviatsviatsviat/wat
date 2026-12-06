@@ -7,8 +7,7 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Request identifies one hook invocation.
@@ -40,9 +39,9 @@ type Streams struct {
 // selected is a hook of an enabled module that targets the requested event.
 type selected struct {
 	module string
-	hook   module.Hook
-	target hookkit.Target
-	env    module.Env
+	hook   common.Hook
+	target common.Target
+	env    common.Env
 }
 
 // Run invokes the enabled hooks whose targets include the Agent and Event of
@@ -55,7 +54,7 @@ type selected struct {
 // nil or zero output is skipped; every other output is merged into the ones
 // before it, with the merge warnings on s.Err, and no later hook runs once the
 // merged output reports Stop. The merged output is encoded once: its body goes
-// to s.Out, or to s.Err when the output is a hookkit.BodyOnStderr that asks for
+// to s.Out, or to s.Err when the output is a common.BodyOnStderr that asks for
 // it, and Run returns its exit code. A read, decode, hook, merge or encode
 // failure writes a diagnostic to s.Err and returns 1, which hookcmd maps to
 // the agent's fail-closed code when asked.
@@ -111,8 +110,8 @@ func selectHooks(req Request) []selected {
 	return out
 }
 
-func invokeAll(ctx context.Context, agent string, hooks []selected, ev hookkit.Event, errw io.Writer) (hookkit.Output, int) {
-	var acc hookkit.Output
+func invokeAll(ctx context.Context, agent string, hooks []selected, ev common.Event, errw io.Writer) (common.Output, int) {
+	var acc common.Output
 	for _, h := range hooks {
 		out, err := h.hook.Invoke(ctx, h.env, h.target, ev)
 		if err != nil {
@@ -142,7 +141,7 @@ func invokeAll(ctx context.Context, agent string, hooks []selected, ev hookkit.E
 	return acc, 0
 }
 
-func write(s Streams, agent string, acc hookkit.Output) int {
+func write(s Streams, agent string, acc common.Output) int {
 	if acc == nil || acc.IsZero() {
 		return 0
 	}
@@ -154,7 +153,7 @@ func write(s Streams, agent string, acc hookkit.Output) int {
 	if len(body) == 0 {
 		return exit
 	}
-	if toStderr, ok := acc.(hookkit.BodyOnStderr); ok && toStderr.BodyOnStderr() {
+	if toStderr, ok := acc.(common.BodyOnStderr); ok && toStderr.BodyOnStderr() {
 		if _, err := fmt.Fprintln(s.Err, strings.TrimRight(string(body), "\r\n")); err != nil {
 			return 1
 		}

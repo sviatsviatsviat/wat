@@ -8,10 +8,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 func TestAgentInstall_results(t *testing.T) {
@@ -304,20 +305,20 @@ func claudeConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
 // configForEvents returns a Config whose one enabled hook targets the given
 // events of agent.
 func configForEvents(agent string, events ...string) *config.Config {
-	targets := make([]hookkit.Target, len(events))
+	targets := make([]common.Target, len(events))
 	for i, event := range events {
-		targets[i] = hookkit.Target{Agent: agent, Event: event}
+		targets[i] = common.Target{Agent: agent, Event: event}
 	}
 	return &config.Config{Modules: []config.Enabled{{
-		Module: module.Module{Name: "demo", Hooks: []module.Hook{targetsHook{targets}}},
+		Module: modules.Module{Name: "demo", Hooks: []common.Hook{targetsHook{targets}}},
 	}}}
 }
 
-// targetsHook is a module.Hook with fixed targets.
-type targetsHook struct{ targets []hookkit.Target }
+// targetsHook is a common.Hook with fixed targets.
+type targetsHook struct{ targets []common.Target }
 
-func (h targetsHook) Targets() []hookkit.Target { return h.targets }
-func (targetsHook) Invoke(context.Context, module.Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
+func (h targetsHook) Targets() []common.Target { return h.targets }
+func (targetsHook) Invoke(context.Context, common.Env, common.Target, common.Event) (common.Output, error) {
 	return nil, nil
 }
 

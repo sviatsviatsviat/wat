@@ -7,33 +7,35 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
-	failing := module.Check{Name: "broken", Run: func(context.Context, *module.Repo) error { return errors.New("no access") }}
-	finding := module.Check{Name: "style", Run: func(_ context.Context, r *module.Repo) error {
+	failing := checksapi.Check{Name: "broken", Run: func(context.Context, *checksapi.Repo) error { return errors.New("no access") }}
+	finding := checksapi.Check{Name: "style", Run: func(_ context.Context, r *checksapi.Repo) error {
 		r.Fail("a.md:1", "bad")
 		return nil
 	}}
-	other := module.Check{Name: "other", Run: func(_ context.Context, r *module.Repo) error {
+	other := checksapi.Check{Name: "other", Run: func(_ context.Context, r *checksapi.Repo) error {
 		r.Fail("", "from the other module")
 		return nil
 	}}
 
 	var gotRoot string
-	var gotFindings []module.Finding
+	var gotFindings []checksapi.Finding
 	var gotErr error
-	probe := hook("probe", func(ctx context.Context, env module.Env, _ hookkit.Event) (hookkit.Output, error) {
+	probe := hook("probe", func(ctx context.Context, env common.Env, _ common.Event) (common.Output, error) {
 		gotRoot = env.Root()
 		gotFindings, gotErr = env.Checks(ctx)
 		return nil, nil
 	})
 	c := &config.Config{Modules: []config.Enabled{
-		{Module: module.Module{Name: "other"}, Checks: []module.Check{other}},
-		{Module: module.Module{Name: "docs", Hooks: []module.Hook{probe}}, Checks: []module.Check{finding, failing}},
+		{Module: modules.Module{Name: "other"}, Checks: []checksapi.Check{other}},
+		{Module: modules.Module{Name: "docs", Hooks: []common.Hook{probe}}, Checks: []checksapi.Check{finding, failing}},
 	}}
 
 	if got := run(t, c, "fake", "TestEvent", `{}`); got != (result{}) {
@@ -42,7 +44,7 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 	if gotRoot != "/repo" {
 		t.Fatalf("Root = %q, want /repo", gotRoot)
 	}
-	want := []module.Finding{{Module: "docs", Check: "style", Where: "a.md:1", Message: "bad"}}
+	want := []checksapi.Finding{{Module: "docs", Check: "style", Where: "a.md:1", Message: "bad"}}
 	if !reflect.DeepEqual(gotFindings, want) {
 		t.Fatalf("Checks findings = %v, want %v (only the module's own checks)", gotFindings, want)
 	}
@@ -53,13 +55,13 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 
 func TestModuleEnv_Checks(t *testing.T) {
 	ran := 0
-	ok := module.Check{Name: "ok", Run: func(context.Context, *module.Repo) error { ran++; return nil }}
-	bad := module.Check{Name: "bad", Run: func(_ context.Context, r *module.Repo) error {
+	ok := checksapi.Check{Name: "ok", Run: func(context.Context, *checksapi.Repo) error { ran++; return nil }}
+	bad := checksapi.Check{Name: "bad", Run: func(_ context.Context, r *checksapi.Repo) error {
 		ran++
 		r.Fail("", "partial finding")
 		return errors.New("boom")
 	}}
-	env := moduleEnv{root: "/r", module: "m", checks: []module.Check{bad, ok}}
+	env := moduleEnv{root: "/r", module: "m", checks: []checksapi.Check{bad, ok}}
 	findings, err := env.Checks(context.Background())
 	if ran != 2 {
 		t.Fatalf("checks run = %d, want both despite the failure", ran)
