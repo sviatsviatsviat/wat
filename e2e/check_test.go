@@ -1,26 +1,15 @@
 package e2e_test
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-// moduleProject returns a directory holding .wat/ with the given files.
 func moduleProject(t *testing.T, files map[string]string) string {
 	t.Helper()
-	dir := t.TempDir()
-	watDir := filepath.Join(dir, ".wat")
-	if err := os.MkdirAll(watDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, content := range files {
-		if err := os.WriteFile(filepath.Join(watDir, name), []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return dir
+	return hooktest.Project(t, files)
 }
 
 func TestWatCheck_emptyProject(t *testing.T) {

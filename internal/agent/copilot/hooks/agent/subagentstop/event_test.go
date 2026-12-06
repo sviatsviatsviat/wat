@@ -1,9 +1,10 @@
 package subagentstop
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
@@ -72,10 +73,7 @@ func TestEncode_SubagentStopModifiedResponse(t *testing.T) {
 	if err != nil || code != 0 {
 		t.Fatal(err, code)
 	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
+	got := hooktest.Object(t, out)
 	if got["modifiedResponse"] != "redacted for parent" {
 		t.Fatalf("got %#v", got)
 	}
@@ -100,13 +98,7 @@ func TestEncode_SubagentStopBlockWinsOverModifiedResponse(t *testing.T) {
 func TestMerge_SubagentStopTakesLast(t *testing.T) {
 	a := ModifiedResponse("first")
 	b := ModifiedResponse("second")
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 1 || !strings.Contains(warnings[0], "modifiedResponse") {
-		t.Fatalf("warnings=%v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b, "modifiedResponse: overwritten by later handler")
 	out, code, err := merged.Encode()
 	if err != nil || code != 0 {
 		t.Fatal(err, code)

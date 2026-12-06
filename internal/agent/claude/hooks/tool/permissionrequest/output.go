@@ -10,7 +10,6 @@ import (
 // A nil value is a no-op.
 type Output interface {
 	hookkit.Output
-	isOutput()
 	// WithUpdatedInput replaces tool arguments when set.
 	WithUpdatedInput(input map[string]any) Output
 	// WithUpdatedPermissions applies permission update entries on allow.
@@ -21,20 +20,14 @@ type Output interface {
 	WithInterrupt(v bool) Output
 	// WithAdditionalContext injects model context.
 	WithAdditionalContext(text string) Output
-	// WithContinue sets whether Claude should continue the session.
-	WithContinue(v bool) Output
-	// WithStopReason explains why the session was stopped.
-	WithStopReason(reason string) Output
-	// WithSuppressOutput suppresses hook stdout when true.
-	WithSuppressOutput(v bool) Output
-	// WithSystemMessage sets a user-visible system message.
-	WithSystemMessage(msg string) Output
-	// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-	WithTerminalSequence(seq string) Output
+	event.CommonSetters[permissionResponse, Output]
 }
 
 type output struct {
-	event.Common
+	event.CommonState[output, permissionResponse, Output]
+}
+
+type permissionResponse struct {
 	behavior           string
 	updatedInput       map[string]any
 	updatedPermissions []event.PermissionUpdate
@@ -43,131 +36,96 @@ type output struct {
 	additionalContext  string
 }
 
-func (output) isOutput() {}
-
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.Common.IsZero() && o.behavior == "" && o.updatedInput == nil &&
-		o.updatedPermissions == nil && o.message == "" && !o.interrupt &&
-		o.additionalContext == ""
+	return o.Common.IsZero() && o.Fields.behavior == "" && o.Fields.updatedInput == nil &&
+		o.Fields.updatedPermissions == nil && o.Fields.message == "" && !o.Fields.interrupt &&
+		o.Fields.additionalContext == ""
+}
+
+// Stop reports whether remaining handlers should be skipped.
+func (o output) Stop() bool {
+	return o.Common.Stop() || o.Fields.behavior == "deny"
 }
 
 // WithUpdatedInput replaces tool arguments when set.
 func (o output) WithUpdatedInput(input map[string]any) Output {
-	o.updatedInput = input
+	o.Fields.updatedInput = input
 	return o
 }
 
 // WithUpdatedPermissions applies permission update entries on allow.
 func (o output) WithUpdatedPermissions(updates []event.PermissionUpdate) Output {
-	o.updatedPermissions = event.ClonePermissionUpdates(updates)
+	o.Fields.updatedPermissions = event.ClonePermissionUpdates(updates)
 	return o
 }
 
 // WithInterrupt stops the session when true.
 func (o output) WithInterrupt(v bool) Output {
-	o.interrupt = v
+	o.Fields.interrupt = v
 	return o
 }
 
 // WithAdditionalContext injects model context.
 func (o output) WithAdditionalContext(text string) Output {
-	o.additionalContext = text
+	o.Fields.additionalContext = text
 	return o
 }
 
-// WithContinue sets whether Claude should continue the session.
-func (o output) WithContinue(v bool) Output {
-	o.Common = o.Common.WithContinue(v)
-	return o
-}
-
-// WithStopReason explains why the session was stopped.
-func (o output) WithStopReason(reason string) Output {
-	o.Common = o.Common.WithStopReason(reason)
-	return o
-}
-
-// WithSuppressOutput suppresses hook stdout when true.
-func (o output) WithSuppressOutput(v bool) Output {
-	o.Common = o.Common.WithSuppressOutput(v)
-	return o
-}
-
-// WithSystemMessage sets a user-visible system message.
-func (o output) WithSystemMessage(msg string) Output {
-	o.Common = o.Common.WithSystemMessage(msg)
-	return o
-}
-
-// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-func (o output) WithTerminalSequence(seq string) Output {
-	o.Common = o.Common.WithTerminalSequence(seq)
-	return o
-}
-
-func (o output) encodeInto(top, hso map[string]any) {
-	event.ApplyCommon(top, o.Common)
-	if o.behavior != "" {
-		dec := map[string]any{"behavior": o.behavior}
-		if o.updatedInput != nil {
-			dec["updatedInput"] = o.updatedInput
+func (f permissionResponse) encodeInto(top, hso map[string]any) {
+	if f.behavior != "" {
+		dec := map[string]any{"behavior": f.behavior}
+		if f.updatedInput != nil {
+			dec["updatedInput"] = f.updatedInput
 		}
-		if o.behavior == "allow" && o.updatedPermissions != nil {
-			dec["updatedPermissions"] = o.updatedPermissions
+		if f.behavior == "allow" && f.updatedPermissions != nil {
+			dec["updatedPermissions"] = f.updatedPermissions
 		}
-		if o.message != "" {
-			dec["message"] = o.message
+		if f.message != "" {
+			dec["message"] = f.message
 		}
-		if o.interrupt {
+		if f.interrupt {
 			dec["interrupt"] = true
 		}
 		hso["decision"] = dec
 	}
-	if o.additionalContext != "" {
-		hso["additionalContext"] = o.additionalContext
-	}
+	event.ApplyAdditionalContext(hso, f.additionalContext)
 }
 
-// Encode renders this output as Claude Code stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
-	return event.MarshalHookOutput(hookEventName, o.encodeInto)
+// EncodeCommon renders this output as Claude Code stdout JSON.
+func (f permissionResponse) EncodeCommon(common event.Common) ([]byte, int, error) {
+	return event.MarshalCommonOutput(hookEventName, common, f.encodeInto)
 }
 
-// Merge combines other into this PermissionRequest output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	mergedCommon, warnings := o.Common.Merge(b.Common)
+// WithCommon rebuilds the response with replacement common fields.
+func (f permissionResponse) WithCommon(common event.Common) Output {
+	return event.NewResponse[output](common, f)
+}
+
+// MergeFields folds the response fields for this event.
+func (f permissionResponse) MergeFields(b permissionResponse, mergedCommon event.Common, warnings []string) (hookkit.Output, []string, error) {
 	behavior, message := hookkit.MergeRankedString(
-		o.behavior, o.message,
+		f.behavior, f.message,
 		b.behavior, b.message,
 		hookkit.PermissionRankString,
 	)
-	updatedInput, w := hookkit.TakeLastMap("updatedInput", o.updatedInput, b.updatedInput)
+	updatedInput, w := hookkit.TakeLastMap("updatedInput", f.updatedInput, b.updatedInput)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	updatedPermissions, w := takeLastPermissionUpdates(o.updatedPermissions, b.updatedPermissions)
+	updatedPermissions, w := takeLastPermissionUpdates(f.updatedPermissions, b.updatedPermissions)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	return output{
-		Common:             mergedCommon,
+	merged := permissionResponse{
 		behavior:           behavior,
 		updatedInput:       updatedInput,
 		updatedPermissions: updatedPermissions,
 		message:            message,
-		interrupt:          o.interrupt || b.interrupt,
-		additionalContext:  hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
-	}, warnings, nil
-}
-
-// Stop reports whether remaining handlers should be skipped.
-func (o output) Stop() bool {
-	return o.Common.Stop() || o.behavior == "deny"
+		interrupt:          f.interrupt || b.interrupt,
+		additionalContext:  hookkit.JoinContextStrings(f.additionalContext, b.additionalContext),
+	}
+	return merged.WithCommon(mergedCommon), warnings, nil
 }
 
 func takeLastPermissionUpdates(dst, src []event.PermissionUpdate) ([]event.PermissionUpdate, string) {

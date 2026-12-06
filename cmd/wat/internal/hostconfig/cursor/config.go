@@ -1,10 +1,6 @@
 package cursor
 
-import (
-	"encoding/json"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
-)
+import "encoding/json"
 
 // File is the Cursor hooks.json shape.
 type File struct {
@@ -17,16 +13,6 @@ type File struct {
 // HooksMap returns hook entries keyed by event name.
 func (f File) HooksMap() map[string][]json.RawMessage {
 	return f.Hooks
-}
-
-// ParseFlatCommand decodes native handler JSON and returns the shell command when type is empty or command.
-func ParseFlatCommand(raw json.RawMessage) (string, bool) {
-	return hookconfig.ParseFlatCommand(raw)
-}
-
-// MarshalFlatCommand encodes a command-type handler as native hooks.json JSON.
-func MarshalFlatCommand(command string) (json.RawMessage, error) {
-	return hookconfig.MarshalFlatCommand(command)
 }
 
 // Handler type constants for Cursor hooks.json.

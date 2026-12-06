@@ -32,6 +32,10 @@ type PermissionOutput interface {
 }
 
 type permissionOutput struct {
+	hookkit.ResponseState[permissionOutput, permissionOutputFields]
+}
+
+type permissionOutputFields struct {
 	decision     PermissionDecision
 	userMessage  string
 	agentMessage string
@@ -50,47 +54,51 @@ type permissionOutput struct {
 	userMessageOnly bool
 }
 
+func (f permissionOutputFields) response() permissionOutput {
+	return permissionOutput{hookkit.ResponseState[permissionOutput, permissionOutputFields]{Fields: f}}
+}
+
 func (permissionOutput) isPermissionOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o permissionOutput) IsZero() bool {
-	return o.decision == "" && o.userMessage == "" && o.agentMessage == "" && o.updatedInput == nil
+	return o.Fields.decision == "" && o.Fields.userMessage == "" && o.Fields.agentMessage == "" && o.Fields.updatedInput == nil
 }
 
 // WithUserMessage sets a user-facing message.
 func (o permissionOutput) WithUserMessage(msg string) PermissionOutput {
-	o.userMessage = msg
+	o.Fields.userMessage = msg
 	return o
 }
 
 // WithAgentMessage sets an agent-facing message.
 func (o permissionOutput) WithAgentMessage(msg string) PermissionOutput {
-	o.agentMessage = msg
+	o.Fields.agentMessage = msg
 	return o
 }
 
 // WithUpdatedInput replaces tool arguments on preToolUse when set.
 func (o permissionOutput) WithUpdatedInput(input map[string]any) PermissionOutput {
-	o.updatedInput = input
+	o.Fields.updatedInput = input
 	return o
 }
 
 // AllowPermission returns an allow verdict.
 func AllowPermission() PermissionOutput {
-	return permissionOutput{decision: DecisionAllow}
+	return permissionOutputFields{decision: DecisionAllow}.response()
 }
 
 // DenyPermission returns a deny verdict with an agent-facing message and
 // PermissionDenyExit.
 func DenyPermission(agentMessage string) PermissionOutput {
-	return permissionOutput{decision: DecisionDeny, agentMessage: agentMessage}
+	return permissionOutputFields{decision: DecisionDeny, agentMessage: agentMessage}.response()
 }
 
 // AskPermission returns an ask verdict with an agent-facing message. Cursor
 // enforces ask on beforeShellExecution and beforeMCPExecution; see those
 // events' godoc for contrast with preToolUse and subagentStart.
 func AskPermission(agentMessage string) PermissionOutput {
-	return permissionOutput{decision: DecisionAsk, agentMessage: agentMessage}
+	return permissionOutputFields{decision: DecisionAsk, agentMessage: agentMessage}.response()
 }
 
 // NoopPermission returns an empty response (silent stdout), the base for
@@ -105,18 +113,18 @@ func NoopPermission() PermissionOutput {
 // stdout as the user message. Encoding omits chained agent_message /
 // updated_input.
 func DenyPermissionUserMessage(userMessage string) PermissionOutput {
-	return permissionOutput{
+	return permissionOutputFields{
 		decision:        DecisionDeny,
 		userMessage:     userMessage,
 		denyExitZero:    true,
 		userMessageOnly: true,
-	}
+	}.response()
 }
 
 // PermissionOnlyAllow returns an allow verdict that encodes only permission.
 // Cursor's beforeTabFileRead schema accepts allow|deny and no message fields.
 func PermissionOnlyAllow() PermissionOutput {
-	return permissionOutput{decision: DecisionAllow, permissionOnly: true}
+	return permissionOutputFields{decision: DecisionAllow, permissionOnly: true}.response()
 }
 
 // PermissionOnlyDeny returns a deny verdict that encodes only permission with
@@ -124,29 +132,29 @@ func PermissionOnlyAllow() PermissionOutput {
 // lets the host apply the JSON permission field (exit 2 would treat stdout as a
 // raw deny message rather than schema JSON).
 func PermissionOnlyDeny() PermissionOutput {
-	return permissionOutput{
+	return permissionOutputFields{
 		decision:       DecisionDeny,
 		denyExitZero:   true,
 		permissionOnly: true,
-	}
+	}.response()
 }
 
-// Encode renders this output as Cursor stdout JSON.
-func (o permissionOutput) Encode() ([]byte, int, error) {
+// EncodeFields renders this output as Cursor stdout JSON.
+func (f permissionOutputFields) EncodeFields() ([]byte, int, error) {
 	out := map[string]any{}
-	if o.decision != "" {
-		out["permission"] = string(o.decision)
+	if f.decision != "" {
+		out["permission"] = string(f.decision)
 	}
-	if !o.permissionOnly {
-		if o.userMessage != "" {
-			out["user_message"] = o.userMessage
+	if !f.permissionOnly {
+		if f.userMessage != "" {
+			out["user_message"] = f.userMessage
 		}
-		if !o.userMessageOnly {
-			if o.agentMessage != "" {
-				out["agent_message"] = o.agentMessage
+		if !f.userMessageOnly {
+			if f.agentMessage != "" {
+				out["agent_message"] = f.agentMessage
 			}
-			if o.updatedInput != nil {
-				out["updated_input"] = o.updatedInput
+			if f.updatedInput != nil {
+				out["updated_input"] = f.updatedInput
 			}
 		}
 	}
@@ -158,44 +166,40 @@ func (o permissionOutput) Encode() ([]byte, int, error) {
 		return nil, 0, err
 	}
 	exitCode := 0
-	if o.decision == DecisionDeny && !o.denyExitZero {
+	if f.decision == DecisionDeny && !f.denyExitZero {
 		exitCode = PermissionDenyExit
 	}
 	return b, exitCode, nil
 }
 
-// Merge combines other into this permission output.
-func (o permissionOutput) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(permissionOutput)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
+// MergeFields folds the response fields for this event.
+func (f permissionOutputFields) MergeFields(b permissionOutputFields) (hookkit.Output, []string, error) {
 	var warnings []string
 	decision, agentMessage := hookkit.MergeRankedString(
-		string(o.decision), o.agentMessage,
+		string(f.decision), f.agentMessage,
 		string(b.decision), b.agentMessage,
 		hookkit.PermissionRankString,
 	)
-	userMessage, w := hookkit.TakeLastString("userMessage", o.userMessage, b.userMessage)
+	userMessage, w := hookkit.TakeLastString("userMessage", f.userMessage, b.userMessage)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	updatedInput, w := hookkit.TakeLastMap("updatedInput", o.updatedInput, b.updatedInput)
+	updatedInput, w := hookkit.TakeLastMap("updatedInput", f.updatedInput, b.updatedInput)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	return permissionOutput{
+	return permissionOutputFields{
 		decision:        PermissionDecision(decision),
 		userMessage:     userMessage,
 		agentMessage:    agentMessage,
 		updatedInput:    updatedInput,
-		denyExitZero:    o.denyExitZero || b.denyExitZero,
-		permissionOnly:  o.permissionOnly || b.permissionOnly,
-		userMessageOnly: o.userMessageOnly || b.userMessageOnly,
-	}, warnings, nil
+		denyExitZero:    f.denyExitZero || b.denyExitZero,
+		permissionOnly:  f.permissionOnly || b.permissionOnly,
+		userMessageOnly: f.userMessageOnly || b.userMessageOnly,
+	}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.
 func (o permissionOutput) Stop() bool {
-	return o.decision == DecisionDeny
+	return o.Fields.decision == DecisionDeny
 }

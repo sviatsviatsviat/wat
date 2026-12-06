@@ -11,19 +11,18 @@ const hookEventName = "TaskCompleted"
 
 // Event is the TaskCompleted hook event.
 type Event struct {
+	hookkit.EventMetadata[claudeTaskCompletedEvent] `json:"-"`
 	event.Envelope
 	event.TaskFields
 }
 
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Claude Code TaskCompleted hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return claudeTaskCompletedEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudeTaskCompletedEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (claudeTaskCompletedEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

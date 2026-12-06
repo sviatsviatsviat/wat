@@ -16,9 +16,3 @@ type Input struct {
 func NewInput(tool string, raw json.RawMessage) Input {
 	return Input{Input: hookkit.NewInput(tool, raw)}
 }
-
-// NewInputFromPayload returns an Input bound to tool and the JSON object field named field.
-// It panics if both tool and the extracted field are empty.
-func NewInputFromPayload(tool string, payload []byte, field string) Input {
-	return NewInput(tool, hookkit.RawObjectField(payload, field))
-}

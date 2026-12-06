@@ -1,8 +1,6 @@
 package event
 
 import (
-	"encoding/json"
-
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
@@ -23,33 +21,41 @@ type PostToolOutput interface {
 }
 
 type postToolOutput struct {
+	hookkit.ResponseState[postToolOutput, postToolOutputFields]
+}
+
+type postToolOutputFields struct {
 	updatedMCPOutput  any
 	additionalContext string
+}
+
+func (f postToolOutputFields) response() postToolOutput {
+	return postToolOutput{hookkit.ResponseState[postToolOutput, postToolOutputFields]{Fields: f}}
 }
 
 func (postToolOutput) isPostToolOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o postToolOutput) IsZero() bool {
-	return o.updatedMCPOutput == nil && o.additionalContext == ""
+	return o.Fields.updatedMCPOutput == nil && o.Fields.additionalContext == ""
 }
 
 // WithUpdatedMCPOutput replaces MCP tool output when set.
 // Cursor honors this on postToolUse for MCP tools only, not afterMCPExecution.
 func (o postToolOutput) WithUpdatedMCPOutput(output any) PostToolOutput {
-	o.updatedMCPOutput = output
+	o.Fields.updatedMCPOutput = output
 	return o
 }
 
 // WithAdditionalContext injects model context.
 func (o postToolOutput) WithAdditionalContext(text string) PostToolOutput {
-	o.additionalContext = text
+	o.Fields.additionalContext = text
 	return o
 }
 
 // PostToolContext returns a context-injection-only PostTool result.
 func PostToolContext(text string) PostToolOutput {
-	return postToolOutput{additionalContext: text}
+	return postToolOutputFields{additionalContext: text}.response()
 }
 
 // NoopPostTool returns an empty response (silent stdout), the base for
@@ -58,40 +64,32 @@ func NoopPostTool() PostToolOutput {
 	return postToolOutput{}
 }
 
-// Encode renders this output as Cursor stdout JSON.
-func (o postToolOutput) Encode() ([]byte, int, error) {
+// EncodeFields renders this output as Cursor stdout JSON.
+func (f postToolOutputFields) EncodeFields() ([]byte, int, error) {
 	out := map[string]any{}
-	if o.updatedMCPOutput != nil {
-		out["updated_mcp_tool_output"] = o.updatedMCPOutput
+	if f.updatedMCPOutput != nil {
+		out["updated_mcp_tool_output"] = f.updatedMCPOutput
 	}
-	if o.additionalContext != "" {
-		out["additional_context"] = o.additionalContext
+	if f.additionalContext != "" {
+		out["additional_context"] = f.additionalContext
 	}
-	if len(out) == 0 {
-		return nil, 0, nil
-	}
-	b, err := json.Marshal(out)
-	return b, 0, err
+	return hookkit.EncodeObject(out)
 }
 
-// Merge combines other into this post-tool output.
-func (o postToolOutput) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(postToolOutput)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
+// MergeFields folds the response fields for this event.
+func (f postToolOutputFields) MergeFields(b postToolOutputFields) (hookkit.Output, []string, error) {
 	var warnings []string
-	updatedMCPOutput := o.updatedMCPOutput
+	updatedMCPOutput := f.updatedMCPOutput
 	if b.updatedMCPOutput != nil {
-		if o.updatedMCPOutput != nil {
+		if f.updatedMCPOutput != nil {
 			warnings = append(warnings, hookkit.OverwriteWarning("updatedMCPOutput"))
 		}
 		updatedMCPOutput = b.updatedMCPOutput
 	}
-	return postToolOutput{
+	return postToolOutputFields{
 		updatedMCPOutput:  updatedMCPOutput,
-		additionalContext: hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
-	}, warnings, nil
+		additionalContext: hookkit.JoinContextStrings(f.additionalContext, b.additionalContext),
+	}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.

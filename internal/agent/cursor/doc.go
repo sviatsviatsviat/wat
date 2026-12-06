@@ -2,7 +2,8 @@
 // native event packages and the agent's fail-closed exit code. Each native
 // event has its own package under hooks/, which defines the decoded Event, its
 // Target (the agent, native event name and decoder wat dispatches with), the
-// Hook type a module lists, and the builders and Output of the response. A hook
+// Hook type a module lists, and its Output. Shared permission builders live
+// in this package. A hook
 // returns a nil Output when it has no opinion, which writes nothing.
 //
 // The events are SessionStart, SessionEnd, WorkspaceOpen, BeforeSubmitPrompt,
@@ -19,9 +20,8 @@
 // Cursor applies the schema field. BeforeReadFile uses user_message (no ask or
 // agent_message). BeforeTabFileRead encodes allow|deny only (no ask or message
 // fields). BeforeShellExecution and BeforeMCPExecution enforce permission ask
-// (user approval); the preToolUse Ask builder encodes ask but Cursor does not enforce
-// it today (prefer Allow or Deny); SubagentStart and BeforeReadFile have a
-// SoftDeny builder (same encoding as Deny) instead of Ask. BeforeSubmitPrompt blocks
+// (user approval); preToolUse accepts permission ask without enforcing it. Use
+// DenyPermissionWithUserMessage for subagentStart and beforeReadFile. BeforeSubmitPrompt blocks
 // with continue:false and exit 0 (not exit 2); its hooks.json matcher value is
 // UserPromptSubmit. Hook errors exit 1 under Cursor's default fail-open
 // policy; for security-critical BeforeMCPExecution gates, set failClosed: true

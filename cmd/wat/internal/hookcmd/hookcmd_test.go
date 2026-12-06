@@ -5,9 +5,12 @@ import (
 	"context"
 	"errors"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/agent/claude"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
 	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
@@ -47,7 +50,7 @@ func nativeContext(name, text string) module.Module {
 func idleBlocker(name string) module.Module {
 	return module.Module{Name: name, Hooks: []module.Hook{
 		claudeidle.Hook{Run: func(context.Context, module.Env, claudeidle.Event) (claudeidle.Output, error) {
-			return claudeidle.Block("keep working"), nil
+			return claude.BlockExit(claudeidle.Target(), "keep working"), nil
 		}},
 	}}
 }
@@ -56,16 +59,11 @@ func idleBlocker(name string) module.Module {
 // from module name to the content of its config file.
 func newProject(t *testing.T, files map[string]string) string {
 	t.Helper()
-	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".wat"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	configs := make(map[string]string, len(files))
 	for name, content := range files {
-		if err := os.WriteFile(filepath.Join(dir, ".wat", name+".toml"), []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		configs[name+".toml"] = content
 	}
-	return dir
+	return hooktest.Project(t, configs)
 }
 
 // hooksOn is the files map that enables each named module.
@@ -132,22 +130,15 @@ func TestRun_onlyEnabledModulesRun(t *testing.T) {
 }
 
 func TestRun_noEnabledHooks(t *testing.T) {
-	dir := newProject(t, nil)
-
-	got := runHook(t, dir, sessionStart, sessionStartPayload, portableContext("alpha", "one"))
-	if got.code != 0 || got.stdout != "" {
-		t.Fatalf("exit = %d, stdout = %q, want 0 and no response", got.code, got.stdout)
-	}
-	if !strings.Contains(got.stderr, `no handlers for "SessionStart"`) {
-		t.Fatalf("stderr = %q, want the no-handlers warning", got.stderr)
-	}
-}
-
-func TestRun_hooksOfAModuleWithoutConfigDoNotRun(t *testing.T) {
-	{
-		t.Run("module without a config file", func(t *testing.T) {
-			dir := newProject(t, nil)
-			got := runHook(t, dir, sessionStart, sessionStartPayload, nativeContext("alpha", "one"))
+	for _, tt := range []struct {
+		name string
+		mod  module.Module
+	}{
+		{"portable hook without config", portableContext("alpha", "one")},
+		{"native hook without config", nativeContext("alpha", "one")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := runHook(t, newProject(t, nil), sessionStart, sessionStartPayload, tt.mod)
 			if got.code != 0 || got.stdout != "" {
 				t.Fatalf("exit = %d, stdout = %q, want 0 and no response", got.code, got.stdout)
 			}

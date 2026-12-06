@@ -1,23 +1,19 @@
 package subagentstart
 
 import (
-	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestEncode_Noop(t *testing.T) {
-	out := Noop()
-	body, code, err := out.Encode()
-	if err != nil || code != 0 || len(body) != 0 {
-		t.Fatalf("Encode() = (%q, %d, %v), want silent success", body, code, err)
-	}
-	if !out.IsZero() || out.Stop() {
-		t.Fatal("empty output should have no effect on later hooks")
-	}
+	hooktest.AssertNoop(t, cursor.NoopPermission())
 }
 
 func TestEncode_SubagentStartAllow(t *testing.T) {
-	out := Allow()
+	out := cursor.AllowPermission()
 	body, code, err := out.Encode()
 	const want = `{"permission":"allow"}`
 	if err != nil || code != 0 || string(body) != want {
@@ -25,24 +21,8 @@ func TestEncode_SubagentStartAllow(t *testing.T) {
 	}
 }
 
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
-
 func TestDecode_SubagentStart(t *testing.T) {
-	ev := mustDecode[Event](t, `{"hook_event_name":"subagentStart","conversation_id":"c1","subagent_id":"sa1","subagent_type":"explore","task":"find files","parent_conversation_id":"c0","tool_call_id":"tc1","subagent_model":"claude-4.5-sonnet","is_parallel_worker":true,"git_branch":"main"}`)
+	ev := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"subagentStart","conversation_id":"c1","subagent_id":"sa1","subagent_type":"explore","task":"find files","parent_conversation_id":"c0","tool_call_id":"tc1","subagent_model":"claude-4.5-sonnet","is_parallel_worker":true,"git_branch":"main"}`)
 
 	if ev.SubagentID != "sa1" {
 		t.Errorf("SubagentID = %q, want sa1", ev.SubagentID)
@@ -71,44 +51,12 @@ func TestDecode_SubagentStart(t *testing.T) {
 }
 
 func TestEncode_SubagentStartDeny_userMessageExitZero(t *testing.T) {
-	out, code, err := Deny("pinned model blocked").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0", code)
-	}
-	got := string(out)
-	if !strings.Contains(got, `"permission":"deny"`) {
-		t.Fatalf("missing permission deny: %s", got)
-	}
-	if !strings.Contains(got, `"user_message":"pinned model blocked"`) {
-		t.Fatalf("missing user_message: %s", got)
-	}
-	if strings.Contains(got, "agent_message") {
-		t.Fatalf("subagentStart deny must not emit agent_message: %s", got)
-	}
-}
-
-func TestEncode_SubagentStartSoftDeny_sameAsDeny(t *testing.T) {
-	out, code, err := SoftDeny("blocked").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0", code)
-	}
-	got := string(out)
-	if !strings.Contains(got, `"permission":"deny"`) || !strings.Contains(got, `"user_message":"blocked"`) {
-		t.Fatalf("SoftDeny = %s", got)
-	}
-	if strings.Contains(got, `"permission":"ask"`) {
-		t.Fatalf("subagentStart must not emit ask: %s", got)
-	}
+	hooktest.AssertEncoded(t, cursor.DenyPermissionWithUserMessage("pinned model blocked"),
+		`{"permission":"deny","user_message":"pinned model blocked"}`, 0)
 }
 
 func TestDecode_SubagentStart_liveDefaultSentinel(t *testing.T) {
-	ev := mustDecode[Event](t, `{
+	ev := hooktest.Decode[Event](t, Target(), `{
 		"hook_event_name":"subagentStart",
 		"conversation_id":"c1",
 		"model":"default",
@@ -134,7 +82,7 @@ func TestDecode_SubagentStart_liveDefaultSentinel(t *testing.T) {
 }
 
 func TestDecode_SubagentStart_liveSamePinned(t *testing.T) {
-	ev := mustDecode[Event](t, `{
+	ev := hooktest.Decode[Event](t, Target(), `{
 		"hook_event_name":"subagentStart",
 		"conversation_id":"c1",
 		"model":"composer-2.5-fast",

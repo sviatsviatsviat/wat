@@ -17,6 +17,7 @@ const hookEventName = "stop"
 // SDK field. The same loop_limit applies to subagentStop follow-ups. Authors
 // that return FollowUp should consult LoopCount against that budget.
 type Event struct {
+	hookkit.EventMetadata[cursorStopEvent] `json:"-"`
 	event.Envelope
 	// Status is the stop status: completed, aborted, or error.
 	Status string `json:"status"`
@@ -26,15 +27,13 @@ type Event struct {
 	LoopCount int `json:"loop_count"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor stop hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorStopEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorStopEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorStopEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

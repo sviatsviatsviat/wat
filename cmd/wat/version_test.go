@@ -81,19 +81,5 @@ func TestRunVersion_missingBuildInfo(t *testing.T) {
 }
 
 func TestRunVersion_help(t *testing.T) {
-	prevStdout, prevStderr := stdout, stderr
-	var outBuf, errBuf bytes.Buffer
-	stdout, stderr = &outBuf, &errBuf
-	t.Cleanup(func() { stdout, stderr = prevStdout, prevStderr })
-
-	code := run([]string{"version", "-h"})
-	if code != exitOK {
-		t.Fatalf("exit = %d, want %d", code, exitOK)
-	}
-	if !strings.Contains(outBuf.String(), "wat version") {
-		t.Fatalf("stdout missing help:\n%s", outBuf.String())
-	}
-	if errBuf.Len() != 0 {
-		t.Fatalf("stderr = %q, want empty", errBuf.String())
-	}
+	assertCommandHelp(t, "version", "wat version")
 }

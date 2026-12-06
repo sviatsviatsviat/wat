@@ -5,6 +5,22 @@ import (
 	"strings"
 )
 
+// EncodeJSON encodes a hook payload and returns the exit code chosen by its
+// native caller. It returns any JSON encoding error with that exit code.
+func EncodeJSON(value any, exit int) ([]byte, int, error) {
+	body, err := json.Marshal(value)
+	return body, exit, err
+}
+
+// EncodeObject encodes a JSON hook response at exit 0. An empty object leaves
+// stdout silent.
+func EncodeObject(fields map[string]any) ([]byte, int, error) {
+	if len(fields) == 0 {
+		return nil, 0, nil
+	}
+	return EncodeJSON(fields, 0)
+}
+
 // CloneBytes copies raw bytes into an independent json.RawMessage.
 func CloneBytes(raw []byte) json.RawMessage {
 	if len(raw) == 0 {

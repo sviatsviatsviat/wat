@@ -10,6 +10,7 @@ const hookEventName = "TeammateIdle"
 
 // Event is the TeammateIdle hook event.
 type Event struct {
+	hookkit.EventMetadata[claudeTeammateIdleEvent] `json:"-"`
 	event.Envelope
 	// TeammateName is the idle teammate identity.
 	TeammateName string `json:"teammate_name"`
@@ -17,15 +18,13 @@ type Event struct {
 	TeamName string `json:"team_name"`
 }
 
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Claude Code TeammateIdle hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return claudeTeammateIdleEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudeTeammateIdleEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (claudeTeammateIdleEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

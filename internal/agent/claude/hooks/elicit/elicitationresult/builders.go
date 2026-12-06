@@ -1,16 +1,18 @@
 package elicitationresult
 
+import "github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
+
 // Accept returns an accept action result.
 func Accept() Output {
-	return output{action: "accept"}
+	return event.ElicitationAction[Event]("accept", true)
 }
 
 // Decline returns a decline action result that blocks the response.
 func Decline() Output {
-	return output{action: "decline"}
+	return event.ElicitationAction[Event]("decline", true)
 }
 
 // Cancel returns a cancel action result.
 func Cancel() Output {
-	return output{action: "cancel"}
+	return event.ElicitationAction[Event]("cancel", true)
 }

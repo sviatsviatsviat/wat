@@ -1,8 +1,6 @@
 package stop
 
 import (
-	"context"
-
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/module"
 	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
@@ -25,6 +23,17 @@ type Result struct {
 	FollowUp string
 }
 
+// NativeFollowUp converts a non-nil portable result using the agent's native
+// follow-up builder.
+func NativeFollowUp[O hookkit.Output](build func(string) O) func(*Result) (O, error) {
+	return func(r *Result) (O, error) { return build(r.FollowUp), nil }
+}
+
+// NativeHook binds the event mapping and the agent's native follow-up builder.
+func NativeHook[N module.TargetEvent, O hookkit.Output](toEvent func(N) *Event, build func(string) O) func(Run) module.Hook {
+	return adapt.Emitting(toEvent, NativeFollowUp(build))
+}
+
 // Run handles one Event of the portable stop event. A nil Result means the
 // hook has no opinion and a non-nil error means it failed.
 type Run = adapt.Run[Event, Result]
@@ -35,19 +44,7 @@ type Run = adapt.Run[Event, Result]
 // Targets of its own and its Invoke fails. A nil Run makes the resolved hooks
 // fail when invoked.
 type Hook struct {
-	// Run handles each Event the agents report.
+	adapt.Unresolved
+	// Run handles the normalized event. A nil Run fails when a resolved hook is invoked.
 	Run Run
 }
-
-var _ module.PortableHook = Hook{}
-
-// Targets returns no targets: the agents' manifests supply them.
-func (Hook) Targets() []hookkit.Target { return nil }
-
-// Invoke always fails, because wat invokes only the resolved native hooks.
-func (Hook) Invoke(context.Context, module.Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
-	return nil, adapt.ErrUnresolved("Stop")
-}
-
-// PortableEvent returns "Stop".
-func (Hook) PortableEvent() string { return "Stop" }

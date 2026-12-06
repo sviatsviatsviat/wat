@@ -150,7 +150,7 @@ func installClaude(root, watAbs string, events []string, deps Deps) error {
 	}
 	settings := claude.Settings{Hooks: map[string][]claude.MatcherGroup{}}
 
-	if err := readJSON(path, &settings, deps); err != nil {
+	if err := hookconfig.ReadFile(path, &settings, deps.ReadFile); err != nil {
 		return err
 	}
 	if settings.Hooks == nil {
@@ -235,37 +235,29 @@ func UpsertClaudeGroups(groups []claude.MatcherGroup, cmd, agent, event, watAbs 
 }
 
 func installCopilot(root, watAbs string, events []string, deps Deps) error {
-	path := paths.ConfigPath(sdkcopilot.Dialect, root)
-	if len(events) == 0 {
-		absent, err := configAbsent(path, deps)
-		if err != nil || absent {
-			return err
-		}
-	}
-	f := copilot.File{Version: 1, Hooks: map[string][]json.RawMessage{}}
-	if err := readJSON(path, &f, deps); err != nil {
-		return err
-	}
-	initFlatHooksFile(&f.Hooks, &f.Version)
-	reconcileFlatHookEvents(f.Hooks, sdkcopilot.Dialect, watAbs, events, copilot.ParseFlatCommand, marshalCopilotCommand)
-	return writeJSON(path, f, deps)
+	var file copilot.File
+	return installFlat(root, sdkcopilot.Dialect, watAbs, events, deps, &file, &file.Hooks, &file.Version)
 }
 
 func installCursor(root, watAbs string, events []string, deps Deps) error {
-	path := paths.ConfigPath(sdkcursor.Dialect, root)
+	var file cursor.File
+	return installFlat(root, sdkcursor.Dialect, watAbs, events, deps, &file, &file.Hooks, &file.Version)
+}
+
+func installFlat(root, agent, watAbs string, events []string, deps Deps, file any, hooks *map[string][]json.RawMessage, version *int) error {
+	path := paths.ConfigPath(agent, root)
 	if len(events) == 0 {
 		absent, err := configAbsent(path, deps)
 		if err != nil || absent {
 			return err
 		}
 	}
-	f := cursor.File{Version: 1, Hooks: map[string][]json.RawMessage{}}
-	if err := readJSON(path, &f, deps); err != nil {
+	if err := hookconfig.ReadFile(path, file, deps.ReadFile); err != nil {
 		return err
 	}
-	initFlatHooksFile(&f.Hooks, &f.Version)
-	reconcileFlatHookEvents(f.Hooks, sdkcursor.Dialect, watAbs, events, cursor.ParseFlatCommand, marshalCursorCommand)
-	return writeJSON(path, f, deps)
+	initFlatHooksFile(hooks, version)
+	reconcileFlatHookEvents(*hooks, agent, watAbs, events, hookconfig.ParseFlatCommand, marshalFlatCommand)
+	return writeJSON(path, file, deps)
 }
 
 func initFlatHooksFile(hooks *map[string][]json.RawMessage, version *int) {
@@ -310,28 +302,9 @@ func configAbsent(path string, deps Deps) (bool, error) {
 	return false, fmt.Errorf("stat %s: %w", path, err)
 }
 
-func marshalCopilotCommand(cmd string) json.RawMessage {
-	raw, _ := copilot.MarshalFlatCommand(cmd)
+func marshalFlatCommand(cmd string) json.RawMessage {
+	raw, _ := hookconfig.MarshalFlatCommand(cmd)
 	return raw
-}
-
-func marshalCursorCommand(cmd string) json.RawMessage {
-	raw, _ := cursor.MarshalFlatCommand(cmd)
-	return raw
-}
-
-func readJSON(path string, dest any, deps Deps) error {
-	data, err := deps.ReadFile(path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
-		}
-		return fmt.Errorf("read %s: %w", path, err)
-	}
-	if err := json.Unmarshal(data, dest); err != nil {
-		return fmt.Errorf("parse %s: %w", path, err)
-	}
-	return nil
 }
 
 func writeJSON(path string, v any, deps Deps) error {

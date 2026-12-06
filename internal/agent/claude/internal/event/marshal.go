@@ -42,3 +42,28 @@ func MarshalHookOutput(eventName string, fill func(top, hso map[string]any)) ([]
 	b, err := json.Marshal(top)
 	return b, SuccessExit, err
 }
+
+// ApplyAdditionalContext adds non-empty model context to hookSpecificOutput.
+func ApplyAdditionalContext(hso map[string]any, context string) {
+	if context != "" {
+		hso["additionalContext"] = context
+	}
+}
+
+// MarshalCommonOutput fills the response's shared fields before applying its
+// field-specific encoder.
+func MarshalCommonOutput(name string, common Common, fill func(top, hso map[string]any)) ([]byte, int, error) {
+	return MarshalHookOutput(name, func(top, hso map[string]any) {
+		ApplyCommon(top, common)
+		fill(top, hso)
+	})
+}
+
+// MarshalEnvOutput persists session variables before encoding the output. A
+// write error returns no body and uses SuccessExit as the response status.
+func MarshalEnvOutput(name string, common Common, fill func(top, hso map[string]any), env map[string]string, write func(map[string]string) error) ([]byte, int, error) {
+	if err := write(env); err != nil {
+		return nil, SuccessExit, err
+	}
+	return MarshalCommonOutput(name, common, fill)
+}

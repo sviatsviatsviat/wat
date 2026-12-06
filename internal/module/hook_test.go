@@ -212,14 +212,13 @@ func checkErr(t *testing.T, err, want error, anyErr bool) {
 	}
 }
 
-// portableStub is a PortableHook, as the Hook of a portable event package is.
+// portableStub has the unresolved behavior of a portable event.
 type portableStub struct{ event string }
 
 func (portableStub) Targets() []hookkit.Target { return nil }
 func (portableStub) Invoke(context.Context, Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
 	return nil, errors.New("unresolved")
 }
-func (h portableStub) PortableEvent() string { return h.event }
 
 // stubManifest adopts the portableStubs of its events as a hook that targets
 // its agent's event of the same name.
@@ -228,9 +227,13 @@ type stubManifest struct {
 	events []string
 }
 
-func (m stubManifest) Adopt(h PortableHook) (Hook, bool) {
+func (m stubManifest) Adopt(h Hook) (Hook, bool) {
+	stub, ok := h.(portableStub)
+	if !ok {
+		return nil, false
+	}
 	for _, e := range m.events {
-		if e == h.PortableEvent() {
+		if e == stub.event {
 			return stubHook{targets: []hookkit.Target{{Agent: m.agent, Event: e}}}, true
 		}
 	}

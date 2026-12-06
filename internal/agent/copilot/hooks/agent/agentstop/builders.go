@@ -4,5 +4,5 @@ package agentstop
 // Callers should skip FollowUp when Event.StopHookActive is true to avoid
 // continuation loops.
 func FollowUp(reason string) Output {
-	return output{reason: reason}
+	return agentStopFields{reason: reason}.response()
 }

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestEncode_SessionStartContext(t *testing.T) {
@@ -31,13 +31,7 @@ func TestDecode_SessionStart(t *testing.T) {
 func TestMerge_SessionStart_contextJoins(t *testing.T) {
 	a := Context("one")
 	b := Context("two")
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 0 {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b)
 	raw, code, err := merged.Encode()
 	if err != nil || code != 0 {
 		t.Fatal(err, code)

@@ -10,6 +10,7 @@ const hookEventName = "subagentStart"
 
 // Event is the subagentStart hook event.
 type Event struct {
+	hookkit.EventMetadata[cursorSubagentStartEvent] `json:"-"`
 	event.Envelope
 	event.SubagentFields
 	// ParentConversationID is the parent conversation identifier.
@@ -28,15 +29,13 @@ type Event struct {
 	GitBranch string `json:"git_branch"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor subagentStart hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorSubagentStartEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorSubagentStartEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorSubagentStartEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

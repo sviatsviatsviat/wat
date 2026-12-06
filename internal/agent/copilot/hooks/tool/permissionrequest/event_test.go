@@ -4,19 +4,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 func TestEncode_PermissionRequestDenyInterrupt(t *testing.T) {
-	out, code, err := Deny("blocked").WithInterrupt(true).Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != event.WarnExit {
-		t.Fatalf("code=%d, want %d", code, event.WarnExit)
-	}
+	out := hooktest.Encode(t, Deny("blocked").WithInterrupt(true), event.WarnExit)
 	if !strings.Contains(string(out), `"behavior":"deny"`) || !strings.Contains(string(out), `"interrupt":true`) {
 		t.Fatalf("bad output: %s", out)
 	}
@@ -26,13 +22,7 @@ func TestEncode_PermissionRequestSoftDeny_notUserPrompt(t *testing.T) {
 	// SoftDeny must not encode a confirmation / "ask" decision: Copilot's
 	// permissionRequest schema is allow|deny only. Soft deny is behavior deny
 	// with exit 0; Noop/empty stdout is the fall-through to user prompting.
-	out, code, err := SoftDeny("needs user confirmation").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("SoftDeny code=%d, want 0 (not WarnExit)", code)
-	}
+	out := hooktest.Encode(t, SoftDeny("needs user confirmation"), 0)
 	got := string(out)
 	if !strings.Contains(got, `"behavior":"deny"`) {
 		t.Fatalf("SoftDeny must encode soft deny: %s", got)
@@ -146,8 +136,8 @@ func TestMerge_PermissionRequest(t *testing.T) {
 				t.Fatalf("warnings = %v", warnings)
 			}
 			out := merged.(output)
-			if out.behavior != tt.wantBehavior || out.message != tt.wantMessage ||
-				out.suppressWarnExit != tt.wantSuppress || out.interrupt != tt.wantInterrupt {
+			if out.Fields.behavior != tt.wantBehavior || out.Fields.message != tt.wantMessage ||
+				out.Fields.suppressWarnExit != tt.wantSuppress || out.Fields.interrupt != tt.wantInterrupt {
 				t.Fatalf("got %#v", out)
 			}
 		})
@@ -167,9 +157,7 @@ func TestStop_PermissionRequest(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.out.Stop(); got != tt.want {
-				t.Fatalf("Stop() = %v, want %v", got, tt.want)
-			}
+			hooktest.AssertStops(t, tt.out, tt.want)
 		})
 	}
 }

@@ -1,8 +1,10 @@
 package setup
 
+import "github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
+
 // Context returns a context-injection-only Setup result.
 func Context(text string) Output {
-	return output{additionalContext: text}
+	return setupFields{additionalContext: text}.WithCommon(event.Common{})
 }
 
 // Noop returns an empty response (silent stdout).

@@ -4,54 +4,21 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestEncode_Noop(t *testing.T) {
-	out := Noop()
-	body, code, err := out.Encode()
-	if err != nil || code != 0 || len(body) != 0 {
-		t.Fatalf("Encode() = (%q, %d, %v), want silent success", body, code, err)
-	}
-	if !out.IsZero() || out.Stop() {
-		t.Fatal("empty output should have no effect on later hooks")
-	}
-}
-
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
+	hooktest.AssertNoop(t, Noop())
 }
 
 func TestEncode_TabFileReadAllow_permissionOnly(t *testing.T) {
-	out, code, err := Allow().Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0", code)
-	}
+	out := hooktest.Encode(t, Allow(), 0)
 	assertPermissionOnlyJSON(t, out, "allow")
 }
 
 func TestEncode_TabFileReadDeny_permissionOnlyExitZero(t *testing.T) {
-	out, code, err := Deny().Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0", code)
-	}
+	out := hooktest.Encode(t, Deny(), 0)
 	assertPermissionOnlyJSON(t, out, "deny")
 }
 
@@ -71,7 +38,7 @@ func TestEncode_TabFileReadDeny_ignoresChainedMessages(t *testing.T) {
 }
 
 func TestDecode_BeforeTabFileRead(t *testing.T) {
-	ev := mustDecode[Event](t, `{"hook_event_name":"beforeTabFileRead","conversation_id":"c1","file_path":"x.go","content":"x"}`)
+	ev := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"beforeTabFileRead","conversation_id":"c1","file_path":"x.go","content":"x"}`)
 	if ev.FilePath != "x.go" {
 		t.Errorf("FilePath = %q, want x.go", ev.FilePath)
 	}

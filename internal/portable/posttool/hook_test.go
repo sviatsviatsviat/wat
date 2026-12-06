@@ -4,10 +4,6 @@ import (
 	"context"
 	"testing"
 
-	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
-
 	claudepost "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttooluse"
 	copilotpost "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/posttooluse"
 	cursoredit "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/afterfileedit"
@@ -37,13 +33,8 @@ func TestHook_Targets(t *testing.T) {
 }
 
 func TestHook_Contract(t *testing.T) {
-	hooktest.Contract(t, cases, func(run func(hooktest.Observed) error) module.Hook {
-		if run == nil {
-			return newHook(nil)
-		}
-		return newHook(func(_ context.Context, _ module.Env, e posttool.Event) (*posttool.Result, error) {
-			return nil, run(hooktest.Observed{Agent: e.Agent, Name: e.Name})
-		})
+	hooktest.CheckContract(t, cases, hooktest.ObserveResult(newHook), func(e posttool.Event) hooktest.Observed {
+		return hooktest.Observed{Agent: e.Agent, Name: e.Name}
 	})
 }
 
@@ -56,26 +47,14 @@ func TestHook_RunEvent(t *testing.T) {
 		"cursor/afterMCPExecution": `{"Agent":"cursor","Name":"afterMCPExecution","Session":"c1","Cwd":"","TranscriptPath":"","Tool":{"Name":"search","Native":"afterMCPExecution","Input":{},"ID":"","Shell":"","MCP":true},"Result":{"Text":"","Raw":{},"Error":"","FailureType":"","DurationMs":5,"IsInterrupt":false}}`,
 		"cursor/afterFileEdit":     `{"Agent":"cursor","Name":"afterFileEdit","Session":"c1","Cwd":"","TranscriptPath":"","Tool":{"Name":"edit","Native":"afterFileEdit","Input":{},"ID":"","Shell":"","MCP":false},"Result":{"Text":"","Raw":[{"old_string":"a","new_string":"b"}],"Error":"","FailureType":"","DurationMs":0,"IsInterrupt":false}}`,
 	}
-	for _, c := range cases {
-		t.Run(c.Name(), func(t *testing.T) {
-			var got posttool.Event
-			hooktest.Invoke(t, newHook(func(_ context.Context, _ module.Env, e posttool.Event) (*posttool.Result, error) {
-				got = e
-				return nil, nil
-			}), c)
-			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
-		})
-	}
+	hooktest.CheckEvents(t, cases, hooktest.ObserveResult(newHook), wantEvents)
 }
 
 func TestHook_InvokeResults(t *testing.T) {
-	results := []struct {
-		name string
-		res  *posttool.Result
-	}{
-		{"context", posttool.Context("note")},
-		{"context with updated output", posttool.Context("note").WithUpdatedOutput("new")},
-		{"updated output only", posttool.Context("").WithUpdatedOutput("new")},
+	results := []hooktest.ResultCase[*posttool.Result]{
+		{Name: "context", Result: posttool.Context("note")},
+		{Name: "context with updated output", Result: posttool.Context("note").WithUpdatedOutput("new")},
+		{Name: "updated output only", Result: posttool.Context("").WithUpdatedOutput("new")},
 	}
 	// The response each result produces for each case, by "result/agent/event".
 	wantResponses := map[string]hooktest.Response{
@@ -95,52 +74,23 @@ func TestHook_InvokeResults(t *testing.T) {
 		"updated output only/cursor/afterMCPExecution":         {},
 		"updated output only/cursor/afterFileEdit":             {},
 	}
-	for _, rc := range results {
-		for _, c := range cases {
-			key := rc.name + "/" + c.Name()
-			t.Run(key, func(t *testing.T) {
-				want, ok := wantResponses[key]
-				if !ok {
-					t.Fatalf("no expected response for %s", key)
-				}
-				if got := hooktest.Invoke(t, hookReturning(rc.res), c); got != want {
-					t.Fatalf("response = %+v, want %+v", got, want)
-				}
-			})
-		}
-	}
-	if len(wantResponses) != len(results)*len(cases) {
-		t.Fatalf("%d expected responses for %d results and %d cases", len(wantResponses), len(results), len(cases))
-	}
+	hooktest.CheckResults(t, cases, results, hookReturning, wantResponses)
 }
 
 func TestHook_InvokeOutput(t *testing.T) {
-	tests := []struct {
-		name   string
-		res    *posttool.Result
-		target int // index into cases
-		want   hooktest.Response
-	}{
-		{"claude context and updated output", posttool.Context("note").WithUpdatedOutput("new"), 0, hooktest.Response{Stdout: `{"hookSpecificOutput":{"additionalContext":"note","hookEventName":"PostToolUse","updatedToolOutput":"new"}}`}},
-		{"copilot context and updated output", posttool.Context("note").WithUpdatedOutput("new"), 1, hooktest.Response{Stdout: `{"additional_context":"note","modified_result":{"result_type":"success","text_result_for_llm":"new"}}`}},
-		{"cursor postToolUse context and updated output", posttool.Context("note").WithUpdatedOutput("new"), 2, hooktest.Response{Stdout: `{"additional_context":"note","updated_mcp_tool_output":"new"}`}},
-		{"cursor afterMCPExecution discards the result", posttool.Context("note").WithUpdatedOutput("new"), 3, hooktest.Response{}},
-		{"cursor afterFileEdit discards the result", posttool.Context("note").WithUpdatedOutput("new"), 4, hooktest.Response{}},
-		{"claude updated output only", posttool.Context("").WithUpdatedOutput("new"), 0, hooktest.Response{Stdout: `{"hookSpecificOutput":{"hookEventName":"PostToolUse","updatedToolOutput":"new"}}`}},
+	tests := []hooktest.OutputCase[*posttool.Result]{
+		{Name: "claude context and updated output", Result: posttool.Context("note").WithUpdatedOutput("new"), Case: cases[0], Want: hooktest.Response{Stdout: `{"hookSpecificOutput":{"additionalContext":"note","hookEventName":"PostToolUse","updatedToolOutput":"new"}}`}},
+		{Name: "copilot context and updated output", Result: posttool.Context("note").WithUpdatedOutput("new"), Case: cases[1], Want: hooktest.Response{Stdout: `{"additional_context":"note","modified_result":{"result_type":"success","text_result_for_llm":"new"}}`}},
+		{Name: "cursor postToolUse context and updated output", Result: posttool.Context("note").WithUpdatedOutput("new"), Case: cases[2], Want: hooktest.Response{Stdout: `{"additional_context":"note","updated_mcp_tool_output":"new"}`}},
+		{Name: "cursor afterMCPExecution discards the result", Result: posttool.Context("note").WithUpdatedOutput("new"), Case: cases[3], Want: hooktest.Response{}},
+		{Name: "cursor afterFileEdit discards the result", Result: posttool.Context("note").WithUpdatedOutput("new"), Case: cases[4], Want: hooktest.Response{}},
+		{Name: "claude updated output only", Result: posttool.Context("").WithUpdatedOutput("new"), Case: cases[0], Want: hooktest.Response{Stdout: `{"hookSpecificOutput":{"hookEventName":"PostToolUse","updatedToolOutput":"new"}}`}},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := hooktest.Invoke(t, hookReturning(tt.res), cases[tt.target]); got != tt.want {
-				t.Fatalf("response = %+v, want %+v", got, tt.want)
-			}
-		})
-	}
+	hooktest.CheckOutputs(t, tests, hookReturning)
 }
 
 // newHook is the hook of the portable event as wat resolves it with the manifest
 // of every agent.
 func newHook(run posttool.Run) module.Hook {
-	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{posttool.Hook{Run: run}}}},
-		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
-	return mods[0].Hooks[0]
+	return hooktest.Resolve(posttool.Hook{Run: run})
 }

@@ -1,8 +1,6 @@
 package precompact
 
 import (
-	"encoding/json"
-
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
@@ -14,38 +12,41 @@ type Output interface {
 }
 
 type output struct {
+	hookkit.ResponseState[output, compactionFields]
+}
+
+type compactionFields struct {
 	userMessage string
+}
+
+func (f compactionFields) response() output {
+	return output{hookkit.ResponseState[output, compactionFields]{Fields: f}}
 }
 
 func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.userMessage == ""
+	return o.Fields.userMessage == ""
 }
 
-// Encode renders this output as Cursor stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
-	if o.userMessage == "" {
+// EncodeFields renders this output as Cursor stdout JSON.
+func (f compactionFields) EncodeFields() ([]byte, int, error) {
+	if f.userMessage == "" {
 		return nil, 0, nil
 	}
-	out := map[string]any{"user_message": o.userMessage}
-	b, err := json.Marshal(out)
-	return b, 0, err
+	out := map[string]any{"user_message": f.userMessage}
+	return hookkit.EncodeJSON(out, 0)
 }
 
-// Merge combines other into this preCompact output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
+// MergeFields folds the response fields for this event.
+func (f compactionFields) MergeFields(b compactionFields) (hookkit.Output, []string, error) {
 	var warnings []string
-	userMessage, w := hookkit.TakeLastString("userMessage", o.userMessage, b.userMessage)
+	userMessage, w := hookkit.TakeLastString("userMessage", f.userMessage, b.userMessage)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	return output{userMessage: userMessage}, warnings, nil
+	return compactionFields{userMessage: userMessage}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.

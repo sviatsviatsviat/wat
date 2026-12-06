@@ -2,26 +2,12 @@ package afteragentresponse
 
 import (
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
-
 func TestDecode_AfterAgentResponse(t *testing.T) {
-	e := mustDecode[Event](t, `{"hook_event_name":"afterAgentResponse","conversation_id":"c1","text":"done"}`)
+	e := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"afterAgentResponse","conversation_id":"c1","text":"done"}`)
 	if e.EventName() != "afterAgentResponse" {
 		t.Fatalf("EventName = %q, want afterAgentResponse", e.EventName())
 	}

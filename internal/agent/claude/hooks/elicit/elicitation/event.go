@@ -12,6 +12,7 @@ const hookEventName = "Elicitation"
 
 // Event is the Elicitation hook event.
 type Event struct {
+	hookkit.EventMetadata[claudeElicitationEvent] `json:"-"`
 	event.Envelope
 	event.ElicitationFields
 	// Message is the elicitation prompt shown to the user.
@@ -22,15 +23,13 @@ type Event struct {
 	RequestedSchema json.RawMessage `json:"requested_schema"`
 }
 
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Claude Code Elicitation hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return claudeElicitationEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudeElicitationEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (claudeElicitationEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

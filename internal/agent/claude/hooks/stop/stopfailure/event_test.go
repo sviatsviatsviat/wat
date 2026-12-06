@@ -2,16 +2,18 @@ package stopfailure
 
 import (
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestDecode_Failure(t *testing.T) {
-	ev := mustDecode[Event](t, `{
+	ev := hooktest.Decode[Event](t, Target(), `{
 		"session_id":"s",
 		"hook_event_name":"StopFailure",
 		"error":"rate_limit",
 		"error_details":"429 Too Many Requests",
 		"last_assistant_message":"API Error: Rate limit reached"
-	}`, hookEventName)
+	}`)
 	if ev.Error != "rate_limit" {
 		t.Fatalf("Error = %q", ev.Error)
 	}
@@ -21,20 +23,4 @@ func TestDecode_Failure(t *testing.T) {
 	if ev.LastAssistantMessage != "API Error: Rate limit reached" {
 		t.Fatalf("LastAssistantMessage = %q", ev.LastAssistantMessage)
 	}
-}
-
-func mustDecode[E any](t *testing.T, raw, wantName string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() != wantName {
-		t.Fatalf("EventName() = %q, want %q", ev.EventName(), wantName)
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
 }

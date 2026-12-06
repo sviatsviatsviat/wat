@@ -2,11 +2,13 @@ package portable
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/agentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstart"
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstop"
 	"github.com/sviatsviatsviat/wat/internal/module"
 	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
 	"github.com/sviatsviatsviat/wat/internal/portable/model"
 	portablestop "github.com/sviatsviatsviat/wat/internal/portable/stop"
+	portablesubagentstart "github.com/sviatsviatsviat/wat/internal/portable/subagentstart"
 )
 
 // MapAgentStop returns the portable Stop event for the native AgentStop event e,
@@ -64,30 +66,14 @@ func MapSubagentStop(e subagentstop.Event) *portablestop.Event {
 	}
 }
 
-// AgentStopOutput maps a portable Stop or SubagentStop result to the native Stop
-// output, which carries both: the payload says whether it is scoped to a
-// subagent.
-func AgentStopOutput(r *portablestop.Result) (agentstop.Output, error) {
-	return agentstop.FollowUp(r.FollowUp), nil
-}
-
-// SubagentStopOutput maps a portable SubagentStop result to the native
-// SubagentStop output.
-func SubagentStopOutput(r *portablestop.Result) (subagentstop.Output, error) {
-	return subagentstop.FollowUp(r.FollowUp), nil
-}
-
-// Stop returns the hook of the portable Stop event for GitHub Copilot, one native hook per
-// native event it covers. A nil run makes every invocation fail.
-func Stop(run portablestop.Run) module.Hook {
-	return agentstop.Hook{Run: adapt.Emit(MapAgentStop, AgentStopOutput, run)}
-}
-
-// SubagentStop returns the hook of the portable SubagentStop event for GitHub Copilot, one native hook per
-// native event it covers. A nil run makes every invocation fail.
-func SubagentStop(run portablestop.Run) module.Hook {
+func subagentStop(run portablestop.Run) module.Hook {
 	return module.Group{
-		subagentstop.Hook{Run: adapt.Emit(MapSubagentStop, SubagentStopOutput, run)},
-		agentstop.Hook{Run: adapt.Emit(MapAgentStopAsSubagent, AgentStopOutput, run)},
+		subagentstop.Hook{Run: adapt.Emit(MapSubagentStop, portablestop.NativeFollowUp(subagentstop.FollowUp), run)},
+		agentstop.Hook{Run: adapt.Emit(MapAgentStopAsSubagent, portablestop.NativeFollowUp(agentstop.FollowUp), run)},
 	}
+}
+
+// MapSubagentStart returns the portable event for the native SubagentStart event e, never nil.
+func MapSubagentStart(e subagentstart.Event) *portablesubagentstart.Event {
+	return portablesubagentstart.FromSubagent(envelope(e.Envelope, e.EventName()), model.Subagent{Type: e.Name(), Task: e.DisplayName(), Summary: e.AgentDescription})
 }

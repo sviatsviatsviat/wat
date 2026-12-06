@@ -4,23 +4,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-)
 
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+)
 
 func TestDecode_AfterAgentThought(t *testing.T) {
 	t.Run("fixture with duration_ms", func(t *testing.T) {
@@ -28,7 +14,7 @@ func TestDecode_AfterAgentThought(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		ev := mustDecode[Event](t, string(raw))
+		ev := hooktest.Decode[Event](t, Target(), string(raw))
 		if ev.EventName() != "afterAgentThought" {
 			t.Errorf("EventName = %q, want afterAgentThought", ev.EventName())
 		}
@@ -44,7 +30,7 @@ func TestDecode_AfterAgentThought(t *testing.T) {
 	})
 
 	t.Run("optional duration_ms omitted", func(t *testing.T) {
-		ev := mustDecode[Event](t, `{"hook_event_name":"afterAgentThought","conversation_id":"c1","text":"thinking"}`)
+		ev := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"afterAgentThought","conversation_id":"c1","text":"thinking"}`)
 		if ev.Text != "thinking" {
 			t.Errorf("Text = %q, want thinking", ev.Text)
 		}

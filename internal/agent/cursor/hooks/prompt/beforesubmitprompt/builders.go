@@ -6,7 +6,7 @@ package beforesubmitprompt
 // exit 2 for this event.
 func Block(userMessage string) Output {
 	cont := false
-	return output{cont: &cont, userMessage: userMessage}
+	return promptFields{cont: &cont, userMessage: userMessage}.response()
 }
 
 // Noop returns an empty response (silent stdout).

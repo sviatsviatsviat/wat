@@ -14,6 +14,7 @@ const hookEventName = "afterShellExecution"
 // the host does not document consumed stdout JSON for this event. Handlers are
 // observe-only.
 type Event struct {
+	hookkit.EventMetadata[cursorAfterShellExecutionEvent] `json:"-"`
 	event.Envelope
 	event.DurationFields
 	// Command is the shell command that ran.
@@ -24,18 +25,16 @@ type Event struct {
 	Sandbox bool `json:"sandbox"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor afterShellExecution hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
-}
+func Target() hookkit.Target { return cursorAfterShellExecutionEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorAfterShellExecutionEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorAfterShellExecutionEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, decode)
+}
 
 func decode(raw []byte) (hookkit.Event, error) {
 	return hookkit.DecodeEvent(runtime.Codec, raw, func(e *Event, raw []byte) {

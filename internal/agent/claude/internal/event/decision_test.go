@@ -1,23 +1,15 @@
 package event
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestDecisionOutput_Block(t *testing.T) {
-	out, code, err := BlockDecision("UserPromptExpansion", "no deploy").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != SuccessExit {
-		t.Fatalf("exit = %d, want %d", code, SuccessExit)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
+	out := hooktest.Encode(t, BlockDecision[struct{}]("UserPromptExpansion", "no deploy"), SuccessExit)
+	got := hooktest.Object(t, out)
 	if got["decision"] != "block" || got["reason"] != "no deploy" {
 		t.Fatalf("got %s", out)
 	}
@@ -27,40 +19,22 @@ func TestDecisionOutput_Block(t *testing.T) {
 }
 
 func TestDecisionOutput_Context(t *testing.T) {
-	out, code, err := ContextDecision("PreCompact", "keep tests").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != SuccessExit {
-		t.Fatalf("exit = %d, want %d", code, SuccessExit)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
-	hso, ok := got["hookSpecificOutput"].(map[string]any)
-	if !ok {
-		t.Fatalf("missing hookSpecificOutput: %s", out)
-	}
+	out := hooktest.Encode(t, ContextDecision[struct{}]("PreCompact", "keep tests"), SuccessExit)
+	got := hooktest.Object(t, out)
+	hso := hooktest.FieldObject(t, got, "hookSpecificOutput")
 	if hso["hookEventName"] != "PreCompact" || hso["additionalContext"] != "keep tests" {
 		t.Fatalf("got %s", out)
 	}
 }
 
 func TestDecisionOutput_MergeBlockWins(t *testing.T) {
-	a := ContextDecision("ConfigChange", "note")
-	b := BlockDecision("ConfigChange", "blocked")
+	a := ContextDecision[struct{}]("ConfigChange", "note")
+	b := BlockDecision[struct{}]("ConfigChange", "blocked")
 	merged, _, err := a.Merge(b)
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, code, err := merged.Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != SuccessExit {
-		t.Fatalf("exit = %d", code)
-	}
+	out := hooktest.Encode(t, merged, SuccessExit)
 	if !strings.Contains(string(out), `"decision":"block"`) {
 		t.Fatalf("got %s", out)
 	}
@@ -71,13 +45,7 @@ func TestDecisionOutput_MergeBlockWins(t *testing.T) {
 
 func TestExitBlockOutput_Block(t *testing.T) {
 	block := BlockExitBlock("TeammateIdle", "keep working").(exitBlockOutput)
-	out, code, err := block.Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != BlockExit {
-		t.Fatalf("exit = %d, want %d", code, BlockExit)
-	}
+	out := hooktest.Encode(t, block, BlockExit)
 	if string(out) != "keep working" {
 		t.Fatalf("stdout body = %q", out)
 	}
@@ -88,20 +56,11 @@ func TestExitBlockOutput_Block(t *testing.T) {
 
 func TestExitBlockOutput_Context(t *testing.T) {
 	ctxOut := ContextExitBlock("TaskCreated", "logged").(exitBlockOutput)
-	out, code, err := ctxOut.Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != SuccessExit {
-		t.Fatalf("exit = %d, want %d", code, SuccessExit)
-	}
+	out := hooktest.Encode(t, ctxOut, SuccessExit)
 	if ctxOut.BodyOnStderr() {
 		t.Fatal("JSON context must not report BodyOnStderr")
 	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
+	got := hooktest.Object(t, out)
 	hso := got["hookSpecificOutput"].(map[string]any)
 	if hso["additionalContext"] != "logged" {
 		t.Fatalf("got %s", out)
@@ -115,13 +74,7 @@ func TestExitBlockOutput_MergeBlockClearsJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, code, err := merged.Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != BlockExit {
-		t.Fatalf("exit = %d, want %d", code, BlockExit)
-	}
+	out := hooktest.Encode(t, merged, BlockExit)
 	if string(out) != "not done" {
 		t.Fatalf("body = %q", out)
 	}

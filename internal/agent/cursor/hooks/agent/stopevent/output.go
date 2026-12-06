@@ -1,8 +1,6 @@
 package stopevent
 
 import (
-	"encoding/json"
-
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
@@ -17,38 +15,41 @@ type Output interface {
 }
 
 type output struct {
+	hookkit.ResponseState[output, stopFields]
+}
+
+type stopFields struct {
 	followUpMessage string
+}
+
+func (f stopFields) response() output {
+	return output{hookkit.ResponseState[output, stopFields]{Fields: f}}
 }
 
 func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.followUpMessage == ""
+	return o.Fields.followUpMessage == ""
 }
 
-// Encode renders this output as Cursor stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
-	if o.followUpMessage == "" {
+// EncodeFields renders this output as Cursor stdout JSON.
+func (f stopFields) EncodeFields() ([]byte, int, error) {
+	if f.followUpMessage == "" {
 		return nil, 0, nil
 	}
-	out := map[string]any{"followup_message": o.followUpMessage}
-	b, err := json.Marshal(out)
-	return b, 0, err
+	out := map[string]any{"followup_message": f.followUpMessage}
+	return hookkit.EncodeJSON(out, 0)
 }
 
-// Merge combines other into this stop output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
+// MergeFields folds the response fields for this event.
+func (f stopFields) MergeFields(b stopFields) (hookkit.Output, []string, error) {
 	var warnings []string
-	followUpMessage, w := hookkit.TakeLastString("followUpMessage", o.followUpMessage, b.followUpMessage)
+	followUpMessage, w := hookkit.TakeLastString("followUpMessage", f.followUpMessage, b.followUpMessage)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	return output{followUpMessage: followUpMessage}, warnings, nil
+	return stopFields{followUpMessage: followUpMessage}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.

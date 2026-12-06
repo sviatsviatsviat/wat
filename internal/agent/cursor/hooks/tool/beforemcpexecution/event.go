@@ -18,6 +18,7 @@ const hookEventName = "beforeMCPExecution"
 // or invalid JSON blocks the tool instead of allowing it. This event is
 // deferred / not available for cloud agents per Cursor Hooks docs.
 type Event struct {
+	hookkit.EventMetadata[cursorBeforeMCPExecutionEvent] `json:"-"`
 	event.Envelope
 	event.ToolFields
 	// URL is the remote MCP server URL when present on the wire.
@@ -26,21 +27,13 @@ type Event struct {
 	Command string `json:"command"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor beforeMCPExecution hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
-}
+func Target() hookkit.Target { return cursorBeforeMCPExecutionEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorBeforeMCPExecutionEvent struct{}
 
-func decode(raw []byte) (hookkit.Event, error) {
-	return hookkit.DecodeEventErr(runtime.Codec, raw, func(e *Event, raw []byte) error {
-		return e.BindToolInput(raw)
-	})
+// Target describes the native event without inspecting a decoded payload.
+func (cursorBeforeMCPExecutionEvent) Target() hookkit.Target {
+	return hookkit.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindToolInput)
 }

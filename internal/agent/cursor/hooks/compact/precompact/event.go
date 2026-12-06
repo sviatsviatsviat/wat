@@ -12,6 +12,7 @@ const hookEventName = "preCompact"
 // Cursor documents this as observational: handlers cannot block or modify
 // compaction, but may return a user_message via [UserMessage].
 type Event struct {
+	hookkit.EventMetadata[cursorPreCompactEvent] `json:"-"`
 	event.Envelope
 	// Trigger is the compaction trigger ("auto" or "manual").
 	Trigger string `json:"trigger"`
@@ -29,15 +30,13 @@ type Event struct {
 	IsFirstCompaction bool `json:"is_first_compaction"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor preCompact hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorPreCompactEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorPreCompactEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorPreCompactEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

@@ -14,9 +14,9 @@ const hookEventName = "postToolUseFailure"
 // duration, is_interrupt); the host does not document consumed stdout JSON for
 // this event. Handlers are observe-only.
 type Event struct {
+	hookkit.EventMetadata[cursorPostToolUseFailureEvent] `json:"-"`
 	event.Envelope
-	event.ToolFields
-	event.DurationFields
+	event.TimedToolFields
 	// ErrorMessage is the failure message.
 	ErrorMessage string `json:"error_message"`
 	// FailureType is the failure category.
@@ -26,25 +26,13 @@ type Event struct {
 	IsInterrupt bool `json:"is_interrupt"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor postToolUseFailure hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
-}
+func Target() hookkit.Target { return cursorPostToolUseFailureEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorPostToolUseFailureEvent struct{}
 
-func decode(raw []byte) (hookkit.Event, error) {
-	return hookkit.DecodeEventErr(runtime.Codec, raw, func(e *Event, raw []byte) error {
-		if err := e.BindToolInput(raw); err != nil {
-			return err
-		}
-		e.CaptureDurationPresent(raw)
-		return nil
-	})
+// Target describes the native event without inspecting a decoded payload.
+func (cursorPostToolUseFailureEvent) Target() hookkit.Target {
+	return hookkit.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindTimedTool)
 }

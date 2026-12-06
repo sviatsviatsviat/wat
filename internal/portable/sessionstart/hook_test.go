@@ -4,10 +4,6 @@ import (
 	"context"
 	"testing"
 
-	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
-
 	claudestart "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionstart"
 	copilotstart "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/session/sessionstart"
 	cursorstart "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/session/sessionstart"
@@ -33,13 +29,8 @@ func TestHook_Targets(t *testing.T) {
 }
 
 func TestHook_Contract(t *testing.T) {
-	hooktest.Contract(t, cases, func(run func(hooktest.Observed) error) module.Hook {
-		if run == nil {
-			return newHook(nil)
-		}
-		return newHook(func(_ context.Context, _ module.Env, e sessionstart.Event) (*sessionstart.Result, error) {
-			return nil, run(hooktest.Observed{Agent: e.Agent, Name: e.Name})
-		})
+	hooktest.CheckContract(t, cases, hooktest.ObserveResult(newHook), func(e sessionstart.Event) hooktest.Observed {
+		return hooktest.Observed{Agent: e.Agent, Name: e.Name}
 	})
 }
 
@@ -50,25 +41,13 @@ func TestHook_RunEvent(t *testing.T) {
 		"copilot/SessionStart": `{"Agent":"copilot","Name":"SessionStart","Session":"s1","Cwd":"","TranscriptPath":"","Life":{"Source":"new","Reason":"","Model":"","InitialPrompt":"","Background":false}}`,
 		"cursor/sessionStart":  `{"Agent":"cursor","Name":"sessionStart","Session":"c1","Cwd":"","TranscriptPath":"","Life":{"Source":"","Reason":"","Model":"m","InitialPrompt":"","Background":false}}`,
 	}
-	for _, c := range cases {
-		t.Run(c.Name(), func(t *testing.T) {
-			var got sessionstart.Event
-			hooktest.Invoke(t, newHook(func(_ context.Context, _ module.Env, e sessionstart.Event) (*sessionstart.Result, error) {
-				got = e
-				return nil, nil
-			}), c)
-			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
-		})
-	}
+	hooktest.CheckEvents(t, cases, hooktest.ObserveResult(newHook), wantEvents)
 }
 
 func TestHook_InvokeResults(t *testing.T) {
-	results := []struct {
-		name string
-		res  *sessionstart.Result
-	}{
-		{"context", sessionstart.Context("be careful")},
-		{"empty context", sessionstart.Context("")},
+	results := []hooktest.ResultCase[*sessionstart.Result]{
+		{Name: "context", Result: sessionstart.Context("be careful")},
+		{Name: "empty context", Result: sessionstart.Context("")},
 	}
 	// The response each result produces for each case, by "result/agent/event".
 	wantResponses := map[string]hooktest.Response{
@@ -79,49 +58,20 @@ func TestHook_InvokeResults(t *testing.T) {
 		"empty context/copilot/SessionStart": {},
 		"empty context/cursor/sessionStart":  {},
 	}
-	for _, rc := range results {
-		for _, c := range cases {
-			key := rc.name + "/" + c.Name()
-			t.Run(key, func(t *testing.T) {
-				want, ok := wantResponses[key]
-				if !ok {
-					t.Fatalf("no expected response for %s", key)
-				}
-				if got := hooktest.Invoke(t, hookReturning(rc.res), c); got != want {
-					t.Fatalf("response = %+v, want %+v", got, want)
-				}
-			})
-		}
-	}
-	if len(wantResponses) != len(results)*len(cases) {
-		t.Fatalf("%d expected responses for %d results and %d cases", len(wantResponses), len(results), len(cases))
-	}
+	hooktest.CheckResults(t, cases, results, hookReturning, wantResponses)
 }
 
 func TestHook_InvokeOutput(t *testing.T) {
-	tests := []struct {
-		name   string
-		res    *sessionstart.Result
-		target int // index into cases
-		want   hooktest.Response
-	}{
-		{"claude context", sessionstart.Context("be careful"), 0, hooktest.Response{Stdout: `{"hookSpecificOutput":{"additionalContext":"be careful","hookEventName":"SessionStart"}}`}},
-		{"copilot context", sessionstart.Context("be careful"), 1, hooktest.Response{Stdout: `{"additional_context":"be careful"}`}},
-		{"cursor context", sessionstart.Context("be careful"), 2, hooktest.Response{Stdout: `{"additional_context":"be careful"}`}},
+	tests := []hooktest.OutputCase[*sessionstart.Result]{
+		{Name: "claude context", Result: sessionstart.Context("be careful"), Case: cases[0], Want: hooktest.Response{Stdout: `{"hookSpecificOutput":{"additionalContext":"be careful","hookEventName":"SessionStart"}}`}},
+		{Name: "copilot context", Result: sessionstart.Context("be careful"), Case: cases[1], Want: hooktest.Response{Stdout: `{"additional_context":"be careful"}`}},
+		{Name: "cursor context", Result: sessionstart.Context("be careful"), Case: cases[2], Want: hooktest.Response{Stdout: `{"additional_context":"be careful"}`}},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := hooktest.Invoke(t, hookReturning(tt.res), cases[tt.target]); got != tt.want {
-				t.Fatalf("response = %+v, want %+v", got, tt.want)
-			}
-		})
-	}
+	hooktest.CheckOutputs(t, tests, hookReturning)
 }
 
 // newHook is the hook of the portable event as wat resolves it with the manifest
 // of every agent.
 func newHook(run sessionstart.Run) module.Hook {
-	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{sessionstart.Hook{Run: run}}}},
-		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
-	return mods[0].Hooks[0]
+	return hooktest.Resolve(sessionstart.Hook{Run: run})
 }

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	"github.com/sviatsviatsviat/wat/internal/module"
 )
@@ -87,10 +89,7 @@ func TestRunInit(t *testing.T) {
 	})
 
 	t.Run("path is a file", func(t *testing.T) {
-		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, ".wat"), []byte("x"), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		dir := hooktest.ProjectWithConfigFile(t)
 		_, errBuf := captureStreams(t)
 		useInitModules(t, mods)
 		if code := run([]string{"init", dir}); code != exitRuntimeFailure {
@@ -103,17 +102,5 @@ func TestRunInit(t *testing.T) {
 }
 
 func TestRunInit_help(t *testing.T) {
-	outBuf, errBuf := captureStreams(t)
-
-	if code := run([]string{"init", "-h"}); code != exitOK {
-		t.Fatalf("exit = %d, want %d", code, exitOK)
-	}
-	for _, want := range []string{"wat init [path]", ".wat/<module>.toml", "never\noverwritten"} {
-		if !strings.Contains(outBuf.String(), want) {
-			t.Errorf("stdout missing %q:\n%s", want, outBuf.String())
-		}
-	}
-	if errBuf.Len() != 0 {
-		t.Fatalf("stderr = %q, want empty", errBuf.String())
-	}
+	assertCommandHelp(t, "init", "wat init [path]", ".wat/<module>.toml", "never\noverwritten")
 }

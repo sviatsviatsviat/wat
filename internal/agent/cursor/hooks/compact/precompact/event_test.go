@@ -1,37 +1,22 @@
 package precompact
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
-
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
 
 func TestDecode_PreCompact(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("testdata", "pre_compact.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	ev := mustDecode[Event](t, string(raw))
+	ev := hooktest.Decode[Event](t, Target(), string(raw))
 
 	if ev.EventName() != "preCompact" {
 		t.Errorf("EventName = %q, want preCompact", ev.EventName())
@@ -63,7 +48,7 @@ func TestDecode_PreCompact(t *testing.T) {
 }
 
 func TestDecode_PreCompact_manualTrigger(t *testing.T) {
-	ev := mustDecode[Event](t, `{"hook_event_name":"preCompact","conversation_id":"c1","trigger":"manual","context_usage_percent":10,"context_tokens":1000,"context_window_size":128000,"message_count":3,"messages_to_compact":2,"is_first_compaction":false}`)
+	ev := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"preCompact","conversation_id":"c1","trigger":"manual","context_usage_percent":10,"context_tokens":1000,"context_window_size":128000,"message_count":3,"messages_to_compact":2,"is_first_compaction":false}`)
 	if ev.Trigger != "manual" {
 		t.Errorf("Trigger = %q, want manual", ev.Trigger)
 	}
@@ -73,21 +58,12 @@ func TestDecode_PreCompact_manualTrigger(t *testing.T) {
 }
 
 func TestEncode_PreCompact_userMessage(t *testing.T) {
-	out, code, err := UserMessage("Compacting context…").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0", code)
-	}
+	out := hooktest.Encode(t, UserMessage("Compacting context…"), 0)
 	got := string(out)
 	if !strings.Contains(got, `"user_message":"Compacting context…"`) {
 		t.Fatalf("missing user_message: %s", got)
 	}
-	var payload map[string]any
-	if err := json.Unmarshal(out, &payload); err != nil {
-		t.Fatal(err)
-	}
+	payload := hooktest.Object(t, out)
 	if len(payload) != 1 {
 		t.Fatalf("payload keys = %v, want only user_message", payload)
 	}
@@ -103,13 +79,7 @@ func TestMerge_PreCompact_userMessageLastWins(t *testing.T) {
 	if len(warnings) != 1 {
 		t.Fatalf("warnings = %v, want one replacement warning", warnings)
 	}
-	out, code, err := merged.Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0", code)
-	}
+	out := hooktest.Encode(t, merged, 0)
 	if !strings.Contains(string(out), `"user_message":"second"`) {
 		t.Fatalf("merged user_message = %s, want second", out)
 	}

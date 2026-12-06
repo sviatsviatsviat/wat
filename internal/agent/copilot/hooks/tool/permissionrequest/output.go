@@ -17,38 +17,46 @@ type Output interface {
 }
 
 type output struct {
+	hookkit.ResponseState[output, permissionRequestFields]
+}
+
+type permissionRequestFields struct {
 	behavior         string
 	message          string
 	interrupt        bool
 	suppressWarnExit bool
 }
 
+func (f permissionRequestFields) response() output {
+	return output{hookkit.ResponseState[output, permissionRequestFields]{Fields: f}}
+}
+
 func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.behavior == "" && o.message == "" && !o.interrupt
+	return o.Fields.behavior == "" && o.Fields.message == "" && !o.Fields.interrupt
 }
 
 // WithInterrupt stops the session when true.
 func (o output) WithInterrupt(v bool) Output {
-	o.interrupt = v
+	o.Fields.interrupt = v
 	return o
 }
 
-// Encode renders this output as Copilot stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
-	if o.behavior == "" && o.message == "" && !o.interrupt {
+// EncodeFields renders this output as Copilot stdout JSON.
+func (f permissionRequestFields) EncodeFields() ([]byte, int, error) {
+	if f.behavior == "" && f.message == "" && !f.interrupt {
 		return nil, 0, nil
 	}
 	out := map[string]any{}
-	if o.behavior != "" {
-		out["behavior"] = o.behavior
+	if f.behavior != "" {
+		out["behavior"] = f.behavior
 	}
-	if o.message != "" {
-		out["message"] = o.message
+	if f.message != "" {
+		out["message"] = f.message
 	}
-	if o.interrupt {
+	if f.interrupt {
 		out["interrupt"] = true
 	}
 	b, err := json.Marshal(out)
@@ -56,39 +64,35 @@ func (o output) Encode() ([]byte, int, error) {
 		return nil, 0, err
 	}
 	exitCode := 0
-	if o.behavior == "deny" && !o.suppressWarnExit {
+	if f.behavior == "deny" && !f.suppressWarnExit {
 		exitCode = event.WarnExit
 	}
 	return b, exitCode, err
 }
 
-// Merge combines other into the receiver. other must be an output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
+// MergeFields folds the response fields for this event.
+func (f permissionRequestFields) MergeFields(b permissionRequestFields) (hookkit.Output, []string, error) {
 	behavior, message := hookkit.MergeRankedString(
-		o.behavior, o.message,
+		f.behavior, f.message,
 		b.behavior, b.message,
 		hookkit.PermissionRankString,
 	)
-	oHardDeny := o.behavior == "deny" && !o.suppressWarnExit
+	oHardDeny := f.behavior == "deny" && !f.suppressWarnExit
 	bHardDeny := b.behavior == "deny" && !b.suppressWarnExit
 	suppressWarnExit := false
 	if behavior == "deny" && !oHardDeny && !bHardDeny {
-		suppressWarnExit = o.suppressWarnExit || b.suppressWarnExit
+		suppressWarnExit = f.suppressWarnExit || b.suppressWarnExit
 	}
-	return output{
+	return permissionRequestFields{
 		behavior:         behavior,
 		message:          message,
-		interrupt:        o.interrupt || b.interrupt,
+		interrupt:        f.interrupt || b.interrupt,
 		suppressWarnExit: suppressWarnExit,
-	}, nil, nil
+	}.response(), nil, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.
 // Hard Deny stops; SoftDeny (suppressWarnExit) does not.
 func (o output) Stop() bool {
-	return o.behavior == "deny" && !o.suppressWarnExit
+	return o.Fields.behavior == "deny" && !o.Fields.suppressWarnExit
 }

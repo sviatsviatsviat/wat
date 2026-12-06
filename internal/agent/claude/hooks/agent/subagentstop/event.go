@@ -10,21 +10,20 @@ const hookEventName = "SubagentStop"
 
 // Event is the SubagentStop hook event.
 type Event struct {
+	hookkit.EventMetadata[claudeSubagentStopEvent] `json:"-"`
 	event.Envelope
 	event.StopActiveFields
 	// AgentTranscriptPath is the subagent transcript path when provided.
 	AgentTranscriptPath string `json:"agent_transcript_path,omitempty"`
 }
 
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Claude Code SubagentStop hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return claudeSubagentStopEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudeSubagentStopEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (claudeSubagentStopEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

@@ -15,27 +15,17 @@ func TestAsAccessors_RuntimeAndClaudeNames(t *testing.T) {
 		reject string
 	}{
 		{
-			name: "bash_runtime",
-			tool: "bash",
-			raw:  `{"command":"ls"}`,
-			check: func(in Input, t *testing.T) {
-				got, ok := in.AsBash()
-				if !ok || got.Command != "ls" {
-					t.Fatalf("AsBash = %+v, %v", got, ok)
-				}
-			},
+			name:   "bash_runtime",
+			tool:   "bash",
+			raw:    `{"command":"ls"}`,
+			check:  assertBashInput,
 			reject: "edit",
 		},
 		{
-			name: "bash_claude",
-			tool: "Bash",
-			raw:  `{"command":"ls"}`,
-			check: func(in Input, t *testing.T) {
-				got, ok := in.AsBash()
-				if !ok || got.Command != "ls" {
-					t.Fatalf("AsBash = %+v, %v", got, ok)
-				}
-			},
+			name:  "bash_claude",
+			tool:  "Bash",
+			raw:   `{"command":"ls"}`,
+			check: assertBashInput,
 		},
 		{
 			name: "view_read",
@@ -61,26 +51,16 @@ func TestAsAccessors_RuntimeAndClaudeNames(t *testing.T) {
 			},
 		},
 		{
-			name: "edit_alias",
-			tool: "str_replace_editor",
-			raw:  `{"path":"/a","old_str":"x","new_str":"y"}`,
-			check: func(in Input, t *testing.T) {
-				got, ok := in.AsEdit()
-				if !ok || got.Path != "/a" || got.OldString != "x" || got.NewString != "y" {
-					t.Fatalf("AsEdit = %+v, %v", got, ok)
-				}
-			},
+			name:  "edit_alias",
+			tool:  "str_replace_editor",
+			raw:   `{"path":"/a","old_str":"x","new_str":"y"}`,
+			check: assertReplaceInput,
 		},
 		{
-			name: "edit_claude",
-			tool: "Edit",
-			raw:  `{"file_path":"/a","old_string":"x","new_string":"y"}`,
-			check: func(in Input, t *testing.T) {
-				got, ok := in.AsEdit()
-				if !ok || got.Path != "/a" || got.OldString != "x" || got.NewString != "y" {
-					t.Fatalf("AsEdit = %+v, %v", got, ok)
-				}
-			},
+			name:  "edit_claude",
+			tool:  "Edit",
+			raw:   `{"file_path":"/a","old_string":"x","new_string":"y"}`,
+			check: assertReplaceInput,
 		},
 		{
 			name: "edit_apply_patch",
@@ -235,5 +215,21 @@ func TestAsAccessors_RuntimeAndClaudeNames(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func assertBashInput(in Input, t *testing.T) {
+	t.Helper()
+	got, ok := in.AsBash()
+	if !ok || got.Command != "ls" {
+		t.Fatalf("AsBash = %+v, %v", got, ok)
+	}
+}
+
+func assertReplaceInput(in Input, t *testing.T) {
+	t.Helper()
+	got, ok := in.AsEdit()
+	if !ok || got.Path != "/a" || got.OldString != "x" || got.NewString != "y" {
+		t.Fatalf("AsEdit = %+v, %v", got, ok)
 	}
 }

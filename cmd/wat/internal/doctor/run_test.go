@@ -1,11 +1,12 @@
 package doctor
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
 	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
@@ -13,7 +14,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/portable/sessionend"
 )
 
 // demoOn is the config file of module demo that enables its one hook.
@@ -21,12 +21,7 @@ const demoOn = ""
 
 func testModules() []module.Module {
 	return []module.Module{
-		{
-			Name: "demo",
-			Hooks: []module.Hook{
-				sessionEndHook(),
-			},
-		},
+		hooktest.SessionEndModule(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
 		{Name: "bare"},
 	}
 }
@@ -41,20 +36,6 @@ func runDeps(dir string) Deps {
 	return deps
 }
 
-func writeProject(t *testing.T, files map[string]string) string {
-	t.Helper()
-	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".wat"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, content := range files {
-		if err := os.WriteFile(filepath.Join(dir, ".wat", name), []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return dir
-}
-
 func TestRun_withoutProject(t *testing.T) {
 	results := Run(runDeps(t.TempDir()), testModules())
 
@@ -67,7 +48,7 @@ func TestRun_withoutProject(t *testing.T) {
 }
 
 func TestRun_invalidConfig(t *testing.T) {
-	dir := writeProject(t, map[string]string{"nosuch.toml": ""})
+	dir := hooktest.Project(t, map[string]string{"nosuch.toml": ""})
 	results := Run(runDeps(dir), testModules())
 
 	if !hasMessageContaining(results, `no module named "nosuch"`) {
@@ -82,7 +63,7 @@ func TestRun_invalidConfig(t *testing.T) {
 }
 
 func TestRun_emptyProject(t *testing.T) {
-	results := Run(runDeps(writeProject(t, nil)), testModules())
+	results := Run(runDeps(hooktest.Project(t, nil)), testModules())
 
 	if FailCount(results) != 0 || statusCount(results, Warn) != 0 {
 		t.Fatalf("an empty project must pass cleanly: %#v", results)
@@ -93,7 +74,7 @@ func TestRun_emptyProject(t *testing.T) {
 }
 
 func TestRun_enabledModuleNeedsInstall(t *testing.T) {
-	dir := writeProject(t, map[string]string{"demo.toml": demoOn})
+	dir := hooktest.Project(t, map[string]string{"demo.toml": demoOn})
 	results := Run(runDeps(dir), testModules())
 
 	if FailCount(results) != 0 {
@@ -112,7 +93,7 @@ func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 	// demo has a hook but the repository has no demo.toml, so a leftover
 	// wat entry is stale.
-	dir := writeProject(t, map[string]string{"bare.toml": ""})
+	dir := hooktest.Project(t, map[string]string{"bare.toml": ""})
 	claudeDir := filepath.Join(dir, ".claude")
 	if err := os.MkdirAll(claudeDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -134,11 +115,4 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 	if FailCount(results) != 1 {
 		t.Fatalf("fail count = %d, want 1\n%#v", FailCount(results), results)
 	}
-}
-
-// sessionEndHook is a portable SessionEnd hook resolved for every agent.
-func sessionEndHook() module.Hook {
-	run := func(context.Context, module.Env, sessionend.Event) error { return nil }
-	return module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{sessionend.Hook{Run: run}}}},
-		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())[0].Hooks[0]
 }

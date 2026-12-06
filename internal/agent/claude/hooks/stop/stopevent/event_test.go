@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
@@ -18,13 +20,7 @@ func TestEncode_StopBlock(t *testing.T) {
 }
 
 func TestEncode_StopContext(t *testing.T) {
-	out, code, err := Context("keep going").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit = %d, want 0", code)
-	}
+	out := hooktest.Encode(t, Context("keep going"), 0)
 	s := string(out)
 	if !strings.Contains(s, `"additionalContext":"keep going"`) {
 		t.Fatalf("missing additionalContext: %s", out)
@@ -56,7 +52,7 @@ func TestMerge_StopFollowUpWinsOverContext(t *testing.T) {
 }
 
 func TestDecode_Stop(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"Stop","stop_hook_active":false,"last_assistant_message":"bye"}`, hookEventName)
+	ev := hooktest.Decode[Event](t, Target(), `{"session_id":"s","hook_event_name":"Stop","stop_hook_active":false,"last_assistant_message":"bye"}`)
 	if ev.StopHookActive {
 		t.Fatal("StopHookActive = true, want false")
 	}
@@ -121,7 +117,7 @@ func TestDecode_StopBackgroundTasksAndCrons(t *testing.T) {
 			}
 		]
 	}`
-	ev := mustDecode[Event](t, raw, hookEventName)
+	ev := hooktest.Decode[Event](t, Target(), raw)
 	if !ev.StopHookActive {
 		t.Fatal("StopHookActive = false, want true")
 	}
@@ -159,34 +155,18 @@ func TestDecode_StopBackgroundTasksAndCrons(t *testing.T) {
 }
 
 func TestDecode_StopEmptyBackgroundArrays(t *testing.T) {
-	ev := mustDecode[Event](t, `{
+	ev := hooktest.Decode[Event](t, Target(), `{
 		"session_id":"s",
 		"hook_event_name":"Stop",
 		"stop_hook_active":false,
 		"last_assistant_message":"done",
 		"background_tasks":[],
 		"session_crons":[]
-	}`, hookEventName)
+	}`)
 	if ev.BackgroundTasks == nil || len(ev.BackgroundTasks) != 0 {
 		t.Fatalf("BackgroundTasks = %#v, want empty non-nil", ev.BackgroundTasks)
 	}
 	if ev.SessionCrons == nil || len(ev.SessionCrons) != 0 {
 		t.Fatalf("SessionCrons = %#v, want empty non-nil", ev.SessionCrons)
 	}
-}
-
-func mustDecode[E any](t *testing.T, raw, wantName string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() != wantName {
-		t.Fatalf("EventName() = %q, want %q", ev.EventName(), wantName)
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
 }

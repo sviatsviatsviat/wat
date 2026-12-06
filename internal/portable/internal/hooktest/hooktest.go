@@ -12,8 +12,12 @@ import (
 	"strings"
 	"testing"
 
+	claude "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilot "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursor "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
 )
 
 // Case is one native event a portable hook handles: its Target and a minimal
@@ -31,6 +35,65 @@ func (c Case) Name() string { return c.Target.Agent + "/" + c.Target.Event }
 type Response struct {
 	Stdout, Stderr string
 	Exit           int
+}
+
+// Resolve binds a portable hook to all three agents in CLI manifest order.
+func Resolve(h module.Hook) module.Hook {
+	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{h}}},
+		claude.Manifest(), copilot.Manifest(), cursor.Manifest())
+	return mods[0].Hooks[0]
+}
+
+// ResultCase is a named portable result to invoke against every native case.
+type ResultCase[R any] struct {
+	Name   string
+	Result R
+}
+
+// CheckResults checks the response for every result and native case. want must
+// contain one entry per combination, keyed by result/agent/event.
+func CheckResults[R any](t *testing.T, cases []Case, results []ResultCase[R], hook func(R) module.Hook, want map[string]Response) {
+	t.Helper()
+	for _, r := range results {
+		for _, c := range cases {
+			key := r.Name + "/" + c.Name()
+			t.Run(key, func(t *testing.T) {
+				expected, ok := want[key]
+				if !ok {
+					t.Fatalf("no expected response for %s", key)
+				}
+				requireResponse(t, hook(r.Result), c, expected)
+			})
+		}
+	}
+	if len(want) != len(results)*len(cases) {
+		t.Fatalf("%d expected responses for %d results and %d cases", len(want), len(results), len(cases))
+	}
+}
+
+// OutputCase checks the response produced by one native Case.
+type OutputCase[R any] struct {
+	Name   string
+	Result R
+	Case   Case
+	Want   Response
+}
+
+// CheckOutputs checks the named native case and portable result combinations.
+func CheckOutputs[R any](t *testing.T, tests []OutputCase[R], hook func(R) module.Hook) {
+	t.Helper()
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			requireResponse(t, hook(tt.Result), tt.Case, tt.Want)
+		})
+	}
+}
+
+func requireResponse(t *testing.T, h module.Hook, c Case, want Response) {
+	t.Helper()
+	if got := Invoke(t, h, c); got != want {
+		t.Fatalf("response = %+v, want %+v", got, want)
+	}
 }
 
 type fakeEnv struct{}
@@ -114,6 +177,69 @@ func RequireEvent(t *testing.T, ev any, want string) {
 // Observed is what a portable hook's Run saw: the agent and native event name
 // of the Event it received.
 type Observed struct{ Agent, Name string }
+
+// Observer builds a resolved hook that passes each typed event to a callback.
+// Calling it with a nil callback builds a hook with a nil Run.
+type Observer[E any] func(func(E) error) module.Hook
+
+// Observe adapts an observe-only hook constructor to an Observer.
+func Observe[E any](makeHook func(func(context.Context, module.Env, E) error) module.Hook) Observer[E] {
+	return func(see func(E) error) module.Hook {
+		if see == nil {
+			return makeHook(nil)
+		}
+		return makeHook(func(_ context.Context, _ module.Env, e E) error { return see(e) })
+	}
+}
+
+// ObserveResult adapts a result-emitting hook constructor to an Observer that
+// always returns a nil result.
+func ObserveResult[E, R any](makeHook func(adapt.Run[E, R]) module.Hook) Observer[E] {
+	return Observe(func(run func(context.Context, module.Env, E) error) module.Hook {
+		if run == nil {
+			return makeHook(nil)
+		}
+		return makeHook(func(ctx context.Context, env module.Env, e E) (*R, error) { return nil, run(ctx, env, e) })
+	})
+}
+
+// CheckIgnored requires a resolved hook to leave the native event unanswered
+// and skip the handler.
+func CheckIgnored[E any](t *testing.T, c Case, observe Observer[E]) {
+	t.Helper()
+	h := observe(func(E) error {
+		t.Fatalf("Run handled ignored target %s/%s", c.Target.Agent, c.Target.Event)
+		return nil
+	})
+	if got := Invoke(t, h, c); got != (Response{}) {
+		t.Fatalf("ignored target returned %+v, want no response", got)
+	}
+}
+
+// CheckContract exercises the portable hook's shared behavior. identify
+// returns the agent and native event name that the hook's Run received.
+func CheckContract[E any](t *testing.T, cases []Case, observe Observer[E], identify func(E) Observed) {
+	t.Helper()
+	Contract(t, cases, func(see func(Observed) error) module.Hook {
+		if see == nil {
+			return observe(nil)
+		}
+		return observe(func(e E) error { return see(identify(e)) })
+	})
+}
+
+// CheckEvents requires the portable event delivered by each case to encode as
+// the expected JSON keyed by "agent/event".
+func CheckEvents[E any](t *testing.T, cases []Case, observe Observer[E], want map[string]string) {
+	t.Helper()
+	for _, c := range cases {
+		t.Run(c.Name(), func(t *testing.T) {
+			var got E
+			Invoke(t, observe(func(e E) error { got = e; return nil }), c)
+			RequireEvent(t, got, want[c.Name()])
+		})
+	}
+}
 
 // Contract checks, for every case, what every portable hook shares. mk builds
 // the hook with a Run that reports the Event it receives to see and then

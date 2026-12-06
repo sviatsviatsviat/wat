@@ -1,9 +1,10 @@
 package event
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
@@ -20,10 +21,7 @@ func TestEncode_PostToolUpdatedMCPOutput(t *testing.T) {
 	if !strings.Contains(s, `"updated_mcp_tool_output"`) || !strings.Contains(s, `"additional_context":"extra"`) {
 		t.Fatalf("bad output: %s", s)
 	}
-	var parsed map[string]any
-	if err := json.Unmarshal(out, &parsed); err != nil {
-		t.Fatal(err)
-	}
+	parsed := hooktest.Object(t, out)
 	mcp, ok := parsed["updated_mcp_tool_output"].(map[string]any)
 	if !ok || mcp["modified"] != "output" {
 		t.Fatalf("updated_mcp_tool_output = %#v", parsed["updated_mcp_tool_output"])

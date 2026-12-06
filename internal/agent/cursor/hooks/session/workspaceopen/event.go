@@ -13,18 +13,17 @@ const hookEventName = "workspaceOpen"
 // when a workspace opens or its folders change, and is skipped when there are
 // zero workspace folders. Event does not run in cloud agents.
 type Event struct {
+	hookkit.EventMetadata[cursorWorkspaceOpenEvent] `json:"-"`
 	event.Envelope
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor workspaceOpen hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorWorkspaceOpenEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorWorkspaceOpenEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorWorkspaceOpenEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

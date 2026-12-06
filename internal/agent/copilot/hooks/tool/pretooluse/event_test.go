@@ -3,12 +3,11 @@ package pretooluse
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"maps"
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/runtime"
@@ -73,13 +72,7 @@ func TestDecode_VSCodePreToolBash(t *testing.T) {
 
 func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 	raw := []byte(`{"hook_event_name":"PreToolUse","session_id":"s1","cwd":"/w","tool_name":123}`)
-	_, err := Target().Decode(raw)
-	if err == nil {
-		t.Fatal("expected error")
-	}
-	if !errors.Is(err, runtime.ErrDecodePayload) {
-		t.Fatalf("errors.Is ErrDecodePayload = false, err = %v", err)
-	}
+	hooktest.AssertDecodeError(t, Target(), raw, runtime.ErrDecodePayload)
 }
 
 func TestDecode_ToolInputNotAliased(t *testing.T) {
@@ -116,16 +109,10 @@ func TestEncode_ZeroOutput(t *testing.T) {
 func TestMerge_PreTool_denyBeatsAllowAndStops(t *testing.T) {
 	a := Allow()
 	b := Deny("blocked")
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 0 {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b)
 	out := merged.(output)
-	if out.decision != event.DecisionDeny || out.reason != "blocked" {
-		t.Fatalf("got decision=%q reason=%q", out.decision, out.reason)
+	if out.Fields.decision != event.DecisionDeny || out.Fields.reason != "blocked" {
+		t.Fatalf("got decision=%q reason=%q", out.Fields.decision, out.Fields.reason)
 	}
 	if !merged.Stop() {
 		t.Fatal("deny should stop")
@@ -138,16 +125,10 @@ func TestMerge_PreTool_modifiedArgsOverwriteWarns(t *testing.T) {
 	orig := maps.Clone(first)
 	a := Allow().WithModifiedArgs(first)
 	b := Allow().WithModifiedArgs(second)
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 1 || warnings[0] != "modified_args: overwritten by later handler" {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b, "modified_args: overwritten by later handler")
 	out := merged.(output)
-	if out.modifiedArgs["cmd"] != "b" {
-		t.Fatalf("modifiedArgs = %v", out.modifiedArgs)
+	if out.Fields.modifiedArgs["cmd"] != "b" {
+		t.Fatalf("modifiedArgs = %v", out.Fields.modifiedArgs)
 	}
 	if !maps.Equal(first, orig) {
 		t.Fatalf("caller map mutated")

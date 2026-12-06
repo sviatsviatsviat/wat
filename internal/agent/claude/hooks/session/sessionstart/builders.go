@@ -1,8 +1,10 @@
 package sessionstart
 
+import "github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
+
 // Context returns a context-injection-only SessionStart result.
 func Context(text string) Output {
-	return output{additionalContext: text}
+	return sessionStartFields{additionalContext: text}.WithCommon(event.Common{})
 }
 
 // Noop returns an empty response (silent stdout).

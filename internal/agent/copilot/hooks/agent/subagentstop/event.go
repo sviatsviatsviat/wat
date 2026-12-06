@@ -16,6 +16,7 @@ const hookEventName = "SubagentStop"
 // compatible name for camelCase input field response). This hook fires before
 // large-response spill handling, so the field carries the complete text.
 type Event struct {
+	hookkit.EventMetadata[copilotSubagentStopEvent] `json:"-"`
 	event.Envelope
 	event.AgentIdentity
 	// StopReason is the stop reason (currently always "end_turn" on Copilot).
@@ -24,9 +25,6 @@ type Event struct {
 	LastAssistantMessage string `json:"last_assistant_message"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Reason returns the stop reason.
 func (e Event) Reason() string {
 	return e.StopReason
@@ -34,10 +32,11 @@ func (e Event) Reason() string {
 
 // Target returns the GitHub Copilot SubagentStop hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return copilotSubagentStopEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type copilotSubagentStopEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (copilotSubagentStopEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

@@ -8,30 +8,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 func run(context.Context, *module.Repo) error { return nil }
-
-// stubHook is a module.Hook that targets the Claude PreToolUse event.
-type stubHook struct{}
-
-func (stubHook) Targets() []hookkit.Target {
-	return []hookkit.Target{{Agent: "claude", Event: "PreToolUse"}}
-}
-func (stubHook) Invoke(context.Context, module.Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
-	return nil, nil
-}
 
 func testModules() []module.Module {
 	return []module.Module{
 		{
 			Name:   "gh",
 			Checks: []module.Check{{Name: "pr-title", Run: run}, {Name: "labels", Run: run}, {Name: "size", Run: run}},
-			Hooks:  []module.Hook{stubHook{}},
+			Hooks:  []module.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}},
 		},
-		{Name: "docs", Checks: []module.Check{{Name: "links", Run: run}}, Hooks: []module.Hook{stubHook{}}},
+		{Name: "docs", Checks: []module.Check{{Name: "links", Run: run}}, Hooks: []module.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
 		{Name: "bare"},
 	}
 }
@@ -113,8 +104,7 @@ func TestLoad(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := writeFiles(t, tt.files)
-			cfg, err := Load(dir, testModules(), DefaultDeps())
+			cfg, err := loadFixture(t, tt.files)
 			if err != nil {
 				t.Fatalf("Load: %v", err)
 			}
@@ -197,8 +187,7 @@ func TestLoad_errors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := writeFiles(t, tt.files)
-			cfg, err := Load(dir, testModules(), DefaultDeps())
+			cfg, err := loadFixture(t, tt.files)
 			if err == nil {
 				t.Fatalf("Load = %v, want error", summary(cfg))
 			}
@@ -283,4 +272,9 @@ func TestConfig_Targets(t *testing.T) {
 			}
 		})
 	}
+}
+
+func loadFixture(t *testing.T, files map[string]string) (*Config, error) {
+	t.Helper()
+	return Load(writeFiles(t, files), testModules(), DefaultDeps())
 }

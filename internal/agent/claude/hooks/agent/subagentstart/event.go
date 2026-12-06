@@ -10,18 +10,17 @@ const hookEventName = "SubagentStart"
 
 // Event is the SubagentStart hook event.
 type Event struct {
+	hookkit.EventMetadata[claudeSubagentStartEvent] `json:"-"`
 	event.Envelope
 }
 
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Claude Code SubagentStart hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return claudeSubagentStartEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudeSubagentStartEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (claudeSubagentStartEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

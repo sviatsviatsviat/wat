@@ -10,144 +10,83 @@ import (
 // A nil value is a no-op.
 type Output interface {
 	hookkit.Output
-	isOutput()
 	// WithAdditionalContext injects model context.
 	WithAdditionalContext(text string) Output
 	// WithSessionTitle sets the session title.
 	WithSessionTitle(title string) Output
 	// WithSuppressOriginalPrompt suppresses the original prompt when true.
 	WithSuppressOriginalPrompt(v bool) Output
-	// WithContinue sets whether Claude should continue the session.
-	WithContinue(v bool) Output
-	// WithStopReason explains why the session was stopped.
-	WithStopReason(reason string) Output
-	// WithSuppressOutput suppresses hook stdout when true.
-	WithSuppressOutput(v bool) Output
-	// WithSystemMessage sets a user-visible system message.
-	WithSystemMessage(msg string) Output
-	// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-	WithTerminalSequence(seq string) Output
+	event.CommonSetters[promptResponse, Output]
 }
 
 type output struct {
-	event.Common
-	block                  bool
-	reason                 string
-	additionalContext      string
+	event.CommonState[output, promptResponse, Output]
+}
+
+type promptResponse struct {
+	event.DecisionFields
 	sessionTitle           string
 	suppressOriginalPrompt bool
 }
 
-func (output) isOutput() {}
-
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.Common.IsZero() && !o.block && o.reason == "" &&
-		o.additionalContext == "" && o.sessionTitle == "" && !o.suppressOriginalPrompt
+	return o.Common.IsZero() && o.Fields.IsZero() && o.Fields.sessionTitle == "" && !o.Fields.suppressOriginalPrompt
+}
+
+// Stop reports whether remaining handlers should be skipped.
+func (o output) Stop() bool {
+	return o.Common.Stop() || o.Fields.Block
 }
 
 // WithAdditionalContext injects model context.
 func (o output) WithAdditionalContext(text string) Output {
-	o.additionalContext = text
+	o.Fields.Context = text
 	return o
 }
 
 // WithSessionTitle sets the session title.
 func (o output) WithSessionTitle(title string) Output {
-	o.sessionTitle = title
+	o.Fields.sessionTitle = title
 	return o
 }
 
 // WithSuppressOriginalPrompt suppresses the original prompt when true.
 func (o output) WithSuppressOriginalPrompt(v bool) Output {
-	o.suppressOriginalPrompt = v
+	o.Fields.suppressOriginalPrompt = v
 	return o
 }
 
-// WithContinue sets whether Claude should continue the session.
-func (o output) WithContinue(v bool) Output {
-	o.Common = o.Common.WithContinue(v)
-	return o
-}
-
-// WithStopReason explains why the session was stopped.
-func (o output) WithStopReason(reason string) Output {
-	o.Common = o.Common.WithStopReason(reason)
-	return o
-}
-
-// WithSuppressOutput suppresses hook stdout when true.
-func (o output) WithSuppressOutput(v bool) Output {
-	o.Common = o.Common.WithSuppressOutput(v)
-	return o
-}
-
-// WithSystemMessage sets a user-visible system message.
-func (o output) WithSystemMessage(msg string) Output {
-	o.Common = o.Common.WithSystemMessage(msg)
-	return o
-}
-
-// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-func (o output) WithTerminalSequence(seq string) Output {
-	o.Common = o.Common.WithTerminalSequence(seq)
-	return o
-}
-
-func (o output) encodeInto(top, hso map[string]any) {
-	event.ApplyCommon(top, o.Common)
-	if o.block {
-		top["decision"] = "block"
-		if o.reason != "" {
-			top["reason"] = o.reason
-		}
+func (f promptResponse) encodeInto(top, hso map[string]any) {
+	f.Apply(top, hso)
+	if f.sessionTitle != "" {
+		hso["sessionTitle"] = f.sessionTitle
 	}
-	if o.additionalContext != "" {
-		hso["additionalContext"] = o.additionalContext
-	}
-	if o.sessionTitle != "" {
-		hso["sessionTitle"] = o.sessionTitle
-	}
-	if o.suppressOriginalPrompt {
+	if f.suppressOriginalPrompt {
 		hso["suppressOriginalPrompt"] = true
 	}
 }
 
-// Encode renders this output as Claude Code stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
-	return event.MarshalHookOutput(hookEventName, o.encodeInto)
+// EncodeCommon renders this output as Claude Code stdout JSON.
+func (f promptResponse) EncodeCommon(common event.Common) ([]byte, int, error) {
+	return event.MarshalCommonOutput(hookEventName, common, f.encodeInto)
 }
 
-// Merge combines other into this UserPromptSubmit output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	mergedCommon, warnings := o.Common.Merge(b.Common)
-	oDec, bDec := "", ""
-	if o.block {
-		oDec = "block"
-	}
-	if b.block {
-		bDec = "block"
-	}
-	dec, reason := hookkit.MergeRankedString(oDec, o.reason, bDec, b.reason, hookkit.BlockDecisionRankString)
-	sessionTitle, w := hookkit.TakeLastString("sessionTitle", o.sessionTitle, b.sessionTitle)
+// WithCommon rebuilds the response with replacement common fields.
+func (f promptResponse) WithCommon(common event.Common) Output {
+	return event.NewResponse[output](common, f)
+}
+
+// MergeFields folds the response fields for this event.
+func (f promptResponse) MergeFields(b promptResponse, mergedCommon event.Common, warnings []string) (hookkit.Output, []string, error) {
+	sessionTitle, w := hookkit.TakeLastString("sessionTitle", f.sessionTitle, b.sessionTitle)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	return output{
-		Common:                 mergedCommon,
-		block:                  dec == "block",
-		reason:                 reason,
-		additionalContext:      hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
+	merged := promptResponse{
+		DecisionFields:         f.Merge(b.DecisionFields),
 		sessionTitle:           sessionTitle,
-		suppressOriginalPrompt: o.suppressOriginalPrompt || b.suppressOriginalPrompt,
-	}, warnings, nil
-}
-
-// Stop reports whether remaining handlers should be skipped.
-func (o output) Stop() bool {
-	return o.Common.Stop() || o.block
+		suppressOriginalPrompt: f.suppressOriginalPrompt || b.suppressOriginalPrompt,
+	}
+	return merged.WithCommon(mergedCommon), warnings, nil
 }

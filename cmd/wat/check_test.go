@@ -3,10 +3,10 @@ package main
 import (
 	"bytes"
 	"context"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
@@ -62,15 +62,11 @@ func TestRunCheck_exitCodes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			root := t.TempDir()
-			if err := os.MkdirAll(filepath.Join(root, ".wat"), 0o755); err != nil {
-				t.Fatal(err)
-			}
+			files := map[string]string{}
 			if tt.config != "" {
-				if err := os.WriteFile(filepath.Join(root, ".wat", "demo.toml"), []byte(tt.config), 0o600); err != nil {
-					t.Fatal(err)
-				}
+				files["demo.toml"] = tt.config
 			}
+			root := hooktest.Project(t, files)
 
 			prevStdout, prevStderr, prevDeps := stdout, stderr, watCheckDepsFn
 			var outBuf, errBuf bytes.Buffer
@@ -106,21 +102,5 @@ func TestRunCheck_exitCodes(t *testing.T) {
 }
 
 func TestRunCheck_help(t *testing.T) {
-	prevStdout, prevStderr := stdout, stderr
-	var outBuf, errBuf bytes.Buffer
-	stdout, stderr = &outBuf, &errBuf
-	t.Cleanup(func() { stdout, stderr = prevStdout, prevStderr })
-
-	code := run([]string{"check", "-h"})
-	if code != exitOK {
-		t.Fatalf("exit = %d, want %d", code, exitOK)
-	}
-	for _, want := range []string{"wat check", "wat check [module | module/check ...]", "Exit codes"} {
-		if !strings.Contains(outBuf.String(), want) {
-			t.Errorf("stdout missing %q:\n%s", want, outBuf.String())
-		}
-	}
-	if errBuf.Len() != 0 {
-		t.Fatalf("stderr = %q, want empty", errBuf.String())
-	}
+	assertCommandHelp(t, "check", "wat check", "wat check [module | module/check ...]", "Exit codes")
 }

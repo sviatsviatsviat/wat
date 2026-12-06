@@ -8,106 +8,59 @@ import (
 // Construct via the builders in this package and With* methods. A nil value is a no-op.
 type CommonOutput interface {
 	hookkit.Output
-	isCommonOutput()
 	// WithAdditionalContext injects model context.
 	WithAdditionalContext(text string) CommonOutput
-	// WithContinue sets whether Claude should continue the session.
-	WithContinue(v bool) CommonOutput
-	// WithStopReason explains why the session was stopped.
-	WithStopReason(reason string) CommonOutput
-	// WithSuppressOutput suppresses hook stdout when true.
-	WithSuppressOutput(v bool) CommonOutput
-	// WithSystemMessage sets a user-visible system message.
-	WithSystemMessage(msg string) CommonOutput
-	// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-	WithTerminalSequence(seq string) CommonOutput
+	CommonSetters[commonOutputFields, CommonOutput]
 }
 
 type commonOutput struct {
-	Common
+	CommonState[commonOutput, commonOutputFields, CommonOutput]
+}
+
+type commonOutputFields struct {
 	eventName         string
 	additionalContext string
 }
 
-func (commonOutput) isCommonOutput() {}
-
 // ContextOutput returns a CommonOutput with eventName and optional additional context.
 func ContextOutput(eventName, text string) CommonOutput {
-	return commonOutput{eventName: eventName, additionalContext: text}
+	return commonOutputFields{eventName: eventName, additionalContext: text}.WithCommon(Common{})
 }
 
 // IsZero reports whether this hook response is empty.
 func (o commonOutput) IsZero() bool {
-	return o.Common.IsZero() && o.additionalContext == ""
+	return o.Common.IsZero() && o.Fields.additionalContext == ""
 }
 
 // WithAdditionalContext injects model context.
 func (o commonOutput) WithAdditionalContext(text string) CommonOutput {
-	o.additionalContext = text
+	o.Fields.additionalContext = text
 	return o
 }
 
-// WithContinue sets whether Claude should continue the session.
-func (o commonOutput) WithContinue(v bool) CommonOutput {
-	o.Common = o.Common.WithContinue(v)
-	return o
+func (f commonOutputFields) encodeInto(top, hso map[string]any) {
+	ApplyAdditionalContext(hso, f.additionalContext)
 }
 
-// WithStopReason explains why the session was stopped.
-func (o commonOutput) WithStopReason(reason string) CommonOutput {
-	o.Common = o.Common.WithStopReason(reason)
-	return o
+// EncodeCommon renders this output as Claude Code stdout JSON.
+func (f commonOutputFields) EncodeCommon(common Common) ([]byte, int, error) {
+	return MarshalCommonOutput(f.eventName, common, f.encodeInto)
 }
 
-// WithSuppressOutput suppresses hook stdout when true.
-func (o commonOutput) WithSuppressOutput(v bool) CommonOutput {
-	o.Common = o.Common.WithSuppressOutput(v)
-	return o
+// WithCommon rebuilds the response with replacement common fields.
+func (f commonOutputFields) WithCommon(common Common) CommonOutput {
+	return NewResponse[commonOutput](common, f)
 }
 
-// WithSystemMessage sets a user-visible system message.
-func (o commonOutput) WithSystemMessage(msg string) CommonOutput {
-	o.Common = o.Common.WithSystemMessage(msg)
-	return o
-}
-
-// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-func (o commonOutput) WithTerminalSequence(seq string) CommonOutput {
-	o.Common = o.Common.WithTerminalSequence(seq)
-	return o
-}
-
-func (o commonOutput) encodeInto(top, hso map[string]any) {
-	ApplyCommon(top, o.Common)
-	if o.additionalContext != "" {
-		hso["additionalContext"] = o.additionalContext
-	}
-}
-
-// Encode renders this output as Claude Code stdout JSON.
-func (o commonOutput) Encode() ([]byte, int, error) {
-	return MarshalHookOutput(o.eventName, o.encodeInto)
-}
-
-// Merge combines other into this CommonOutput.
-func (o commonOutput) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(commonOutput)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	mergedCommon, warnings := o.Common.Merge(b.Common)
-	eventName := o.eventName
+// MergeFields folds the response fields for this event.
+func (f commonOutputFields) MergeFields(b commonOutputFields, mergedCommon Common, warnings []string) (hookkit.Output, []string, error) {
+	eventName := f.eventName
 	if eventName == "" {
 		eventName = b.eventName
 	}
-	return commonOutput{
-		Common:            mergedCommon,
+	merged := commonOutputFields{
 		eventName:         eventName,
-		additionalContext: hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
-	}, warnings, nil
-}
-
-// Stop reports whether remaining handlers should be skipped.
-func (o commonOutput) Stop() bool {
-	return o.Common.Stop()
+		additionalContext: hookkit.JoinContextStrings(f.additionalContext, b.additionalContext),
+	}
+	return merged.WithCommon(mergedCommon), warnings, nil
 }

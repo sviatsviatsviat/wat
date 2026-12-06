@@ -2,18 +2,13 @@ package sessionend
 
 import (
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestDecode(t *testing.T) {
-	ev, err := Target().Decode([]byte(`{"session_id":"s","hook_event_name":"SessionEnd","reason":"clear"}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	typed, ok := ev.(Event)
-	if !ok {
-		t.Fatalf("got %T", ev)
-	}
-	if typed.EventName() != hookEventName || typed.Reason != "clear" {
-		t.Fatalf("%+v", typed)
+	e := hooktest.Decode[Event](t, Target(), `{"session_id":"s","hook_event_name":"SessionEnd","reason":"clear"}`)
+	if e.Reason != "clear" {
+		t.Fatalf("Reason = %q, want clear", e.Reason)
 	}
 }

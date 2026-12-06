@@ -16,6 +16,12 @@ func NewCodec(dialect string, decode error) *Codec {
 	return &Codec{dialect: dialect, decode: decode}
 }
 
+// Target associates a native event name and its decoder with the agent that
+// owns this codec. decode must be non-nil and decode only this event's payload.
+func (c *Codec) Target(name string, decode Decoder) Target {
+	return Target{Agent: c.dialect, Event: name, Decode: decode}
+}
+
 // WrapDecodeError wraps a JSON unmarshal failure for event ev with the agent's
 // name and sentinel error, so that errors.Is matches it.
 func (c *Codec) WrapDecodeError(ev any, err error) error {

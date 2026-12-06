@@ -17,6 +17,7 @@ const hookEventName = "beforeShellExecution"
 // chain WithUserMessage for a client-facing message. Prefer Deny when blocking
 // without prompting, and Ask when the host should request approval.
 type Event struct {
+	hookkit.EventMetadata[cursorBeforeShellExecutionEvent] `json:"-"`
 	event.Envelope
 	// Command is the shell command about to run.
 	Command string `json:"command"`
@@ -24,15 +25,13 @@ type Event struct {
 	Sandbox bool `json:"sandbox"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor beforeShellExecution hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorBeforeShellExecutionEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorBeforeShellExecutionEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorBeforeShellExecutionEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

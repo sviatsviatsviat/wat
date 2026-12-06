@@ -10,6 +10,7 @@ const hookEventName = "InstructionsLoaded"
 
 // Event is the InstructionsLoaded hook event.
 type Event struct {
+	hookkit.EventMetadata[claudeInstructionsLoadedEvent] `json:"-"`
 	event.Envelope
 	// FilePath is the loaded instruction file path.
 	FilePath string `json:"file_path"`
@@ -25,15 +26,13 @@ type Event struct {
 	ParentFilePath string `json:"parent_file_path,omitempty"`
 }
 
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Claude Code InstructionsLoaded hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return claudeInstructionsLoadedEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudeInstructionsLoadedEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (claudeInstructionsLoadedEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

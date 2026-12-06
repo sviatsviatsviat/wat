@@ -16,6 +16,7 @@ const hookEventName = "subagentStop"
 // followup_message when Status is "completed". Host-side loop caps use the
 // hooks.json loop_limit handler option, not an SDK input or output field.
 type Event struct {
+	hookkit.EventMetadata[cursorSubagentStopEvent] `json:"-"`
 	event.Envelope
 	event.SubagentFields
 	// Status is the subagent stop status: "completed", "error", or "aborted".
@@ -41,15 +42,13 @@ type Event struct {
 	AgentTranscriptPath *string `json:"agent_transcript_path"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor subagentStop hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorSubagentStopEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorSubagentStopEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorSubagentStopEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

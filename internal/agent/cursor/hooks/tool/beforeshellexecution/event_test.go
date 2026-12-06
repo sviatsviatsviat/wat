@@ -1,8 +1,11 @@
 package beforeshellexecution
 
 import (
-	"encoding/json"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
 )
@@ -34,34 +37,16 @@ func TestDecodeEncode_BeforeShellDeny(t *testing.T) {
 		t.Fatalf("bad event: %+v", shell)
 	}
 
-	out, code, err := Deny("force push blocked").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != event.PermissionDenyExit {
-		t.Fatalf("exit code = %d, want %d", code, event.PermissionDenyExit)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
+	out := hooktest.Encode(t, cursor.DenyPermission("force push blocked"), event.PermissionDenyExit)
+	got := hooktest.Object(t, out)
 	if got["permission"] != "deny" || got["agent_message"] != "force push blocked" {
 		t.Fatalf("bad output: %s", out)
 	}
 }
 
 func TestEncode_BeforeShellAsk_enforcedPermission(t *testing.T) {
-	out, code, err := Ask("confirm force push").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0 (ask is not deny/exit 2)", code)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
+	out := hooktest.Encode(t, cursor.AskPermission("confirm force push"), 0)
+	got := hooktest.Object(t, out)
 	if got["permission"] != "ask" {
 		t.Fatalf("permission = %v, want ask (enforced on beforeShellExecution)", got["permission"])
 	}
@@ -74,12 +59,5 @@ func TestEncode_BeforeShellAsk_enforcedPermission(t *testing.T) {
 }
 
 func TestEncode_Noop(t *testing.T) {
-	out := Noop()
-	body, code, err := out.Encode()
-	if err != nil || code != 0 || len(body) != 0 {
-		t.Fatalf("Encode() = (%q, %d, %v), want silent success", body, code, err)
-	}
-	if !out.IsZero() || out.Stop() {
-		t.Fatal("empty output should have no effect on later hooks")
-	}
+	hooktest.AssertNoop(t, cursor.NoopPermission())
 }

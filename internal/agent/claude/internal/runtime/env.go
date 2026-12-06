@@ -7,6 +7,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+// WriteSessionEnv appends exports for env to Claude Code's configured session
+// environment file. A nil or empty map has no effect.
+func WriteSessionEnv(env map[string]string) error { return WriteEnvFile(env, nil, nil) }
+
 // WriteEnvFile appends export lines for env to CLAUDE_ENV_FILE when set.
 func WriteEnvFile(env map[string]string, getenv func(string) string, appendFile func(path string, data []byte) error) error {
 	if len(env) == 0 {

@@ -10,40 +10,27 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 func ok(context.Context, *module.Repo) error { return nil }
-
-// stubHook is a module.Hook.
-type stubHook struct{}
-
-func (stubHook) Targets() []hookkit.Target {
-	return []hookkit.Target{{Agent: "claude", Event: "PreToolUse"}}
-}
-func (stubHook) Invoke(context.Context, module.Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
-	return nil, nil
-}
 
 func testModules() []module.Module {
 	return []module.Module{
 		{Name: "gh", Summary: "GitHub conventions", Checks: []module.Check{
 			{Name: "pr-title", Summary: "PR titles follow conventional commits", Run: ok},
 			{Name: "labels", Run: ok},
-		}, Hooks: []module.Hook{stubHook{}}},
+		}, Hooks: []module.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
 		{Name: "bare"},
 	}
 }
 
 func TestInit_createsConfigForEveryModule(t *testing.T) {
 	dir := t.TempDir()
-	var out bytes.Buffer
-
-	if err := Init(dir, testModules(), DefaultDeps(), &out); err != nil {
-		t.Fatal(err)
-	}
+	out := initFixture(t, dir)
 
 	got, err := os.ReadFile(filepath.Join(dir, ".wat", "gh.toml"))
 	if err != nil {
@@ -67,8 +54,8 @@ enabled = true
 	if _, err := os.Stat(filepath.Join(dir, ".wat", "bare.toml")); err != nil {
 		t.Fatalf("module without checks must still get a file: %v", err)
 	}
-	if wantOut := "created .wat/\ncreated .wat/gh.toml\ncreated .wat/bare.toml\n"; out.String() != wantOut {
-		t.Fatalf("stdout = %q, want %q", out.String(), wantOut)
+	if wantOut := "created .wat/\ncreated .wat/gh.toml\ncreated .wat/bare.toml\n"; out != wantOut {
+		t.Fatalf("stdout = %q, want %q", out, wantOut)
 	}
 
 	entries, err := os.ReadDir(filepath.Join(dir, ".wat"))
@@ -115,11 +102,7 @@ func TestInit_neverOverwrites(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(watDir, "gh.toml"), []byte(custom), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	var out bytes.Buffer
-
-	if err := Init(dir, testModules(), DefaultDeps(), &out); err != nil {
-		t.Fatal(err)
-	}
+	out := initFixture(t, dir)
 
 	got, err := os.ReadFile(filepath.Join(watDir, "gh.toml"))
 	if err != nil {
@@ -128,17 +111,14 @@ func TestInit_neverOverwrites(t *testing.T) {
 	if string(got) != custom {
 		t.Fatalf("gh.toml was changed:\n%s", got)
 	}
-	if want := "kept .wat/\nkept .wat/gh.toml\ncreated .wat/bare.toml\n"; out.String() != want {
-		t.Fatalf("stdout = %q, want %q", out.String(), want)
+	if want := "kept .wat/\nkept .wat/gh.toml\ncreated .wat/bare.toml\n"; out != want {
+		t.Fatalf("stdout = %q, want %q", out, want)
 	}
 
 	// A second run keeps everything.
-	out.Reset()
-	if err := Init(dir, testModules(), DefaultDeps(), &out); err != nil {
-		t.Fatal(err)
-	}
-	if want := "kept .wat/\nkept .wat/gh.toml\nkept .wat/bare.toml\n"; out.String() != want {
-		t.Fatalf("second run stdout = %q, want %q", out.String(), want)
+	out = initFixture(t, dir)
+	if want := "kept .wat/\nkept .wat/gh.toml\nkept .wat/bare.toml\n"; out != want {
+		t.Fatalf("second run stdout = %q, want %q", out, want)
 	}
 }
 
@@ -177,10 +157,7 @@ func TestInit_errors(t *testing.T) {
 	})
 
 	t.Run(".wat is a file", func(t *testing.T) {
-		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, ".wat"), []byte("x"), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		dir := hooktest.ProjectWithConfigFile(t)
 		err := Init(dir, testModules(), DefaultDeps(), &bytes.Buffer{})
 		if err == nil || !strings.Contains(err.Error(), "not a directory") {
 			t.Fatalf("err = %v", err)
@@ -233,4 +210,13 @@ func writeTemplate(t *testing.T, m module.Module) string {
 		t.Fatal(err)
 	}
 	return dir
+}
+
+func initFixture(t *testing.T, dir string) string {
+	t.Helper()
+	var out bytes.Buffer
+	if err := Init(dir, testModules(), DefaultDeps(), &out); err != nil {
+		t.Fatal(err)
+	}
+	return out.String()
 }
