@@ -27,13 +27,13 @@ func RegisterPostTool(fn model.PostToolHandler) run.Hooks {
 		return nil
 	}
 	return sdkcursor.UseHooks().PostToolUse(func(ctx context.Context, hook sdkcursor.PostToolUse, native sdkcursor.PostToolResults) (sdkcursor.PostToolOutput, error) {
-		return callPostTool(ctx, mapPostToolUse(hook), native, fn)
+		return callPostTool(ctx, MapPostToolUse(hook), native, fn)
 	}).
 		AfterMCPExecution(func(ctx context.Context, hook sdkcursor.AfterMCPExecution) error {
-			return callObservePostTool(ctx, mapAfterMCPExecution(hook), fn)
+			return callObservePostTool(ctx, MapAfterMCPExecution(hook), fn)
 		}).
 		AfterFileEdit(func(ctx context.Context, hook sdkcursor.AfterFileEdit) error {
-			return callObservePostTool(ctx, mapAfterFileEdit(hook), fn)
+			return callObservePostTool(ctx, MapAfterFileEdit(hook), fn)
 		})
 }
 
@@ -54,7 +54,8 @@ func callObservePostTool(ctx context.Context, ev *model.PostToolEvent, fn model.
 	return err
 }
 
-func mapPostToolUse(e sdkcursor.PostToolUse) *model.PostToolEvent {
+// MapPostToolUse returns the portable event for the native PostToolUse event e, never nil.
+func MapPostToolUse(e sdkcursor.PostToolUse) *model.PostToolEvent {
 	return &model.PostToolEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
@@ -62,7 +63,8 @@ func mapPostToolUse(e sdkcursor.PostToolUse) *model.PostToolEvent {
 	}
 }
 
-func mapAfterMCPExecution(e sdkcursor.AfterMCPExecution) *model.PostToolEvent {
+// MapAfterMCPExecution returns the portable event for the native AfterMCPExecution event e, never nil.
+func MapAfterMCPExecution(e sdkcursor.AfterMCPExecution) *model.PostToolEvent {
 	nameNorm, _ := hookkit.NormalizeToolName(e.ToolName)
 	toolInput := tools.NewInput(nameNorm, e.ToolName, e.ToolInput.Raw())
 	name := e.EventName()
@@ -78,7 +80,8 @@ func mapAfterMCPExecution(e sdkcursor.AfterMCPExecution) *model.PostToolEvent {
 	}
 }
 
-func mapAfterFileEdit(e sdkcursor.AfterFileEdit) *model.PostToolEvent {
+// MapAfterFileEdit returns the portable event for the native AfterFileEdit event e, never nil.
+func MapAfterFileEdit(e sdkcursor.AfterFileEdit) *model.PostToolEvent {
 	name := e.EventName()
 	ev := &model.PostToolEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),

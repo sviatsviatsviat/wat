@@ -16,7 +16,7 @@ func RegisterPostTool(fn model.PostToolHandler) run.Hooks {
 		return nil
 	}
 	return sdkclaude.UseHooks().PostToolUse(func(ctx context.Context, hook sdkclaude.PostToolUse, native sdkclaude.PostToolUseResults) (sdkclaude.PostToolUseOutput, error) {
-		out, err := fn(ctx, *mapPostToolUse(hook), newPostToolResults(native))
+		out, err := fn(ctx, *MapPostToolUse(hook), newPostToolResults(native))
 		if err != nil || out == nil {
 			return nil, err
 		}
@@ -28,7 +28,8 @@ func RegisterPostTool(fn model.PostToolHandler) run.Hooks {
 	})
 }
 
-func mapPostToolUse(e sdkclaude.PostToolUse) *model.PostToolEvent {
+// MapPostToolUse returns the portable event for the native PostToolUse event e, never nil.
+func MapPostToolUse(e sdkclaude.PostToolUse) *model.PostToolEvent {
 	return &model.PostToolEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),

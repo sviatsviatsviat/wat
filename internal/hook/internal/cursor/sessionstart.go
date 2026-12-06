@@ -16,7 +16,7 @@ func RegisterSessionStart(fn model.SessionStartHandler) run.Hooks {
 		return nil
 	}
 	return sdkcursor.UseHooks().SessionStart(func(ctx context.Context, hook sdkcursor.SessionStart, native sdkcursor.SessionStartResults) (sdkcursor.SessionStartOutput, error) {
-		out, err := fn(ctx, *mapSessionStart(hook), newSessionStartResults(native))
+		out, err := fn(ctx, *MapSessionStart(hook), newSessionStartResults(native))
 		if err != nil || out == nil {
 			return nil, err
 		}
@@ -28,7 +28,8 @@ func RegisterSessionStart(fn model.SessionStartHandler) run.Hooks {
 	})
 }
 
-func mapSessionStart(e sdkcursor.SessionStart) *model.SessionStartEvent {
+// MapSessionStart returns the portable event for the native SessionStart event e, never nil.
+func MapSessionStart(e sdkcursor.SessionStart) *model.SessionStartEvent {
 	return &model.SessionStartEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Life:     &model.Lifecycle{Model: e.Model, Background: e.IsBackgroundAgent},

@@ -11,7 +11,9 @@ func TestToolFields_BindToolInput(t *testing.T) {
 	if err := json.Unmarshal(raw, &tf); err != nil {
 		t.Fatal(err)
 	}
-	tf.BindToolInput(raw)
+	if err := tf.BindToolInput(raw); err != nil {
+		t.Fatal(err)
+	}
 	if tf.ToolName != "Bash" {
 		t.Fatalf("ToolName = %q, want Bash", tf.ToolName)
 	}
@@ -20,5 +22,12 @@ func TestToolFields_BindToolInput(t *testing.T) {
 	}
 	if string(tf.ToolInput.Raw()) != `{"command":"ls"}` {
 		t.Fatalf("ToolInput.Raw() = %s", tf.ToolInput.Raw())
+	}
+}
+
+func TestToolFields_BindToolInput_missingToolName(t *testing.T) {
+	var tf ToolFields
+	if err := tf.BindToolInput([]byte(`{}`)); err == nil {
+		t.Fatal("BindToolInput returned nil for a payload without tool_name")
 	}
 }

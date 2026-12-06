@@ -16,7 +16,7 @@ func RegisterStop(fn model.StopHandler) run.Hooks {
 		return nil
 	}
 	return sdkcursor.UseHooks().Stop(func(ctx context.Context, hook sdkcursor.Stop, native sdkcursor.StopResults) (sdkcursor.StopOutput, error) {
-		return callStop(ctx, mapStop(hook), native, fn)
+		return callStop(ctx, MapStop(hook), native, fn)
 	})
 }
 
@@ -26,7 +26,7 @@ func RegisterSubagentStop(fn model.StopHandler) run.Hooks {
 		return nil
 	}
 	return sdkcursor.UseHooks().SubagentStop(func(ctx context.Context, hook sdkcursor.SubagentStop, native sdkcursor.StopResults) (sdkcursor.StopOutput, error) {
-		return callStop(ctx, mapSubagentStop(hook), native, fn)
+		return callStop(ctx, MapSubagentStop(hook), native, fn)
 	})
 }
 
@@ -42,14 +42,16 @@ func callStop(ctx context.Context, ev *model.StopEvent, native sdkcursor.StopRes
 	return nativeOut, nil
 }
 
-func mapStop(e sdkcursor.Stop) *model.StopEvent {
+// MapStop returns the portable event for the native Stop event e, never nil.
+func MapStop(e sdkcursor.Stop) *model.StopEvent {
 	return &model.StopEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Turn:     &model.TurnEnd{Status: e.Status, LoopCount: e.LoopCount},
 	}
 }
 
-func mapSubagentStop(e sdkcursor.SubagentStop) *model.StopEvent {
+// MapSubagentStop returns the portable event for the native SubagentStop event e, never nil.
+func MapSubagentStop(e sdkcursor.SubagentStop) *model.StopEvent {
 	tp := ""
 	if e.AgentTranscriptPath != nil {
 		tp = *e.AgentTranscriptPath

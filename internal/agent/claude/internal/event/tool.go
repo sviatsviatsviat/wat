@@ -1,11 +1,16 @@
 package event
 
-import "github.com/sviatsviatsviat/wat/internal/agent/claude/internal/tools"
+import (
+	"errors"
+	"strings"
+
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/tools"
+)
 
 // ToolFields holds Claude tool invocation wire fields shared by tool events.
 //
 // Embed on events that carry tool_name / tool_input / tool_use_id, then call
-// BindToolInput from the DecodeEvent after-callback.
+// BindToolInput from the DecodeEventErr after-callback.
 type ToolFields struct {
 	// ToolName is the tool name.
 	ToolName string `json:"tool_name"`
@@ -16,7 +21,13 @@ type ToolFields struct {
 }
 
 // BindToolInput binds ToolInput from the tool_input object field on raw JSON.
-// Call from the DecodeEvent after-callback.
-func (t *ToolFields) BindToolInput(raw []byte) {
+// Call from the DecodeEventErr after-callback.
+// It returns an error when tool_name is missing, because the tool input
+// cannot be bound to an unnamed tool and the SDK never panics on a payload.
+func (t *ToolFields) BindToolInput(raw []byte) error {
+	if strings.TrimSpace(t.ToolName) == "" {
+		return errors.New("tool_name is required")
+	}
 	t.ToolInput = tools.NewInputFromPayload(t.ToolName, raw, "tool_input")
+	return nil
 }
