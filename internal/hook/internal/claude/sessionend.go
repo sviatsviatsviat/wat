@@ -15,11 +15,12 @@ func RegisterSessionEnd(fn model.SessionEndHandler) run.Hooks {
 		return nil
 	}
 	return sdkclaude.UseHooks().SessionEnd(func(ctx context.Context, hook sdkclaude.SessionEnd) error {
-		return fn(ctx, *mapSessionEnd(hook))
+		return fn(ctx, *MapSessionEnd(hook))
 	})
 }
 
-func mapSessionEnd(e sdkclaude.SessionEnd) *model.SessionEndEvent {
+// MapSessionEnd returns the portable event for the native SessionEnd event e, never nil.
+func MapSessionEnd(e sdkclaude.SessionEnd) *model.SessionEndEvent {
 	return &model.SessionEndEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Life:     &model.Lifecycle{Reason: e.Reason},

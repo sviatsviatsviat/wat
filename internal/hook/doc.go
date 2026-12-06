@@ -11,7 +11,31 @@
 // internal/agent/cursor, and portable and native registrations can be passed to
 // run.Dispatch together.
 //
+// # Portable hooks
+//
+// A module lists a portable hook as the Hook of one event package, next to
+// native hooks, and wat decodes each payload with the matching native Target and
+// calls Invoke:
+//
+//	pretool.Hook{Name: "guard", Summary: "...", Run: guard}
+//
+//	func guard(ctx context.Context, env module.Env, e pretool.Event) (*pretool.Result, error) {
+//		return pretool.Deny("reason").WithUpdatedInput(m), nil // nil for no opinion
+//	}
+//
+// The packages are sessionstart, sessionend, userprompt, pretool, posttool,
+// posttoolfailure, subagentstart, subagentstop, stop and precompact. Each
+// defines Event, Hook and, for events whose agents read a response, Result with
+// package-level builders and fluent With* methods that return a modified copy.
+// A Hook targets the native events listed under Registration below, maps the
+// decoded native event to the portable Event, runs Run and maps its Result to
+// the native output of that event, so the agent downgrades listed below apply
+// to it as well. The types the events share (Envelope, ToolCall, ToolResult,
+// Lifecycle, TurnEnd, Subagent and CompactInfo) are aliased in this package.
+//
 // # Registration
+//
+// This is the registration path that Hook replaces.
 //
 // UseHooks returns a fluent registrar; chain its On* methods and list the chain
 // in a module's Hooks, which wat hook passes to run.Dispatch from

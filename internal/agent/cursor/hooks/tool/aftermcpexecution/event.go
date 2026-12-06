@@ -33,9 +33,12 @@ func Target() hookkit.Target {
 func (Event) Target() hookkit.Target { return Target() }
 
 func decode(raw []byte) (hookkit.Event, error) {
-	return hookkit.DecodeEvent(runtime.Codec, raw, func(e *Event, raw []byte) {
-		e.BindToolInput(raw)
+	return hookkit.DecodeEventErr(runtime.Codec, raw, func(e *Event, raw []byte) error {
+		if err := e.BindToolInput(raw); err != nil {
+			return err
+		}
 		e.CaptureDurationPresent(raw)
+		return nil
 	})
 }
 

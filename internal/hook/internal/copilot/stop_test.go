@@ -7,7 +7,7 @@ import (
 )
 
 func TestMapAgentStop_StopHookActive(t *testing.T) {
-	ev := mapAgentStop(sdkcopilot.AgentStop{
+	ev := MapAgentStop(sdkcopilot.AgentStop{
 		StopReason:     "end_turn",
 		StopHookActive: true,
 	})
@@ -25,7 +25,7 @@ func TestMapAgentStopAsSubagent_StopHookActive(t *testing.T) {
 		StopHookActive: true,
 	}
 	hook.AgentName = "task"
-	ev := mapAgentStopAsSubagent(hook)
+	ev := MapAgentStopAsSubagent(hook)
 	if ev.Turn == nil || !ev.Turn.StopHookActive || ev.Turn.Status != "end_turn" {
 		t.Fatalf("Turn=%+v", ev.Turn)
 	}
@@ -40,7 +40,7 @@ func TestMapSubagentStop_LastAssistantMessage(t *testing.T) {
 		LastAssistantMessage: "full final subagent response",
 	}
 	hook.AgentName = "task"
-	ev := mapSubagentStop(hook)
+	ev := MapSubagentStop(hook)
 	if ev.Turn == nil || ev.Turn.Status != "end_turn" || ev.Turn.LastAssistantMessage != "full final subagent response" {
 		t.Fatalf("Turn=%+v", ev.Turn)
 	}

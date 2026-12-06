@@ -20,7 +20,7 @@ func RegisterStop(fn model.StopHandler) run.Hooks {
 		if hook.IsSubagent() {
 			return nil, nil
 		}
-		return callStop(ctx, mapAgentStop(hook), native, fn)
+		return callStop(ctx, MapAgentStop(hook), native, fn)
 	})
 }
 
@@ -31,12 +31,12 @@ func RegisterSubagentStop(fn model.StopHandler) run.Hooks {
 		return nil
 	}
 	return sdkcopilot.UseHooks().SubagentStop(func(ctx context.Context, hook sdkcopilot.SubagentStop, native sdkcopilot.SubagentStopResults) (sdkcopilot.SubagentStopOutput, error) {
-		return callSubagentStop(ctx, mapSubagentStop(hook), native, fn)
+		return callSubagentStop(ctx, MapSubagentStop(hook), native, fn)
 	}).AgentStop(func(ctx context.Context, hook sdkcopilot.AgentStop, native sdkcopilot.StopResults) (sdkcopilot.StopOutput, error) {
 		if !hook.IsSubagent() {
 			return nil, nil
 		}
-		return callStop(ctx, mapAgentStopAsSubagent(hook), native, fn)
+		return callStop(ctx, MapAgentStopAsSubagent(hook), native, fn)
 	})
 }
 
@@ -64,7 +64,8 @@ func callSubagentStop(ctx context.Context, ev *model.StopEvent, native sdkcopilo
 	return nativeOut, nil
 }
 
-func mapAgentStop(e sdkcopilot.AgentStop) *model.StopEvent {
+// MapAgentStop returns the portable event for the native AgentStop event e, never nil.
+func MapAgentStop(e sdkcopilot.AgentStop) *model.StopEvent {
 	return &model.StopEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Turn: &model.TurnEnd{
@@ -74,7 +75,9 @@ func mapAgentStop(e sdkcopilot.AgentStop) *model.StopEvent {
 	}
 }
 
-func mapAgentStopAsSubagent(e sdkcopilot.AgentStop) *model.StopEvent {
+// MapAgentStopAsSubagent returns the portable event for the native AgentStop event e
+// when it is scoped to a subagent (e.IsSubagent), never nil.
+func MapAgentStopAsSubagent(e sdkcopilot.AgentStop) *model.StopEvent {
 	typ := e.Name()
 	if typ == "" {
 		typ = e.DisplayName()
@@ -92,7 +95,8 @@ func mapAgentStopAsSubagent(e sdkcopilot.AgentStop) *model.StopEvent {
 	}
 }
 
-func mapSubagentStop(e sdkcopilot.SubagentStop) *model.StopEvent {
+// MapSubagentStop returns the portable event for the native SubagentStop event e, never nil.
+func MapSubagentStop(e sdkcopilot.SubagentStop) *model.StopEvent {
 	return &model.StopEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Subagent: &model.Subagent{

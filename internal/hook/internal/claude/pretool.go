@@ -16,7 +16,7 @@ func RegisterPreTool(fn model.PreToolHandler) run.Hooks {
 		return nil
 	}
 	return sdkclaude.UseHooks().PreToolUse(func(ctx context.Context, hook sdkclaude.PreToolUse, native sdkclaude.PreToolUseResults) (sdkclaude.PreToolUseOutput, error) {
-		out, err := fn(ctx, *mapPreToolUse(hook), newPreToolResults(native))
+		out, err := fn(ctx, *MapPreToolUse(hook), newPreToolResults(native))
 		if err != nil || out == nil {
 			return nil, err
 		}
@@ -28,7 +28,8 @@ func RegisterPreTool(fn model.PreToolHandler) run.Hooks {
 	})
 }
 
-func mapPreToolUse(e sdkclaude.PreToolUse) *model.PreToolEvent {
+// MapPreToolUse returns the portable event for the native PreToolUse event e, never nil.
+func MapPreToolUse(e sdkclaude.PreToolUse) *model.PreToolEvent {
 	return &model.PreToolEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),

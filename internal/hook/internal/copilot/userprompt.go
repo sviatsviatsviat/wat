@@ -15,11 +15,12 @@ func RegisterUserPrompt(fn model.UserPromptHandler) run.Hooks {
 		return nil
 	}
 	return sdkcopilot.UseHooks().UserPromptSubmitted(func(ctx context.Context, hook sdkcopilot.UserPromptSubmitted) error {
-		return fn(ctx, *mapUserPromptSubmitted(hook))
+		return fn(ctx, *MapUserPromptSubmitted(hook))
 	})
 }
 
-func mapUserPromptSubmitted(e sdkcopilot.UserPromptSubmitted) *model.UserPromptEvent {
+// MapUserPromptSubmitted returns the portable event for the native UserPromptSubmitted event e, never nil.
+func MapUserPromptSubmitted(e sdkcopilot.UserPromptSubmitted) *model.UserPromptEvent {
 	return &model.UserPromptEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Prompt:   e.Prompt,

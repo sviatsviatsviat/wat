@@ -15,11 +15,12 @@ func RegisterUserPrompt(fn model.UserPromptHandler) run.Hooks {
 		return nil
 	}
 	return sdkclaude.UseHooks().UserPromptSubmit(func(ctx context.Context, hook sdkclaude.UserPromptSubmit, _ sdkclaude.UserPromptSubmitResults) (sdkclaude.UserPromptSubmitOutput, error) {
-		return nil, fn(ctx, *mapUserPromptSubmit(hook))
+		return nil, fn(ctx, *MapUserPromptSubmit(hook))
 	})
 }
 
-func mapUserPromptSubmit(e sdkclaude.UserPromptSubmit) *model.UserPromptEvent {
+// MapUserPromptSubmit returns the portable event for the native UserPromptSubmit event e, never nil.
+func MapUserPromptSubmit(e sdkclaude.UserPromptSubmit) *model.UserPromptEvent {
 	return &model.UserPromptEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Prompt:   e.Prompt,

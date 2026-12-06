@@ -15,11 +15,12 @@ func RegisterPreCompact(fn model.PreCompactHandler) run.Hooks {
 		return nil
 	}
 	return sdkcursor.UseHooks().PreCompact(func(ctx context.Context, hook sdkcursor.PreCompact, _ sdkcursor.PreCompactResults) (sdkcursor.PreCompactOutput, error) {
-		return nil, fn(ctx, *mapPreCompact(hook))
+		return nil, fn(ctx, *MapPreCompact(hook))
 	})
 }
 
-func mapPreCompact(e sdkcursor.PreCompact) *model.PreCompactEvent {
+// MapPreCompact returns the portable event for the native PreCompact event e, never nil.
+func MapPreCompact(e sdkcursor.PreCompact) *model.PreCompactEvent {
 	return &model.PreCompactEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Compact:  &model.CompactInfo{Trigger: e.Trigger},

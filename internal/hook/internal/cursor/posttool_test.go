@@ -11,7 +11,7 @@ import (
 )
 
 func TestMapAfterFileEdit(t *testing.T) {
-	ev := mapAfterFileEdit(sdkcursor.AfterFileEdit{
+	ev := MapAfterFileEdit(sdkcursor.AfterFileEdit{
 		FilePath: "/w/main.go",
 		Edits: []sdkcursor.Edit{
 			{OldString: "foo", NewString: "bar"},

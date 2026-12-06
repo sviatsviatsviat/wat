@@ -15,11 +15,12 @@ func RegisterUserPrompt(fn model.UserPromptHandler) run.Hooks {
 		return nil
 	}
 	return sdkcursor.UseHooks().BeforeSubmitPrompt(func(ctx context.Context, hook sdkcursor.BeforeSubmitPrompt, _ sdkcursor.BeforeSubmitPromptResults) (sdkcursor.BeforeSubmitPromptOutput, error) {
-		return nil, fn(ctx, *mapBeforeSubmitPrompt(hook))
+		return nil, fn(ctx, *MapBeforeSubmitPrompt(hook))
 	})
 }
 
-func mapBeforeSubmitPrompt(e sdkcursor.BeforeSubmitPrompt) *model.UserPromptEvent {
+// MapBeforeSubmitPrompt returns the portable event for the native BeforeSubmitPrompt event e, never nil.
+func MapBeforeSubmitPrompt(e sdkcursor.BeforeSubmitPrompt) *model.UserPromptEvent {
 	return &model.UserPromptEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Prompt:   e.Prompt,

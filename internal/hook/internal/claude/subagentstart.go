@@ -15,11 +15,12 @@ func RegisterSubagentStart(fn model.SubagentStartHandler) run.Hooks {
 		return nil
 	}
 	return sdkclaude.UseHooks().SubagentStart(func(ctx context.Context, hook sdkclaude.SubagentStart, _ sdkclaude.SubagentStartResults) (sdkclaude.CommonOutput, error) {
-		return nil, fn(ctx, *mapSubagentStart(hook))
+		return nil, fn(ctx, *MapSubagentStart(hook))
 	})
 }
 
-func mapSubagentStart(e sdkclaude.SubagentStart) *model.SubagentStartEvent {
+// MapSubagentStart returns the portable event for the native SubagentStart event e, never nil.
+func MapSubagentStart(e sdkclaude.SubagentStart) *model.SubagentStartEvent {
 	return &model.SubagentStartEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Subagent: &model.Subagent{ID: e.AgentID, Type: e.AgentType},

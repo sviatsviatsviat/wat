@@ -18,13 +18,13 @@ func RegisterPreTool(fn model.PreToolHandler) run.Hooks {
 		return nil
 	}
 	return sdkcursor.UseHooks().PreToolUse(func(ctx context.Context, hook sdkcursor.PreToolUse, native sdkcursor.PreToolUseResults) (sdkcursor.PermissionOutput, error) {
-		return callPreTool(ctx, mapPreToolUse(hook), newPreToolUseResults(native), fn)
+		return callPreTool(ctx, MapPreToolUse(hook), newPreToolUseResults(native), fn)
 	}).
 		BeforeShellExecution(func(ctx context.Context, hook sdkcursor.BeforeShellExecution, native sdkcursor.PermissionResults) (sdkcursor.PermissionOutput, error) {
-			return callPreTool(ctx, mapBeforeShellExecution(hook), newPermissionResults(native), fn)
+			return callPreTool(ctx, MapBeforeShellExecution(hook), newPermissionResults(native), fn)
 		}).
 		BeforeMCPExecution(func(ctx context.Context, hook sdkcursor.BeforeMCPExecution, native sdkcursor.PermissionResults) (sdkcursor.PermissionOutput, error) {
-			return callPreTool(ctx, mapBeforeMCPExecution(hook), newPermissionResults(native), fn)
+			return callPreTool(ctx, MapBeforeMCPExecution(hook), newPermissionResults(native), fn)
 		})
 }
 
@@ -34,7 +34,7 @@ func RegisterBeforeReadFile(fn model.PreToolHandler) run.Hooks {
 		return nil
 	}
 	return sdkcursor.UseHooks().BeforeReadFile(func(ctx context.Context, hook sdkcursor.BeforeReadFile, native sdkcursor.BeforeReadFileResults) (sdkcursor.PermissionOutput, error) {
-		return callPreTool(ctx, mapBeforeReadFile(hook), newBeforeReadResults(native), fn)
+		return callPreTool(ctx, MapBeforeReadFile(hook), newBeforeReadResults(native), fn)
 	})
 }
 
@@ -50,7 +50,8 @@ func callPreTool(ctx context.Context, ev *model.PreToolEvent, results model.PreT
 	return nativeOut, nil
 }
 
-func mapPreToolUse(e sdkcursor.PreToolUse) *model.PreToolEvent {
+// MapPreToolUse returns the portable event for the native PreToolUse event e, never nil.
+func MapPreToolUse(e sdkcursor.PreToolUse) *model.PreToolEvent {
 	ev := &model.PreToolEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
@@ -61,14 +62,16 @@ func mapPreToolUse(e sdkcursor.PreToolUse) *model.PreToolEvent {
 	return ev
 }
 
-func mapBeforeShellExecution(e sdkcursor.BeforeShellExecution) *model.PreToolEvent {
+// MapBeforeShellExecution returns the portable event for the native BeforeShellExecution event e, never nil.
+func MapBeforeShellExecution(e sdkcursor.BeforeShellExecution) *model.PreToolEvent {
 	return &model.PreToolEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     &model.ToolCall{Name: tools.ToolBash, Native: e.EventName(), Shell: e.Command},
 	}
 }
 
-func mapBeforeMCPExecution(e sdkcursor.BeforeMCPExecution) *model.PreToolEvent {
+// MapBeforeMCPExecution returns the portable event for the native BeforeMCPExecution event e, never nil.
+func MapBeforeMCPExecution(e sdkcursor.BeforeMCPExecution) *model.PreToolEvent {
 	nameNorm, _ := hookkit.NormalizeToolName(e.ToolName)
 	toolInput := tools.NewInput(nameNorm, e.ToolName, e.ToolInput.Raw())
 	return &model.PreToolEvent{
@@ -82,7 +85,8 @@ func mapBeforeMCPExecution(e sdkcursor.BeforeMCPExecution) *model.PreToolEvent {
 	}
 }
 
-func mapBeforeReadFile(e sdkcursor.BeforeReadFile) *model.PreToolEvent {
+// MapBeforeReadFile returns the portable event for the native BeforeReadFile event e, never nil.
+func MapBeforeReadFile(e sdkcursor.BeforeReadFile) *model.PreToolEvent {
 	name := e.EventName()
 	ev := &model.PreToolEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),

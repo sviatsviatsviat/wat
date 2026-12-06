@@ -16,7 +16,7 @@ func RegisterPostToolFailure(fn model.PostToolFailureHandler) run.Hooks {
 		return nil
 	}
 	return sdkcopilot.UseHooks().PostToolUseFailure(func(ctx context.Context, hook sdkcopilot.PostToolUseFailure, native sdkcopilot.PostToolFailureResults) (sdkcopilot.PostToolFailureOutput, error) {
-		out, err := fn(ctx, *mapPostToolUseFailure(hook), newPostToolFailureResults(native))
+		out, err := fn(ctx, *MapPostToolUseFailure(hook), newPostToolFailureResults(native))
 		if err != nil || out == nil {
 			return nil, err
 		}
@@ -28,7 +28,8 @@ func RegisterPostToolFailure(fn model.PostToolFailureHandler) run.Hooks {
 	})
 }
 
-func mapPostToolUseFailure(e sdkcopilot.PostToolUseFailure) *model.PostToolFailureEvent {
+// MapPostToolUseFailure returns the portable event for the native PostToolUseFailure event e, never nil.
+func MapPostToolUseFailure(e sdkcopilot.PostToolUseFailure) *model.PostToolFailureEvent {
 	ev := &model.PostToolFailureEvent{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     model.NewToolCall(e.NativeToolName(), e.Input().Raw(), ""),

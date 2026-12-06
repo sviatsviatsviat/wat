@@ -170,3 +170,13 @@ func TestMerge_PreToolUse_askDoesNotStop(t *testing.T) {
 func init() {
 	register(testCodec)
 }
+
+func TestTargetDecode_missingToolNameIsAnError(t *testing.T) {
+	ev, err := Target().Decode([]byte(`{"hook_event_name":"PreToolUse","session_id":"s1"}`))
+	if err == nil {
+		t.Fatalf("Decode = %#v, want an error for a payload without tool_name", ev)
+	}
+	if !errors.Is(err, runtime.ErrDecodePayload) {
+		t.Fatalf("err = %v, want ErrDecodePayload", err)
+	}
+}
