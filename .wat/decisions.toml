@@ -1,0 +1,19 @@
+# decisions: Architecture decision records follow the MADR minimal template, with its pros and cons.
+#
+# This file's presence enables the module and its hooks. A check without a table
+# here is off; set enabled = false to switch one off.
+
+# Decision records are numbered files in dir (default docs/decisions) that follow the MADR minimal template with pros and cons and name no source code.
+[checks.records]
+enabled = true
+# The directory that holds the decision records, relative to the repository root.
+dir = "docs/decisions"
+
+# Settings that all of the module's hooks share.
+[hooks]
+# The branch whose decision records are accepted.
+base = "main"
+# Globs of the decision records; empty switches the guard off.
+records = ["docs/decisions/*.md"]
+# Text the guard's reasons end with, such as the repository rule that asks for consent. Empty adds nothing.
+cite = "(AGENTS.md \"Decision records need the user's consent to change\")"

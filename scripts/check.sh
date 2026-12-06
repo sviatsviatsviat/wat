@@ -33,3 +33,4 @@ run_quietly golangci-lint run ./...
 run_quietly check_deadcode
 run_quietly pnpm dlx jscpd@5.4.3 --config .jscpd.json .
 run_quietly ./scripts/build.sh
+run_quietly ./wat check
