@@ -7,7 +7,21 @@
 // internally from Output (sealed; only this package implements it), usually as
 // JSON. WorktreeCreate is an exception: command hooks print a plain path.
 //
-// Blocking policy (see docs/agents/claude.md):
+// # Registration
+//
+// UseHooks returns a registrar whose methods are named after the Claude Code
+// events they register: SessionStart, SessionEnd, Setup, UserPromptSubmit,
+// UserPromptExpansion, PreToolUse, PostToolUse, PostToolUseFailure,
+// PostToolBatch, PermissionRequest, PermissionDenied, SubagentStart,
+// SubagentStop, TaskCreated, TaskCompleted, TeammateIdle, Stop, StopFailure,
+// Notification, MessageDisplay, WorktreeCreate, WorktreeRemove, PreCompact,
+// PostCompact, Elicitation, ElicitationResult, InstructionsLoaded,
+// ConfigChange, CwdChanged and FileChanged. SessionEnd, StopFailure,
+// WorktreeRemove, PostCompact and InstructionsLoaded are observe-only: their
+// handlers return only an error. The package also exports decode types for
+// events it does not register.
+//
+// Blocking policy:
 //
 //   - Most denies use JSON decision fields (or permissionDecision / action) with
 //     SuccessExit (0). Claude only applies JSON on exit 0.
@@ -24,6 +38,9 @@
 // PermissionRequest may carry permission_suggestions; allow responses can
 // apply matching updatedPermissions via WithUpdatedPermissions using
 // [PermissionUpdate] entries.
+//
+// Host behavior: https://code.claude.com/docs/en/hooks.md and
+// https://code.claude.com/docs/en/hooks-guide.
 //
 // See ExampleUseHooks in example_test.go for a minimal handler.
 package claude

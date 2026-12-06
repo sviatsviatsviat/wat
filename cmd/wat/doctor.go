@@ -12,9 +12,13 @@ func newDoctorCmd() *subcommandRunner {
 	return &subcommandRunner{
 		name:    "doctor",
 		summary: "verify toolchain, script, cache, and install state",
-		long: "Check Go toolchain, .wat/ project, build cache, and installed hook entries.\n\n" +
+		long: "Check the Go toolchain and its compatibility with .wat/go.mod, the project files and that they\n" +
+			"compile, the build cache, the registered native events, and the installed hook entries (presence,\n" +
+			"disabled hooks, stale entries, duplicates, and command validity).\n\n" +
 			"Missing install wiring and wat-on-PATH gaps are warnings (hooks simply will not run).\n" +
-			"Exits 0 when all checks pass (warnings are allowed). Exits 4 when any check fails.",
+			"Exits 0 when all checks pass (warnings are allowed). Exits 4 when any check fails, printing a\n" +
+			"suggested fix where one is known. Status labels are colored on a terminal; NO_COLOR disables\n" +
+			"and FORCE_COLOR forces color.",
 		fs: fs,
 		run: func() int {
 			return runDoctor(defaultDoctorDeps())

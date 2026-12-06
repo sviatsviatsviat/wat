@@ -37,52 +37,24 @@ an ownership problem.
 ### `cmd/wat`
 
 The command root owns argument parsing, help text, and process exit codes.
-Substantive behavior lives in focused internal packages:
-
-| Package | Responsibility |
-|---|---|
-| `internal/project` | Upward `.wat/` discovery and `WAT_PROJECT_DIR` |
-| `internal/initproj` | Scaffold and `go mod tidy` |
-| `internal/buildcache` | Content-addressed bootstrap builds (`.cache/` and `testdata/` excluded from the key) |
-| `internal/hookmanifest` | Load `run.Inspect` data from the built hook |
-| `internal/installcfg` | Reconcile wat-managed native config entries |
-| `internal/hostconfig/*` | Native configuration schemas |
-| `internal/hookrun` | Live stdin/stdout/stderr execution |
-| `internal/hooktest` | Fixture execution, optional expect assertions, and reporting |
-| `internal/doctor` | Independent diagnostic checks and fixes |
-| `internal/dialect`, `paths`, `hookconfig` | Small shared CLI concepts |
-
-Command files in `cmd/wat` should remain thin. New behavior belongs in an
-internal package with injected filesystem, environment, process, and I/O
-dependencies so it can be tested without mutating the developer's machine.
+Behavior lives in focused `cmd/wat/internal` packages, each described by its
+own package documentation, with filesystem, environment, process, and I/O
+dependencies injected so it can be tested without mutating the developer's
+machine.
 
 ### `e2e`
 
-The [`e2e`](../e2e/) package owns public end-to-end coverage: build `cmd/wat`,
-scaffold a real `.wat/` project, and exercise CLI commands plus fixture-driven
-hook runs. Package-local tests stay simple and injected; they do not recreate
-full init/install/build scaffolds.
+The [`e2e`](../e2e/) package owns public end-to-end coverage: it builds
+`cmd/wat`, scaffolds a real `.wat/` project, and exercises CLI commands and
+fixture-driven hook runs.
 
 ### `sdk/run`
 
 `run` is the public process boundary. SDK registrars implement `run.Hooks` and
 contribute native handlers to a sealed registry.
 
-`Serve` performs one dispatch cycle:
-
-```text
-contribute registrations
-  -> read stdin
-  -> optional --agent/--event argv hints
-  -> select dialect (hint, else detect)
-  -> select event (hint, else peek hook_event_name)
-  -> warn-only payload inspection when a hint disagrees
-  -> find handlers (empty → warn on stderr, exit 0)
-  -> decode once
-  -> invoke and merge in order
-  -> encode once
-  -> exit
-```
+`Serve` performs one dispatch cycle, decoding and encoding once; its package
+documentation describes the cycle and the merge order.
 
 `Inspect` follows the same contribution path without invoking handlers and
 returns the native dialect/event manifest used by install, test, and doctor.
@@ -102,55 +74,22 @@ contracts:
 - a fluent `UseHooks` registrar.
 
 Public package roots are facades. Most public types are aliases to vertical
-event packages under:
+event packages, one per native event:
 
 ```text
 sdk/<agent>/internal/hooks/<domain>/<event>/
 ```
 
-Every **registerable** hook package has `bind.go` for `RegisterHandler`, whether
-the event is observe-only or result-emitting:
+Each event package owns its input, decoding, registration and, for
+result-emitting events, its builder and sealed output;
+[AGENTS.md](../AGENTS.md#how-we-build-things-copy-these-not-nearby-code)
+names the packages to copy. Wire field clusters that several events of one SDK
+share live once in that SDK's `internal/event`, and shared native concepts in its
+`internal/event`, `internal/runtime` or `internal/tools`, aliased deliberately
+from the package root. Native SDKs never share these types with each other.
 
-| File | Role |
-|---|---|
-| `event.go` | Native input payload, `EventName`, and codec `register`/decode only |
-| `bind.go` | Typed `RegisterHandler` into the shared dialect handler bag |
-| `event_test.go` | Decode, registration, encode/merge (when applicable), and edge behavior |
-
-`event.go` must not define `RegisterHandler`. Registration always lives in
-`bind.go`:
-
-- observe-only: `register(d.Codec())` then `hookkit.RegisterObserve(d, fn)`;
-- result-emitting: `register(d.Codec())` then `hookkit.RegisterWith(d, …, fn)`.
-
-Result-emitting events also have `results.go` (hook-scoped builder) and
-`output.go` (sealed output plus fluent `With*` methods). Observe-only events
-omit those files only — they still keep `bind.go`. Do not put registration in
-`event.go` for observe-only packages.
-
-Decode-time field presence and similar wire normalization belong in the codec
-registration path rather than custom `UnmarshalJSON` methods on hook event
-structs. [Contributing](../CONTRIBUTING.md#native-hook-layout) owns the concrete
-implementation recipe.
-
-When multiple hook events in one native SDK share the same wire field cluster,
-that cluster must live as one embedded type under that SDK's `internal/event`
-(as with Cursor `DurationFields`). Event packages embed it; they must not
-redeclare the same fields. Decode-side helpers for those fields belong on the
-embed and are invoked from the `DecodeEvent` after-callback. Repeated
-context-only response shapes follow the same rule: one shared output type in
-`internal/event`, not per-event wrapper copies. Do not share embeds across
-native SDKs.
-
-Shared native concepts belong in that SDK's `internal/event`,
-`internal/runtime`, or `internal/tools`, then are aliased deliberately from the
-package root.
-
-Not every decoded event must be registerable. The public `UseHooks` methods are
-the supported handler surface; exported decode-only event types can still be
-used by internal adapters or future registrations. Decode-only packages may omit
-`bind.go`; every package that exports `RegisterHandler` must place it in
-`bind.go`.
+Not every decoded event is registerable. The public `UseHooks` methods are the
+supported handler surface; decode-only event types serve internal adapters.
 
 ### `sdk/agnostic`
 
@@ -177,14 +116,8 @@ prompt blocking remain in the native SDKs.
 
 ### `internal/hookkit`
 
-`hookkit` contains module-private protocol machinery shared by SDKs:
-
-- codec and decoder registration;
-- the internal `Event`, `Output`, and handler abstractions;
-- handler queues and dialect bags;
-- JSON, environment, shell, timestamp, merge, and tool-name helpers.
-
-It is not an author-facing SDK. Public packages should expose typed concepts,
+`hookkit` is the module-private protocol machinery the native SDKs share. It
+is not an author-facing SDK. Public packages should expose typed concepts,
 not leak general-purpose hookkit helpers merely for convenience.
 
 ## Core implementation patterns
@@ -194,10 +127,6 @@ not leak general-purpose hookkit helpers merely for convenience.
 `UseHooks` does not perform runtime work. It queues typed registration
 functions. `Contribute` installs them into a registry later. This allows the
 same authored values to drive both `run.Serve` and `run.Inspect`.
-
-Multiple registrars for one dialect merge. Handler order is the order in which
-`Hooks` values contribute, followed by method registration order inside each
-value.
 
 ### Decode once, encode once
 
@@ -226,47 +155,13 @@ Tool calls carry both canonical and native names plus raw typed input. When a
 native protocol has no portable representation, skip the portable mapping or
 document the deliberate downgrade; do not fabricate parity.
 
-## How to extend the code
-
-### Add or change a native event
-
-1. Confirm the native payload and output contract.
-2. Implement or update the event vertical slice under the owning SDK.
-3. Register its decoder in the SDK codec.
-4. Alias the intended public types/constants from the package root.
-5. Add a typed fluent method to `hooks.go` when the event is author-facing.
-6. Test input decoding, result building, output JSON/exit code, merge behavior,
-   and nil handler registration.
-7. Update godoc, the native API table, protocol matrix, and changelog.
-
-### Add or change a portable event
-
-1. Establish behavior genuinely supported by all three agents.
-2. Define the normalized event and narrow result interfaces in
-   `internal/model`.
-3. Implement one adapter per agent, including input mapping and result wrapping.
-4. Fan those adapters out from the root `On*` method.
-5. Test the native registration expansion with `run.Inspect` and mapping/output
-   behavior for every agent.
-6. Update the SDK guide, protocol matrix, godoc, and changelog.
-
-### Add or change a CLI command
-
-1. Keep flag parsing and help in `cmd/wat`.
-2. Put behavior in a focused `cmd/wat/internal` package with explicit
-   dependencies.
-3. Preserve stream conventions: help to stdout, invalid usage to stderr.
-4. Add unit tests for injected behavior in the owning package.
-5. Add or extend `e2e/` coverage for the public command and hook contract.
-6. Update usage documentation, help text, and changelog together.
-
 ## Architectural invariants
 
 - Native SDKs never import `sdk/agnostic`.
 - Native wire encoding stays inside the owning SDK.
-- CLI installation derives events from `run.Inspect`; it does not guess.
-- `hooks.go` registration has no external side effects.
-- Exported identifiers have godoc and author-facing examples where useful.
+- `wat install`, `wat test` and `wat doctor` derive registered events from
+  `run.Inspect`; the CLI keeps no event table of its own.
+- The module has no third-party runtime dependencies.
+- Portable APIs expose only behavior all three agents can represent.
+- Registration and package initialization have no external side effects.
 - Merge helpers do not mutate caller-owned maps or slices.
-- Public behavior changes include tests and user documentation in the same
-  change.

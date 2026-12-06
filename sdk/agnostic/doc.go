@@ -5,21 +5,58 @@
 // sdk/agnostic/tools. The Agent field on each normalized event is a plain string
 // matching each per-agent SDK Dialect constant (claude.Dialect, …).
 //
-// Inbound native→unified mapping and host result wrappers live in
-// sdk/agnostic/internal/{claude,cursor,copilot} with shared types and result
-// interfaces in sdk/agnostic/internal/model. Agnostic depends on the
-// per-agent SDKs; those SDKs remain usable without agnostic.
+// Agnostic depends on the per-agent SDKs; those SDKs remain usable without
+// agnostic. Agent-only capabilities (BlockPrompt, Env, HaltSession, and others)
+// belong in sdk/claude, sdk/copilot, and sdk/cursor, and portable and native
+// registrations can be passed to run.Serve together.
+//
+// # Registration
+//
+// UseHooks returns a fluent registrar; chain its On* methods and pass the chain
+// to run.Serve from github.com/sviatsviatsviat/wat/sdk/run. Each method
+// installs these native events (Claude; Copilot; Cursor) and gives its handler
+// these result builders:
+//
+//   - OnSessionStart: SessionStart; SessionStart; sessionStart. Context.
+//   - OnSessionEnd: SessionEnd; SessionEnd; sessionEnd. Observe-only.
+//   - OnUserPrompt: UserPromptSubmit; UserPromptSubmit; beforeSubmitPrompt.
+//     Observe-only.
+//   - OnPreTool: PreToolUse; PreToolUse; preToolUse, beforeShellExecution,
+//     beforeMCPExecution and beforeReadFile. Allow, Deny, Ask, and
+//     WithUpdatedInput.
+//   - OnPostTool: PostToolUse; PostToolUse; postToolUse, afterMCPExecution and
+//     afterFileEdit. Context and WithUpdatedOutput.
+//   - OnPostToolFailure: PostToolUseFailure; PostToolUseFailure;
+//     postToolUseFailure. Context.
+//   - OnSubagentStart: SubagentStart; SubagentStart; subagentStart.
+//     Observe-only.
+//   - OnSubagentStop: SubagentStop; SubagentStop and a Stop scoped to a
+//     subagent; subagentStop. FollowUp.
+//   - OnStop: Stop; a Stop of the main agent; stop. FollowUp.
+//   - OnPreCompact: PreCompact; PreCompact; preCompact. Observe-only.
+//
+// The result builders expose only what all three agents can represent, and an
+// agent may still ignore a result: Cursor does not enforce Ask on preToolUse,
+// emits updated input only for preToolUse, and discards results on its
+// observe-only afterMCPExecution, afterFileEdit and postToolUseFailure events.
+// Each native SDK's package documentation describes its agent's behavior and
+// links the agent's hook documentation.
+//
+// # Handlers and results
 //
 // Hook handlers receive a normalized typed event (PreToolEvent, PostToolEvent,
-// and others) plus hook-scoped result builders (PreToolResults, PostToolResults,
-// and others) that wrap the native agent Results. Advanced fields use fluent
-// With* methods on the returned result (for example WithUpdatedInput).
-// Observe-only kinds use OnSessionEnd, OnUserPrompt, OnPreCompact, and
-// OnSubagentStart with per-kind handler types. Register handlers with
-// UseHooks().OnPreTool, UseHooks().OnPostTool, and related chain methods, then
-// pass the chain to run.Serve from github.com/sviatsviatsviat/wat/sdk/run.
-// Serve merges chains that share a dialect before dispatch.
+// and others) plus a hook-scoped result builder that wraps the native agent's
+// Results. A nil result means no opinion and writes nothing. Build results only
+// with the builder a handler receives: adapters reject results they did not
+// build, so do not implement the result interfaces or reuse another handler's
+// result. Advanced fields use fluent With* methods on a built result (for
+// example WithUpdatedInput).
 //
-// Agent-only capabilities (BlockPrompt, Env, HaltSession, and others) belong in
-// sdk/claude, sdk/copilot, and sdk/cursor.
+// Events carry an envelope with the agent and the native event name, and
+// kind-specific detail in optional pointers (Tool and Result, Life, Turn and
+// Subagent, Compact, Prompt), because not every agent supplies every detail:
+// nil-check them. ToolCall keeps the canonical tool name in Name and the
+// agent's own in Native; compare Name against the sdk/agnostic/tools constants.
+// On Claude and Copilot, check Turn.StopHookActive before another FollowUp;
+// Cursor reports Turn.LoopCount instead.
 package agnostic
