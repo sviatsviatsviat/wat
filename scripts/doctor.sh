@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks that the tools scripts/check.sh and the contribution workflow need are
-# installed. It only reports; it installs nothing.
+# installed. It only reports and installs no tool; the jscpd probe may fill
+# pnpm's dlx cache, as the first run of check.sh does.
 set -euo pipefail
 
 CDPATH='' cd -- "$(dirname -- "$0")/.."
@@ -74,8 +75,25 @@ check_command() {
 
 check_go
 check_golangci_lint
+check_jscpd() {
+    command -v pnpm >/dev/null 2>&1 || return 0
+    local want output
+    # check.sh owns the pin, so the script cannot drift from it.
+    want=$(sed -n 's/.*jscpd@\([0-9][0-9.]*\).*/\1/p' scripts/check.sh | head -n 1)
+    if [[ -z $want ]]; then
+        fail 'jscpd: no pinned version found in scripts/check.sh'
+    elif output=$(pnpm dlx "jscpd@$want" --version 2>&1); then
+        ok "jscpd $want"
+    else
+        fail "jscpd $want cannot be run through pnpm dlx:"
+        printf '%s\n' "$output" >&2
+    fi
+}
+
 check_command node 'runs jscpd through pnpm'
 check_command pnpm 'fetches and runs jscpd'
+check_jscpd
+check_command serena 'serves code lookups to the reviewer subagent'
 check_command git 'branches and commits'
 check_command gh 'opens pull requests'
 check_command rg 'audits the CI pins'
