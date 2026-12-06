@@ -11,6 +11,7 @@ linters:
     - ineffassign
     - unused # Staticcheck U1000
     - dupl
+    - depguard
     - gosec
     - revive
     - misspell
@@ -33,6 +34,16 @@ linters:
         - ST1020
         - ST1021
         - ST1022
+    depguard:
+      rules:
+        portable-imports-no-agent:
+          files:
+            - "**/internal/portable/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/agent
+              desc: portable defines the model and imports no agent; each agent's portable subpackage adapts to it
+    dupl:
+      threshold: 80
     revive:
       rules:
         - name: exported
