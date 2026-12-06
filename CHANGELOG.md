@@ -9,6 +9,10 @@ The project intends to use [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `install.sh` installs a release binary on Linux and macOS without Go. It picks
+  the newest release, or the tag in `WAT_VERSION`, verifies the archive against
+  the release's `sha256sums.txt` and installs `wat` into `WAT_INSTALL_DIR`
+  (default `~/.local/bin`). Windows users download the `.zip` from the release.
 - `wat hook --agent <agent> --event <event>` runs the hooks of the modules that
   `.wat/<module>.toml` files enable. A module's hooks are active whenever its
   file exists and have no configuration; a `[hooks.<name>]` table is an unknown

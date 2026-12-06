@@ -44,6 +44,8 @@ jobs:
             exit 1
           fi
 
+      # install.sh depends on the archive names, the wat entry at the archive
+      # root and the sha256sums.txt format built here; change them together.
       - name: Build release binaries
         run: |
           set -euo pipefail
