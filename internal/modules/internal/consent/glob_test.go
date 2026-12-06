@@ -1,4 +1,4 @@
-package files
+package consent
 
 import "testing"
 
@@ -46,11 +46,11 @@ func TestGlob(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.pattern+" "+tt.name, func(t *testing.T) {
-			if got := globValid(tt.pattern); got != tt.valid {
-				t.Errorf("globValid(%q) = %v, want %v", tt.pattern, got, tt.valid)
+			if got := GlobValid(tt.pattern); got != tt.valid {
+				t.Errorf("GlobValid(%q) = %v, want %v", tt.pattern, got, tt.valid)
 			}
-			if got := globMatch(tt.pattern, tt.name); got != tt.match {
-				t.Errorf("globMatch(%q, %q) = %v, want %v", tt.pattern, tt.name, got, tt.match)
+			if got := GlobMatch(tt.pattern, tt.name); got != tt.match {
+				t.Errorf("GlobMatch(%q, %q) = %v, want %v", tt.pattern, tt.name, got, tt.match)
 			}
 		})
 	}

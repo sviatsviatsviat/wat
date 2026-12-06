@@ -80,6 +80,17 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   `@vN.N.N` tag, as `<file>:<line>: <ref> must pin an exact @vN.N.N tag`.
   Actions in the repository (`./…`) are skipped, `docker://` references are
   reported, and a repository without workflows passes.
+- The `exemptions` module: hooks that ask the user before an agent suppresses or
+  weakens a check. Before an Edit or Write, its PreTool hook asks when the
+  change adds an inline exemption, widens an ignore file, adds a weakening value
+  to a config file, or removes a configured value from one. Before an agent or
+  subagent finishes, its Stop hooks scan what the branch changed since `base`
+  (committed, uncommitted and untracked) and block once for each new finding,
+  asking the agent to report it to the user; a missing `base` branch is an error.
+  Every pattern is a Go regular expression in the `[hooks]` table of
+  `.wat/exemptions.toml`, with `[[hooks.config]]` tables for the files that
+  configure checks. `wat init` writes defaults that protect wat's own
+  `.wat/*.toml` files and hook entries.
 
 ### Changed
 

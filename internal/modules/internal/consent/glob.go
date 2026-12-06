@@ -1,13 +1,13 @@
-package files
+package consent
 
 import (
 	"path"
 	"strings"
 )
 
-// globValid reports whether pattern is a glob that globMatch can use: every
+// GlobValid reports whether pattern is a glob that GlobMatch can use: every
 // segment other than "**" is a valid path.Match pattern.
-func globValid(pattern string) bool {
+func GlobValid(pattern string) bool {
 	for seg := range strings.SplitSeq(pattern, "/") {
 		if seg == "**" {
 			continue
@@ -20,12 +20,12 @@ func globValid(pattern string) bool {
 	return true
 }
 
-// globMatch reports whether the slash-separated name, relative to the
+// GlobMatch reports whether the slash-separated name, relative to the
 // repository root, matches pattern. A pattern without "/" matches the base
 // name at any depth, as .gitignore does. Any other pattern matches the whole
 // path segment by segment with path.Match, and a "**" segment matches zero or
-// more segments. A pattern that globValid rejects matches nothing.
-func globMatch(pattern, name string) bool {
+// more segments. A pattern that GlobValid rejects matches nothing.
+func GlobMatch(pattern, name string) bool {
 	if !strings.Contains(pattern, "/") {
 		ok, err := path.Match(pattern, path.Base(name))
 		return err == nil && ok

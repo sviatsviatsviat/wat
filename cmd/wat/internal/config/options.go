@@ -55,31 +55,70 @@ func optionsOf(what string, defaults func() any) ([]option, error) {
 // OptionLines returns the TOML that wat init writes for the value that defaults
 // returns, which is a check's Options or a module's Settings: for each exported
 // field, in field order, its doc as a comment line and its key at its default.
-// It is empty when defaults is nil. what names the function in an error, as
-// "check size Options". The error is non-nil when defaults does not return a
+// A field whose default is a non-empty array of tables is written after all the
+// other keys, as one [[table.key]] block for each element with the element's
+// keys, so table is the name of the table that the keys belong to, such as
+// "hooks" or "checks.size". The field's doc is the comment before its first
+// block. It is empty when defaults is nil. what names the function in an error,
+// as "check size Options". The error is non-nil when defaults does not return a
 // pointer to a struct or a default cannot be encoded, which includes a table
-// or a non-empty array of tables: such a field must default to empty.
-func OptionLines(what string, defaults func() any) (string, error) {
+// and an array of tables whose elements hold tables: such a field must default
+// to empty.
+func OptionLines(what, table string, defaults func() any) (string, error) {
 	opts, err := optionsOf(what, defaults)
 	if err != nil {
 		return "", err
 	}
-	var b strings.Builder
+	var keys, blocks strings.Builder
 	for _, o := range opts {
-		if o.doc != "" {
-			// A newline would end the comment and leave text that is not TOML.
-			b.WriteString("# " + strings.Join(strings.Fields(o.doc), " ") + "\n")
-		}
 		var line bytes.Buffer
 		if err := toml.NewEncoder(&line).Encode(map[string]any{o.key: o.value}); err != nil {
 			return "", fmt.Errorf("%s: encode option %s: %w", what, o.key, err)
 		}
-		// A table or non-empty array of tables encodes as a header, which would
-		// start a table of its own below the owner's instead of setting a key.
-		if strings.HasPrefix(line.String(), "[") {
-			return "", fmt.Errorf("%s: option %s: a default that is a table or a non-empty array of tables cannot be written as a key", what, o.key)
+		switch {
+		case strings.HasPrefix(line.String(), "[["):
+			if err := writeBlocks(&blocks, table+"."+o.key, o); err != nil {
+				return "", fmt.Errorf("%s: option %s: %w", what, o.key, err)
+			}
+		case strings.HasPrefix(line.String(), "["):
+			// A table encodes as a header, which would start a table of its own
+			// below the owner's instead of setting a key.
+			return "", fmt.Errorf("%s: option %s: a default that is a table cannot be written as a key", what, o.key)
+		default:
+			writeDoc(&keys, o.doc)
+			keys.Write(line.Bytes())
 		}
-		b.Write(line.Bytes())
 	}
-	return b.String(), nil
+	return keys.String() + blocks.String(), nil
+}
+
+// writeDoc writes doc as a comment line, or nothing when it is empty.
+func writeDoc(b *strings.Builder, doc string) {
+	if doc != "" {
+		// A newline would end the comment and leave text that is not TOML.
+		b.WriteString("# " + strings.Join(strings.Fields(doc), " ") + "\n")
+	}
+}
+
+// writeBlocks writes the array of tables that o holds as a [[name]] block for
+// each element, after a blank line, with o's doc before the first block. It
+// fails when an element does not encode as plain keys.
+func writeBlocks(b *strings.Builder, name string, o option) error {
+	elems := reflect.ValueOf(o.value)
+	for i := range elems.Len() {
+		var body bytes.Buffer
+		if err := toml.NewEncoder(&body).Encode(elems.Index(i).Interface()); err != nil {
+			return fmt.Errorf("encode element %d: %w", i+1, err)
+		}
+		if strings.HasPrefix(body.String(), "[") || strings.Contains(body.String(), "\n[") {
+			return fmt.Errorf("element %d holds a table, which cannot be written below its block", i+1)
+		}
+		b.WriteString("\n")
+		if i == 0 {
+			writeDoc(b, o.doc)
+		}
+		b.WriteString("[[" + name + "]]\n")
+		b.Write(body.Bytes())
+	}
+	return nil
 }
