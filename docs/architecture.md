@@ -37,6 +37,7 @@ internal/modules
 
 internal/module
   -> internal/run
+  -> internal/hookkit
 
 internal/hook
   -> internal/agent/claude, internal/agent/copilot, internal/agent/cursor
@@ -45,6 +46,7 @@ internal/hook
 internal/agent/claude, internal/agent/copilot, internal/agent/cursor
   -> internal/run
   -> internal/hookkit
+  -> internal/module            (the event packages' Hook types only)
 
 internal/run
   -> internal/hookkit
@@ -106,7 +108,7 @@ Agent package roots are facades. Most exported types are aliases to vertical
 event packages, one per native event:
 
 ```text
-internal/agent/<agent>/internal/hooks/<domain>/<event>/
+internal/agent/<agent>/hooks/<domain>/<event>/
 ```
 
 Each event package owns its input, decoding, registration and, for
@@ -153,6 +155,18 @@ the only place a module is added. `wat check` runs the enabled checks of these
 modules and `wat hook` runs their hooks; `cmd/wat/internal/config` validates
 `.wat/*.toml` against the list. `Module.Hooks` holds `run.Hooks` values, a
 temporary shape that per-event hook types replace.
+
+Those hook types exist beside it. Every native event package under
+`internal/agent/<agent>/hooks` exports `Target()`, the agent, native event name
+and payload decoder of its event, an `Event.Target()` method that returns it, and
+`type Hook = module.ResultHook[Event, Output]` (`module.ObserveHook[Event]` for an
+event the agent reads no response for). The two generic types in `internal/module`
+implement `module.Hook` once: dispatch decodes a payload once with the selected
+`hookkit.Target`'s decoder and calls `Invoke`, which asserts the event type and
+runs `Run` with a `module.Env`, the repository root and the module's checks. A
+nil `Output` is returned as a nil interface. The event packages also export
+package-level builders (`pretooluse.Deny`) so a `Run` function builds its result
+without a registrar. Modules do not list these types yet.
 
 ### `internal/hookkit`
 

@@ -1,12 +1,12 @@
 package claude
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/configchange"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/cwdchanged"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/filechanged"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/instructionsloaded"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/worktreecreate"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/worktreeremove"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/configchange"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/cwdchanged"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/filechanged"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/instructionsloaded"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/worktreecreate"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/worktreeremove"
 )
 
 // CwdChanged is the CwdChanged hook event.

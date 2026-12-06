@@ -1,8 +1,8 @@
 package claude
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/compact/postcompact"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/compact/precompact"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/compact/postcompact"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/compact/precompact"
 )
 
 // PreCompact is the PreCompact hook event.

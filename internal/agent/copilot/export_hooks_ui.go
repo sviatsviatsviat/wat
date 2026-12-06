@@ -1,7 +1,7 @@
 package copilot
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/ui/notification"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/ui/notification"
 )
 
 // Notification is the notification hook event.

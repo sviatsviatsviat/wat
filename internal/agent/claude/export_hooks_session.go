@@ -1,9 +1,9 @@
 package claude
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/session/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/session/sessionstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/session/setup"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionend"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/setup"
 )
 
 // SessionStart is the SessionStart hook event.

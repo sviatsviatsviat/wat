@@ -1,7 +1,7 @@
 package copilot
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/compact/precompact"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/compact/precompact"
 )
 
 // PreCompact is the PreCompact hook event.

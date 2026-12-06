@@ -1,8 +1,8 @@
 package claude
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/ui/messagedisplay"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/ui/notification"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/ui/messagedisplay"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/ui/notification"
 )
 
 // Notification is the Notification hook event.

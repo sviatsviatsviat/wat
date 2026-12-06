@@ -1,9 +1,9 @@
 package copilot
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/agent/agentstop"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/agent/subagentstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/agentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstop"
 )
 
 // SubagentStart is the SubagentStart hook event.

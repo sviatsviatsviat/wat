@@ -1,8 +1,8 @@
 package copilot
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/prompt/userpromptsubmitted"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/prompt/userprompttransformed"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/prompt/userpromptsubmitted"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/prompt/userprompttransformed"
 )
 
 // UserPromptSubmitted is the UserPromptSubmitted hook event.

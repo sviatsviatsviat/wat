@@ -1,10 +1,10 @@
 package copilot
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/tool/permissionrequest"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/tool/posttooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/tool/posttoolusefailure"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/permissionrequest"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/posttooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/posttoolusefailure"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/pretooluse"
 )
 
 // PreToolUse is the PreToolUse hook event.

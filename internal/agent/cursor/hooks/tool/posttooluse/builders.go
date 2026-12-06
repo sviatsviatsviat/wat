@@ -1,0 +1,15 @@
+package posttooluse
+
+import (
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
+)
+
+// Output is the response a posttooluse Hook returns, a event.PostToolOutput.
+// Build it with the functions in this package and refine it with its With*
+// methods; nil means the hook has no opinion.
+type Output = event.PostToolOutput
+
+// Context returns a context-injection-only PostTool result.
+func Context(text string) Output {
+	return event.NewPostToolResults().Context(text)
+}

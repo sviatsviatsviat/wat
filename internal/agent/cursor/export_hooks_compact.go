@@ -1,7 +1,7 @@
 package cursor
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/compact/precompact"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/compact/precompact"
 )
 
 // PreCompact is the preCompact hook event, including Cursor compaction metrics

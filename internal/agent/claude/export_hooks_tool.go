@@ -1,12 +1,12 @@
 package claude
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/permissiondenied"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/permissionrequest"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/posttoolbatch"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/posttooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/posttoolusefailure"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/permissiondenied"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/permissionrequest"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttoolbatch"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttoolusefailure"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/pretooluse"
 )
 
 // PreToolUse is the PreToolUse hook event.

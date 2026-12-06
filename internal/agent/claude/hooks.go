@@ -4,36 +4,36 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/subagentstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/taskcompleted"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/taskcreated"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/teammateidle"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/compact/postcompact"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/compact/precompact"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/elicit/elicitation"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/elicit/elicitationresult"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/prompt/userpromptexpansion"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/prompt/userpromptsubmit"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/session/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/session/sessionstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/session/setup"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/stop/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/stop/stopfailure"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/permissiondenied"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/permissionrequest"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/posttoolbatch"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/posttooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/posttoolusefailure"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/ui/messagedisplay"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/ui/notification"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/configchange"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/cwdchanged"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/filechanged"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/instructionsloaded"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/worktreecreate"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/workspace/worktreeremove"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/taskcompleted"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/taskcreated"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/teammateidle"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/compact/postcompact"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/compact/precompact"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/elicit/elicitation"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/elicit/elicitationresult"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/prompt/userpromptexpansion"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/prompt/userpromptsubmit"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionend"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/setup"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/stop/stopevent"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/stop/stopfailure"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/permissiondenied"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/permissionrequest"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttoolbatch"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttoolusefailure"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/ui/messagedisplay"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/ui/notification"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/configchange"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/cwdchanged"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/filechanged"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/instructionsloaded"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/worktreecreate"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/worktreeremove"
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/run"
@@ -43,8 +43,6 @@ import (
 type hooks struct {
 	hookkit.HandlerQueue
 }
-
-var codec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 // UseHooks returns a fluent registrar for this package's Claude dialect.
 func UseHooks() *hooks {
@@ -64,7 +62,7 @@ func (c *hooks) Contribute(reg run.Registry) {
 	if c == nil {
 		return
 	}
-	c.Install(reg, runtime.Dialect, detectPayload, codec)
+	c.Install(reg, runtime.Dialect, detectPayload, runtime.Codec)
 }
 
 func detectPayload(raw []byte) bool {

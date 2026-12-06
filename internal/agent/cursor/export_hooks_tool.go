@@ -1,17 +1,17 @@
 package cursor
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/afterfileedit"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/aftermcpexecution"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/aftershellexecution"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/aftertabfileedit"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/beforemcpexecution"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/beforereadfile"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/beforeshellexecution"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/beforetabfileread"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/posttooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/posttoolusefailure"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/afterfileedit"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/aftermcpexecution"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/aftershellexecution"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/aftertabfileedit"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforemcpexecution"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforereadfile"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforeshellexecution"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforetabfileread"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/posttooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/posttoolusefailure"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/pretooluse"
 )
 
 // PreToolUse is the preToolUse hook event.
