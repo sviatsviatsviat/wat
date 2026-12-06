@@ -34,14 +34,104 @@ linters:
         - ST1020
         - ST1021
         - ST1022
+    # Dependency direction of docs/architecture.md. Patterns match absolute file
+    # paths and "$test" is every _test.go file; never add an exclusion.
     depguard:
       rules:
-        portable-imports-no-agent:
+        portable-imports-only-common:
           files:
-            - "**/internal/portable/**"
+            - "**/internal/hookapis/portable/**"
           deny:
-            - pkg: github.com/sviatsviatsviat/wat/internal/agent
-              desc: portable defines the model and imports no agent; each agent's portable subpackage adapts to it
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
+              desc: portable defines the model and imports no agent; an agent adapts to it
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
+              desc: portable defines the model and imports no agent; an agent adapts to it
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
+              desc: portable defines the model and imports no agent; an agent adapts to it
+        claude-imports-no-other-agent:
+          files:
+            - "**/internal/hookapis/claude/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
+              desc: each agent owns its protocol and imports only common and portable
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
+              desc: each agent owns its protocol and imports only common and portable
+        copilot-imports-no-other-agent:
+          files:
+            - "**/internal/hookapis/copilot/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
+              desc: each agent owns its protocol and imports only common and portable
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
+              desc: each agent owns its protocol and imports only common and portable
+        cursor-imports-no-other-agent:
+          files:
+            - "**/internal/hookapis/cursor/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
+              desc: each agent owns its protocol and imports only common and portable
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
+              desc: each agent owns its protocol and imports only common and portable
+        common-imports-no-other-hookapi:
+          files:
+            - "**/internal/hookapis/common/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
+              desc: common is the base of hookapis and imports no other hookapis package
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
+              desc: common is the base of hookapis and imports no other hookapis package
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
+              desc: common is the base of hookapis and imports no other hookapis package
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/portable
+              desc: common is the base of hookapis and imports no other hookapis package
+        checksapi-imports-no-hookapis:
+          files:
+            - "**/internal/checksapi/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis
+              desc: checks run the same in CI and import no hook or agent package
+        modules-import-no-agent:
+          files:
+            - "**/internal/modules/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
+              desc: modules list portable hooks, which the CLI resolves with the agents
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
+              desc: modules list portable hooks, which the CLI resolves with the agents
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
+              desc: modules list portable hooks, which the CLI resolves with the agents
+        internal-imports-no-cmd:
+          files:
+            - "**/internal/**"
+            - "!**/cmd/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/cmd
+              desc: internal is below the CLI
+        cmd-imports-only-internal:
+          files:
+            - "**/cmd/wat/**"
+            - "!**/cmd/wat/internal/config/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/sviatsviatsviat/wat/internal
+            - github.com/sviatsviatsviat/wat/cmd/wat
+        config-imports-internal-and-toml:
+          files:
+            - "**/cmd/wat/internal/config/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/sviatsviatsviat/wat/internal
+            - github.com/sviatsviatsviat/wat/cmd/wat
+            - github.com/BurntSushi/toml
+        toml-only-in-config:
+          files:
+            - "$all"
+            - "!**/cmd/wat/internal/config/**"
+          deny:
+            - pkg: github.com/BurntSushi/toml
+              desc: the TOML parser is imported only by cmd/wat/internal/config
     dupl:
       threshold: 80
     revive:
