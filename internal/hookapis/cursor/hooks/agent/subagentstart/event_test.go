@@ -8,6 +8,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
+const (
+	defaultModel = "default"
+)
+
 func TestEncode_Noop(t *testing.T) {
 	hooktest.AssertNoop(t, cursor.NoopPermission())
 }
@@ -72,11 +76,11 @@ func TestDecode_SubagentStart_liveDefaultSentinel(t *testing.T) {
 	if ev.SubagentType != "general-purpose" {
 		t.Fatalf("SubagentType = %q, want general-purpose", ev.SubagentType)
 	}
-	if ev.SubagentModel != "default" {
+	if ev.SubagentModel != defaultModel {
 		t.Fatalf("SubagentModel = %q, want default", ev.SubagentModel)
 	}
 	// Live payload keeps wire casing; authors normalize for matchers.
-	if ev.Model != "default" {
+	if ev.Model != defaultModel {
 		t.Fatalf("Model = %q, want default", ev.Model)
 	}
 }
@@ -98,7 +102,7 @@ func TestDecode_SubagentStart_liveSamePinned(t *testing.T) {
 	if ev.Model != ev.SubagentModel {
 		t.Fatalf("model=%q subagent_model=%q, want equal concrete pin", ev.Model, ev.SubagentModel)
 	}
-	if ev.SubagentModel == "" || ev.SubagentModel == "auto" || ev.SubagentModel == "default" || ev.SubagentModel == "inherit" {
+	if ev.SubagentModel == "" || ev.SubagentModel == "auto" || ev.SubagentModel == defaultModel || ev.SubagentModel == "inherit" {
 		t.Fatalf("same-pinned concrete ID must not look like a sentinel: %q", ev.SubagentModel)
 	}
 }

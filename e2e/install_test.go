@@ -38,7 +38,7 @@ func TestWatInstall_keepsForeignEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	stdout, stderr, code := runWat(t, binary, dir, "install", "--agent", "cursor")
+	stdout, stderr, code := runWat(t, binary, dir, "install", flagAgent, "cursor")
 	if code != 0 {
 		t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}

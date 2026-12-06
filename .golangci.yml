@@ -15,6 +15,10 @@ linters:
     - gocognit
     - gocyclo
     - funlen
+    - unparam
+    - interfacebloat
+    - goconst
+    - nestif
     - depguard
     - gosec
     - revive

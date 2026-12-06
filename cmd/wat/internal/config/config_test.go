@@ -15,6 +15,13 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
+const (
+	claudePreToolUseTarget = "claude/PreToolUse"
+	docsTOML               = "docs.toml"
+	ghTOML                 = "gh.toml"
+	ghTOMLErrPrefix        = "gh.toml:"
+)
+
 func run(context.Context, *checksapi.Repo) error { return nil }
 
 func testModules() []modules.Module {
@@ -67,14 +74,14 @@ func TestLoad(t *testing.T) {
 		{
 			name: "enabled checks come out in module order",
 			files: map[string]string{
-				"gh.toml": "[checks.size]\nenabled = true\n[checks.pr-title]\nenabled = true\n",
+				ghTOML: "[checks.size]\nenabled = true\n[checks.pr-title]\nenabled = true\n",
 			},
 			want: []string{"gh: pr-title size"},
 		},
 		{
 			name: "unlisted and disabled checks are off",
 			files: map[string]string{
-				"gh.toml": "[checks.pr-title]\nenabled = true\n[checks.labels]\nenabled = false\n",
+				ghTOML: "[checks.pr-title]\nenabled = true\n[checks.labels]\nenabled = false\n",
 			},
 			want: []string{"gh: pr-title"},
 		},
@@ -86,8 +93,8 @@ func TestLoad(t *testing.T) {
 		{
 			name: "modules follow the module list, not file names",
 			files: map[string]string{
-				"docs.toml": "[checks.links]\nenabled = true\n",
-				"gh.toml":   "[checks.labels]\nenabled = true\n",
+				docsTOML: "[checks.links]\nenabled = true\n",
+				ghTOML:   "[checks.labels]\nenabled = true\n",
 			},
 			want: []string{"gh: labels", "docs: links"},
 		},
@@ -147,58 +154,58 @@ var loadErrorsCases = []loadErrorsCase{
 	},
 	{
 		name:  "unknown check",
-		files: map[string]string{"gh.toml": "[checks.typo]\nenabled = true\n"},
-		want:  []string{"gh.toml:", `module "gh" has no check "typo"`, "pr-title, labels, size"},
+		files: map[string]string{ghTOML: "[checks.typo]\nenabled = true\n"},
+		want:  []string{ghTOMLErrPrefix, `module "gh" has no check "typo"`, "pr-title, labels, size"},
 	},
 	{
 		name:  "unknown top-level key",
-		files: map[string]string{"gh.toml": "[tools.x]\nenabled = true\n"},
-		want:  []string{"gh.toml:", "unknown key tools"},
+		files: map[string]string{ghTOML: "[tools.x]\nenabled = true\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key tools"},
 	},
 	{
 		name:  "unknown check key",
-		files: map[string]string{"gh.toml": "[checks.labels]\nenabled = true\nlevel = 2\n"},
-		want:  []string{"gh.toml:", "unknown key checks.labels.level"},
+		files: map[string]string{ghTOML: "[checks.labels]\nenabled = true\nlevel = 2\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key checks.labels.level"},
 	},
 	{
 		name:  "enabled spelled with a capital",
-		files: map[string]string{"gh.toml": "[checks.labels]\nEnabled = true\n"},
-		want:  []string{"gh.toml:", "unknown key checks.labels.Enabled"},
+		files: map[string]string{ghTOML: "[checks.labels]\nEnabled = true\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key checks.labels.Enabled"},
 	},
 	{
 		name:  "checks table spelled with a capital",
-		files: map[string]string{"gh.toml": "[Checks.labels]\nenabled = true\n"},
-		want:  []string{"gh.toml:", "unknown key Checks"},
+		files: map[string]string{ghTOML: "[Checks.labels]\nenabled = true\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key Checks"},
 	},
 	{
 		name:  "enabled repeated in another case does not override",
-		files: map[string]string{"gh.toml": "[checks.labels]\nenabled = false\nENABLED = true\n"},
-		want:  []string{"gh.toml:", "unknown key checks.labels.ENABLED"},
+		files: map[string]string{ghTOML: "[checks.labels]\nenabled = false\nENABLED = true\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key checks.labels.ENABLED"},
 	},
 	{
 		name:  "check table without enabled",
-		files: map[string]string{"gh.toml": "[checks.labels]\n"},
-		want:  []string{"gh.toml:", "checks.labels: enabled is required"},
+		files: map[string]string{ghTOML: "[checks.labels]\n"},
+		want:  []string{ghTOMLErrPrefix, "checks.labels: enabled is required"},
 	},
 	{
 		name:  "enabled has the wrong type",
-		files: map[string]string{"gh.toml": "[checks.labels]\nenabled = \"yes\"\n"},
-		want:  []string{"gh.toml:", "enabled"},
+		files: map[string]string{ghTOML: "[checks.labels]\nenabled = \"yes\"\n"},
+		want:  []string{ghTOMLErrPrefix, "enabled"},
 	},
 	{
 		name:  "hook tables are not configuration",
-		files: map[string]string{"gh.toml": "[hooks.guard]\nenabled = true\n"},
-		want:  []string{"gh.toml:", "unknown key hooks"},
+		files: map[string]string{ghTOML: "[hooks.guard]\nenabled = true\n"},
+		want:  []string{ghTOMLErrPrefix, "unknown key hooks"},
 	},
 	{
 		name:  "invalid TOML",
-		files: map[string]string{"gh.toml": "[checks.labels\n"},
-		want:  []string{"gh.toml:"},
+		files: map[string]string{ghTOML: "[checks.labels\n"},
+		want:  []string{ghTOMLErrPrefix},
 	},
 	{
 		name: "every invalid file is reported",
 		files: map[string]string{
-			"gh.toml":   "[checks.typo]\nenabled = true\n",
+			ghTOML:      "[checks.typo]\nenabled = true\n",
 			"nope.toml": "",
 		},
 		want: []string{`module "gh" has no check "typo"`, `no module named "nope"`},
@@ -206,7 +213,7 @@ var loadErrorsCases = []loadErrorsCase{
 }
 
 func TestLoad_noModules(t *testing.T) {
-	dir := writeFiles(t, map[string]string{"gh.toml": ""})
+	dir := writeFiles(t, map[string]string{ghTOML: ""})
 	_, err := Load(dir, nil, DefaultDeps())
 	if err == nil || !strings.Contains(err.Error(), "known modules: none") {
 		t.Fatalf("Load error = %v, want unknown module with none known", err)
@@ -228,18 +235,18 @@ func TestLoad_missingDirectory(t *testing.T) {
 }
 
 func TestLoad_readFileError(t *testing.T) {
-	dir := writeFiles(t, map[string]string{"gh.toml": ""})
+	dir := writeFiles(t, map[string]string{ghTOML: ""})
 	deps := DefaultDeps()
 	deps.ReadFile = func(string) ([]byte, error) { return nil, os.ErrPermission }
 	_, err := Load(dir, testModules(), deps)
-	if err == nil || !strings.Contains(err.Error(), "gh.toml") {
+	if err == nil || !strings.Contains(err.Error(), ghTOML) {
 		t.Fatalf("Load error = %v, want read error naming gh.toml", err)
 	}
 }
 
 func TestLoad_doesNotRetainModuleList(t *testing.T) {
 	mods := testModules()
-	dir := writeFiles(t, map[string]string{"gh.toml": "[checks.labels]\nenabled = true\n"})
+	dir := writeFiles(t, map[string]string{ghTOML: "[checks.labels]\nenabled = true\n"})
 	cfg, err := Load(dir, mods, DefaultDeps())
 	if err != nil {
 		t.Fatal(err)
@@ -256,11 +263,11 @@ func TestConfig_Targets(t *testing.T) {
 		files map[string]string
 		want  []string
 	}{
-		{name: "an enabled module's hooks are active", files: map[string]string{"gh.toml": ""}, want: []string{"claude/PreToolUse"}},
-		{name: "a file without hook tables still enables the hooks", files: map[string]string{"docs.toml": "[checks.links]\nenabled = false\n"}, want: []string{"claude/PreToolUse"}},
+		{name: "an enabled module's hooks are active", files: map[string]string{ghTOML: ""}, want: []string{claudePreToolUseTarget}},
+		{name: "a file without hook tables still enables the hooks", files: map[string]string{docsTOML: "[checks.links]\nenabled = false\n"}, want: []string{claudePreToolUseTarget}},
 		{name: "a module without hooks adds no target", files: map[string]string{"bare.toml": ""}},
 		{name: "a module without a file adds no target", files: map[string]string{}},
-		{name: "targets are deduplicated across modules", files: map[string]string{"gh.toml": "", "docs.toml": ""}, want: []string{"claude/PreToolUse"}},
+		{name: "targets are deduplicated across modules", files: map[string]string{ghTOML: "", docsTOML: ""}, want: []string{claudePreToolUseTarget}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

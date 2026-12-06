@@ -7,6 +7,15 @@ import (
 	"testing"
 )
 
+const (
+	agentClaude = "claude"
+)
+
+const (
+	flagEvent      = "--event"
+	flagFailClosed = "--fail-closed"
+)
+
 func TestWatInit_createsOnlyTheWatDirectory(t *testing.T) {
 	binary := buildWat(t)
 	dir := t.TempDir()
@@ -50,9 +59,9 @@ func TestWatHook_requiresAgentAndEvent(t *testing.T) {
 		args []string
 		want string
 	}{
-		{name: "no event", args: []string{"hook", "--agent", "claude"}, want: "--agent and --event are required"},
-		{name: "no agent", args: []string{"hook", "--event", "Stop"}, want: "--agent and --event are required"},
-		{name: "unknown agent", args: []string{"hook", "--agent", "nosuch", "--event", "Stop"}, want: "unknown agent dialect"},
+		{name: "no event", args: []string{cmdHook, flagAgent, agentClaude}, want: "--agent and --event are required"},
+		{name: "no agent", args: []string{cmdHook, flagEvent, stopEvent}, want: "--agent and --event are required"},
+		{name: "unknown agent", args: []string{cmdHook, flagAgent, "nosuch", flagEvent, stopEvent}, want: "unknown agent dialect"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -73,7 +82,7 @@ func TestWatHook_withoutEnabledHooksWritesNoResponse(t *testing.T) {
 
 	stdout, stderr, code := runWatWithStdin(t, binary, dir,
 		strings.NewReader(`{"session_id":"s","hook_event_name":"Stop"}`),
-		"hook", "--agent", "claude", "--event", "Stop")
+		cmdHook, flagAgent, agentClaude, flagEvent, stopEvent)
 	if code != 0 {
 		t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
@@ -95,14 +104,14 @@ func TestWatHook_projectErrorsFailClosed(t *testing.T) {
 		extra    []string
 		wantCode int
 	}{
-		{name: "open", agent: "claude", wantCode: 1},
-		{name: "closed claude", agent: "claude", extra: []string{"--fail-closed"}, wantCode: 2},
-		{name: "closed cursor", agent: "cursor", extra: []string{"--fail-closed"}, wantCode: 2},
+		{name: "open", agent: agentClaude, wantCode: 1},
+		{name: "closed claude", agent: agentClaude, extra: []string{flagFailClosed}, wantCode: 2},
+		{name: "closed cursor", agent: "cursor", extra: []string{flagFailClosed}, wantCode: 2},
 		// Copilot treats exit 2 as a warning, so its fail-closed code is 1.
-		{name: "closed copilot", agent: "copilot", extra: []string{"--fail-closed"}, wantCode: 1},
+		{name: "closed copilot", agent: "copilot", extra: []string{flagFailClosed}, wantCode: 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			args := append([]string{"hook", "--agent", tt.agent, "--event", "Stop"}, tt.extra...)
+			args := append([]string{cmdHook, flagAgent, tt.agent, flagEvent, stopEvent}, tt.extra...)
 			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(`{}`), args...)
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, stdout, stderr)

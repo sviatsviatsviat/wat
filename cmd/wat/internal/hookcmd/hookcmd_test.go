@@ -26,15 +26,23 @@ import (
 	portablestart "github.com/sviatsviatsviat/wat/internal/hookapis/portable/sessionstart"
 )
 
+const (
+	agentClaude = "claude"
+)
+
+const (
+	sessionStartEvent = "SessionStart"
+)
+
 const sessionStartPayload = `{"session_id":"s","hook_event_name":"SessionStart","source":"startup"}`
 
-// portableContext adds text as session context through a portable hook named
-// "ctx".
-func portableContext(name, text string) modules.Module {
+// portableContext adds text as session context through a portable hook in the
+// module "alpha".
+func portableContext(text string) modules.Module {
 	run := func(context.Context, common.Env, portablestart.Event) (*portablestart.Result, error) {
 		return portablestart.Context(text), nil
 	}
-	return modules.Resolve([]modules.Module{{Name: name, Hooks: []common.Hook{portablestart.Hook{Run: run}}}},
+	return modules.Resolve([]modules.Module{{Name: "alpha", Hooks: []common.Hook{portablestart.Hook{Run: run}}}},
 		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())[0]
 }
 
@@ -100,12 +108,12 @@ func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...modules
 	return result{code: code, stdout: stdout.String(), stderr: stderr.String()}
 }
 
-var sessionStart = Config{Agent: "claude", Event: "SessionStart"}
+var sessionStart = Config{Agent: agentClaude, Event: sessionStartEvent}
 
 func TestRun_modulesRunInModuleOrder(t *testing.T) {
 	dir := newProject(t, hooksOn("alpha", "beta"))
 
-	got := runHook(t, dir, sessionStart, sessionStartPayload, portableContext("alpha", "one"), nativeContext("beta", "two"))
+	got := runHook(t, dir, sessionStart, sessionStartPayload, portableContext("one"), nativeContext("beta", "two"))
 	if got.code != 0 || got.stderr != "" {
 		t.Fatalf("exit = %d, stderr = %q", got.code, got.stderr)
 	}
@@ -113,7 +121,7 @@ func TestRun_modulesRunInModuleOrder(t *testing.T) {
 		t.Fatalf("stdout = %q, want one before two", got.stdout)
 	}
 
-	got = runHook(t, dir, sessionStart, sessionStartPayload, nativeContext("beta", "two"), portableContext("alpha", "one"))
+	got = runHook(t, dir, sessionStart, sessionStartPayload, nativeContext("beta", "two"), portableContext("one"))
 	if got.code != 0 || !strings.Contains(got.stdout, `two\n\none`) {
 		t.Fatalf("swapped order: exit = %d, stdout = %q, want two before one", got.code, got.stdout)
 	}
@@ -122,7 +130,7 @@ func TestRun_modulesRunInModuleOrder(t *testing.T) {
 func TestRun_onlyEnabledModulesRun(t *testing.T) {
 	dir := newProject(t, hooksOn("beta"))
 
-	got := runHook(t, dir, sessionStart, sessionStartPayload, portableContext("alpha", "one"), nativeContext("beta", "two"))
+	got := runHook(t, dir, sessionStart, sessionStartPayload, portableContext("one"), nativeContext("beta", "two"))
 	if got.code != 0 {
 		t.Fatalf("exit = %d, stderr = %q", got.code, got.stderr)
 	}
@@ -136,7 +144,7 @@ func TestRun_noEnabledHooks(t *testing.T) {
 		name string
 		mod  modules.Module
 	}{
-		{"portable hook without config", portableContext("alpha", "one")},
+		{"portable hook without config", portableContext("one")},
 		{"native hook without config", nativeContext("alpha", "one")},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -154,7 +162,7 @@ func TestRun_noEnabledHooks(t *testing.T) {
 func TestRun_hookTableInConfigFails(t *testing.T) {
 	dir := newProject(t, map[string]string{"alpha": "[hooks.ctx]\nenabled = true\n"})
 	for failClosed, want := range map[bool]int{false: ExitError, true: 2} {
-		got := runHook(t, dir, Config{Agent: "claude", Event: "SessionStart", FailClosed: failClosed}, sessionStartPayload, nativeContext("alpha", "one"))
+		got := runHook(t, dir, Config{Agent: agentClaude, Event: sessionStartEvent, FailClosed: failClosed}, sessionStartPayload, nativeContext("alpha", "one"))
 		if got.code != want || got.stdout != "" || !strings.Contains(got.stderr, "unknown key hooks") {
 			t.Fatalf("fail-closed %v: exit = %d, stdout = %q, stderr = %q", failClosed, got.code, got.stdout, got.stderr)
 		}
@@ -164,7 +172,7 @@ func TestRun_hookTableInConfigFails(t *testing.T) {
 func TestRun_otherEventHasNoHandlers(t *testing.T) {
 	dir := newProject(t, hooksOn("alpha"))
 
-	got := runHook(t, dir, Config{Agent: "claude", Event: "Stop"}, `{"hook_event_name":"Stop"}`, portableContext("alpha", "one"))
+	got := runHook(t, dir, Config{Agent: agentClaude, Event: "Stop"}, `{"hook_event_name":"Stop"}`, portableContext("one"))
 	if got.code != 0 || got.stdout != "" {
 		t.Fatalf("exit = %d, stdout = %q", got.code, got.stdout)
 	}
@@ -177,7 +185,7 @@ func TestRun_passesThroughHookExitCodes(t *testing.T) {
 	dir := newProject(t, hooksOn("alpha"))
 
 	t.Run("block", func(t *testing.T) {
-		got := runHook(t, dir, Config{Agent: "claude", Event: "TeammateIdle"}, `{"hook_event_name":"TeammateIdle"}`, idleBlocker("alpha"))
+		got := runHook(t, dir, Config{Agent: agentClaude, Event: "TeammateIdle"}, `{"hook_event_name":"TeammateIdle"}`, idleBlocker("alpha"))
 		if got.code != 2 || !strings.Contains(got.stderr, "keep working") {
 			t.Fatalf("exit = %d, stderr = %q, want the hook's block", got.code, got.stderr)
 		}
@@ -197,14 +205,14 @@ func TestRun_passesThroughHookExitCodes(t *testing.T) {
 		wantOpen     int
 		wantClosed   int
 	}{
-		{agent: "claude", event: "SessionStart", wantOpen: 1, wantClosed: 2},
+		{agent: agentClaude, event: sessionStartEvent, wantOpen: 1, wantClosed: 2},
 		{agent: "cursor", event: "sessionStart", wantOpen: 1, wantClosed: 2},
-		{agent: "copilot", event: "SessionStart", wantOpen: 1, wantClosed: 1},
+		{agent: "copilot", event: sessionStartEvent, wantOpen: 1, wantClosed: 1},
 	} {
 		t.Run("fail-closed hook failure "+tt.agent, func(t *testing.T) {
 			for _, failClosed := range []bool{false, true} {
 				cfg := Config{Agent: tt.agent, Event: tt.event, FailClosed: failClosed}
-				got := runHook(t, dir, cfg, `not json`, portableContext("alpha", "two"))
+				got := runHook(t, dir, cfg, `not json`, portableContext("two"))
 				want := tt.wantOpen
 				if failClosed {
 					want = tt.wantClosed
@@ -217,7 +225,7 @@ func TestRun_passesThroughHookExitCodes(t *testing.T) {
 	}
 
 	t.Run("fail-closed passes through successful codes", func(t *testing.T) {
-		cfg := Config{Agent: "claude", Event: "TeammateIdle", FailClosed: true}
+		cfg := Config{Agent: agentClaude, Event: "TeammateIdle", FailClosed: true}
 		got := runHook(t, dir, cfg, `{"hook_event_name":"TeammateIdle"}`, idleBlocker("alpha"))
 		if got.code != 2 || !strings.Contains(got.stderr, "keep working") {
 			t.Fatalf("exit = %d, stderr = %q, want the hook's block", got.code, got.stderr)
@@ -254,9 +262,9 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 		agent, event string
 		wantClosed   int
 	}{
-		{agent: "claude", event: "SessionStart", wantClosed: 2},
+		{agent: agentClaude, event: sessionStartEvent, wantClosed: 2},
 		{agent: "cursor", event: "sessionStart", wantClosed: 2},
-		{agent: "copilot", event: "SessionStart", wantClosed: 1},
+		{agent: "copilot", event: sessionStartEvent, wantClosed: 1},
 	}
 	for _, tt := range tests {
 		for _, a := range agents {
@@ -269,7 +277,7 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 				}
 				t.Run(name, func(t *testing.T) {
 					cfg := Config{Agent: a.agent, Event: a.event, FailClosed: failClosed}
-					got := runHook(t, tt.dir(t), cfg, sessionStartPayload, portableContext("alpha", "one"))
+					got := runHook(t, tt.dir(t), cfg, sessionStartPayload, portableContext("one"))
 					if got.code != want {
 						t.Fatalf("exit = %d, want %d (stderr %q)", got.code, want, got.stderr)
 					}

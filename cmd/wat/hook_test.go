@@ -19,6 +19,20 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/agent/teammateidle"
 )
 
+const (
+	teammateIdleEvent = "TeammateIdle"
+)
+
+const (
+	flagEvent = "--event"
+)
+
+const (
+	flagAgent      = "--agent"
+	flagFailClosed = "--fail-closed"
+	stopEvent      = "Stop"
+)
+
 // captureStreams replaces the command's stdout and stderr for the test.
 func captureStreams(t *testing.T) (out, errOut *bytes.Buffer) {
 	t.Helper()
@@ -54,7 +68,7 @@ func useHookDeps(t *testing.T, root, stdin string, mods []modules.Module) {
 }
 
 func hookModule() []modules.Module {
-	return []modules.Module{{Name: "demo", Hooks: []common.Hook{
+	return []modules.Module{{Name: demoModuleName, Hooks: []common.Hook{
 		teammateidle.Hook{Run: func(context.Context, common.Env, teammateidle.Event) (teammateidle.Output, error) {
 			return claude.BlockExit(teammateidle.Target(), "keep working"), nil
 		}},
@@ -107,45 +121,45 @@ var runHookExitCodesCases = []runHookExitCodesCase{
 	{
 		name:       "hook block passes through",
 		enabled:    true,
-		args:       []string{"--agent", "claude", "--event", "TeammateIdle"},
+		args:       []string{flagAgent, agentClaude, flagEvent, teammateIdleEvent},
 		wantCode:   2,
 		wantStderr: "keep working",
 	},
 	{
 		name:     "disabled module does nothing",
-		args:     []string{"--agent", "claude", "--event", "TeammateIdle"},
+		args:     []string{flagAgent, agentClaude, flagEvent, teammateIdleEvent},
 		wantCode: exitOK,
 	},
 	{
 		name:     "event without hooks",
 		enabled:  true,
-		args:     []string{"--agent", "claude", "--event", "Stop"},
+		args:     []string{flagAgent, agentClaude, flagEvent, stopEvent},
 		wantCode: exitOK,
 	},
 	{
 		name:       "missing event",
 		enabled:    true,
-		args:       []string{"--agent", "claude"},
+		args:       []string{flagAgent, agentClaude},
 		wantCode:   exitUsage,
 		wantStderr: "--agent and --event are required",
 	},
 	{
 		name:       "missing agent",
 		enabled:    true,
-		args:       []string{"--event", "Stop"},
+		args:       []string{flagEvent, stopEvent},
 		wantCode:   exitUsage,
 		wantStderr: "--agent and --event are required",
 	},
 	{
 		name:       "unknown agent",
 		enabled:    true,
-		args:       []string{"--agent", "nosuch", "--event", "Stop"},
+		args:       []string{flagAgent, "nosuch", flagEvent, stopEvent},
 		wantCode:   exitUsage,
 		wantStderr: "unknown agent dialect",
 	},
 	{
 		name:       "positional argument",
-		args:       []string{"--agent", "claude", "--event", "Stop", "extra"},
+		args:       []string{flagAgent, agentClaude, flagEvent, stopEvent, "extra"},
 		wantCode:   exitUsage,
 		wantStderr: "unexpected positional arguments",
 	},
@@ -158,7 +172,7 @@ var runHookExitCodesCases = []runHookExitCodesCase{
 	{
 		name:       "hook failure fail-closed",
 		enabled:    true,
-		args:       []string{"--agent", "claude", "--event", "TeammateIdle", "--fail-closed"},
+		args:       []string{flagAgent, agentClaude, flagEvent, teammateIdleEvent, flagFailClosed},
 		stdin:      "not json",
 		wantCode:   2,
 		wantStderr: "decode",
@@ -166,7 +180,7 @@ var runHookExitCodesCases = []runHookExitCodesCase{
 	{
 		name:       "hook failure fail-open",
 		enabled:    true,
-		args:       []string{"--agent", "claude", "--event", "TeammateIdle"},
+		args:       []string{flagAgent, agentClaude, flagEvent, teammateIdleEvent},
 		stdin:      "not json",
 		wantCode:   exitUsage,
 		wantStderr: "decode",
@@ -174,7 +188,7 @@ var runHookExitCodesCases = []runHookExitCodesCase{
 	{
 		name:     "agent alias",
 		enabled:  true,
-		args:     []string{"--agent", "claude-code", "--event", "TeammateIdle"},
+		args:     []string{flagAgent, "claude-code", flagEvent, teammateIdleEvent},
 		wantCode: 2,
 	},
 }
@@ -185,11 +199,11 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 		args     []string
 		wantCode int
 	}{
-		{name: "open", args: []string{"--agent", "claude", "--event", "Stop"}, wantCode: exitUsage},
-		{name: "closed", args: []string{"--agent", "claude", "--event", "Stop", "--fail-closed"}, wantCode: 2},
-		{name: "closed cursor", args: []string{"--agent", "cursor", "--event", "stop", "--fail-closed"}, wantCode: 2},
+		{name: "open", args: []string{flagAgent, agentClaude, flagEvent, stopEvent}, wantCode: exitUsage},
+		{name: "closed", args: []string{flagAgent, agentClaude, flagEvent, stopEvent, flagFailClosed}, wantCode: 2},
+		{name: "closed cursor", args: []string{flagAgent, "cursor", flagEvent, "stop", flagFailClosed}, wantCode: 2},
 		// Copilot blocks on exit 1 and takes exit 2 for a warning.
-		{name: "closed copilot", args: []string{"--agent", "copilot", "--event", "Stop", "--fail-closed"}, wantCode: exitUsage},
+		{name: "closed copilot", args: []string{flagAgent, "copilot", flagEvent, stopEvent, flagFailClosed}, wantCode: exitUsage},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -8,6 +8,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
+const (
+	commandKey = "command"
+)
+
 func TestEncode_ZeroOutput(t *testing.T) {
 	out := NoopPermission()
 	if !out.IsZero() {
@@ -16,7 +20,7 @@ func TestEncode_ZeroOutput(t *testing.T) {
 }
 
 func TestEncode_PermissionUpdatedInput(t *testing.T) {
-	out, code, err := AllowPermission().WithUpdatedInput(map[string]any{"command": "ls"}).Encode()
+	out, code, err := AllowPermission().WithUpdatedInput(map[string]any{commandKey: "ls"}).Encode()
 	if err != nil || code != 0 {
 		t.Fatalf("encode: %v code=%d", err, code)
 	}
@@ -39,14 +43,14 @@ func TestMerge_Permission_denyBeatsAllowAndStops(t *testing.T) {
 }
 
 func TestMerge_Permission_updatedInputOverwriteWarns(t *testing.T) {
-	first := map[string]any{"command": "a"}
-	second := map[string]any{"command": "b"}
+	first := map[string]any{commandKey: "a"}
+	second := map[string]any{commandKey: "b"}
 	orig := maps.Clone(first)
 	a := AllowPermission().WithUpdatedInput(first)
 	b := AllowPermission().WithUpdatedInput(second)
 	merged := hooktest.Merge(t, a, b, "updatedInput: overwritten by later handler")
 	out := merged.(permissionOutput)
-	if out.Fields.updatedInput["command"] != "b" {
+	if out.Fields.updatedInput[commandKey] != "b" {
 		t.Fatalf("updatedInput = %v", out.Fields.updatedInput)
 	}
 	if !maps.Equal(first, orig) {

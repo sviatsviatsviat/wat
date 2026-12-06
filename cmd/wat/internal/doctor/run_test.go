@@ -99,8 +99,8 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 	if err := os.MkdirAll(claudeDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body, err := json.Marshal(map[string]any{"hooks": map[string]any{"SessionEnd": []any{map[string]any{
-		"hooks": []any{map[string]any{"type": "command", "command": installcfg.WatHookCommand(filepath.Join(dir, "bin", "wat"), "claude", "SessionEnd")}},
+	body, err := json.Marshal(map[string]any{hooksKey: map[string]any{"SessionEnd": []any{map[string]any{
+		hooksKey: []any{map[string]any{typeKey: commandType, commandType: installcfg.WatHookCommand(filepath.Join(dir, "bin", "wat"), "claude", "SessionEnd")}},
 	}}}})
 	if err != nil {
 		t.Fatal(err)

@@ -8,21 +8,26 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
+const (
+	otherEventName = "Other"
+	pingEventName  = "Ping"
+)
+
 type fakeEnv struct{}
 
 func (fakeEnv) Root() string                                        { return "/repo" }
 func (fakeEnv) Checks(context.Context) ([]checksapi.Finding, error) { return nil, nil }
 
-var testTarget = Target{Agent: "test", Event: "Ping"}
+var testTarget = Target{Agent: "test", Event: pingEventName}
 
 type pingEvent struct{ N int }
 
-func (pingEvent) EventName() string { return "Ping" }
+func (pingEvent) EventName() string { return pingEventName }
 func (pingEvent) Target() Target    { return testTarget }
 
 type otherEvent struct{}
 
-func (otherEvent) EventName() string { return "Other" }
+func (otherEvent) EventName() string { return otherEventName }
 
 // pingOutput is an interface-typed output, like most native outputs.
 type pingOutput interface {
@@ -77,11 +82,11 @@ func TestGroup(t *testing.T) {
 	ping := ResultHook[pingEvent, pingOutput]{Run: func(context.Context, Env, pingEvent) (pingOutput, error) {
 		return mapOutput{m: map[string]string{"k": "v"}}, nil
 	}}
-	other := stubHook{targets: []Target{{Agent: "claude", Event: "Other"}}}
+	other := stubHook{targets: []Target{{Agent: "claude", Event: otherEventName}}}
 	g := Group{other, ping}
 
 	targets := g.Targets()
-	if len(targets) != 2 || targets[0].Event != "Other" || targets[1].Event != "Ping" {
+	if len(targets) != 2 || targets[0].Event != otherEventName || targets[1].Event != pingEventName {
 		t.Fatalf("Targets = %+v, want Other then Ping", targets)
 	}
 
@@ -189,7 +194,7 @@ func TestObserveHook_Invoke(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := ObserveHook[pingEvent]{Run: tt.run}
-			if len(h.Targets()) != 1 || h.Targets()[0].Event != "Ping" {
+			if len(h.Targets()) != 1 || h.Targets()[0].Event != pingEventName {
 				t.Fatalf("Targets = %+v", h.Targets())
 			}
 			out, err := h.Invoke(context.Background(), fakeEnv{}, testTarget, tt.event)

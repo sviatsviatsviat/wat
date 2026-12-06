@@ -47,7 +47,7 @@ func TestDecode_SessionStart(t *testing.T) {
 			name: "background without composer_mode",
 			raw:  `{"hook_event_name":"sessionStart","conversation_id":"c1","model":"gpt","is_background_agent":true,"cwd":"/w"}`,
 			want: Event{
-				Envelope:          eventEnvelope("c1", "gpt", "/w"),
+				Envelope:          eventEnvelope("c1"),
 				IsBackgroundAgent: true,
 			},
 		},
@@ -55,7 +55,7 @@ func TestDecode_SessionStart(t *testing.T) {
 			name: "composer_mode agent",
 			raw:  `{"hook_event_name":"sessionStart","conversation_id":"c1","model":"gpt","is_background_agent":false,"composer_mode":"agent","cwd":"/w"}`,
 			want: Event{
-				Envelope:          eventEnvelope("c1", "gpt", "/w"),
+				Envelope:          eventEnvelope("c1"),
 				IsBackgroundAgent: false,
 				ComposerMode:      "agent",
 			},
@@ -64,7 +64,7 @@ func TestDecode_SessionStart(t *testing.T) {
 			name: "composer_mode ask",
 			raw:  `{"hook_event_name":"sessionStart","conversation_id":"c2","model":"gpt","is_background_agent":false,"composer_mode":"ask","cwd":"/w"}`,
 			want: Event{
-				Envelope:     eventEnvelope("c2", "gpt", "/w"),
+				Envelope:     eventEnvelope("c2"),
 				ComposerMode: "ask",
 			},
 		},
@@ -72,7 +72,7 @@ func TestDecode_SessionStart(t *testing.T) {
 			name: "composer_mode edit",
 			raw:  `{"hook_event_name":"sessionStart","conversation_id":"c3","model":"gpt","is_background_agent":false,"composer_mode":"edit","cwd":"/w"}`,
 			want: Event{
-				Envelope:     eventEnvelope("c3", "gpt", "/w"),
+				Envelope:     eventEnvelope("c3"),
 				ComposerMode: "edit",
 			},
 		},
@@ -91,12 +91,12 @@ func TestDecode_SessionStart(t *testing.T) {
 	}
 }
 
-func eventEnvelope(conversationID, model, cwd string) event.Envelope {
+func eventEnvelope(conversationID string) event.Envelope {
 	return event.Envelope{
 		ConversationID: conversationID,
-		Model:          model,
+		Model:          "gpt",
 		HookEventName:  "sessionStart",
-		Cwd:            cwd,
+		Cwd:            "/w",
 	}
 }
 

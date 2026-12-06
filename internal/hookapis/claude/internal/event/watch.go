@@ -63,7 +63,7 @@ func (o watchOutput[E]) WithEnv(env map[string]string) WatchOutput[E] {
 	return o
 }
 
-func (f watchOutputFields[E]) encodeInto(top, hso map[string]any) {
+func (f watchOutputFields[E]) encodeInto(_, hso map[string]any) {
 	if f.watchPaths != nil {
 		hso["watchPaths"] = f.watchPaths
 	}

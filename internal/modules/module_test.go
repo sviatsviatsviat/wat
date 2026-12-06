@@ -10,6 +10,12 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
+const (
+	claudeAgent     = "claude"
+	moduleNameError = "module name"
+	stopEvent       = "Stop"
+)
+
 func noop(context.Context, *checksapi.Repo) error { return nil }
 
 // stubHook is a Hook with a fixed name and targets.
@@ -23,7 +29,7 @@ func (stubHook) Invoke(context.Context, common.Env, common.Target, common.Event)
 }
 
 func stub() stubHook {
-	return stubHook{targets: []common.Target{{Agent: "claude", Event: "PreToolUse"}}}
+	return stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "PreToolUse"}}}
 }
 
 func TestValidate(t *testing.T) {
@@ -41,10 +47,10 @@ func TestValidate(t *testing.T) {
 				{Name: "docs", Checks: []checksapi.Check{{Name: "pr-title", Run: noop}}},
 			},
 		},
-		{name: "empty module name", mods: []Module{{Name: ""}}, wantErr: "module name"},
-		{name: "uppercase module name", mods: []Module{{Name: "Gh"}}, wantErr: "module name"},
-		{name: "slash in module name", mods: []Module{{Name: "a/b"}}, wantErr: "module name"},
-		{name: "trailing hyphen", mods: []Module{{Name: "gh-"}}, wantErr: "module name"},
+		{name: "empty module name", mods: []Module{{Name: ""}}, wantErr: moduleNameError},
+		{name: "uppercase module name", mods: []Module{{Name: "Gh"}}, wantErr: moduleNameError},
+		{name: "slash in module name", mods: []Module{{Name: "a/b"}}, wantErr: moduleNameError},
+		{name: "trailing hyphen", mods: []Module{{Name: "gh-"}}, wantErr: moduleNameError},
 		{name: "duplicate module", mods: []Module{{Name: "gh"}, {Name: "gh"}}, wantErr: `module "gh" is defined more than once`},
 		{
 			name:    "empty check name",
@@ -118,9 +124,9 @@ func (m stubManifest) Adopt(h common.Hook) (common.Hook, bool) {
 }
 
 func TestResolve(t *testing.T) {
-	native := stubHook{targets: []common.Target{{Agent: "claude", Event: "Native"}}}
-	mods := []Module{{Name: "gh", Hooks: []common.Hook{native, portableStub{"Stop"}, portableStub{"Nobody"}}}, {Name: "bare"}}
-	got := Resolve(mods, stubManifest{"claude", []string{"Stop"}}, stubManifest{"cursor", []string{"Stop", "Other"}})
+	native := stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "Native"}}}
+	mods := []Module{{Name: "gh", Hooks: []common.Hook{native, portableStub{stopEvent}, portableStub{"Nobody"}}}, {Name: "bare"}}
+	got := Resolve(mods, stubManifest{claudeAgent, []string{stopEvent}}, stubManifest{"cursor", []string{stopEvent, "Other"}})
 
 	hooks := got[0].Hooks
 	if len(hooks) != 3 || hooks[0].Targets()[0].Event != "Native" {

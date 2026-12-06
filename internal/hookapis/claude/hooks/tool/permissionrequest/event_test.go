@@ -10,6 +10,12 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/event"
 )
 
+const (
+	bashTool          = "Bash"
+	extraDir          = "/tmp/extra"
+	ruleRmNodeModules = "rm -rf node_modules"
+)
+
 func TestEncode_PermissionRequestInterrupt(t *testing.T) {
 	out, _, err := Deny("policy").WithInterrupt(true).Encode()
 	if err != nil {
@@ -29,8 +35,8 @@ func TestEncode_PermissionRequestUpdatedPermissions(t *testing.T) {
 		Behavior:    event.DecisionAllow,
 		Destination: event.PermissionDestinationLocalSettings,
 		Rules: []event.PermissionRule{{
-			ToolName:    "Bash",
-			RuleContent: "rm -rf node_modules",
+			ToolName:    bashTool,
+			RuleContent: ruleRmNodeModules,
 		}},
 	}}
 	top := hooktest.EncodedObject(t, Allow().WithUpdatedPermissions(updates), event.SuccessExit)
@@ -81,7 +87,7 @@ const permissionRequestPayload = `{
 
 func TestDecode_PermissionRequestSuggestions(t *testing.T) {
 	ev := hooktest.Decode[Event](t, Target(), permissionRequestPayload)
-	if ev.ToolName != "Bash" || ev.SessionID != "abc123" {
+	if ev.ToolName != bashTool || ev.SessionID != "abc123" {
 		t.Fatalf("bad event: %+v", ev)
 	}
 	if len(ev.PermissionSuggestions) != 1 {
@@ -93,11 +99,11 @@ func TestDecode_PermissionRequestSuggestions(t *testing.T) {
 		s.Destination != event.PermissionDestinationLocalSettings {
 		t.Fatalf("suggestion = %+v", s)
 	}
-	if len(s.Rules) != 1 || s.Rules[0].ToolName != "Bash" || s.Rules[0].RuleContent != "rm -rf node_modules" {
+	if len(s.Rules) != 1 || s.Rules[0].ToolName != bashTool || s.Rules[0].RuleContent != ruleRmNodeModules {
 		t.Fatalf("rules = %+v", s.Rules)
 	}
 	bash, ok := ev.ToolInput.AsBash()
-	if !ok || bash.Command != "rm -rf node_modules" {
+	if !ok || bash.Command != ruleRmNodeModules {
 		t.Fatalf("tool input = %+v ok=%v", bash, ok)
 	}
 }
@@ -110,7 +116,7 @@ func TestMerge_PermissionRequest_updatedPermissionsOverwriteWarns(t *testing.T) 
 	}}
 	second := []event.PermissionUpdate{{
 		Type:        event.PermissionUpdateAddDirectories,
-		Directories: []string{"/tmp/extra"},
+		Directories: []string{extraDir},
 		Destination: event.PermissionDestinationSession,
 	}}
 	origFirstRules := append([]event.PermissionRule(nil), first[0].Rules...)
@@ -123,13 +129,13 @@ func TestMerge_PermissionRequest_updatedPermissionsOverwriteWarns(t *testing.T) 
 	out := merged.(output)
 	if len(out.Fields.updatedPermissions) != 1 ||
 		out.Fields.updatedPermissions[0].Type != event.PermissionUpdateAddDirectories ||
-		!reflect.DeepEqual(out.Fields.updatedPermissions[0].Directories, []string{"/tmp/extra"}) {
+		!reflect.DeepEqual(out.Fields.updatedPermissions[0].Directories, []string{extraDir}) {
 		t.Fatalf("updatedPermissions = %+v", out.Fields.updatedPermissions)
 	}
 	if !reflect.DeepEqual(first[0].Rules, origFirstRules) {
 		t.Fatalf("caller first rules mutated: %+v", first[0].Rules)
 	}
-	if !reflect.DeepEqual(origSecondDirs, []string{"/tmp/extra"}) {
+	if !reflect.DeepEqual(origSecondDirs, []string{extraDir}) {
 		t.Fatalf("origSecondDirs = %v", origSecondDirs)
 	}
 }

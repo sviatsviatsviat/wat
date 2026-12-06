@@ -5,6 +5,10 @@ import (
 	"strings"
 )
 
+const (
+	jsonNull = "null"
+)
+
 // EncodeJSON encodes a hook payload and returns the exit code chosen by its
 // native caller. It returns any JSON encoding error with that exit code.
 func EncodeJSON(value any, exit int) ([]byte, int, error) {
@@ -32,7 +36,7 @@ func CloneBytes(raw []byte) json.RawMessage {
 // NullToNil returns nil when raw is empty or JSON null; otherwise raw unchanged.
 // Surrounding JSON whitespace around null is ignored.
 func NullToNil(raw json.RawMessage) json.RawMessage {
-	if len(raw) == 0 || strings.TrimSpace(string(raw)) == "null" {
+	if len(raw) == 0 || strings.TrimSpace(string(raw)) == jsonNull {
 		return nil
 	}
 	return raw
@@ -49,7 +53,7 @@ func RawObjectField(raw json.RawMessage, key string) json.RawMessage {
 		return nil
 	}
 	b, ok := fields[key]
-	if !ok || len(b) == 0 || string(b) == "null" {
+	if !ok || len(b) == 0 || string(b) == jsonNull {
 		return nil
 	}
 	return CloneBytes(b)

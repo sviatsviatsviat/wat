@@ -26,6 +26,15 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/userprompt"
 )
 
+const (
+	lsLong = "ls -la"
+)
+
+const (
+	caseContext  = "context"
+	commandInput = "command"
+)
+
 // HookCase is one native event of a portable hook, for the agent whose
 // manifest CheckHooks resolves it with, and what the hook must do with it.
 type HookCase struct {
@@ -76,12 +85,12 @@ var hookSpecs = map[string]hookSpec{
 	"subagentstop": emitting(func(run subagentstop.Run) common.Hook { return subagentstop.Hook{Run: run} },
 		map[string]*subagentstop.Result{"follow up": subagentstop.FollowUp("run the tests")}),
 	"sessionstart": emitting(func(run sessionstart.Run) common.Hook { return sessionstart.Hook{Run: run} },
-		map[string]*sessionstart.Result{"context": sessionstart.Context("be careful"), "empty context": sessionstart.Context("")}),
+		map[string]*sessionstart.Result{caseContext: sessionstart.Context("be careful"), "empty context": sessionstart.Context("")}),
 	"posttoolfailure": emitting(func(run posttoolfailure.Run) common.Hook { return posttoolfailure.Hook{Run: run} },
-		map[string]*posttoolfailure.Result{"context": posttoolfailure.Context("retry with -f")}),
+		map[string]*posttoolfailure.Result{caseContext: posttoolfailure.Context("retry with -f")}),
 	"posttool": emitting(func(run posttool.Run) common.Hook { return posttool.Hook{Run: run} },
 		map[string]*posttool.Result{
-			"context":                     posttool.Context("note"),
+			caseContext:                   posttool.Context("note"),
 			"context with updated output": posttool.Context("note").WithUpdatedOutput("new"),
 			"updated output only":         posttool.Context("").WithUpdatedOutput("new"),
 		}),
@@ -90,9 +99,9 @@ var hookSpecs = map[string]hookSpec{
 			"allow":                    pretool.Allow(),
 			"deny":                     pretool.Deny("no"),
 			"ask":                      pretool.Ask("sure?"),
-			"allow with updated input": pretool.Allow().WithUpdatedInput(map[string]any{"command": "ls -la"}),
-			"deny with updated input":  pretool.Deny("no").WithUpdatedInput(map[string]any{"command": "ls -la"}),
-			"ask with updated input":   pretool.Ask("sure?").WithUpdatedInput(map[string]any{"command": "ls -la"}),
+			"allow with updated input": pretool.Allow().WithUpdatedInput(map[string]any{commandInput: lsLong}),
+			"deny with updated input":  pretool.Deny("no").WithUpdatedInput(map[string]any{commandInput: lsLong}),
+			"ask with updated input":   pretool.Ask("sure?").WithUpdatedInput(map[string]any{commandInput: lsLong}),
 		},
 		&pretool.Result{}, &pretool.Result{Decision: "maybe"}, &pretool.Result{UpdatedInput: map[string]any{"a": 1}}),
 }

@@ -5,6 +5,10 @@ import (
 	"testing"
 )
 
+const (
+	watHookCommand = "wat hook"
+)
+
 func TestParseHandler(t *testing.T) {
 	t.Parallel()
 	type handler struct {
@@ -14,7 +18,7 @@ func TestParseHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Command != "wat hook" {
+	if got.Command != watHookCommand {
 		t.Fatalf("Command = %q", got.Command)
 	}
 	empty, err := ParseHandler[handler](nil)
@@ -34,8 +38,8 @@ func TestParseFlatCommand(t *testing.T) {
 		want   string
 		wantOK bool
 	}{
-		{name: "command type", raw: `{"type":"command","command":"wat hook"}`, want: "wat hook", wantOK: true},
-		{name: "empty type", raw: `{"command":"wat hook"}`, want: "wat hook", wantOK: true},
+		{name: "command type", raw: `{"type":"command","command":"wat hook"}`, want: watHookCommand, wantOK: true},
+		{name: "empty type", raw: `{"command":"wat hook"}`, want: watHookCommand, wantOK: true},
 		{name: "prompt type", raw: `{"type":"prompt","command":"ignored"}`, want: "", wantOK: false},
 		{name: "invalid json", raw: `{`, want: "", wantOK: false},
 		{name: "nil raw", raw: "", want: "", wantOK: false},

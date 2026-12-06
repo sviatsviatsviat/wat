@@ -16,6 +16,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
+const (
+	elicitationEvent       = "Elicitation"
+	elicitationResultEvent = "ElicitationResult"
+)
+
 func TestWatchOutputs(t *testing.T) {
 	tests := []struct {
 		event string
@@ -59,12 +64,12 @@ func TestElicitationActions(t *testing.T) {
 		out    common.Output
 		stop   bool
 	}{
-		{"Elicitation", "accept", elicitation.Accept(), false},
-		{"Elicitation", "decline", elicitation.Decline(), true},
-		{"Elicitation", "cancel", elicitation.Cancel(), true},
-		{"ElicitationResult", "accept", elicitationresult.Accept(), false},
-		{"ElicitationResult", "decline", elicitationresult.Decline(), true},
-		{"ElicitationResult", "cancel", elicitationresult.Cancel(), true},
+		{elicitationEvent, "accept", elicitation.Accept(), false},
+		{elicitationEvent, "decline", elicitation.Decline(), true},
+		{elicitationEvent, "cancel", elicitation.Cancel(), true},
+		{elicitationResultEvent, "accept", elicitationresult.Accept(), false},
+		{elicitationResultEvent, "decline", elicitationresult.Decline(), true},
+		{elicitationResultEvent, "cancel", elicitationresult.Cancel(), true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.event+"/"+tt.action, func(t *testing.T) {

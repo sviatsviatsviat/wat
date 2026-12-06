@@ -15,6 +15,10 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 )
 
+const (
+	cmdInit = "init"
+)
+
 func useInitModules(t *testing.T, mods []modules.Module) {
 	t.Helper()
 	prev := watInitDepsFn
@@ -26,7 +30,7 @@ func useInitModules(t *testing.T, mods []modules.Module) {
 
 // initDemoModules is the one module whose check config init writes in these tests.
 func initDemoModules() []modules.Module {
-	return []modules.Module{{Name: "demo", Summary: "a demo", Checks: []checksapi.Check{
+	return []modules.Module{{Name: demoModuleName, Summary: "a demo", Checks: []checksapi.Check{
 		{Name: "one", Summary: "first", Run: func(context.Context, *checksapi.Repo) error { return nil }},
 	}}}
 }
@@ -38,7 +42,7 @@ func TestRunInit_writesUnderPathArgument(t *testing.T) {
 	outBuf, errBuf := captureStreams(t)
 	useInitModules(t, initDemoModules())
 
-	code := run([]string{"init", dir})
+	code := run([]string{cmdInit, dir})
 
 	if code != exitOK {
 		t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
@@ -60,11 +64,11 @@ func TestRunInit_rerunKeepsFiles(t *testing.T) {
 	outBuf, _ := captureStreams(t)
 	useInitModules(t, initDemoModules())
 
-	if code := run([]string{"init", dir}); code != exitOK {
+	if code := run([]string{cmdInit, dir}); code != exitOK {
 		t.Fatalf("first exit = %d", code)
 	}
 	outBuf.Reset()
-	if code := run([]string{"init", dir}); code != exitOK {
+	if code := run([]string{cmdInit, dir}); code != exitOK {
 		t.Fatalf("second exit = %d", code)
 	}
 	if want := "kept .wat/\nkept .wat/demo.toml\n"; outBuf.String() != want {
@@ -78,8 +82,8 @@ func TestRunInit_usageErrors(t *testing.T) {
 		args       []string
 		wantStderr string
 	}{
-		{name: "too many arguments", args: []string{"init", "a", "b"}, wantStderr: "at most one optional path"},
-		{name: "removed flag", args: []string{"init", "--force"}, wantStderr: "wat init:"},
+		{name: "too many arguments", args: []string{cmdInit, "a", "b"}, wantStderr: "at most one optional path"},
+		{name: "removed flag", args: []string{cmdInit, "--force"}, wantStderr: "wat init:"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -98,7 +102,7 @@ func TestRunInit_pathIsFile(t *testing.T) {
 	dir := hooktest.ProjectWithConfigFile(t)
 	_, errBuf := captureStreams(t)
 	useInitModules(t, initDemoModules())
-	if code := run([]string{"init", dir}); code != exitRuntimeFailure {
+	if code := run([]string{cmdInit, dir}); code != exitRuntimeFailure {
 		t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 	}
 	if !strings.Contains(errBuf.String(), "wat init:") {
@@ -107,5 +111,5 @@ func TestRunInit_pathIsFile(t *testing.T) {
 }
 
 func TestRunInit_help(t *testing.T) {
-	assertCommandHelp(t, "init", "wat init [path]", ".wat/<module>.toml", "never\noverwritten")
+	assertCommandHelp(t, cmdInit, "wat init [path]", ".wat/<module>.toml", "never\noverwritten")
 }

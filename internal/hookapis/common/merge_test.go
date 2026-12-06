@@ -6,6 +6,10 @@ import (
 	"testing"
 )
 
+const (
+	denyDecision = "deny"
+)
+
 func TestTakeLastPtr(t *testing.T) {
 	a, b := 1, 2
 	got, w := TakeLastPtr("x", &a, &b)
@@ -93,16 +97,16 @@ func TestTakeLastAny(t *testing.T) {
 }
 
 func TestMergeRankedString(t *testing.T) {
-	d, r := MergeRankedString("allow", "ok", "deny", "blocked", PermissionRankString)
-	if d != "deny" || r != "blocked" {
+	d, r := MergeRankedString("allow", "ok", denyDecision, "blocked", PermissionRankString)
+	if d != denyDecision || r != "blocked" {
 		t.Fatalf("got %q %q", d, r)
 	}
-	d, r = MergeRankedString("deny", "blocked", "allow", "ok", PermissionRankString)
-	if d != "deny" || r != "blocked" {
+	d, r = MergeRankedString(denyDecision, "blocked", "allow", "ok", PermissionRankString)
+	if d != denyDecision || r != "blocked" {
 		t.Fatalf("weaker ignored: %q %q", d, r)
 	}
-	d, r = MergeRankedString("allow", "ok", "deny", "", PermissionRankString)
-	if d != "deny" || r != "" {
+	d, r = MergeRankedString("allow", "ok", denyDecision, "", PermissionRankString)
+	if d != denyDecision || r != "" {
 		t.Fatalf("clear reason: %q %q", d, r)
 	}
 	d, r = MergeRankedString("ask", "confirm", "defer", "", PermissionRankString)
@@ -113,14 +117,14 @@ func TestMergeRankedString(t *testing.T) {
 	if d != "defer" || r != "" {
 		t.Fatalf("defer beats allow: %q %q", d, r)
 	}
-	d, r = MergeRankedString("defer", "", "deny", "no", PermissionRankString)
-	if d != "deny" || r != "no" {
+	d, r = MergeRankedString("defer", "", denyDecision, "no", PermissionRankString)
+	if d != denyDecision || r != "no" {
 		t.Fatalf("deny beats defer: %q %q", d, r)
 	}
 }
 
 func TestPermissionRankString(t *testing.T) {
-	if PermissionRankString("deny") <= PermissionRankString("defer") ||
+	if PermissionRankString(denyDecision) <= PermissionRankString("defer") ||
 		PermissionRankString("defer") <= PermissionRankString("ask") ||
 		PermissionRankString("ask") <= PermissionRankString("allow") {
 		t.Fatal("expected deny > defer > ask > allow")

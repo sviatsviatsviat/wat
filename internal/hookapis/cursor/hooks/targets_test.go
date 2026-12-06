@@ -28,6 +28,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 )
 
+const (
+	bashToolInputFields = `,"tool_name":"Bash","tool_input":{"command":"ls"}`
+)
+
 // TestTargets covers every Cursor event package: its Target names the agent and
 // the event, and decodes a minimal payload into the package's own Event type.
 func TestTargets(t *testing.T) {
@@ -43,15 +47,15 @@ func TestTargets(t *testing.T) {
 		{Name: "sessionstart", Target: sessionstart.Target(), Event: sessionstart.Event{}, Hook: sessionstart.Hook{}},
 		{Name: "workspaceopen", Target: workspaceopen.Target(), Event: workspaceopen.Event{}, Hook: workspaceopen.Hook{}},
 		{Name: "afterfileedit", Target: afterfileedit.Target(), Event: afterfileedit.Event{}, Hook: afterfileedit.Hook{}},
-		{Name: "aftermcpexecution", Target: aftermcpexecution.Target(), Event: aftermcpexecution.Event{}, Hook: aftermcpexecution.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "aftermcpexecution", Target: aftermcpexecution.Target(), Event: aftermcpexecution.Event{}, Hook: aftermcpexecution.Hook{}, Extra: bashToolInputFields},
 		{Name: "aftershellexecution", Target: aftershellexecution.Target(), Event: aftershellexecution.Event{}, Hook: aftershellexecution.Hook{}},
 		{Name: "aftertabfileedit", Target: aftertabfileedit.Target(), Event: aftertabfileedit.Event{}, Hook: aftertabfileedit.Hook{}},
-		{Name: "beforemcpexecution", Target: beforemcpexecution.Target(), Event: beforemcpexecution.Event{}, Hook: beforemcpexecution.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "beforemcpexecution", Target: beforemcpexecution.Target(), Event: beforemcpexecution.Event{}, Hook: beforemcpexecution.Hook{}, Extra: bashToolInputFields},
 		{Name: "beforereadfile", Target: beforereadfile.Target(), Event: beforereadfile.Event{}, Hook: beforereadfile.Hook{}},
 		{Name: "beforeshellexecution", Target: beforeshellexecution.Target(), Event: beforeshellexecution.Event{}, Hook: beforeshellexecution.Hook{}},
 		{Name: "beforetabfileread", Target: beforetabfileread.Target(), Event: beforetabfileread.Event{}, Hook: beforetabfileread.Hook{}},
-		{Name: "posttooluse", Target: posttooluse.Target(), Event: posttooluse.Event{}, Hook: posttooluse.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{Name: "posttoolusefailure", Target: posttoolusefailure.Target(), Event: posttoolusefailure.Event{}, Hook: posttoolusefailure.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{Name: "pretooluse", Target: pretooluse.Target(), Event: pretooluse.Event{}, Hook: pretooluse.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "posttooluse", Target: posttooluse.Target(), Event: posttooluse.Event{}, Hook: posttooluse.Hook{}, Extra: bashToolInputFields},
+		{Name: "posttoolusefailure", Target: posttoolusefailure.Target(), Event: posttoolusefailure.Event{}, Hook: posttoolusefailure.Hook{}, Extra: bashToolInputFields},
+		{Name: "pretooluse", Target: pretooluse.Target(), Event: pretooluse.Event{}, Hook: pretooluse.Hook{}, Extra: bashToolInputFields},
 	})
 }

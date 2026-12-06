@@ -4,6 +4,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
+const (
+	decisionBlock = "block"
+)
+
 // DecisionFields holds the block decision and additional context understood
 // by several Claude hook events. The zero value makes no decision.
 type DecisionFields struct {
@@ -43,7 +47,7 @@ func ApplyBlock(top map[string]any, block bool, reason string) {
 	if !block {
 		return
 	}
-	top["decision"] = "block"
+	top["decision"] = decisionBlock
 	if reason != "" {
 		top["reason"] = reason
 	}
@@ -54,13 +58,13 @@ func ApplyBlock(top map[string]any, block bool, reason string) {
 func MergeBlock(a bool, aReason string, b bool, bReason string) (bool, string) {
 	left, right := "", ""
 	if a {
-		left = "block"
+		left = decisionBlock
 	}
 	if b {
-		right = "block"
+		right = decisionBlock
 	}
 	decision, reason := common.MergeRankedString(left, aReason, right, bReason, common.BlockDecisionRankString)
-	return decision == "block", reason
+	return decision == decisionBlock, reason
 }
 
 // DecisionOutput is a response for Claude events that accept top-level

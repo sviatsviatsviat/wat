@@ -8,6 +8,11 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/copilot"
 )
 
+const (
+	commandName = "command"
+	echoHi      = "echo hi"
+)
+
 func TestHandler_EffectiveCommand(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -15,8 +20,8 @@ func TestHandler_EffectiveCommand(t *testing.T) {
 		h    copilot.Handler
 		want string
 	}{
-		{name: "command", h: copilot.Handler{Command: "wat hook"}, want: "wat hook"},
-		{name: "bash", h: copilot.Handler{Bash: "echo hi"}, want: "echo hi"},
+		{name: commandName, h: copilot.Handler{Command: "wat hook"}, want: "wat hook"},
+		{name: "bash", h: copilot.Handler{Bash: echoHi}, want: echoHi},
 		{name: "powershell", h: copilot.Handler{PowerShell: "Write-Host hi"}, want: "Write-Host hi"},
 		{name: "command precedence", h: copilot.Handler{Command: "a", Bash: "b", PowerShell: "c"}, want: "a"},
 		{name: "bash over powershell", h: copilot.Handler{Bash: "b", PowerShell: "c"}, want: "b"},
@@ -33,8 +38,8 @@ func TestHandler_EffectiveCommand(t *testing.T) {
 
 func TestParseHandler_RoundTrip(t *testing.T) {
 	raw, err := hookconfig.MarshalHandler(copilot.Handler{
-		Type:           "command",
-		Bash:           "echo hi",
+		Type:           commandName,
+		Bash:           echoHi,
 		Cwd:            "/tmp",
 		Env:            map[string]string{"FOO": "bar"},
 		Headers:        map[string]string{"X-Source": "wat"},
@@ -48,13 +53,13 @@ func TestParseHandler_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if h.Bash != "echo hi" || h.TimeoutSec != 30 || h.Cwd != "/tmp" {
+	if h.Bash != echoHi || h.TimeoutSec != 30 || h.Cwd != "/tmp" {
 		t.Fatalf("handler = %+v", h)
 	}
 	if h.Env["FOO"] != "bar" || h.Headers["X-Source"] != "wat" || len(h.AllowedEnvVars) != 1 || h.AllowedEnvVars[0] != "GITHUB_TOKEN" {
 		t.Fatalf("optional fields = env=%v headers=%v allowedEnvVars=%v", h.Env, h.Headers, h.AllowedEnvVars)
 	}
-	if h.TimeoutSeconds() != 30 || h.EffectiveCommand() != "echo hi" {
+	if h.TimeoutSeconds() != 30 || h.EffectiveCommand() != echoHi {
 		t.Fatalf("helpers = %d, %q", h.TimeoutSeconds(), h.EffectiveCommand())
 	}
 }
@@ -81,8 +86,8 @@ func TestFile_DisableAllHooksRoundTrip(t *testing.T) {
 
 func TestHandlers_EncodesMultiple(t *testing.T) {
 	handlers := []copilot.Handler{
-		{Type: "command", Command: "a"},
-		{Type: "command", Command: "b"},
+		{Type: commandName, Command: "a"},
+		{Type: commandName, Command: "b"},
 	}
 	blobs := make([]json.RawMessage, 0, len(handlers))
 	for _, h := range handlers {

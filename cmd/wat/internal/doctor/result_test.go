@@ -7,19 +7,23 @@ import (
 	"testing"
 )
 
+const (
+	cacheGroup = "cache"
+)
+
 func TestPrintResult_knownStatuses(t *testing.T) {
 	var buf bytes.Buffer
-	PrintResult(&buf, Result{Group: "cache", Status: Pass, Message: "ok"}, false)
+	PrintResult(&buf, Result{Group: cacheGroup, Status: Pass, Message: "ok"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "PASS") {
 		t.Fatalf("pass prefix = %q", got)
 	}
 	buf.Reset()
-	PrintResult(&buf, Result{Group: "cache", Status: Fail, Message: "bad", Fix: "fix it"}, false)
+	PrintResult(&buf, Result{Group: cacheGroup, Status: Fail, Message: "bad", Fix: "fix it"}, false)
 	if got := buf.String(); !strings.Contains(got, "FAIL") || !strings.Contains(got, "fix: fix it") {
 		t.Fatalf("fail output = %q", got)
 	}
 	buf.Reset()
-	PrintResult(&buf, Result{Group: "cache", Status: Warn, Message: "maybe"}, false)
+	PrintResult(&buf, Result{Group: cacheGroup, Status: Warn, Message: "maybe"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "WARN") {
 		t.Fatalf("warn prefix = %q", got)
 	}
@@ -27,7 +31,7 @@ func TestPrintResult_knownStatuses(t *testing.T) {
 
 func TestPrintResult_unknownStatus(t *testing.T) {
 	var buf bytes.Buffer
-	PrintResult(&buf, Result{Group: "cache", Status: Status(99), Message: "odd"}, false)
+	PrintResult(&buf, Result{Group: cacheGroup, Status: Status(99), Message: "odd"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "????") {
 		t.Fatalf("unknown prefix = %q", got)
 	}
@@ -35,7 +39,7 @@ func TestPrintResult_unknownStatus(t *testing.T) {
 
 func TestPrintResult_color(t *testing.T) {
 	var buf bytes.Buffer
-	PrintResult(&buf, Result{Group: "cache", Status: Pass, Message: "ok"}, true)
+	PrintResult(&buf, Result{Group: cacheGroup, Status: Pass, Message: "ok"}, true)
 	got := buf.String()
 	if !strings.Contains(got, ansiGreen) || !strings.Contains(got, ansiReset) {
 		t.Fatalf("expected green PASS, got %q", got)

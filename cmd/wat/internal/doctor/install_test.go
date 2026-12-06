@@ -16,11 +16,19 @@ import (
 )
 
 const (
+	commandType          = "command"
+	hooksKey             = "hooks"
+	lowerPreToolUseEvent = "preToolUse"
+	preToolUseEvent      = "PreToolUse"
+	typeKey              = "type"
+)
+
+const (
 	installTestWatAbs     = "/usr/bin/wat"
 	installTestClaudePath = "/project/.claude/settings.json"
 )
 
-var installTestExpected = []string{"PreToolUse"}
+var installTestExpected = []string{preToolUseEvent}
 
 // claudeInstallResults runs agentInstall for Claude against a config holding body.
 func claudeInstallResults(body []byte) []Result {
@@ -132,7 +140,7 @@ func TestCollectWatCommands_claude(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(cmds) != 1 || cmds[0].configEvent != "PreToolUse" || !strings.Contains(cmds[0].command, "PreToolUse") {
+		if len(cmds) != 1 || cmds[0].configEvent != preToolUseEvent || !strings.Contains(cmds[0].command, preToolUseEvent) {
 			t.Fatalf("cmds = %#v", cmds)
 		}
 	})
@@ -163,7 +171,7 @@ func TestCollectWatCommands_flatAgents(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(cmds) != 1 || cmds[0].configEvent != "preToolUse" {
+		if len(cmds) != 1 || cmds[0].configEvent != lowerPreToolUseEvent {
 			t.Fatalf("cmds = %#v", cmds)
 		}
 	})
@@ -183,7 +191,7 @@ func TestCollectWatCommands_flatAgents(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(cmds) != 1 || cmds[0].configEvent != "preToolUse" {
+		if len(cmds) != 1 || cmds[0].configEvent != lowerPreToolUseEvent {
 			t.Fatalf("cmds = %#v", cmds)
 		}
 	})
@@ -191,7 +199,7 @@ func TestCollectWatCommands_flatAgents(t *testing.T) {
 
 func TestFlatWatCommands_filters(t *testing.T) {
 	hooks := map[string][]json.RawMessage{
-		"preToolUse": {
+		lowerPreToolUseEvent: {
 			json.RawMessage(`{"type":"command","command":"wat hook --agent copilot --event preToolUse"}`),
 			json.RawMessage(`{"type":"command","command":"echo hi"}`),
 			json.RawMessage(`{"type":"prompt","prompt":"x"}`),
@@ -206,7 +214,7 @@ func TestFlatWatCommands_filters(t *testing.T) {
 		if json.Unmarshal(raw, &h) != nil {
 			return "", false
 		}
-		if h.Type != "" && h.Type != "command" {
+		if h.Type != "" && h.Type != commandType {
 			return "", false
 		}
 		return h.Command, true
@@ -214,7 +222,7 @@ func TestFlatWatCommands_filters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cmds) != 1 || cmds[0].configEvent != "preToolUse" || cmds[0].command != "wat hook --agent copilot --event preToolUse" {
+	if len(cmds) != 1 || cmds[0].configEvent != lowerPreToolUseEvent || cmds[0].command != "wat hook --agent copilot --event preToolUse" {
 		t.Fatalf("cmds = %#v", cmds)
 	}
 }
@@ -274,7 +282,7 @@ func TestInstall_reusesCachedStats(t *testing.T) {
 		return nil, os.ErrNotExist
 	}
 
-	_ = Install(deps, Context{WatDir: watDir, Config: configForEvents("claude", "PreToolUse")})
+	_ = Install(deps, Context{WatDir: watDir, Config: configForEvents("claude", preToolUseEvent)})
 	// One Stat from the presence scan, one from disableAllHooks — not a third from the install loop.
 	if n := statCalls[claudePath]; n != 2 {
 		t.Fatalf("stat(%s) called %d times, want 2", claudePath, n)
@@ -282,25 +290,25 @@ func TestInstall_reusesCachedStats(t *testing.T) {
 }
 
 func claudeConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
-	events := []string{"PreToolUse"}
+	events := []string{preToolUseEvent}
 	hooks := map[string][]map[string]any{}
 	for _, event := range events {
 		cmd := installcfg.WatHookCommand(watAbs, "claude", event)
 		entries := []map[string]any{{
-			"type":    "command",
-			"command": cmd,
+			typeKey:     commandType,
+			commandType: cmd,
 		}}
 		if duplicate && event == events[0] {
 			entries = append(entries, map[string]any{
-				"type":    "command",
-				"command": cmd,
+				typeKey:     commandType,
+				commandType: cmd,
 			})
 		}
 		hooks[event] = []map[string]any{{
-			"hooks": entries,
+			hooksKey: entries,
 		}}
 	}
-	return json.Marshal(map[string]any{"hooks": hooks})
+	return json.Marshal(map[string]any{hooksKey: hooks})
 }
 
 // configForEvents returns a Config whose one enabled hook targets the given

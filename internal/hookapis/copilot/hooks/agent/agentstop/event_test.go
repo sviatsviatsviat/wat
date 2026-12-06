@@ -5,6 +5,10 @@ import (
 	"testing"
 )
 
+const (
+	endTurnReason = "end_turn"
+)
+
 const copilotVSCodeStop = `{
   "hook_event_name": "Stop",
   "session_id": "s2",
@@ -30,7 +34,7 @@ func TestDecode_VSCodeStop(t *testing.T) {
 	if stop.HookEventName != "Stop" {
 		t.Fatalf("HookEventName=%q", stop.HookEventName)
 	}
-	if stop.Reason() != "end_turn" {
+	if stop.Reason() != endTurnReason {
 		t.Fatalf("Reason=%q", stop.Reason())
 	}
 	if stop.TranscriptPath != "/tmp/t" {
@@ -85,7 +89,7 @@ func TestDecode_AgentStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := ev.(Event)
-	if e.Reason() != "end_turn" || e.IsSubagent() || e.StopHookActive {
+	if e.Reason() != endTurnReason || e.IsSubagent() || e.StopHookActive {
 		t.Fatalf("AgentStop=%+v", e)
 	}
 }
@@ -107,7 +111,7 @@ func TestDecode_AgentStopStopHookActive(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := ev.(Event)
-	if !e.StopHookActive || e.Reason() != "end_turn" || e.IsSubagent() {
+	if !e.StopHookActive || e.Reason() != endTurnReason || e.IsSubagent() {
 		t.Fatalf("AgentStop=%+v", e)
 	}
 }
