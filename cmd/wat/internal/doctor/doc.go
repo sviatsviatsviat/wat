@@ -1,2 +1,4 @@
-// Package doctor implements wat doctor checks for toolchain, script, cache, and install state.
+// Package doctor implements wat doctor: it checks that a .wat/ project is
+// found, that its module configuration is valid, and that the installed agent
+// hook entries match the events the enabled modules register.
 package doctor

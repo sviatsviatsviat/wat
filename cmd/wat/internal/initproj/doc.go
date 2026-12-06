@@ -1,2 +1,3 @@
-// Package initproj scaffolds a .wat/ hook project for wat init.
+// Package initproj implements wat init: it creates the .wat/ directory and a
+// configuration file for every module compiled into wat.
 package initproj

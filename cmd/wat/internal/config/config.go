@@ -12,6 +12,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/sviatsviatsviat/wat/internal/module"
+	sdkrun "github.com/sviatsviatsviat/wat/sdk/run"
 )
 
 // Ext is the suffix of a module's config file.
@@ -44,6 +45,17 @@ type Enabled struct {
 	// Checks are the module's checks that the config enables, in the
 	// module's own order. It is empty when the file enables none.
 	Checks []module.Check
+}
+
+// Hooks returns the hook registrations of the enabled modules: each module's
+// Hooks in order, modules in the order of Modules. The file of a module enables
+// all of its hooks. It returns a new slice, empty when no module is enabled.
+func (c *Config) Hooks() []sdkrun.Hooks {
+	hooks := []sdkrun.Hooks{}
+	for _, m := range c.Modules {
+		hooks = append(hooks, m.Module.Hooks...)
+	}
+	return hooks
 }
 
 // file is the TOML schema of a module's config file.

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/dialect"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
@@ -15,7 +14,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 )
 
-// installedCommand pairs a native config map key with its wat run command.
+// installedCommand pairs a native config map key with its wat command.
 type installedCommand struct {
 	configEvent string
 	command     string
@@ -62,7 +61,7 @@ func collectClaudeWatCommands(deps Deps, path string) ([]installedCommand, error
 					return nil, fmt.Errorf("%s: malformed hook entry: %w", path, err)
 				}
 				if h.Type == "" || h.Type == "command" {
-					if strings.Contains(h.Command, "run --agent ") {
+					if installcfg.MentionsWatCommand(h.Command) {
 						cmds = append(cmds, installedCommand{configEvent: event, command: h.Command})
 					}
 				}
@@ -89,7 +88,7 @@ func flatWatCommands(hooks map[string][]json.RawMessage, getCommand func(json.Ra
 	for event, handlers := range hooks {
 		for _, raw := range handlers {
 			c, ok := getCommand(raw)
-			if ok && strings.Contains(c, "run --agent ") {
+			if ok && installcfg.MentionsWatCommand(c) {
 				cmds = append(cmds, installedCommand{configEvent: event, command: c})
 			}
 		}
@@ -98,9 +97,9 @@ func flatWatCommands(hooks map[string][]json.RawMessage, getCommand func(json.Ra
 }
 
 func validateWatCommand(command string) (string, bool) {
-	agent, _, ok := installcfg.ParseWatRunFlags(command)
+	agent, _, ok := installcfg.ParseWatFlags(command)
 	if !ok {
-		return "invalid wat run command in config: " + firstLine(command), false
+		return "invalid wat hook command in config: " + firstLine(command), false
 	}
 	if err := dialect.Validate(agent); err != nil {
 		return fmt.Sprintf("invalid --agent %q in config command", agent), false

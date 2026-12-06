@@ -1,7 +1,6 @@
 package installcfg
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,14 +9,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/buildcache"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookmanifest"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/copilot"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/internal/module"
 	sdkclaude "github.com/sviatsviatsviat/wat/sdk/claude"
 	sdkcopilot "github.com/sviatsviatsviat/wat/sdk/copilot"
 	sdkcursor "github.com/sviatsviatsviat/wat/sdk/cursor"
@@ -49,10 +48,14 @@ func ParseAgentPlan(s string) (AgentPlan, error) {
 
 // Config holds options for Install.
 type Config struct {
-	Agents     AgentPlan
-	WatPath    string
-	WatVersion string
-	Manifest   *run.Manifest
+	// Agents selects the agent configs to reconcile.
+	Agents AgentPlan
+	// WatPath is the wat executable the installed commands name; empty
+	// resolves wat from PATH.
+	WatPath string
+	// Modules is every module wat knows. Install registers the native events
+	// of the hooks of those the repository enables.
+	Modules []module.Module
 }
 
 // Deps holds injectable dependencies for Install.
@@ -65,7 +68,6 @@ type Deps struct {
 	MkdirAll  func(string, os.FileMode) error
 	WriteFile func(string, []byte, os.FileMode) error
 	LookPath  func(string) (string, error)
-	Command   func(string, ...string) *exec.Cmd
 }
 
 // DefaultDeps returns production dependencies backed by the OS.
@@ -79,27 +81,23 @@ func DefaultDeps() Deps {
 		MkdirAll:  os.MkdirAll,
 		WriteFile: os.WriteFile,
 		LookPath:  exec.LookPath,
-		Command:   exec.Command,
 	}
 }
 
-// Install writes or merges wat-managed hook config entries for the selected agents.
+// Install writes or merges wat-managed hook config entries for the selected
+// agents. The events come from the hooks of the modules that the repository's
+// .wat/ configuration enables; a configuration error is returned unchanged
+// and nothing is written.
 func Install(cfg Config, deps Deps) error {
-	wd, err := deps.Getwd()
-	if err != nil {
-		return fmt.Errorf("getwd: %w", err)
-	}
-
-	watDir, err := project.FindFrom(wd, project.Deps{Getwd: deps.Getwd, Stat: deps.Stat})
+	root, err := project.ResolveRoot(project.Deps{Getenv: deps.Getenv, Getwd: deps.Getwd, Stat: deps.Stat})
 	if err != nil {
 		return err
 	}
-	root := filepath.Dir(watDir)
-
-	manifest, err := authoredManifest(cfg, watDir, deps)
+	loaded, err := config.Load(project.Dir(root), cfg.Modules, config.Deps{ReadDir: deps.ReadDir, ReadFile: deps.ReadFile})
 	if err != nil {
 		return err
 	}
+	manifest := run.Inspect(loaded.Hooks()...)
 
 	watAbs, err := resolveWatPath(cfg.WatPath, deps)
 	if err != nil {
@@ -123,23 +121,6 @@ func Install(cfg Config, deps Deps) error {
 	}
 
 	return nil
-}
-
-func authoredManifest(cfg Config, watDir string, deps Deps) (run.Manifest, error) {
-	if cfg.Manifest != nil {
-		return *cfg.Manifest, nil
-	}
-	bc := buildcache.Adapt(deps.Getenv, deps.Stat, deps.ReadDir, deps.ReadFile, deps.MkdirAll, deps.WriteFile, deps.Command)
-	var diagnostics bytes.Buffer
-	manifest, err := hookmanifest.Load(watDir, cfg.WatVersion, bc, &diagnostics)
-	if err == nil {
-		return manifest, nil
-	}
-	message := strings.TrimSpace(diagnostics.String())
-	if message != "" {
-		return run.Manifest{}, fmt.Errorf("load authored hooks: %w: %s", err, message)
-	}
-	return run.Manifest{}, fmt.Errorf("load authored hooks: %w", err)
 }
 
 func resolveWatPath(flagValue string, deps Deps) (string, error) {
@@ -187,7 +168,7 @@ func installClaude(root, watAbs string, events []string, deps Deps) error {
 		settings.Hooks[event] = groups
 	}
 	for _, event := range events {
-		cmd := WatRunCommand(watAbs, sdkclaude.Dialect, event)
+		cmd := WatHookCommand(watAbs, sdkclaude.Dialect, event)
 		settings.Hooks[event] = UpsertClaudeGroups(settings.Hooks[event], cmd, sdkclaude.Dialect, event, watAbs)
 	}
 
@@ -315,7 +296,7 @@ func reconcileFlatHookEvents(hooks map[string][]json.RawMessage, agent, watAbs s
 		hooks[event] = kept
 	}
 	for _, event := range events {
-		cmd := WatRunCommand(watAbs, agent, event)
+		cmd := WatHookCommand(watAbs, agent, event)
 		hooks[event] = UpsertFlatHandlers(hooks[event], cmd, agent, event, watAbs, parseCommand, marshalCommand)
 	}
 }

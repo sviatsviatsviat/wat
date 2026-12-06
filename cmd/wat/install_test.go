@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -13,6 +15,7 @@ import (
 	hostcopilot "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/copilot"
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
+	"github.com/sviatsviatsviat/wat/internal/module"
 	"github.com/sviatsviatsviat/wat/sdk/claude"
 	"github.com/sviatsviatsviat/wat/sdk/copilot"
 	"github.com/sviatsviatsviat/wat/sdk/cursor"
@@ -28,14 +31,13 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 	}
 	writeWatProjectFixture(t, project)
 
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return subdir, nil }
+	deps := installTestDeps(subdir)
 
 	watAbs := filepath.Join(project, "bin", "wat")
 	if err := installcfg.Install(installcfg.Config{
-		Agents:   installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
-		WatPath:  watAbs,
-		Manifest: installTestManifest(),
+		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
+		WatPath: watAbs,
+		Modules: installTestModules(),
 	}, deps); err != nil {
 		t.Fatalf("installProject: %v", err)
 	}
@@ -58,8 +60,8 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 		for _, g := range groups {
 			for _, raw := range g.Hooks {
 				h := parseHandler[hostclaude.Handler](t, raw)
-				if strings.Contains(h.Command, "run --agent claude --event "+event) {
-					want := installcfg.WatRunCommand(watAbs, "claude", event)
+				if strings.Contains(h.Command, "hook --agent claude --event "+event) {
+					want := installcfg.WatHookCommand(watAbs, "claude", event)
 					if h.Command != want {
 						t.Fatalf("claude command = %q, want %q", h.Command, want)
 					}
@@ -130,13 +132,12 @@ func TestInstallProject_mergePreservesUnrelated(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return project, nil }
+	deps := installTestDeps(project)
 	watAbs := filepath.Join(project, "bin", "wat")
 	if err := installcfg.Install(installcfg.Config{
-		Agents:   installcfg.AgentPlan{Cursor: true},
-		WatPath:  watAbs,
-		Manifest: installTestManifest(),
+		Agents:  installcfg.AgentPlan{Cursor: true},
+		WatPath: watAbs,
+		Modules: installTestModules(),
 	}, deps); err != nil {
 		t.Fatalf("installProject: %v", err)
 	}
@@ -157,56 +158,67 @@ func TestInstallProject_mergePreservesUnrelated(t *testing.T) {
 }
 
 func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
-	project := t.TempDir()
-	writeWatProjectFixture(t, project)
+	for name, subcommand := range map[string]string{"current": "hook", "legacy run": "run"} {
+		t.Run(name, func(t *testing.T) {
+			project := t.TempDir()
+			writeWatProjectFixture(t, project)
 
-	watAbs := filepath.Join(project, "bin", "wat")
-	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
-	if err := os.MkdirAll(filepath.Dir(cursorPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	seed := hostcursor.File{
-		Version: 1,
-		Hooks: map[string][]json.RawMessage{
-			"preToolUse": {
-				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " run --agent cursor --event preToolUse"}),
-			},
-		},
-	}
-	b, _ := json.MarshalIndent(seed, "", "  ")
-	b = append(b, '\n')
-	if err := os.WriteFile(cursorPath, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
+			watAbs := filepath.Join(project, "bin", "wat")
+			cursorPath := filepath.Join(project, ".cursor", "hooks.json")
+			if err := os.MkdirAll(filepath.Dir(cursorPath), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			seed := hostcursor.File{
+				Version: 1,
+				Hooks: map[string][]json.RawMessage{
+					"preToolUse": {
+						mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " " + subcommand + " --agent cursor --event preToolUse"}),
+						mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: "echo keep-me"}),
+					},
+					// An event no enabled hook handles: its wat entry is stale.
+					"stop": {
+						mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " " + subcommand + " --agent cursor --event stop"}),
+					},
+				},
+			}
+			b, _ := json.MarshalIndent(seed, "", "  ")
+			b = append(b, '\n')
+			if err := os.WriteFile(cursorPath, b, 0o644); err != nil {
+				t.Fatal(err)
+			}
 
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return project, nil }
-	if err := installcfg.Install(installcfg.Config{
-		Agents:   installcfg.AgentPlan{Cursor: true},
-		WatPath:  watAbs,
-		Manifest: installTestManifest(),
-	}, deps); err != nil {
-		t.Fatalf("installProject: %v", err)
-	}
+			deps := installTestDeps(project)
+			if err := installcfg.Install(installcfg.Config{
+				Agents:  installcfg.AgentPlan{Cursor: true},
+				WatPath: watAbs,
+				Modules: installTestModules(),
+			}, deps); err != nil {
+				t.Fatalf("installProject: %v", err)
+			}
 
-	gotBytes, err := os.ReadFile(cursorPath)
-	if err != nil {
-		t.Fatalf("read %s: %v", cursorPath, err)
-	}
-	var got hostcursor.File
-	if err := json.Unmarshal(gotBytes, &got); err != nil {
-		t.Fatalf("parse %s: %v", cursorPath, err)
-	}
-	handlers := got.Hooks["preToolUse"]
-	var watCount int
-	for _, raw := range handlers {
-		h := parseHandler[hostcursor.Handler](t, raw)
-		if strings.Contains(h.Command, "run --agent cursor --event preToolUse") {
-			watCount++
-		}
-	}
-	if watCount != 1 {
-		t.Fatalf("expected exactly 1 wat-managed preToolUse handler, got %d", watCount)
+			gotBytes, err := os.ReadFile(cursorPath)
+			if err != nil {
+				t.Fatalf("read %s: %v", cursorPath, err)
+			}
+			if strings.Contains(string(gotBytes), " run --agent") {
+				t.Fatalf("a wat run entry survived the reinstall:\n%s", gotBytes)
+			}
+			var got hostcursor.File
+			if err := json.Unmarshal(gotBytes, &got); err != nil {
+				t.Fatalf("parse %s: %v", cursorPath, err)
+			}
+			if _, ok := got.Hooks["stop"]; ok {
+				t.Fatalf("stale stop entry was kept: %#v", got.Hooks["stop"])
+			}
+			var commands []string
+			for _, raw := range got.Hooks["preToolUse"] {
+				commands = append(commands, parseHandler[hostcursor.Handler](t, raw).Command)
+			}
+			want := []string{"echo keep-me", installcfg.WatHookCommand(watAbs, "cursor", "preToolUse")}
+			if !reflect.DeepEqual(commands, want) {
+				t.Fatalf("preToolUse commands = %q, want %q", commands, want)
+			}
+		})
 	}
 }
 
@@ -214,13 +226,12 @@ func TestInstallProject_agentFiltering(t *testing.T) {
 	project := t.TempDir()
 	writeWatProjectFixture(t, project)
 
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return project, nil }
+	deps := installTestDeps(project)
 	watAbs := filepath.Join(project, "bin", "wat")
 	if err := installcfg.Install(installcfg.Config{
-		Agents:   installcfg.AgentPlan{Cursor: true},
-		WatPath:  watAbs,
-		Manifest: installTestManifest(),
+		Agents:  installcfg.AgentPlan{Cursor: true},
+		WatPath: watAbs,
+		Modules: installTestModules(),
 	}, deps); err != nil {
 		t.Fatalf("installProject: %v", err)
 	}
@@ -236,17 +247,15 @@ func TestInstallProject_agentFiltering(t *testing.T) {
 	}
 }
 
-func TestInstallProject_emptyManifestDoesNotCreateConfigs(t *testing.T) {
+func TestInstallProject_noHooksDoesNotCreateConfigs(t *testing.T) {
 	project := t.TempDir()
 	writeWatProjectFixture(t, project)
 
-	manifest := &sdkrun.Manifest{Version: 1}
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return project, nil }
+	deps := installTestDeps(project)
 	if err := installcfg.Install(installcfg.Config{
-		Agents:   installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
-		WatPath:  filepath.Join(project, "bin", "wat"),
-		Manifest: manifest,
+		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
+		WatPath: filepath.Join(project, "bin", "wat"),
+		Modules: []module.Module{{Name: "demo"}},
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +266,7 @@ func TestInstallProject_emptyManifestDoesNotCreateConfigs(t *testing.T) {
 		filepath.Join(project, ".cursor", "hooks.json"),
 	} {
 		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
-			t.Fatalf("config %s was created for an empty manifest", path)
+			t.Fatalf("config %s was created for modules without hooks", path)
 		}
 	}
 }
@@ -265,7 +274,7 @@ func TestInstallProject_emptyManifestDoesNotCreateConfigs(t *testing.T) {
 func TestUpsertClaudeGroups_preservesUnrelatedRemovesWatManaged(t *testing.T) {
 	watAbs := "/bin/wat"
 	event := claude.EventPreToolUse
-	cmd := installcfg.WatRunCommand(watAbs, "claude", event)
+	cmd := installcfg.WatHookCommand(watAbs, "claude", event)
 
 	groups := []hostclaude.MatcherGroup{
 		{
@@ -276,7 +285,7 @@ func TestUpsertClaudeGroups_preservesUnrelatedRemovesWatManaged(t *testing.T) {
 		},
 		{
 			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " run --agent claude --event " + event}),
+				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " hook --agent claude --event " + event}),
 				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: "echo keep-me"}),
 			},
 		},
@@ -307,12 +316,12 @@ func TestUpsertClaudeGroups_preservesUnrelatedRemovesWatManaged(t *testing.T) {
 func TestUpsertClaudeGroups_dropsEmptyGroups(t *testing.T) {
 	watAbs := "/bin/wat"
 	event := claude.EventPreToolUse
-	cmd := installcfg.WatRunCommand(watAbs, "claude", event)
+	cmd := installcfg.WatHookCommand(watAbs, "claude", event)
 
 	groups := []hostclaude.MatcherGroup{
 		{
 			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " run --agent claude --event " + event}),
+				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " hook --agent claude --event " + event}),
 			},
 		},
 		{
@@ -341,7 +350,7 @@ func TestUpsertClaudeGroups_dropsEmptyGroups(t *testing.T) {
 func TestUpsertClaudeGroups_multipleDefaultGroupsOnlyFirstGetsWat(t *testing.T) {
 	watAbs := "/bin/wat"
 	event := claude.EventPreToolUse
-	cmd := installcfg.WatRunCommand(watAbs, "claude", event)
+	cmd := installcfg.WatHookCommand(watAbs, "claude", event)
 
 	groups := []hostclaude.MatcherGroup{
 		{
@@ -400,13 +409,12 @@ func TestInstallProject_claudeMergePreservesUnrelated(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return project, nil }
+	deps := installTestDeps(project)
 	watAbs := filepath.Join(project, "bin", "wat")
 	if err := installcfg.Install(installcfg.Config{
-		Agents:   installcfg.AgentPlan{Claude: true},
-		WatPath:  watAbs,
-		Manifest: installTestManifest(),
+		Agents:  installcfg.AgentPlan{Claude: true},
+		WatPath: watAbs,
+		Modules: installTestModules(),
 	}, deps); err != nil {
 		t.Fatalf("installProject: %v", err)
 	}
@@ -432,61 +440,65 @@ func TestInstallProject_claudeMergePreservesUnrelated(t *testing.T) {
 }
 
 func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
-	project := t.TempDir()
-	writeWatProjectFixture(t, project)
+	for name, subcommand := range map[string]string{"current": "hook", "legacy run": "run"} {
+		t.Run(name, func(t *testing.T) {
+			project := t.TempDir()
+			writeWatProjectFixture(t, project)
 
-	watAbs := filepath.Join(project, "bin", "wat")
-	event := claude.EventPreToolUse
-	seed := hostclaude.Settings{
-		Hooks: map[string][]hostclaude.MatcherGroup{
-			event: {
-				{
-					Hooks: []json.RawMessage{
-						mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " run --agent claude --event " + event}),
+			watAbs := filepath.Join(project, "bin", "wat")
+			event := claude.EventPreToolUse
+			seed := hostclaude.Settings{
+				Hooks: map[string][]hostclaude.MatcherGroup{
+					event: {
+						{
+							Hooks: []json.RawMessage{
+								mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " " + subcommand + " --agent claude --event " + event}),
+							},
+						},
 					},
 				},
-			},
-		},
-	}
-	claudePath := filepath.Join(project, ".claude", "settings.json")
-	if err := os.MkdirAll(filepath.Dir(claudePath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	b, _ := json.MarshalIndent(seed, "", "  ")
-	b = append(b, '\n')
-	if err := os.WriteFile(claudePath, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return project, nil }
-	if err := installcfg.Install(installcfg.Config{
-		Agents:   installcfg.AgentPlan{Claude: true},
-		WatPath:  watAbs,
-		Manifest: installTestManifest(),
-	}, deps); err != nil {
-		t.Fatalf("installProject: %v", err)
-	}
-
-	gotBytes, err := os.ReadFile(claudePath)
-	if err != nil {
-		t.Fatalf("read %s: %v", claudePath, err)
-	}
-	var got hostclaude.Settings
-	if err := json.Unmarshal(gotBytes, &got); err != nil {
-		t.Fatalf("parse %s: %v", claudePath, err)
-	}
-	var watCount int
-	for _, g := range got.Hooks[event] {
-		for _, raw := range g.Hooks {
-			h := parseHandler[hostclaude.Handler](t, raw)
-			if strings.Contains(h.Command, "run --agent claude --event "+event) {
-				watCount++
 			}
-		}
-	}
-	if watCount != 1 {
-		t.Fatalf("expected exactly 1 wat-managed %s handler, got %d", event, watCount)
+			claudePath := filepath.Join(project, ".claude", "settings.json")
+			if err := os.MkdirAll(filepath.Dir(claudePath), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			b, _ := json.MarshalIndent(seed, "", "  ")
+			b = append(b, '\n')
+			if err := os.WriteFile(claudePath, b, 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			deps := installTestDeps(project)
+			if err := installcfg.Install(installcfg.Config{
+				Agents:  installcfg.AgentPlan{Claude: true},
+				WatPath: watAbs,
+				Modules: installTestModules(),
+			}, deps); err != nil {
+				t.Fatalf("installProject: %v", err)
+			}
+
+			gotBytes, err := os.ReadFile(claudePath)
+			if err != nil {
+				t.Fatalf("read %s: %v", claudePath, err)
+			}
+			if strings.Contains(string(gotBytes), " run --agent") {
+				t.Fatalf("a wat run entry survived the reinstall:\n%s", gotBytes)
+			}
+			var got hostclaude.Settings
+			if err := json.Unmarshal(gotBytes, &got); err != nil {
+				t.Fatalf("parse %s: %v", claudePath, err)
+			}
+			var commands []string
+			for _, g := range got.Hooks[event] {
+				for _, raw := range g.Hooks {
+					commands = append(commands, parseHandler[hostclaude.Handler](t, raw).Command)
+				}
+			}
+			want := []string{installcfg.WatHookCommand(watAbs, "claude", event)}
+			if !reflect.DeepEqual(commands, want) {
+				t.Fatalf("%s commands = %q, want %q", event, commands, want)
+			}
+		})
 	}
 }
 
@@ -505,7 +517,7 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 			cursor.EventPostToolUse: {
 				mustHandlerRaw(t, hostcursor.Handler{
 					Type:    hostcursor.HandlerTypeCommand,
-					Command: installcfg.WatRunCommand(filepath.Join(project, "old", "wat"), cursor.Dialect, cursor.EventPostToolUse),
+					Command: installcfg.WatHookCommand(filepath.Join(project, "old", "wat"), cursor.Dialect, cursor.EventPostToolUse),
 				}),
 				mustHandlerRaw(t, hostcursor.Handler{
 					Type:    hostcursor.HandlerTypeCommand,
@@ -522,20 +534,11 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	manifest := &sdkrun.Manifest{
-		Version: 1,
-		Registrations: []sdkrun.Registration{{
-			Dialect:      cursor.Dialect,
-			Event:        cursor.EventPreToolUse,
-			HandlerCount: 1,
-		}},
-	}
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return project, nil }
+	deps := installTestDeps(project)
 	if err := installcfg.Install(installcfg.Config{
-		Agents:   installcfg.AgentPlan{Cursor: true},
-		WatPath:  watAbs,
-		Manifest: manifest,
+		Agents:  installcfg.AgentPlan{Cursor: true},
+		WatPath: watAbs,
+		Modules: []module.Module{demoModule(cursorPreToolHooks())},
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -576,7 +579,7 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{
 						Type:    "command",
-						Command: installcfg.WatRunCommand(filepath.Join(project, "old", "wat"), claude.Dialect, claude.EventPostToolUse),
+						Command: installcfg.WatHookCommand(filepath.Join(project, "old", "wat"), claude.Dialect, claude.EventPostToolUse),
 					}),
 					mustHandlerRaw(t, hostclaude.Handler{
 						Type:    "command",
@@ -588,7 +591,7 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{
 						Type:    "command",
-						Command: installcfg.WatRunCommand(filepath.Join(project, "old", "wat"), claude.Dialect, claude.EventSessionEnd),
+						Command: installcfg.WatHookCommand(filepath.Join(project, "old", "wat"), claude.Dialect, claude.EventSessionEnd),
 					}),
 				},
 			}},
@@ -602,20 +605,11 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	manifest := &sdkrun.Manifest{
-		Version: 1,
-		Registrations: []sdkrun.Registration{{
-			Dialect:      claude.Dialect,
-			Event:        claude.EventPreToolUse,
-			HandlerCount: 1,
-		}},
-	}
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return project, nil }
+	deps := installTestDeps(project)
 	if err := installcfg.Install(installcfg.Config{
-		Agents:   installcfg.AgentPlan{Claude: true},
-		WatPath:  watAbs,
-		Manifest: manifest,
+		Agents:  installcfg.AgentPlan{Claude: true},
+		WatPath: watAbs,
+		Modules: []module.Module{demoModule(claudePreToolHooks())},
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -643,29 +637,51 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 	}
 }
 
+// writeWatProjectFixture creates a project whose .wat/ enables the demo module.
 func writeWatProjectFixture(t *testing.T, project string) {
 	t.Helper()
 	watDir := filepath.Join(project, ".wat")
 	if err := os.MkdirAll(watDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(watDir, "hooks.go"), []byte("package hooks\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(watDir, "go.mod"), []byte("module wat-hooks\ngo 1.26\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(watDir, "demo.toml"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func installTestManifest() *sdkrun.Manifest {
-	return &sdkrun.Manifest{
-		Version: 1,
-		Registrations: []sdkrun.Registration{
-			{Dialect: claude.Dialect, Event: claude.EventPreToolUse, HandlerCount: 1},
-			{Dialect: copilot.Dialect, Event: copilot.EventPreToolUse, HandlerCount: 1},
-			{Dialect: cursor.Dialect, Event: cursor.EventPreToolUse, HandlerCount: 1},
-		},
-	}
+// installTestDeps runs install from dir with no WAT_PROJECT_DIR override.
+func installTestDeps(dir string) installcfg.Deps {
+	deps := installcfg.DefaultDeps()
+	deps.Getwd = func() (string, error) { return dir, nil }
+	deps.Getenv = func(string) string { return "" }
+	return deps
+}
+
+func claudePreToolHooks() sdkrun.Hooks {
+	return claude.UseHooks().PreToolUse(func(context.Context, claude.PreToolUse, claude.PreToolUseResults) (claude.PreToolUseOutput, error) {
+		return nil, nil
+	})
+}
+
+func copilotPreToolHooks() sdkrun.Hooks {
+	return copilot.UseHooks().PreToolUse(func(context.Context, copilot.PreToolUse, copilot.PreToolResults) (copilot.PreToolOutput, error) {
+		return nil, nil
+	})
+}
+
+func cursorPreToolHooks() sdkrun.Hooks {
+	return cursor.UseHooks().PreToolUse(func(context.Context, cursor.PreToolUse, cursor.PreToolUseResults) (cursor.PermissionOutput, error) {
+		return nil, nil
+	})
+}
+
+func demoModule(hooks ...sdkrun.Hooks) module.Module {
+	return module.Module{Name: "demo", Hooks: hooks}
+}
+
+// installTestModules registers PreToolUse natively for every agent.
+func installTestModules() []module.Module {
+	return []module.Module{demoModule(claudePreToolHooks(), copilotPreToolHooks(), cursorPreToolHooks())}
 }
 
 func mustHandlerRaw[T any](t *testing.T, h T) json.RawMessage {
@@ -691,9 +707,145 @@ func countClaudeWatHandlers(t *testing.T, hooks []json.RawMessage, agent, event 
 	var n int
 	for _, raw := range hooks {
 		h := parseHandler[hostclaude.Handler](t, raw)
-		if strings.Contains(h.Command, "run --agent "+agent+" --event "+event) {
+		if strings.Contains(h.Command, "hook --agent "+agent+" --event "+event) {
 			n++
 		}
 	}
 	return n
+}
+
+func useInstallDeps(t *testing.T, project string, mods []module.Module) {
+	t.Helper()
+	prev := watInstallDepsFn
+	watInstallDepsFn = func() installDeps {
+		return installDeps{Deps: installTestDeps(project), Modules: mods}
+	}
+	t.Cleanup(func() { watInstallDepsFn = prev })
+}
+
+func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
+	project := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(project, ".wat"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Only "on" has a config file, so only its events are installed.
+	if err := os.WriteFile(filepath.Join(project, ".wat", "on.toml"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mods := []module.Module{
+		{Name: "off", Hooks: []sdkrun.Hooks{cursorPreToolHooks()}},
+		{Name: "on", Hooks: []sdkrun.Hooks{claudePreToolHooks()}},
+	}
+
+	watAbs := filepath.Join(project, "bin", "wat")
+	if err := installcfg.Install(installcfg.Config{
+		Agents:  installcfg.AgentPlan{Claude: true, Cursor: true},
+		WatPath: watAbs,
+		Modules: mods,
+	}, installTestDeps(project)); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := os.Stat(filepath.Join(project, ".claude", "settings.json")); err != nil {
+		t.Fatalf("the enabled module's claude hook was not installed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(project, ".cursor", "hooks.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("a disabled module's cursor hook was installed (stat err = %v)", err)
+	}
+}
+
+func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
+	project := t.TempDir()
+	writeWatProjectFixture(t, project)
+	watAbs := filepath.Join(project, "bin", "wat")
+	cfg := installcfg.Config{Agents: installcfg.AgentPlan{Claude: true}, WatPath: watAbs, Modules: installTestModules()}
+	if err := installcfg.Install(cfg, installTestDeps(project)); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Remove(filepath.Join(project, ".wat", "demo.toml")); err != nil {
+		t.Fatal(err)
+	}
+	if err := installcfg.Install(cfg, installTestDeps(project)); err != nil {
+		t.Fatal(err)
+	}
+
+	data, err := os.ReadFile(filepath.Join(project, ".claude", "settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got hostclaude.Settings
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Hooks) != 0 {
+		t.Fatalf("hooks = %#v, want none after the module was disabled", got.Hooks)
+	}
+}
+
+func TestInstallProject_invalidConfigWritesNothing(t *testing.T) {
+	project := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(project, ".wat"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, ".wat", "nosuch.toml"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	err := installcfg.Install(installcfg.Config{
+		Agents:  installcfg.AgentPlan{Claude: true},
+		WatPath: filepath.Join(project, "bin", "wat"),
+		Modules: installTestModules(),
+	}, installTestDeps(project))
+
+	if err == nil || !strings.Contains(err.Error(), `no module named "nosuch"`) {
+		t.Fatalf("err = %v, want the unknown module", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(project, ".claude", "settings.json")); !errors.Is(statErr, os.ErrNotExist) {
+		t.Fatalf("settings.json was written for an invalid configuration (stat err = %v)", statErr)
+	}
+}
+
+func TestRunInstall_exitCodes(t *testing.T) {
+	t.Run("writes wat hook commands", func(t *testing.T) {
+		project := t.TempDir()
+		writeWatProjectFixture(t, project)
+		_, errBuf := captureStreams(t)
+		useInstallDeps(t, project, installTestModules())
+		watAbs := filepath.Join(project, "bin", "wat")
+
+		code := run([]string{"install", "--agent", "claude", "--wat-path", watAbs})
+
+		if code != exitOK {
+			t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
+		}
+		data, err := os.ReadFile(filepath.Join(project, ".claude", "settings.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := installcfg.WatHookCommand(watAbs, "claude", claude.EventPreToolUse); !strings.Contains(string(data), want) {
+			t.Fatalf("settings.json lacks %q:\n%s", want, data)
+		}
+	})
+
+	t.Run("unknown agent", func(t *testing.T) {
+		_, errBuf := captureStreams(t)
+		if code := run([]string{"install", "--agent", "nosuch"}); code != exitUsage {
+			t.Fatalf("exit = %d, want %d", code, exitUsage)
+		}
+		if !strings.Contains(errBuf.String(), "unknown agent") {
+			t.Fatalf("stderr = %q", errBuf.String())
+		}
+	})
+
+	t.Run("no project", func(t *testing.T) {
+		_, errBuf := captureStreams(t)
+		useInstallDeps(t, t.TempDir(), installTestModules())
+		if code := run([]string{"install", "--wat-path", "wat"}); code != exitRuntimeFailure {
+			t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
+		}
+		if !strings.Contains(errBuf.String(), "no .wat/ directory found") {
+			t.Fatalf("stderr = %q", errBuf.String())
+		}
+	})
 }

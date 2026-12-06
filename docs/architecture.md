@@ -12,7 +12,11 @@ Architectural decisions are recorded in [`decisions/`](decisions/).
 that repositories author to modules compiled into wat; the sections below
 describe the current code and are rewritten as that move lands.
 `wat check` and the `internal/module` and `internal/modules` packages, with
-`cmd/wat/internal/config` and `cmd/wat/internal/checkrun`, are its first step.
+`cmd/wat/internal/config` and `cmd/wat/internal/checkrun`, were its first step.
+`wat hook`, `wat install`, `wat doctor` and `wat init` over the enabled
+modules' hooks, which replaced `wat run`, `wat test` and the `.wat/hooks.go`
+project, are its second; modules still register hooks through today's
+`run.Hooks` values until the SDK is restructured.
 
 ## Dependency direction
 
@@ -24,13 +28,13 @@ cmd/wat
 
 cmd/wat/internal/config
   -> internal/module
+  -> sdk/run
   -> github.com/BurntSushi/toml
 
 internal/modules
   -> internal/module
 
-generated .wat hook project
-  -> sdk/agnostic and/or native SDKs
+internal/module
   -> sdk/run
 
 sdk/agnostic
@@ -58,26 +62,32 @@ The command root owns argument parsing, help text, and process exit codes.
 Behavior lives in focused `cmd/wat/internal` packages, each described by its
 own package documentation, with filesystem, environment, process, and I/O
 dependencies injected so it can be tested without mutating the developer's
-machine.
+machine. `config` loads and validates `.wat/*.toml` and yields the hooks of the
+enabled modules; `hookcmd` (`wat hook`), `checkrun` (`wat check`), `installcfg`
+(`wat install`), `doctor` and `initproj` (`wat init`) work from that
+configuration and the module list; `hostconfig` and `paths` describe the
+agents' native config files.
 
 ### `e2e`
 
 The [`e2e`](../e2e/) package owns public end-to-end coverage: it builds
-`cmd/wat`, scaffolds a real `.wat/` project, and exercises CLI commands and
-fixture-driven hook runs.
+`cmd/wat`, creates a real `.wat/` project, and exercises CLI commands.
 
 ### `sdk/run`
 
 `run` is the public process boundary. SDK registrars implement `run.Hooks` and
 contribute native handlers to a sealed registry.
 
-`Serve` performs one dispatch cycle, decoding and encoding once; its package
-documentation describes the cycle and the merge order.
+`Dispatch` performs one dispatch cycle for a given agent and event, decoding
+and encoding once and returning the exit code; `wat hook` calls it with the
+hooks of the enabled modules. `Serve` is the same cycle for a stand-alone
+process that takes the hints from its argv. The package documentation describes
+the cycle and the merge order.
 
 `Inspect` follows the same contribution path without invoking handlers and
-returns the native dialect/event manifest used by install, test, and doctor.
-Registration metadata must therefore never be maintained in a separate CLI
-table.
+returns the native dialect/event manifest that `wat install` and `wat doctor`
+derive from the enabled modules' hooks. Registration metadata must therefore
+never be maintained in a separate CLI table.
 
 ### Per-agent SDKs
 
@@ -139,7 +149,9 @@ module is made of and the sink a check reports violations to. A check error
 means it could not check; a violation goes through `Repo.Fail`.
 `internal/modules` holds the list of modules compiled into wat, `All()`, and is
 the only place a module is added. `wat check` runs the enabled checks of these
-modules; `cmd/wat/internal/config` validates `.wat/*.toml` against the list.
+modules and `wat hook` runs their hooks; `cmd/wat/internal/config` validates
+`.wat/*.toml` against the list. `Module.Hooks` holds `run.Hooks` values, a
+temporary shape that per-event hook types replace.
 
 ### `internal/hookkit`
 
@@ -153,7 +165,7 @@ not leak general-purpose hookkit helpers merely for convenience.
 
 `UseHooks` does not perform runtime work. It queues typed registration
 functions. `Contribute` installs them into a registry later. This allows the
-same authored values to drive both `run.Serve` and `run.Inspect`.
+same module values to drive both `run.Dispatch` and `run.Inspect`.
 
 ### Decode once, encode once
 
@@ -186,8 +198,8 @@ document the deliberate downgrade; do not fabricate parity.
 
 - Native SDKs never import `sdk/agnostic`.
 - Native wire encoding stays inside the owning SDK.
-- `wat install`, `wat test` and `wat doctor` derive registered events from
-  `run.Inspect`; the CLI keeps no event table of its own.
+- `wat install` and `wat doctor` derive registered events from `run.Inspect`
+  over the enabled modules' hooks; the CLI keeps no event table of its own.
 - The TOML parser is the only third-party runtime dependency and only
   `cmd/wat/internal/config` imports it.
 - Checks import no hook or agent packages, so they run the same in CI.

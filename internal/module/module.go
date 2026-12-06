@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+
+	"github.com/sviatsviatsviat/wat/sdk/run"
 )
 
 // Module is a unit of repository policy compiled into wat. A repository
@@ -18,6 +20,13 @@ type Module struct {
 	// Checks are the module's checks, in the order wat check runs them. The
 	// zero value is a module without checks.
 	Checks []Check
+	// Hooks are the module's hook registrations, run when the module is
+	// enabled: wat hook invokes every handler of every entry for the event it
+	// is given, in this order, and wat install registers the native events
+	// they cover. The zero value is a module without hooks. This is a
+	// temporary shape: it holds today's registrar values until per-event
+	// Hook types replace them.
+	Hooks []run.Hooks
 }
 
 // Check is one verification of a repository, run by wat check in CI and

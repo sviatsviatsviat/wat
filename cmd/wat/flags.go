@@ -15,15 +15,15 @@ type sharedFlags struct {
 }
 
 func addAgentFlag(fs *flag.FlagSet, f *sharedFlags) {
-	f.agent = fs.String("agent", "", "agent dialect dispatch hint (claude, copilot, cursor)")
+	f.agent = fs.String("agent", "", "agent that reported the event (claude, copilot, cursor); required")
 }
 
 func addEventFlag(fs *flag.FlagSet, f *sharedFlags) {
-	f.event = fs.String("event", "", "native event dispatch hint (skips hook_event_name peek when set)")
+	f.event = fs.String("event", "", "native event name the agent reported, for example PreToolUse; required")
 }
 
 func addFailClosedFlag(fs *flag.FlagSet, f *sharedFlags) {
-	f.failClosed = fs.Bool("fail-closed", false, "treat build failures as block/deny (exit 2)")
+	f.failClosed = fs.Bool("fail-closed", false, "when wat or a hook fails, exit with the agent's deny code (2 for Claude Code and Cursor; Copilot already blocks on 1) instead of 1")
 }
 
 func (f *sharedFlags) agentValue() string {

@@ -23,8 +23,8 @@ func Install(deps Deps, ctx Context) []Result {
 		return []Result{{
 			Group:   "install",
 			Status:  Fail,
-			Message: "cannot verify install without authored hook registrations",
-			Fix:     "fix .wat/hooks.go and re-run wat doctor",
+			Message: "cannot verify install without a valid module configuration",
+			Fix:     "fix the .wat/*.toml files and re-run wat doctor",
 		}}
 	}
 	watAbs, watPathErr := deps.LookPath("wat")
@@ -48,12 +48,7 @@ func Install(deps Deps, ctx Context) []Result {
 	}
 
 	if ctx.WatErr != nil {
-		results = append(results, Result{
-			Group:   "install",
-			Status:  Fail,
-			Message: "cannot verify install without .wat/ project",
-			Fix:     "run wat init",
-		})
+		// The project check already reported this failure.
 		return results
 	}
 
@@ -95,7 +90,7 @@ func Install(deps Deps, ctx Context) []Result {
 		results = append(results, Result{
 			Group:   "install",
 			Status:  Pass,
-			Message: "no hooks registered; no install entries required",
+			Message: "no enabled module registers hooks; no install entries required",
 		})
 	}
 
@@ -140,7 +135,15 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 			})
 			continue
 		}
-		parsedAgent, event, _ := installcfg.ParseWatRunFlags(entry.command)
+		if installcfg.IsLegacyRunCommand(entry.command) {
+			results = append(results, Result{
+				Group:   "install",
+				Status:  Fail,
+				Message: fmt.Sprintf("%s: hooks[%q] uses the removed \"wat run\" command", agent, entry.configEvent),
+				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
+			})
+		}
+		parsedAgent, event, _ := installcfg.ParseWatFlags(entry.command)
 		if parsedAgent != agent {
 			results = append(results, Result{
 				Group:   "install",
@@ -175,7 +178,8 @@ func checkExpectedCoverage(agent, watAbs string, expected []string, commands []i
 	for _, event := range expected {
 		count := 0
 		for _, entry := range commands {
-			if installcfg.IsWatManagedCommand(entry.command, agent, event, watAbs) {
+			if installcfg.IsWatManagedCommand(entry.command, agent, event, watAbs) &&
+				!installcfg.IsLegacyRunCommand(entry.command) {
 				count++
 			}
 		}

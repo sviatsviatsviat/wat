@@ -35,7 +35,7 @@ func newCheckCmd() *subcommandRunner {
 			"Each finding is printed to stdout as \"module/check: where: message\". A check that could not do\n" +
 			"its work prints \"module/check: could not check: <error>\" to stderr, and the remaining checks still\n" +
 			"run. A check missing from a module's file is disabled; a file's presence enables its module.\n\n" +
-			"wat check needs only the .wat/ directory, not hooks.go or go.mod.\n\n" +
+			"wat check needs only the .wat/ directory.\n\n" +
 			"Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not run, or no .wat/\n" +
 			"directory or invalid configuration.",
 		fs: fs,

@@ -8,5 +8,6 @@ const (
 	exitCheckFailed    = 4
 )
 
-// Build-failure exits for wat run/test are defined in hookrun/hooktest
-// (ExitBuildFailed=1, ExitFailClosed=2) and returned directly from those packages.
+// wat hook returns 1 for a failure, or with --fail-closed the agent's deny
+// code (2 for Claude Code and Cursor, 1 for Copilot), and passes through the
+// codes of the hooks it runs.

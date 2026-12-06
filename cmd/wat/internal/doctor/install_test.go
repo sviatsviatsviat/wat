@@ -60,7 +60,7 @@ func TestAgentInstall_results(t *testing.T) {
 		body := []byte(`{
 			"hooks": {
 				"PreToolUse": [{
-					"hooks": [{"type":"command","command":"/usr/bin/wat run --agent claude --event NotARealEvent"}]
+					"hooks": [{"type":"command","command":"/usr/bin/wat hook --agent claude --event NotARealEvent"}]
 				}]
 			}
 		}`)
@@ -78,7 +78,7 @@ func TestAgentInstall_results(t *testing.T) {
 		body := []byte(`{
 			"hooks": {
 				"SessionStart": [{
-					"hooks": [{"type":"command","command":"/usr/bin/wat run --agent claude --event PreToolUse"}]
+					"hooks": [{"type":"command","command":"/usr/bin/wat hook --agent claude --event PreToolUse"}]
 				}]
 			}
 		}`)
@@ -96,7 +96,7 @@ func TestAgentInstall_results(t *testing.T) {
 		body := []byte(`{
 			"hooks": {
 				"PreToolUse": [{
-					"hooks": [{"type":"command","command":"/usr/bin/wat run --agent cursor --event PreToolUse"}]
+					"hooks": [{"type":"command","command":"/usr/bin/wat hook --agent cursor --event PreToolUse"}]
 				}]
 			}
 		}`)
@@ -111,13 +111,38 @@ func TestAgentInstall_results(t *testing.T) {
 	})
 }
 
+func TestAgentInstall_legacyRunCommand(t *testing.T) {
+	watAbs := "/usr/bin/wat"
+	body := []byte(`{
+		"hooks": {
+			"PreToolUse": [{
+				"hooks": [{"type":"command","command":"/usr/bin/wat run --agent claude --event PreToolUse"}]
+			}]
+		}
+	}`)
+	deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+	results := agentInstall(deps, "claude", "/project/.claude/settings.json", watAbs, []string{"PreToolUse"})
+
+	if !hasMessageContaining(results, `uses the removed "wat run" command`) {
+		t.Fatalf("expected the legacy entry to fail, got %#v", results)
+	}
+	if !hasMessageContaining(results, "missing hook entry for PreToolUse") {
+		t.Fatalf("a legacy entry must not count as the installed hook entry, got %#v", results)
+	}
+	for _, r := range results {
+		if r.Status == Fail && r.Fix != "run wat install --agent claude" {
+			t.Fatalf("Fix = %q, want the reinstall command", r.Fix)
+		}
+	}
+}
+
 func TestCollectWatCommands(t *testing.T) {
 	t.Run("claude", func(t *testing.T) {
 		body := []byte(`{
 			"hooks": {
 				"PreToolUse": [{
 					"hooks": [
-						{"type":"command","command":"/usr/bin/wat run --agent claude --event PreToolUse"},
+						{"type":"command","command":"/usr/bin/wat hook --agent claude --event PreToolUse"},
 						{"type":"prompt","prompt":"skip"},
 						{"type":"command","command":"echo other"}
 					]
@@ -148,7 +173,7 @@ func TestCollectWatCommands(t *testing.T) {
 			"version": 1,
 			"hooks": {
 				"preToolUse": [
-					{"type":"command","command":"/usr/bin/wat run --agent copilot --event preToolUse"},
+					{"type":"command","command":"/usr/bin/wat hook --agent copilot --event preToolUse"},
 					{"type":"prompt","prompt":"skip"}
 				]
 			}
@@ -168,7 +193,7 @@ func TestCollectWatCommands(t *testing.T) {
 			"version": 1,
 			"hooks": {
 				"preToolUse": [
-					{"command":"/usr/bin/wat run --agent cursor --event preToolUse"},
+					{"command":"/usr/bin/wat hook --agent cursor --event preToolUse"},
 					{"type":"prompt","prompt":"skip"}
 				]
 			}
@@ -187,7 +212,7 @@ func TestCollectWatCommands(t *testing.T) {
 func TestFlatWatCommands_filters(t *testing.T) {
 	hooks := map[string][]json.RawMessage{
 		"preToolUse": {
-			json.RawMessage(`{"type":"command","command":"wat run --agent copilot --event preToolUse"}`),
+			json.RawMessage(`{"type":"command","command":"wat hook --agent copilot --event preToolUse"}`),
 			json.RawMessage(`{"type":"command","command":"echo hi"}`),
 			json.RawMessage(`{"type":"prompt","prompt":"x"}`),
 			json.RawMessage(`not-json`),
@@ -209,7 +234,7 @@ func TestFlatWatCommands_filters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cmds) != 1 || cmds[0].configEvent != "preToolUse" || cmds[0].command != "wat run --agent copilot --event preToolUse" {
+	if len(cmds) != 1 || cmds[0].configEvent != "preToolUse" || cmds[0].command != "wat hook --agent copilot --event preToolUse" {
 		t.Fatalf("cmds = %#v", cmds)
 	}
 }
@@ -221,10 +246,10 @@ func TestValidateWatCommand(t *testing.T) {
 		ok      bool
 		wantSub string
 	}{
-		{name: "valid", command: "wat run --agent claude --event PreToolUse", ok: true},
-		{name: "malformed flags", command: "wat run --agent claude", ok: false, wantSub: "invalid wat run command"},
-		{name: "invalid agent", command: "wat run --agent nosuch --event PreToolUse", ok: false, wantSub: "invalid --agent"},
-		{name: "unregistered event is syntactically valid", command: "wat run --agent claude --event NotReal", ok: true},
+		{name: "valid", command: "wat hook --agent claude --event PreToolUse", ok: true},
+		{name: "malformed flags", command: "wat hook --agent claude", ok: false, wantSub: "invalid wat hook command"},
+		{name: "invalid agent", command: "wat hook --agent nosuch --event PreToolUse", ok: false, wantSub: "invalid --agent"},
+		{name: "unregistered event is syntactically valid", command: "wat hook --agent claude --event NotReal", ok: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -280,7 +305,7 @@ func claudeConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
 	events := []string{"PreToolUse"}
 	hooks := map[string][]map[string]any{}
 	for _, event := range events {
-		cmd := installcfg.WatRunCommand(watAbs, "claude", event)
+		cmd := installcfg.WatHookCommand(watAbs, "claude", event)
 		entries := []map[string]any{{
 			"type":    "command",
 			"command": cmd,

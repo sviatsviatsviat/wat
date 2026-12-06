@@ -1,18 +1,20 @@
 // Package run provides the hook process lifecycle and registration inspection
-// for wat hook scripts.
-// Hook authors build one or more UseHooks registrations on sdk/agnostic or a
-// per-agent SDK, then pass them to Serve. Serve merges hooks that share a
-// dialect, reads stdin, selects one agent dialect, peeks the event name,
-// decodes the payload once, dispatches matching handlers, folds typed Output
-// values via Merge/Stop, encodes once, and exits with the appropriate code.
-// Inspect returns the same contributed handlers as a native registration
-// manifest without invoking them.
+// for the handlers that wat's built-in modules register.
+// A module builds one or more UseHooks registrations on sdk/agnostic or a
+// per-agent SDK. wat hook passes the registrations of the enabled modules to
+// Dispatch, which merges hooks that share a dialect, reads the payload,
+// selects the dialect and event it was told to, decodes the payload once,
+// dispatches matching handlers, folds typed Output values via Merge/Stop,
+// encodes once, and returns the exit code. wat install and wat doctor call
+// Inspect to learn the registered native events without invoking any handler.
 //
-// Dialect is auto-detected from the payload (and Cursor may also match via
-// CURSOR_VERSION) unless --agent is passed on the process argv. Event selection
-// peeks hook_event_name unless --event is passed; with --event, missing
-// hook_event_name is allowed. Hint vs payload disagreements warn on stderr and
-// still use the hint.
+// Dispatch takes the agent and event as arguments and they select the dialect
+// and event; the payload is still detected and peeked, but only to warn on
+// stderr when it names a different dialect or event, and the arguments still
+// win. Serve, which reads the same
+// hints from the process argv and otherwise detects the dialect and peeks
+// hook_event_name (Cursor may also match via CURSOR_VERSION), is the
+// stand-alone entry that exits the process.
 //
 // # Handler order and merging
 //
@@ -28,13 +30,13 @@
 // subset.
 //
 // A handler, decode, merge or encode error writes a diagnostic to stderr and
-// exits 1. An event with no registered handler warns on stderr and exits 0
-// without decoding the payload.
+// exits 1. An event, or an agent, with no registered handler warns on stderr
+// and exits 0 without decoding the payload.
 //
 // # Registration has no side effects
 //
-// Registration expressions and package init functions run every time the hook
-// binary starts: on each live invocation and wat test, and when wat install
-// and wat doctor inspect the registrations. Keep them deterministic and free
-// of external side effects, and do runtime work inside handlers.
+// Module registration expressions run every time wat starts a command that
+// reads the hooks: on each wat hook invocation, and when wat install and
+// wat doctor inspect the registrations. Keep them deterministic and free of
+// external side effects, and do runtime work inside handlers.
 package run

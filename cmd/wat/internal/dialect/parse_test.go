@@ -45,3 +45,17 @@ func TestValidate(t *testing.T) {
 		t.Fatal("expected error for unknown agent")
 	}
 }
+
+func TestFailClosedExit(t *testing.T) {
+	tests := map[string]int{
+		"claude":  2, // exit 1 is non-blocking
+		"cursor":  2, // exit 1 is fail-open
+		"copilot": 1, // exit 2 is only a warning
+		"nosuch":  1,
+	}
+	for agent, want := range tests {
+		if got := FailClosedExit(agent); got != want {
+			t.Errorf("FailClosedExit(%q) = %d, want %d", agent, got, want)
+		}
+	}
+}

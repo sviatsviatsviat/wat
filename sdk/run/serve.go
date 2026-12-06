@@ -24,6 +24,34 @@ func Serve(hooks ...Hooks) {
 	os.Exit(code)
 }
 
+// Dispatch merges hooks into a local dialect router, runs one hook dispatch
+// cycle for the native event named event of agent, and returns the process
+// exit code instead of exiting. It reads the payload from in, writes the
+// encoded response to out and diagnostics to errw.
+//
+// agent is a dialect name ("claude", "copilot" or "cursor") and event a native
+// event name such as "PreToolUse"; both are required, and an empty one is a
+// usage error that exits 1. They select the dialect and event; Dispatch still
+// detects the payload's dialect and peeks its hook_event_name, but only to
+// warn on errw when they disagree with the arguments, which still win. When no hooks register the agent, or
+// none handle the event, Dispatch warns on errw and returns 0 without decoding
+// the payload. Nil hooks are skipped.
+func Dispatch(ctx context.Context, agent, event string, in io.Reader, out, errw io.Writer, hooks ...Hooks) int {
+	if agent == "" || event == "" {
+		_, _ = fmt.Fprintln(errw, "run: agent and event are required")
+		return 1
+	}
+	r := newRouter()
+	contribute(r, hooks)
+	if _, ok := r.lookup(agent); !ok {
+		// Drain stdin so the host's write of the payload never meets a closed pipe.
+		_, _ = io.Copy(io.Discard, in)
+		_, _ = fmt.Fprintf(errw, "run: %s: warning: no handlers for %q\n", agent, event)
+		return 0
+	}
+	return serve(ctx, r, in, out, errw, serveHints{agent: agent, event: event})
+}
+
 func contribute(r Registry, hooks []Hooks) {
 	for _, h := range hooks {
 		if h == nil {

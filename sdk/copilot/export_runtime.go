@@ -25,3 +25,8 @@ const HandlerErrorExit = event.HandlerErrorExit
 // PermissionRequest it means deny, and for PostToolUseFailure it carries
 // additional_context in stdout.
 const WarnExit = event.WarnExit
+
+// FailClosedExit is the exit code a runner uses to make Copilot deny when the
+// runner itself fails (1; Copilot treats exit 2 as a warning that lets the
+// operation proceed).
+const FailClosedExit = event.FailClosedExit

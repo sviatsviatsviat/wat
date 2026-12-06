@@ -24,3 +24,7 @@ const HandlerErrorExit = event.HandlerErrorExit
 // PermissionDenyExit is exit code 2. Cursor treats it as block/deny on permission-gating
 // events, equivalent to returning permission:"deny".
 const PermissionDenyExit = event.PermissionDenyExit
+
+// FailClosedExit is the exit code a runner uses to make Cursor deny when the
+// runner itself fails (2; exit 1 is fail-open).
+const FailClosedExit = event.FailClosedExit

@@ -18,6 +18,50 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   run or the configuration is invalid. The command needs only a `.wat/`
   directory, not `hooks.go` or `go.mod`. No modules ship yet, so the command
   runs nothing until the first one is added.
+- `run.Dispatch(ctx, agent, event, in, out, errw, hooks...)` in `sdk/run` runs
+  one hook cycle for the given agent and event in process and returns the exit
+  code instead of exiting the process. `run.Serve` is unchanged.
+- `claude.FailClosedExit`, `copilot.FailClosedExit` and `cursor.FailClosedExit`
+  name the exit code that makes each agent deny when the runner itself fails
+  (2, 1 and 2).
+
+### Changed
+
+- **Breaking:** `wat run` is now `wat hook` and requires both `--agent` and
+  `--event`; it runs the hooks of the modules that `.wat/<module>.toml` files
+  enable instead of a built `.wat/hooks.go` binary. An event that no enabled
+  hook handles writes no response, warns on stderr and exits 0. A missing
+  `.wat/` directory, an invalid configuration, or a hook, decode, merge or
+  encode error exits 1, or with `--fail-closed` the agent's deny code: 2 for
+  Claude Code and Cursor, and 1 for Copilot, which blocks on exit 1 and treats
+  exit 2 as a warning, so the flag changes nothing there. `wat run
+  --fail-closed` exited 2 for Copilot too, which let the operation proceed.
+  Re-run `wat install` so the agents' configs call `wat hook`.
+- **Breaking:** `.wat/hooks.go` projects are no longer built or run. A `.wat/`
+  directory now holds one `<module>.toml` file per enabled module, and wat
+  needs no Go toolchain, `go.mod` or build cache to run hooks. Hooks that
+  lived in a project's `hooks.go` must be provided by a module compiled into
+  wat.
+- **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module
+  compiled into wat, enabling all of the module's checks with their summaries
+  as comments, instead of scaffolding `hooks.go`, `go.mod` and fixtures. It
+  never overwrites an existing file, reports each path as created or kept, and
+  its `--force` flag is gone.
+- **Breaking:** `wat install` derives the events to install from the hooks of
+  the enabled modules, without building anything, and writes
+  `wat hook --agent <agent> --event <event>` commands. Entries written by
+  `wat run` are recognized as wat-managed and are replaced or removed when you
+  re-run `wat install`; `wat doctor` fails on them until you do.
+- **Breaking:** `wat doctor` is reduced to the `.wat/` directory, the module
+  configuration, and the installed entries against the expected events
+  (missing, stale, duplicate, legacy `wat run`, invalid commands, wat on
+  `PATH`). It no longer checks the Go toolchain, `go.mod`, compilation or the
+  hook cache. Exit codes are unchanged.
+
+### Removed
+
+- **Breaking:** `wat test` and its `--fixture`, `--expect` and `--verbose`
+  flags are removed, together with the `.wat/testdata` fixtures it used.
 
 ## [v0.4.0-alpha] - 2026-08-04
 
