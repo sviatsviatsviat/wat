@@ -7,8 +7,14 @@ locally. Its CLI initializes, installs, runs, checks, and diagnoses a
 repository's modules. wat's Go packages are internal: modules are added to wat
 itself rather than imported from outside.
 
-wat does not ship modules yet, so `wat init` writes no module files and
-`wat check` and `wat hook` have nothing to run until modules land.
+wat ships these modules, each with checks and no hooks yet:
+
+- `docs`: `links` reports relative links in Markdown files that point to no
+  file of the repository.
+- `files`: `size` reports regular files git tracks that are larger than
+  512 KiB.
+
+The checks read the repository through git, so run them in a git checkout.
 
 ## Quick start
 
@@ -46,7 +52,7 @@ into wat. A file's presence enables its module and all of its hooks, and each
 check is turned on or off in it:
 
 ```toml
-[checks.file-size]
+[checks.size]
 enabled = true
 ```
 

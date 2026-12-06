@@ -29,8 +29,15 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   not listed are disabled, and an unknown module, check or key is an error.
   Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not
   run or the configuration is invalid. The command needs only a `.wat/`
-  directory. No modules ship yet, so the command runs nothing until the first
-  one is added.
+  directory.
+- The `docs` module: its `links` check reports each relative link in a Markdown
+  file that git tracks, or would track, that points to no file of the
+  repository, as `<file>:<line>: broken link <target>`. Links in code fences,
+  web and `mailto:` links and `#anchors` are not checked; a target starting
+  with `/` is relative to the repository root, and one that leaves the
+  repository is reported.
+- The `files` module: its `size` check reports each regular file git tracks
+  that is larger than 512 KiB.
 
 ### Changed
 
