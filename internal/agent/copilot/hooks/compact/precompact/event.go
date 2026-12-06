@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "PreCompact"
+
 // Event is the PreCompact hook event.
 type Event struct {
 	event.Envelope
@@ -16,7 +18,7 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.PreCompact }
+func (Event) EventName() string { return hookEventName }
 
 // Instructions returns custom compaction instructions.
 func (e Event) Instructions() string {
@@ -26,7 +28,7 @@ func (e Event) Instructions() string {
 // Target returns the GitHub Copilot PreCompact hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.PreCompact, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

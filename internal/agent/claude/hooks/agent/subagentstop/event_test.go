@@ -2,12 +2,10 @@ package subagentstop
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode_SubagentStop(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"SubagentStop","agent_id":"a1","agent_type":"worker","stop_hook_active":true,"last_assistant_message":"done"}`, event.SubagentStop)
+	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"SubagentStop","agent_id":"a1","agent_type":"worker","stop_hook_active":true,"last_assistant_message":"done"}`, hookEventName)
 	if !ev.StopHookActive {
 		t.Fatal("StopHookActive = false, want true")
 	}
@@ -50,7 +48,7 @@ func TestDecode_SubagentStopBackgroundTasksAndCrons(t *testing.T) {
 			}
 		]
 	}`
-	ev := mustDecode[Event](t, raw, event.SubagentStop)
+	ev := mustDecode[Event](t, raw, hookEventName)
 	if ev.AgentTranscriptPath != "/tmp/sub.jsonl" {
 		t.Fatalf("AgentTranscriptPath = %q", ev.AgentTranscriptPath)
 	}

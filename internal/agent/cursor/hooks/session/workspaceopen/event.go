@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "workspaceOpen"
+
 // Event is the workspaceOpen hook event.
 // Event is an app lifecycle hook: it fires in the Cursor desktop app and CLI
 // when a workspace opens or its folders change, and is skipped when there are
@@ -15,12 +17,12 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.WorkspaceOpen }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Cursor workspaceOpen hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.WorkspaceOpen, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

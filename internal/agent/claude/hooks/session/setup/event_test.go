@@ -19,7 +19,7 @@ func TestDecode(t *testing.T) {
 	if !ok {
 		t.Fatalf("got %T", ev)
 	}
-	if typed.EventName() != event.Setup || typed.Trigger != "init" {
+	if typed.EventName() != hookEventName || typed.Trigger != "init" {
 		t.Fatalf("%+v", typed)
 	}
 }
@@ -40,7 +40,7 @@ func TestEncode_Context(t *testing.T) {
 	if !ok {
 		t.Fatalf("missing hookSpecificOutput: %s", out)
 	}
-	if hso["hookEventName"] != event.Setup || hso["additionalContext"] != "deps installed" {
+	if hso["hookEventName"] != hookEventName || hso["additionalContext"] != "deps installed" {
 		t.Fatalf("hso = %v", hso)
 	}
 }

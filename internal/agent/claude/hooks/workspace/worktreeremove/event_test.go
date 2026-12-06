@@ -2,12 +2,10 @@ package worktreeremove
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode_WorktreeRemove(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"WorktreeRemove","worktree_path":"/wt"}`, event.WorktreeRemove)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"WorktreeRemove","worktree_path":"/wt"}`, hookEventName)
 }
 
 func mustDecode[E any](t *testing.T, raw, wantName string) E {

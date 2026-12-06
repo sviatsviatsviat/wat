@@ -53,7 +53,7 @@ func TestEncode_Env(t *testing.T) {
 }
 
 func TestDecode(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"SessionStart","source":"startup","model":"claude-3"}`, event.SessionStart)
+	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"SessionStart","source":"startup","model":"claude-3"}`, hookEventName)
 	if ev.Source != "startup" || ev.Model != "claude-3" {
 		t.Fatalf("session start fields = %+v", ev)
 	}

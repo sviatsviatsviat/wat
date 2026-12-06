@@ -15,7 +15,7 @@ func TestDecode_TaskCompleted(t *testing.T) {
 		"task_description":"Add login and signup endpoints",
 		"teammate_name":"implementer",
 		"team_name":"session-a1b2c3d4"
-	}`, event.TaskCompleted)
+	}`, hookEventName)
 	if ev.TaskID != "task-001" {
 		t.Fatalf("TaskID = %q", ev.TaskID)
 	}

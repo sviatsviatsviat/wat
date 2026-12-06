@@ -9,6 +9,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "PostToolUseFailure"
+
 // Event is the PostToolUseFailure hook event.
 type Event struct {
 	event.Envelope
@@ -18,7 +20,7 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.PostToolUseFailure }
+func (Event) EventName() string { return hookEventName }
 
 // ErrorMessage returns the failure message from the error field.
 func (e Event) ErrorMessage() string {
@@ -39,7 +41,7 @@ func (e Event) ErrorMessage() string {
 // Target returns the GitHub Copilot PostToolUseFailure hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.PostToolUseFailure, Decode: decode}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

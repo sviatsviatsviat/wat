@@ -24,7 +24,7 @@ func TestMarshalHookOutput(t *testing.T) {
 	})
 
 	t.Run("empty outputs", func(t *testing.T) {
-		out, code, err := MarshalHookOutput(Notification, func(top, hso map[string]any) {})
+		out, code, err := MarshalHookOutput("Notification", func(top, hso map[string]any) {})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -37,7 +37,7 @@ func TestMarshalHookOutput(t *testing.T) {
 	})
 
 	t.Run("top-level only", func(t *testing.T) {
-		out, code, err := MarshalHookOutput(Notification, func(top, hso map[string]any) {
+		out, code, err := MarshalHookOutput("Notification", func(top, hso map[string]any) {
 			top["continue"] = false
 			top["systemMessage"] = "stop"
 		})
@@ -60,7 +60,7 @@ func TestMarshalHookOutput(t *testing.T) {
 	})
 
 	t.Run("hook-specific output", func(t *testing.T) {
-		out, code, err := MarshalHookOutput(Notification, func(top, hso map[string]any) {
+		out, code, err := MarshalHookOutput("Notification", func(top, hso map[string]any) {
 			hso["additionalContext"] = "note"
 		})
 		if err != nil {
@@ -77,8 +77,8 @@ func TestMarshalHookOutput(t *testing.T) {
 		if !ok {
 			t.Fatalf("missing hookSpecificOutput: %s", out)
 		}
-		if hso["hookEventName"] != Notification {
-			t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], Notification)
+		if hso["hookEventName"] != "Notification" {
+			t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], "Notification")
 		}
 		if hso["additionalContext"] != "note" {
 			t.Fatalf("additionalContext = %v", hso["additionalContext"])

@@ -104,7 +104,7 @@ func (o output) encodeInto(top, hso map[string]any) {
 
 // Encode renders this output as Claude Code stdout JSON.
 func (o output) Encode() ([]byte, int, error) {
-	return event.MarshalHookOutput(event.PreToolUse, o.encodeInto)
+	return event.MarshalHookOutput(hookEventName, o.encodeInto)
 }
 
 // Merge combines other into this PreToolUse output.

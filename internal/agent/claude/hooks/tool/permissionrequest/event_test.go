@@ -66,7 +66,7 @@ func TestEncode_PermissionRequestUpdatedPermissions(t *testing.T) {
 }
 
 func TestDecode_PermissionRequest(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PermissionRequest","tool_name":"Write","tool_use_id":"t2"}`, event.PermissionRequest)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PermissionRequest","tool_name":"Write","tool_use_id":"t2"}`, hookEventName)
 }
 
 const permissionRequestPayload = `{
@@ -91,7 +91,7 @@ const permissionRequestPayload = `{
 }`
 
 func TestDecode_PermissionRequestSuggestions(t *testing.T) {
-	ev := mustDecode[Event](t, permissionRequestPayload, event.PermissionRequest)
+	ev := mustDecode[Event](t, permissionRequestPayload, hookEventName)
 	if ev.ToolName != "Bash" || ev.SessionID != "abc123" {
 		t.Fatalf("bad event: %+v", ev)
 	}
@@ -152,7 +152,7 @@ func TestMerge_PermissionRequest_updatedPermissionsOverwriteWarns(t *testing.T) 
 }
 
 func TestEncode_PermissionRequestEchoSuggestion(t *testing.T) {
-	ev := mustDecode[Event](t, permissionRequestPayload, event.PermissionRequest)
+	ev := mustDecode[Event](t, permissionRequestPayload, hookEventName)
 	out, _, err := Allow().WithUpdatedPermissions(ev.PermissionSuggestions).Encode()
 	if err != nil {
 		t.Fatal(err)

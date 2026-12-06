@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_PostToolUse(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PostToolUse","tool_name":"Read","tool_response":"file contents"}`, event.PostToolUse)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PostToolUse","tool_name":"Read","tool_response":"file contents"}`, hookEventName)
 
 	t.Run("context", func(t *testing.T) {
 		out, code, err := Context("tool finished").Encode()
@@ -26,8 +26,8 @@ func TestDecode_PostToolUse(t *testing.T) {
 		if !ok {
 			t.Fatalf("missing hookSpecificOutput: %s", out)
 		}
-		if hso["hookEventName"] != event.PostToolUse {
-			t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], event.PostToolUse)
+		if hso["hookEventName"] != hookEventName {
+			t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], hookEventName)
 		}
 		if hso["additionalContext"] != "tool finished" {
 			t.Fatalf("additionalContext = %v", hso["additionalContext"])

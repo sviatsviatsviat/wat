@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_PermissionDenied(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PermissionDenied","tool_name":"Bash"}`, event.PermissionDenied)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PermissionDenied","tool_name":"Bash"}`, hookEventName)
 
 	if !(output{}).IsZero() {
 		t.Fatal("empty permission denied output should be zero")
@@ -33,8 +33,8 @@ func TestDecode_PermissionDenied(t *testing.T) {
 	if !ok {
 		t.Fatalf("missing hookSpecificOutput: %s", out)
 	}
-	if hso["hookEventName"] != event.PermissionDenied {
-		t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], event.PermissionDenied)
+	if hso["hookEventName"] != hookEventName {
+		t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], hookEventName)
 	}
 	if hso["retry"] != true {
 		t.Fatalf("retry = %v", hso["retry"])

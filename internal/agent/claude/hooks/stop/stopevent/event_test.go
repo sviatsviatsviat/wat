@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestEncode_StopBlock(t *testing.T) {
@@ -58,7 +56,7 @@ func TestMerge_StopFollowUpWinsOverContext(t *testing.T) {
 }
 
 func TestDecode_Stop(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"Stop","stop_hook_active":false,"last_assistant_message":"bye"}`, event.Stop)
+	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"Stop","stop_hook_active":false,"last_assistant_message":"bye"}`, hookEventName)
 	if ev.StopHookActive {
 		t.Fatal("StopHookActive = true, want false")
 	}
@@ -123,7 +121,7 @@ func TestDecode_StopBackgroundTasksAndCrons(t *testing.T) {
 			}
 		]
 	}`
-	ev := mustDecode[Event](t, raw, event.Stop)
+	ev := mustDecode[Event](t, raw, hookEventName)
 	if !ev.StopHookActive {
 		t.Fatal("StopHookActive = false, want true")
 	}
@@ -168,7 +166,7 @@ func TestDecode_StopEmptyBackgroundArrays(t *testing.T) {
 		"last_assistant_message":"done",
 		"background_tasks":[],
 		"session_crons":[]
-	}`, event.Stop)
+	}`, hookEventName)
 	if ev.BackgroundTasks == nil || len(ev.BackgroundTasks) != 0 {
 		t.Fatalf("BackgroundTasks = %#v, want empty non-nil", ev.BackgroundTasks)
 	}

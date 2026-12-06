@@ -9,6 +9,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "PostToolUse"
+
 // Event is the PostToolUse hook event.
 type Event struct {
 	event.Envelope
@@ -18,7 +20,7 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.PostToolUse }
+func (Event) EventName() string { return hookEventName }
 
 // ResultText returns the textual tool result.
 func (e Event) ResultText() string {
@@ -36,7 +38,7 @@ func (e Event) ResultRaw() json.RawMessage {
 // Target returns the GitHub Copilot PostToolUse hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.PostToolUse, Decode: decode}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "Stop"
+
 // Event is the Stop (agentStop) hook event.
 // When the host scopes the stop to a subagent, AgentName and/or AgentDisplayName
 // are set; hook authors should check IsSubagent (or those fields) rather than
@@ -27,7 +29,7 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.AgentStop }
+func (Event) EventName() string { return hookEventName }
 
 // IsSubagent reports whether this Stop payload is scoped to a subagent.
 func (e Event) IsSubagent() bool {
@@ -42,7 +44,7 @@ func (e Event) Reason() string {
 // Target returns the GitHub Copilot Stop hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.AgentStop, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

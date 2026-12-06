@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_TeammateIdle(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"TeammateIdle"}`, event.TeammateIdle)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"TeammateIdle"}`, hookEventName)
 
 	out, code, err := Context("").WithContinue(false).WithStopReason("done").Encode()
 	if err != nil {

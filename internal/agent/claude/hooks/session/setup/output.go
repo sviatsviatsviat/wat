@@ -99,7 +99,7 @@ func (o output) Encode() ([]byte, int, error) {
 	if err := runtime.WriteEnvFile(o.env, nil, nil); err != nil {
 		return nil, event.SuccessExit, err
 	}
-	return event.MarshalHookOutput(event.Setup, o.encodeInto)
+	return event.MarshalHookOutput(hookEventName, o.encodeInto)
 }
 
 // Merge combines other into this Setup output.

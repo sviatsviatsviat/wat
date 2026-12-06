@@ -3,8 +3,6 @@ package notification
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 func TestDecode_Notification(t *testing.T) {
@@ -25,7 +23,7 @@ func TestDecode_Notification(t *testing.T) {
 	if !ok {
 		t.Fatalf("got %T", ev)
 	}
-	if note.EventName() != event.Notification {
+	if note.EventName() != hookEventName {
 		t.Fatalf("EventName=%q", note.EventName())
 	}
 	if note.NotificationType != "shell_completed" || note.Message != "shell done" {

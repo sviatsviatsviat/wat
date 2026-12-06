@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "afterMCPExecution"
+
 // Event is the afterMCPExecution hook event.
 //
 // Cursor Hooks docs list input fields only (tool_name, tool_input, result_json,
@@ -20,12 +22,12 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.AfterMCPExecution }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Cursor afterMCPExecution hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.AfterMCPExecution, Decode: decode}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

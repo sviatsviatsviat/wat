@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_PreCompact(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PreCompact","trigger":"manual","custom_instructions":"keep tests"}`, event.PreCompact)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PreCompact","trigger":"manual","custom_instructions":"keep tests"}`, hookEventName)
 }
 
 func TestEncode_PreCompactBlock(t *testing.T) {

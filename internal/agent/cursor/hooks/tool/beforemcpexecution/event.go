@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "beforeMCPExecution"
+
 // Event is the beforeMCPExecution hook event. Cursor calls it before an MCP
 // tool runs so authors can allow, deny, or ask. The wire payload includes
 // tool_name and tool_input plus either url (remote MCP server) or command
@@ -25,12 +27,12 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.BeforeMCPExecution }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Cursor beforeMCPExecution hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.BeforeMCPExecution, Decode: decode}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

@@ -7,6 +7,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "PermissionRequest"
+
 // Event is the PermissionRequest hook event.
 type Event struct {
 	event.Envelope
@@ -14,7 +16,7 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.PermissionRequest }
+func (Event) EventName() string { return hookEventName }
 
 // ShellCommand extracts the shell command when the tool is a shell execution tool.
 func (e Event) ShellCommand() string {
@@ -27,7 +29,7 @@ func (e Event) ShellCommand() string {
 // Target returns the GitHub Copilot PermissionRequest hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.PermissionRequest, Decode: decode}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

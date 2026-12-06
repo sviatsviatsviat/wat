@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_UserPromptExpansion(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"UserPromptExpansion","expansion_type":"slash_command","command_name":"foo"}`, event.UserPromptExpansion)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"UserPromptExpansion","expansion_type":"slash_command","command_name":"foo"}`, hookEventName)
 }
 
 func TestEncode_UserPromptExpansionBlock(t *testing.T) {

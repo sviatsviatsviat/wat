@@ -9,6 +9,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "PostToolBatch"
+
 // Call is one tool invocation entry in a PostToolBatch event.
 type Call struct {
 	event.ToolFields
@@ -24,7 +26,7 @@ type Event struct {
 }
 
 // EventName returns the hook event name.
-func (Event) EventName() string { return event.PostToolBatch }
+func (Event) EventName() string { return hookEventName }
 
 func bindToolInputs(e *Event, raw []byte) {
 	var wire struct {
@@ -46,7 +48,7 @@ func bindToolInputs(e *Event, raw []byte) {
 // Target returns the Claude Code PostToolBatch hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.PostToolBatch, Decode: decode}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

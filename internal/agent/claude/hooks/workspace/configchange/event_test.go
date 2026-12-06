@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_ConfigChange(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"ConfigChange","source":"user_settings","file_path":"/Users/me/.claude/settings.json"}`, event.ConfigChange)
+	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"ConfigChange","source":"user_settings","file_path":"/Users/me/.claude/settings.json"}`, hookEventName)
 	if ev.Source != "user_settings" {
 		t.Fatalf("Source = %q", ev.Source)
 	}

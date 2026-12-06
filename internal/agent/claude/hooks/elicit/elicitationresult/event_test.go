@@ -16,7 +16,7 @@ func TestDecode_ElicitationResult(t *testing.T) {
 		"content":{"username":"alice"},
 		"mode":"form",
 		"elicitation_id":"elicit-123"
-	}`, event.ElicitationResult)
+	}`, hookEventName)
 	if ev.MCPServerName != "my-mcp-server" {
 		t.Fatalf("MCPServerName = %q", ev.MCPServerName)
 	}
@@ -47,7 +47,7 @@ func TestEncode_Decline(t *testing.T) {
 		t.Fatal(err)
 	}
 	hso, ok := got["hookSpecificOutput"].(map[string]any)
-	if !ok || hso["hookEventName"] != event.ElicitationResult || hso["action"] != "decline" {
+	if !ok || hso["hookEventName"] != hookEventName || hso["action"] != "decline" {
 		t.Fatalf("got %s", out)
 	}
 	if !Decline().Stop() {

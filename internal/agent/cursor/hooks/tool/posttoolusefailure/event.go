@@ -6,6 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+const hookEventName = "postToolUseFailure"
+
 // Event is the postToolUseFailure hook event.
 //
 // Cursor Hooks docs list input fields only (error_message, failure_type,
@@ -25,12 +27,12 @@ type Event struct {
 }
 
 // EventName returns the canonical hook event name.
-func (Event) EventName() string { return event.PostToolUseFailure }
+func (Event) EventName() string { return hookEventName }
 
 // Target returns the Cursor postToolUseFailure hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: event.PostToolUseFailure, Decode: decode}
+	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
 }
 
 // Target returns the package-level Target, which lets the generic Hook name the

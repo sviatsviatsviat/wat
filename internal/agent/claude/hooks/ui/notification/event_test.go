@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecode_Notification(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"Notification","notification_type":"idle_prompt","message":"waiting"}`, event.Notification)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"Notification","notification_type":"idle_prompt","message":"waiting"}`, hookEventName)
 
 	out, code, err := Context("idle note").Encode()
 	if err != nil {
@@ -25,8 +25,8 @@ func TestDecode_Notification(t *testing.T) {
 	if !ok {
 		t.Fatalf("missing hookSpecificOutput: %s", out)
 	}
-	if hso["hookEventName"] != event.Notification {
-		t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], event.Notification)
+	if hso["hookEventName"] != hookEventName {
+		t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], hookEventName)
 	}
 	if hso["additionalContext"] != "idle note" {
 		t.Fatalf("additionalContext = %v", hso["additionalContext"])

@@ -3,8 +3,6 @@ package subagentstart
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 func TestDecode_SubagentStart(t *testing.T) {
@@ -13,7 +11,7 @@ func TestDecode_SubagentStart(t *testing.T) {
 		t.Fatal(err)
 	}
 	e, ok := ev.(Event)
-	if !ok || e.Name() != "explore" || e.DisplayName() != "Explore" || e.EventName() != event.SubagentStart {
+	if !ok || e.Name() != "explore" || e.DisplayName() != "Explore" || e.EventName() != hookEventName {
 		t.Fatalf("SubagentStart=%+v", ev)
 	}
 }

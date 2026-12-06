@@ -11,5 +11,5 @@ type Output = event.CommonOutput
 
 // Context returns a context-injection-only Notification result.
 func Context(text string) event.CommonOutput {
-	return event.ContextOutput(event.Notification, text)
+	return event.ContextOutput(hookEventName, text)
 }

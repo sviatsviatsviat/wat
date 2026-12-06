@@ -2,7 +2,6 @@ package subagentstop
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/stop/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 // Output is the response a subagentstop Hook returns, a stopevent.Output.
@@ -14,11 +13,11 @@ type Output = stopevent.Output
 // (same stop_hook_active loop protection as FollowUp). Gate on
 // StopHookActive before returning Context.
 func Context(text string) Output {
-	return stopevent.ContextFor(event.SubagentStop, text)
+	return stopevent.ContextFor(hookEventName, text)
 }
 
 // FollowUp blocks completion with decision "block" and feeds reason back
 // to Claude. Gate on StopHookActive before returning FollowUp.
 func FollowUp(reason string) Output {
-	return stopevent.FollowUpFor(event.SubagentStop, reason)
+	return stopevent.FollowUpFor(hookEventName, reason)
 }

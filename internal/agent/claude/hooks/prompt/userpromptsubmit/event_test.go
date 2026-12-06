@@ -21,7 +21,7 @@ func TestEncode_UserPromptBlock(t *testing.T) {
 }
 
 func TestDecode_UserPromptSubmit(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"UserPromptSubmit","prompt":"hello"}`, event.UserPromptSubmit)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"UserPromptSubmit","prompt":"hello"}`, hookEventName)
 }
 
 func mustDecode[E any](t *testing.T, raw, wantName string) E {

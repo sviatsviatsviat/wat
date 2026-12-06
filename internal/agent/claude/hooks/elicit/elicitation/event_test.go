@@ -16,7 +16,7 @@ func TestDecode_Elicitation(t *testing.T) {
 		"mode":"form",
 		"elicitation_id":"elicit-123",
 		"requested_schema":{"type":"object","properties":{"username":{"type":"string"}}}
-	}`, event.Elicitation)
+	}`, hookEventName)
 	if ev.MCPServerName != "my-mcp-server" {
 		t.Fatalf("MCPServerName = %q", ev.MCPServerName)
 	}
@@ -40,7 +40,7 @@ func TestDecode_Elicitation(t *testing.T) {
 		"message":"Please authenticate",
 		"mode":"url",
 		"url":"https://auth.example.com/login"
-	}`, event.Elicitation)
+	}`, hookEventName)
 	if urlEv.Mode != "url" {
 		t.Fatalf("Mode = %q", urlEv.Mode)
 	}
@@ -63,8 +63,8 @@ func TestDecode_Elicitation(t *testing.T) {
 	if !ok {
 		t.Fatalf("missing hookSpecificOutput: %s", out)
 	}
-	if hso["hookEventName"] != event.Elicitation {
-		t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], event.Elicitation)
+	if hso["hookEventName"] != hookEventName {
+		t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], hookEventName)
 	}
 	if hso["action"] != "accept" {
 		t.Fatalf("action = %v", hso["action"])

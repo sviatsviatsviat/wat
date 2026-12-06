@@ -3,8 +3,6 @@ package erroroccurred
 import (
 	"encoding/json"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 func TestErrorOccurred_DetailNull(t *testing.T) {
@@ -20,7 +18,7 @@ func TestDecode_ErrorOccurred(t *testing.T) {
 		t.Fatal(err)
 	}
 	e, ok := ev.(Event)
-	if !ok || e.EventName() != event.ErrorOccurred {
+	if !ok || e.EventName() != hookEventName {
 		t.Fatalf("got %T %+v", ev, ev)
 	}
 	detail, ok := e.Detail()

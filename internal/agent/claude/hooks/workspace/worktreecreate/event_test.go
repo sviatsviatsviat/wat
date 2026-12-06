@@ -11,7 +11,7 @@ import (
 )
 
 func TestDecode_WorktreeCreate(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"WorktreeCreate","name":"feature-auth"}`, event.WorktreeCreate)
+	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"WorktreeCreate","name":"feature-auth"}`, hookEventName)
 	if ev.Name != "feature-auth" {
 		t.Fatalf("Name = %q", ev.Name)
 	}

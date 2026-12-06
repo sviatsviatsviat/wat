@@ -7,7 +7,7 @@ import (
 )
 
 func TestDecisionOutput_Block(t *testing.T) {
-	out, code, err := BlockDecision(UserPromptExpansion, "no deploy").Encode()
+	out, code, err := BlockDecision("UserPromptExpansion", "no deploy").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,7 @@ func TestDecisionOutput_Block(t *testing.T) {
 }
 
 func TestDecisionOutput_Context(t *testing.T) {
-	out, code, err := ContextDecision(PreCompact, "keep tests").Encode()
+	out, code, err := ContextDecision("PreCompact", "keep tests").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,14 +42,14 @@ func TestDecisionOutput_Context(t *testing.T) {
 	if !ok {
 		t.Fatalf("missing hookSpecificOutput: %s", out)
 	}
-	if hso["hookEventName"] != PreCompact || hso["additionalContext"] != "keep tests" {
+	if hso["hookEventName"] != "PreCompact" || hso["additionalContext"] != "keep tests" {
 		t.Fatalf("got %s", out)
 	}
 }
 
 func TestDecisionOutput_MergeBlockWins(t *testing.T) {
-	a := ContextDecision(ConfigChange, "note")
-	b := BlockDecision(ConfigChange, "blocked")
+	a := ContextDecision("ConfigChange", "note")
+	b := BlockDecision("ConfigChange", "blocked")
 	merged, _, err := a.Merge(b)
 	if err != nil {
 		t.Fatal(err)
@@ -70,7 +70,7 @@ func TestDecisionOutput_MergeBlockWins(t *testing.T) {
 }
 
 func TestExitBlockOutput_Block(t *testing.T) {
-	block := BlockExitBlock(TeammateIdle, "keep working").(exitBlockOutput)
+	block := BlockExitBlock("TeammateIdle", "keep working").(exitBlockOutput)
 	out, code, err := block.Encode()
 	if err != nil {
 		t.Fatal(err)
@@ -87,7 +87,7 @@ func TestExitBlockOutput_Block(t *testing.T) {
 }
 
 func TestExitBlockOutput_Context(t *testing.T) {
-	ctxOut := ContextExitBlock(TaskCreated, "logged").(exitBlockOutput)
+	ctxOut := ContextExitBlock("TaskCreated", "logged").(exitBlockOutput)
 	out, code, err := ctxOut.Encode()
 	if err != nil {
 		t.Fatal(err)
@@ -109,8 +109,8 @@ func TestExitBlockOutput_Context(t *testing.T) {
 }
 
 func TestExitBlockOutput_MergeBlockClearsJSON(t *testing.T) {
-	a := ContextExitBlock(TaskCompleted, "ctx")
-	b := BlockExitBlock(TaskCompleted, "not done")
+	a := ContextExitBlock("TaskCompleted", "ctx")
+	b := BlockExitBlock("TaskCompleted", "not done")
 	merged, _, err := a.Merge(b)
 	if err != nil {
 		t.Fatal(err)

@@ -2,12 +2,10 @@ package subagentstart
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode_SubagentStart(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"SubagentStart","agent_id":"a1","agent_type":"reviewer"}`, event.SubagentStart)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"SubagentStart","agent_id":"a1","agent_type":"reviewer"}`, hookEventName)
 }
 
 func mustDecode[E any](t *testing.T, raw, wantName string) E {

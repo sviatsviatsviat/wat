@@ -9,7 +9,7 @@ import (
 )
 
 func TestDecode_PostToolBatch(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PostToolBatch"}`, event.PostToolBatch)
+	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PostToolBatch"}`, hookEventName)
 }
 
 func TestEncode_PostToolBatchContext(t *testing.T) {

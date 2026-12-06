@@ -2,8 +2,6 @@ package userpromptsubmitted
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 func TestDecode_UserPromptSubmitted(t *testing.T) {
@@ -12,7 +10,7 @@ func TestDecode_UserPromptSubmitted(t *testing.T) {
 		t.Fatal(err)
 	}
 	e, ok := ev.(Event)
-	if !ok || e.Prompt != "hello" || e.EventName() != event.UserPromptSubmitted {
+	if !ok || e.Prompt != "hello" || e.EventName() != hookEventName {
 		t.Fatalf("UserPromptSubmitted=%+v", ev)
 	}
 }
