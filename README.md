@@ -77,10 +77,8 @@ the package design, [Contributing](CONTRIBUTING.md) how to make a change, and th
 ## Development
 
 ```bash
-go vet ./...
-go test ./...
-golangci-lint run ./...
-go build ./cmd/wat
+./scripts/build.sh
+./scripts/check.sh
 ```
 
 The repository also provides a pinned Linux development environment in
