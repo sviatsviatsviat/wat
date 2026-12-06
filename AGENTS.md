@@ -11,7 +11,8 @@ Read these committed references before changing behavior:
 
 ## Commands
 
-- Full check, run after the final change and before saying done: `go vet ./... && go test ./... && golangci-lint run ./... && go build ./cmd/wat`. The Linux [Dev Container](.devcontainer/README.md) is the authoritative environment; CI also runs `govulncheck`, and `go test ./...` on Windows.
+- Run `./scripts/check.sh` after the final change. Coding agents must get a passing run before reporting completion. The script runs vet, tests, lint and the CLI build locally and in Linux CI. CI also runs `govulncheck` on Linux and vet, tests and the build on Windows. The Linux Dev Container has the pinned tools. [Dev Container](.devcontainer/README.md)
+- Run `./scripts/build.sh` to build the CLI in the repository root (`wat` or `wat.exe`).
 - One package: `go test ./cmd/wat/internal/checkrun`. By name: `go test ./internal/agent/claude/... -run TestDecode_PreToolUse`. End to end, which builds the real CLI: `go test ./e2e`.
 - Lint alone: `golangci-lint run ./...`. Outside the Dev Container, install the pinned version: `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0`.
 - Godoc of the portable hook package: `go doc ./internal/portable`.
@@ -57,5 +58,5 @@ Read these committed references before changing behavior:
   - After fixing, run the full check again and send the fixes and rebuttals to the same reviewer with SendMessage, so it judges them against its own findings. Commit when it replies `no findings`.
   - When you and the reviewer disagree, the user judges: a finding it keeps open after your rebuttal, or anything still open after three rounds. Ask with one poll question per finding, your position and the reviewer's as the options. A finding about an exemption or anything under "Stop and ask" goes to the user without a rebuttal round.
 - **Commits:** conventional commits, as the [conventional-commits skill](.agents/skills/conventional-commits/SKILL.md) says. A pull request description covers the whole branch and lists the verification.
-- **Done means:** the full check is green, the request is met, the complete diff (including new files) is inspected and limited to it, the docs and changelog are updated, and in Claude Code the reviewer has no open findings or the user ruled on them.
+- **Done means** `./scripts/check.sh` passed locally after the last edit, the request is met, the complete diff (including new files) is inspected and limited to it, the docs and changelog are updated where needed, and in Claude Code the reviewer has no open findings or the user ruled on them. If the check fails or cannot run, report the failure or blocker and leave the change open.
 - **Report** the behavior changed, the verification performed with results, in Claude Code the review findings you fixed, the ones the reviewer withdrew and the user's rulings, and what was not checked: Windows (CI only), govulncheck outside the Dev Container, a live session of Claude Code, Copilot or Cursor running the hook.
