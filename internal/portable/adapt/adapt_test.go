@@ -10,9 +10,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
 )
 
-type native struct{ skip bool }
+type native struct {
+	hookkit.Event // The adapters only use Target on this fixture.
+	skip          bool
+}
 
-func (native) EventName() string { return "Native" }
 func (native) Target() hookkit.Target {
 	return hookkit.Target{Agent: "fake", Event: "Native"}
 }

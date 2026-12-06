@@ -4,8 +4,3 @@ package posttoolusefailure
 func Context(text string) Output {
 	return output{context: text}
 }
-
-// Noop returns an empty response (silent stdout).
-func Noop() Output {
-	return output{}
-}

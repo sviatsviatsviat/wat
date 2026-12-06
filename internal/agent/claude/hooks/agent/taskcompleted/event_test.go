@@ -46,6 +46,18 @@ func TestEncode_TaskCompletedBlock(t *testing.T) {
 	}
 }
 
+func TestEncode_Context(t *testing.T) {
+	out := Context("more guidance")
+	body, code, err := out.Encode()
+	const want = `{"hookSpecificOutput":{"additionalContext":"more guidance","hookEventName":"TaskCompleted"}}`
+	if err != nil || code != event.SuccessExit || string(body) != want {
+		t.Fatalf("Encode() = (%q, %d, %v), want (%q, %d, nil)", body, code, err, want, event.SuccessExit)
+	}
+	if out.Stop() {
+		t.Fatal("context should allow later hooks to run")
+	}
+}
+
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
 	ev, err := Target().Decode([]byte(raw))

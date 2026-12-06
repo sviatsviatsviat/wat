@@ -5,8 +5,3 @@ package precompact
 func UserMessage(text string) Output {
 	return output{userMessage: text}
 }
-
-// Noop returns an empty response (silent stdout).
-func Noop() Output {
-	return output{}
-}
