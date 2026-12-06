@@ -1,0 +1,8 @@
+# ci-pins: The actions that CI runs are pinned to exact versions.
+#
+# This file's presence enables the module and its hooks. A check without a table
+# here is off; set enabled = false to switch one off.
+
+# Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.
+[checks.actions]
+enabled = true

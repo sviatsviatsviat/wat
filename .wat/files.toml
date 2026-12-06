@@ -1,0 +1,12 @@
+# files: The files git tracks stay small.
+#
+# This file's presence enables the module and its hooks. A check without a table
+# here is off; set enabled = false to switch one off.
+
+# Every regular file git tracks, except the exempt ones, is at most max-kib KiB (default 512).
+[checks.size]
+enabled = true
+# The largest size of a regular file git tracks, in KiB.
+max-kib = 512
+# Globs of tracked files that may be larger, such as "pnpm-lock.yaml" or "testdata/**".
+exempt = []

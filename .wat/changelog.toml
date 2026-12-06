@@ -1,0 +1,12 @@
+# changelog: CHANGELOG.md follows Keep a Changelog.
+#
+# This file's presence enables the module and its hooks. A check without a table
+# here is off; set enabled = false to switch one off.
+
+# CHANGELOG.md follows Keep a Changelog 1.1.0: [Unreleased] first, then releases newest first, each with an entry.
+[checks.format]
+enabled = true
+# What the releases must also agree with: "none" checks only the format, "package-json" requires the version of package.json to equal the newest release, "git-tags" requires a release section for every vX.Y.Z tag reachable from HEAD.
+version-source = "none"
+# Write release headings as "## [vX.Y.Z] - YYYY-MM-DD" instead of "## [X.Y.Z] - YYYY-MM-DD".
+v-prefix = true

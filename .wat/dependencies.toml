@@ -1,0 +1,15 @@
+# dependencies: An agent asks the user before it adds a dependency.
+#
+# This file's presence enables the module and its hooks. A check without a table
+# here is off; set enabled = false to switch one off.
+
+# Settings that all of the module's hooks share.
+[hooks]
+# Text the guard's reasons end with, such as the repository rule that asks for approval. Empty adds nothing.
+cite = '(AGENTS.md "Dependencies")'
+# RE2 patterns of a shell command that adds a dependency.
+commands = ['\bgo\s+get\s']
+# Files that declare dependencies; repeatable. Set exactly one of json-keys (the top-level objects whose keys are dependencies) and line (an RE2 pattern read line by line whose first group names a dependency).
+[[hooks.manifest]]
+glob = "go.mod"
+line = '^\s*(?:require\s+)?([\w.~-]+(?:/[\w.~-]+)+)\s+v\S+'
