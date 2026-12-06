@@ -10,27 +10,20 @@ const hookEventName = "PermissionDenied"
 
 // Event is the PermissionDenied hook event.
 type Event struct {
+	hookkit.EventMetadata[claudePermissionDeniedEvent] `json:"-"`
 	event.Envelope
 	event.ToolFields
 	// Reason is the classifier denial reason.
 	Reason string `json:"reason"`
 }
 
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Claude Code PermissionDenied hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
-}
+func Target() hookkit.Target { return claudePermissionDeniedEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudePermissionDeniedEvent struct{}
 
-func decode(raw []byte) (hookkit.Event, error) {
-	return hookkit.DecodeEventErr(runtime.Codec, raw, func(e *Event, raw []byte) error {
-		return e.BindToolInput(raw)
-	})
+// Target describes the native event without inspecting a decoded payload.
+func (claudePermissionDeniedEvent) Target() hookkit.Target {
+	return hookkit.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindToolInput)
 }

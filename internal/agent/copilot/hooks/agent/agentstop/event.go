@@ -19,6 +19,7 @@ const hookEventName = "Stop"
 // already forced continuation for this turn, and another FollowUp risks a loop.
 // Copilot also caps consecutive block decisions; prefer gating on this flag.
 type Event struct {
+	hookkit.EventMetadata[copilotStopEvent] `json:"-"`
 	event.Envelope
 	event.AgentIdentity
 	// StopReason is the stop reason.
@@ -27,9 +28,6 @@ type Event struct {
 	// turn to continue. Gate FollowUp on this flag to avoid runaway loops.
 	StopHookActive bool `json:"stop_hook_active"`
 }
-
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
 
 // IsSubagent reports whether this Stop payload is scoped to a subagent.
 func (e Event) IsSubagent() bool {
@@ -43,10 +41,11 @@ func (e Event) Reason() string {
 
 // Target returns the GitHub Copilot Stop hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return copilotStopEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type copilotStopEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (copilotStopEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

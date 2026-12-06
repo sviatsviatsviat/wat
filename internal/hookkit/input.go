@@ -2,8 +2,20 @@ package hookkit
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 )
+
+// BindPayload validates the native tool name and binds the named input field
+// from raw. An absent field binds an input without raw JSON. An invalid name
+// returns missingName and leaves in unchanged.
+func (in *Input) BindPayload(tool string, raw []byte, field string, missingName string) error {
+	if strings.TrimSpace(tool) == "" {
+		return errors.New(missingName)
+	}
+	*in = NewInput(tool, RawObjectField(raw, field))
+	return nil
+}
 
 // Input is a tool name bound to raw tool-input JSON, shared by agent SDKs.
 type Input struct {

@@ -10,6 +10,7 @@ const hookEventName = "PostCompact"
 
 // Event is the PostCompact hook event.
 type Event struct {
+	hookkit.EventMetadata[claudePostCompactEvent] `json:"-"`
 	event.Envelope
 	// Trigger is the compaction trigger ("manual" or "auto").
 	Trigger string `json:"trigger"`
@@ -17,15 +18,13 @@ type Event struct {
 	CompactSummary string `json:"compact_summary"`
 }
 
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Claude Code PostCompact hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return claudePostCompactEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudePostCompactEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (claudePostCompactEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

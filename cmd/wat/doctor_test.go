@@ -1,13 +1,14 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
 	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
@@ -17,32 +18,24 @@ import (
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/portable/sessionend"
 )
 
 // doctorConfig is the .wat/demo.toml that enables the demo module's one hook.
 const doctorConfig = ""
 
 func doctorTestModules() []module.Module {
-	return []module.Module{{
-		Name: "demo",
-		Hooks: []module.Hook{
-			sessionEndHook(),
-		},
-	}}
+	return []module.Module{
+		hooktest.SessionEndModule(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
+	}
 }
 
 func TestRunDoctor_missingWatProject(t *testing.T) {
 	dir := t.TempDir()
 	deps := doctorTestDeps(dir, filepath.Join(dir, "wat"))
 
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitCheckFailed {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "no .wat/ directory found") {
-		t.Fatalf("output: %s", outBuf.String())
+	out := checkedDoctor(t, deps, exitCheckFailed)
+	if !strings.Contains(out, "no .wat/ directory found") {
+		t.Fatalf("output: %s", out)
 	}
 }
 
@@ -53,13 +46,9 @@ func TestRunDoctor_invalidConfig(t *testing.T) {
 	}
 	deps := doctorTestDeps(project, watAbs)
 
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitCheckFailed {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), `no module named "nosuch"`) {
-		t.Fatalf("output: %s", outBuf.String())
+	out := checkedDoctor(t, deps, exitCheckFailed)
+	if !strings.Contains(out, `no module named "nosuch"`) {
+		t.Fatalf("output: %s", out)
 	}
 }
 
@@ -67,13 +56,9 @@ func TestRunDoctor_allPass(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
 	deps := doctorTestDeps(project, watAbs)
 
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitOK {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
-	}
-	if strings.Contains(outBuf.String(), "FAIL") || strings.Contains(outBuf.String(), "WARN") {
-		t.Fatalf("output: %s", outBuf.String())
+	out := checkedDoctor(t, deps, exitOK)
+	if strings.Contains(out, "FAIL") || strings.Contains(out, "WARN") {
+		t.Fatalf("output: %s", out)
 	}
 }
 
@@ -96,13 +81,9 @@ func TestRunDoctor_watNotOnPath(t *testing.T) {
 	deps := doctorTestDeps(project, watAbs)
 	deps.LookPath = func(string) (string, error) { return "", os.ErrNotExist }
 
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitOK {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "wat not found on PATH") {
-		t.Fatalf("output: %s", outBuf.String())
+	out := checkedDoctor(t, deps, exitOK)
+	if !strings.Contains(out, "wat not found on PATH") {
+		t.Fatalf("output: %s", out)
 	}
 }
 
@@ -110,28 +91,13 @@ func TestRunDoctor_missingInstallEntry(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
 	deps := doctorTestDeps(project, watAbs)
 	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
-	var f hostcursor.File
-	data, err := os.ReadFile(cursorPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(data, &f); err != nil {
-		t.Fatal(err)
-	}
+	f := readFixtureJSON[hostcursor.File](t, cursorPath)
 	delete(f.Hooks, cursorSessionEnd)
-	b, _ := json.MarshalIndent(f, "", "  ")
-	b = append(b, '\n')
-	if err := os.WriteFile(cursorPath, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFixtureJSON(t, cursorPath, f)
 
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitOK {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "missing hook entry") {
-		t.Fatalf("output: %s", outBuf.String())
+	out := checkedDoctor(t, deps, exitOK)
+	if !strings.Contains(out, "missing hook entry") {
+		t.Fatalf("output: %s", out)
 	}
 }
 
@@ -142,13 +108,9 @@ func TestRunDoctor_staleEntryOfDisabledModule(t *testing.T) {
 	}
 	deps := doctorTestDeps(project, watAbs)
 
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitCheckFailed {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "unregistered --event") {
-		t.Fatalf("output: %s", outBuf.String())
+	out := checkedDoctor(t, deps, exitCheckFailed)
+	if !strings.Contains(out, "unregistered --event") {
+		t.Fatalf("output: %s", out)
 	}
 }
 
@@ -165,60 +127,33 @@ func TestRunDoctor_invalidEventInConfig(t *testing.T) {
 			}},
 		},
 	}
-	b, _ := json.MarshalIndent(settings, "", "  ")
-	b = append(b, '\n')
-	if err := os.WriteFile(claudePath, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFixtureJSON(t, claudePath, settings)
 
-	outBuf := captureStdout(t)
-	code := runDoctor(doctorTestDeps(project, watAbs))
-	if code != exitCheckFailed {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "unregistered --event") {
-		t.Fatalf("output: %s", outBuf.String())
+	out := checkedDoctor(t, doctorTestDeps(project, watAbs), exitCheckFailed)
+	if !strings.Contains(out, "unregistered --event") {
+		t.Fatalf("output: %s", out)
 	}
 }
 
 func TestRunDoctor_disableAllHooks(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
 	claudePath := filepath.Join(project, ".claude", "settings.json")
-	var settings hostclaude.Settings
-	data, err := os.ReadFile(claudePath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(data, &settings); err != nil {
-		t.Fatal(err)
-	}
+	settings := readFixtureJSON[hostclaude.Settings](t, claudePath)
 	settings.DisableAllHooks = true
-	b, _ := json.MarshalIndent(settings, "", "  ")
-	b = append(b, '\n')
-	if err := os.WriteFile(claudePath, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFixtureJSON(t, claudePath, settings)
 
-	outBuf := captureStdout(t)
-	code := runDoctor(doctorTestDeps(project, watAbs))
-	if code != exitOK {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "disableAllHooks is true") {
-		t.Fatalf("output: %s", outBuf.String())
+	out := checkedDoctor(t, doctorTestDeps(project, watAbs), exitOK)
+	if !strings.Contains(out, "disableAllHooks is true") {
+		t.Fatalf("output: %s", out)
 	}
 }
 
 func TestRunDoctor_noInstallConfigs(t *testing.T) {
 	project, watAbs := doctorTestProject(t, doctorProjectOpts{skipInstall: true})
 
-	outBuf := captureStdout(t)
-	code := runDoctor(doctorTestDeps(project, watAbs))
-	if code != exitOK {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "hook config file missing") {
-		t.Fatalf("output: %s", outBuf.String())
+	out := checkedDoctor(t, doctorTestDeps(project, watAbs), exitOK)
+	if !strings.Contains(out, "hook config file missing") {
+		t.Fatalf("output: %s", out)
 	}
 }
 
@@ -297,9 +232,11 @@ func captureStdout(t *testing.T) *strings.Builder {
 	return buf
 }
 
-// sessionEndHook is a portable SessionEnd hook resolved for every agent.
-func sessionEndHook() module.Hook {
-	run := func(context.Context, module.Env, sessionend.Event) error { return nil }
-	return module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{sessionend.Hook{Run: run}}}},
-		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())[0].Hooks[0]
+func checkedDoctor(t *testing.T, deps doctorDeps, wantCode int) string {
+	t.Helper()
+	stdout := captureStdout(t)
+	if code := runDoctor(deps); code != wantCode {
+		t.Fatalf("exit = %d, want %d\n%s", code, wantCode, stdout.String())
+	}
+	return stdout.String()
 }

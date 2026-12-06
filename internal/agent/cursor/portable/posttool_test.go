@@ -1,8 +1,9 @@
 package portable
 
 import (
-	"encoding/json"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/afterfileedit"
 	"github.com/sviatsviatsviat/wat/internal/portable/tools"
@@ -17,10 +18,7 @@ func TestMapAfterFileEdit(t *testing.T) {
 	if ev.Tool == nil || ev.Tool.Name != tools.ToolEdit || ev.Tool.Native != afterfileedit.Target().Event {
 		t.Fatalf("tool = %#v", ev.Tool)
 	}
-	var input map[string]any
-	if err := json.Unmarshal(ev.Tool.Input.Raw(), &input); err != nil {
-		t.Fatal(err)
-	}
+	input := hooktest.Object(t, ev.Tool.Input.Raw())
 	if input["file_path"] != "/w/main.go" {
 		t.Fatalf("file_path = %v", input["file_path"])
 	}

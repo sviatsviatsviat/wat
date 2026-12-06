@@ -4,136 +4,129 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
+// DecisionFields holds the block decision and additional context understood
+// by several Claude hook events. The zero value makes no decision.
+type DecisionFields struct {
+	// EventName is the native hook that receives this decision.
+	EventName string
+	// Block stops the action when true.
+	Block bool
+	// Reason explains a block to Claude.
+	Reason string
+	// Context is additional model context.
+	Context string
+}
+
+// IsZero reports whether the decision would add no response fields.
+func (d DecisionFields) IsZero() bool { return !d.Block && d.Reason == "" && d.Context == "" }
+
+// Apply writes the block decision to top and context to hookSpecificOutput.
+func (d DecisionFields) Apply(top, hso map[string]any) {
+	ApplyBlock(top, d.Block, d.Reason)
+	ApplyAdditionalContext(hso, d.Context)
+}
+
+// Merge combines the decision and context from other. The first non-empty
+// event name is retained for encoding the merged response.
+func (d DecisionFields) Merge(other DecisionFields) DecisionFields {
+	block, reason := MergeBlock(d.Block, d.Reason, other.Block, other.Reason)
+	d.Block, d.Reason = block, reason
+	d.Context = hookkit.JoinContextStrings(d.Context, other.Context)
+	if d.EventName == "" {
+		d.EventName = other.EventName
+	}
+	return d
+}
+
+// ApplyBlock writes a top-level block decision and its optional explanation.
+func ApplyBlock(top map[string]any, block bool, reason string) {
+	if !block {
+		return
+	}
+	top["decision"] = "block"
+	if reason != "" {
+		top["reason"] = reason
+	}
+}
+
+// MergeBlock applies the precedence of Claude's JSON block decisions. A block
+// wins over an absent decision and a later block can replace its explanation.
+func MergeBlock(a bool, aReason string, b bool, bReason string) (bool, string) {
+	left, right := "", ""
+	if a {
+		left = "block"
+	}
+	if b {
+		right = "block"
+	}
+	decision, reason := hookkit.MergeRankedString(left, aReason, right, bReason, hookkit.BlockDecisionRankString)
+	return decision == "block", reason
+}
+
 // DecisionOutput is a response for Claude events that accept top-level
 // decision:"block" plus optional additionalContext and shared Common fields.
 // Construct via ContextDecision / BlockDecision and With* methods. A nil value
 // is a no-op. Encode always uses SuccessExit; Claude only processes JSON on
 // exit 0.
-type DecisionOutput interface {
+type DecisionOutput[E any] interface {
 	hookkit.Output
-	isDecisionOutput()
 	// WithAdditionalContext injects model context.
-	WithAdditionalContext(text string) DecisionOutput
-	// WithContinue sets whether Claude should continue the session.
-	WithContinue(v bool) DecisionOutput
-	// WithStopReason explains why the session was stopped.
-	WithStopReason(reason string) DecisionOutput
-	// WithSuppressOutput suppresses hook stdout when true.
-	WithSuppressOutput(v bool) DecisionOutput
-	// WithSystemMessage sets a user-visible system message.
-	WithSystemMessage(msg string) DecisionOutput
-	// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-	WithTerminalSequence(seq string) DecisionOutput
+	WithAdditionalContext(text string) DecisionOutput[E]
+	CommonSetters[decisionOutputFields[E], DecisionOutput[E]]
 }
 
-type decisionOutput struct {
-	Common
-	eventName         string
-	block             bool
-	reason            string
-	additionalContext string
+type decisionOutput[E any] struct {
+	CommonState[decisionOutput[E], decisionOutputFields[E], DecisionOutput[E]]
 }
 
-func (decisionOutput) isDecisionOutput() {}
-
-// ContextDecision returns a DecisionOutput with optional additional context.
-func ContextDecision(eventName, text string) DecisionOutput {
-	return decisionOutput{eventName: eventName, additionalContext: text}
+type decisionOutputFields[E any] struct {
+	DecisionFields
 }
 
-// BlockDecision returns a DecisionOutput with decision:"block" and reason.
-func BlockDecision(eventName, reason string) DecisionOutput {
-	return decisionOutput{eventName: eventName, block: true, reason: reason}
+// ContextDecision returns a DecisionOutput[E] with optional additional context.
+func ContextDecision[E any](eventName, text string) DecisionOutput[E] {
+	return decisionOutputFields[E]{DecisionFields: DecisionFields{EventName: eventName, Context: text}}.WithCommon(Common{})
+}
+
+// BlockDecision returns a DecisionOutput[E] with decision:"block" and reason.
+func BlockDecision[E any](eventName, reason string) DecisionOutput[E] {
+	return decisionOutputFields[E]{DecisionFields: DecisionFields{EventName: eventName, Block: true, Reason: reason}}.WithCommon(Common{})
 }
 
 // IsZero reports whether this hook response is empty.
-func (o decisionOutput) IsZero() bool {
-	return o.Common.IsZero() && !o.block && o.reason == "" && o.additionalContext == ""
-}
-
-// WithAdditionalContext injects model context.
-func (o decisionOutput) WithAdditionalContext(text string) DecisionOutput {
-	o.additionalContext = text
-	return o
-}
-
-// WithContinue sets whether Claude should continue the session.
-func (o decisionOutput) WithContinue(v bool) DecisionOutput {
-	o.Common = o.Common.WithContinue(v)
-	return o
-}
-
-// WithStopReason explains why the session was stopped.
-func (o decisionOutput) WithStopReason(reason string) DecisionOutput {
-	o.Common = o.Common.WithStopReason(reason)
-	return o
-}
-
-// WithSuppressOutput suppresses hook stdout when true.
-func (o decisionOutput) WithSuppressOutput(v bool) DecisionOutput {
-	o.Common = o.Common.WithSuppressOutput(v)
-	return o
-}
-
-// WithSystemMessage sets a user-visible system message.
-func (o decisionOutput) WithSystemMessage(msg string) DecisionOutput {
-	o.Common = o.Common.WithSystemMessage(msg)
-	return o
-}
-
-// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-func (o decisionOutput) WithTerminalSequence(seq string) DecisionOutput {
-	o.Common = o.Common.WithTerminalSequence(seq)
-	return o
-}
-
-func (o decisionOutput) encodeInto(top, hso map[string]any) {
-	ApplyCommon(top, o.Common)
-	if o.block {
-		top["decision"] = "block"
-		if o.reason != "" {
-			top["reason"] = o.reason
-		}
-	}
-	if o.additionalContext != "" {
-		hso["additionalContext"] = o.additionalContext
-	}
-}
-
-// Encode renders this output as Claude Code stdout JSON with SuccessExit.
-func (o decisionOutput) Encode() ([]byte, int, error) {
-	return MarshalHookOutput(o.eventName, o.encodeInto)
-}
-
-// Merge combines other into this DecisionOutput.
-func (o decisionOutput) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(decisionOutput)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	mergedCommon, warnings := o.Common.Merge(b.Common)
-	oDec, bDec := "", ""
-	if o.block {
-		oDec = "block"
-	}
-	if b.block {
-		bDec = "block"
-	}
-	dec, reason := hookkit.MergeRankedString(oDec, o.reason, bDec, b.reason, hookkit.BlockDecisionRankString)
-	eventName := o.eventName
-	if eventName == "" {
-		eventName = b.eventName
-	}
-	return decisionOutput{
-		Common:            mergedCommon,
-		eventName:         eventName,
-		block:             dec == "block",
-		reason:            reason,
-		additionalContext: hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
-	}, warnings, nil
+func (o decisionOutput[E]) IsZero() bool {
+	return o.Common.IsZero() && o.Fields.IsZero()
 }
 
 // Stop reports whether remaining handlers should be skipped.
-func (o decisionOutput) Stop() bool {
-	return o.Common.Stop() || o.block
+func (o decisionOutput[E]) Stop() bool {
+	return o.Common.Stop() || o.Fields.Block
+}
+
+// WithAdditionalContext injects model context.
+func (o decisionOutput[E]) WithAdditionalContext(text string) DecisionOutput[E] {
+	o.Fields.Context = text
+	return o
+}
+
+func (f decisionOutputFields[E]) encodeInto(top, hso map[string]any) {
+	f.Apply(top, hso)
+}
+
+// EncodeCommon renders this output as Claude Code stdout JSON with SuccessExit.
+func (f decisionOutputFields[E]) EncodeCommon(common Common) ([]byte, int, error) {
+	return MarshalCommonOutput(f.EventName, common, f.encodeInto)
+}
+
+// WithCommon rebuilds the response with replacement common fields.
+func (f decisionOutputFields[E]) WithCommon(common Common) DecisionOutput[E] {
+	return NewResponse[decisionOutput[E]](common, f)
+}
+
+// MergeFields folds the response fields for this event.
+func (f decisionOutputFields[E]) MergeFields(b decisionOutputFields[E], mergedCommon Common, warnings []string) (hookkit.Output, []string, error) {
+	merged := decisionOutputFields[E]{
+		DecisionFields: f.Merge(b.DecisionFields),
+	}
+	return merged.WithCommon(mergedCommon), warnings, nil
 }

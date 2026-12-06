@@ -1,12 +1,7 @@
 package subagentstart_test
 
 import (
-	"context"
 	"testing"
-
-	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 
 	claudesub "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstart"
 	copilotsub "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstart"
@@ -27,13 +22,8 @@ func TestHook_Targets(t *testing.T) {
 }
 
 func TestHook_Contract(t *testing.T) {
-	hooktest.Contract(t, cases, func(run func(hooktest.Observed) error) module.Hook {
-		if run == nil {
-			return newHook(nil)
-		}
-		return newHook(func(_ context.Context, _ module.Env, e subagentstart.Event) error {
-			return run(hooktest.Observed{Agent: e.Agent, Name: e.Name})
-		})
+	hooktest.CheckContract(t, cases, hooktest.Observe(newHook), func(e subagentstart.Event) hooktest.Observed {
+		return hooktest.Observed{Agent: e.Agent, Name: e.Name}
 	})
 }
 
@@ -44,22 +34,11 @@ func TestHook_RunEvent(t *testing.T) {
 		"copilot/SubagentStart": `{"Agent":"copilot","Name":"SubagentStart","Session":"s1","Cwd":"","TranscriptPath":"","Subagent":{"ID":"","Type":"explore","Task":"","Summary":"","Status":"","TranscriptPath":"","LoopCount":0}}`,
 		"cursor/subagentStart":  `{"Agent":"cursor","Name":"subagentStart","Session":"c1","Cwd":"","TranscriptPath":"","Subagent":{"ID":"a1","Type":"explore","Task":"look","Summary":"","Status":"","TranscriptPath":"","LoopCount":0}}`,
 	}
-	for _, c := range cases {
-		t.Run(c.Name(), func(t *testing.T) {
-			var got subagentstart.Event
-			hooktest.Invoke(t, newHook(func(_ context.Context, _ module.Env, e subagentstart.Event) error {
-				got = e
-				return nil
-			}), c)
-			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
-		})
-	}
+	hooktest.CheckEvents(t, cases, hooktest.Observe(newHook), wantEvents)
 }
 
 // newHook is the hook of the portable event as wat resolves it with the manifest
 // of every agent.
 func newHook(run subagentstart.Run) module.Hook {
-	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{subagentstart.Hook{Run: run}}}},
-		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
-	return mods[0].Hooks[0]
+	return hooktest.Resolve(subagentstart.Hook{Run: run})
 }

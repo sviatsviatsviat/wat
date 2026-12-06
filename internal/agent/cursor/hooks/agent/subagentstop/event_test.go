@@ -5,24 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/stopevent"
 )
-
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
 
 const cursorSubagentStop = `{
   "conversation_id": "c1",
@@ -49,7 +35,7 @@ const cursorSubagentStop = `{
 }`
 
 func TestDecode_SubagentStop(t *testing.T) {
-	ev := mustDecode[Event](t, cursorSubagentStop)
+	ev := hooktest.Decode[Event](t, Target(), cursorSubagentStop)
 
 	if ev.SubagentID != "sa1" {
 		t.Errorf("SubagentID = %q, want sa1", ev.SubagentID)
@@ -91,7 +77,7 @@ func TestDecode_SubagentStop(t *testing.T) {
 }
 
 func TestDecode_SubagentStop_nullTranscript(t *testing.T) {
-	ev := mustDecode[Event](t, `{"hook_event_name":"subagentStop","conversation_id":"c1","subagent_type":"explore","status":"aborted","task":"t","description":"d","summary":"","duration_ms":1,"message_count":0,"tool_call_count":0,"loop_count":1,"modified_files":[],"agent_transcript_path":null}`)
+	ev := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"subagentStop","conversation_id":"c1","subagent_type":"explore","status":"aborted","task":"t","description":"d","summary":"","duration_ms":1,"message_count":0,"tool_call_count":0,"loop_count":1,"modified_files":[],"agent_transcript_path":null}`)
 	if ev.AgentTranscriptPath != nil {
 		t.Fatalf("AgentTranscriptPath = %v, want nil", ev.AgentTranscriptPath)
 	}

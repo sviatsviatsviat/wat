@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
@@ -13,13 +15,7 @@ import (
 )
 
 func TestEncode_PreToolDeny(t *testing.T) {
-	out, code, err := Deny("destructive command").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != event.SuccessExit {
-		t.Fatalf("exit = %d", code)
-	}
+	out := hooktest.Encode(t, Deny("destructive command"), event.SuccessExit)
 	if !strings.Contains(string(out), `"permissionDecision":"deny"`) {
 		t.Fatalf("bad output: %s", out)
 	}
@@ -56,31 +52,19 @@ func TestDecode_PreToolUse(t *testing.T) {
 
 func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 	raw := []byte(`{"session_id":"s1","hook_event_name":"PreToolUse","cwd":"/w","tool_name":123}`)
-	_, err := Target().Decode(raw)
-	if err == nil {
-		t.Fatal("expected error")
-	}
-	if !errors.Is(err, runtime.ErrDecodePayload) {
-		t.Fatalf("errors.Is ErrDecodePayload = false, err = %v", err)
-	}
+	hooktest.AssertDecodeError(t, Target(), raw, runtime.ErrDecodePayload)
 }
 
 func TestMerge_PreToolUse_denyBeatsAllowAndStops(t *testing.T) {
 	a := Allow().WithAdditionalContext("ctx-a")
 	b := Deny("nope").WithAdditionalContext("ctx-b")
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 0 {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b)
 	out := merged.(output)
-	if out.decision != event.DecisionDeny || out.reason != "nope" {
-		t.Fatalf("decision = %q reason = %q", out.decision, out.reason)
+	if out.Fields.decision != event.DecisionDeny || out.Fields.reason != "nope" {
+		t.Fatalf("decision = %q reason = %q", out.Fields.decision, out.Fields.reason)
 	}
-	if out.additionalContext != "ctx-a\n\nctx-b" {
-		t.Fatalf("context = %q", out.additionalContext)
+	if out.Fields.additionalContext != "ctx-a\n\nctx-b" {
+		t.Fatalf("context = %q", out.Fields.additionalContext)
 	}
 	if !merged.Stop() {
 		t.Fatal("deny should stop")
@@ -93,8 +77,8 @@ func TestMerge_PreToolUse_deferBeatsAskAndAllow(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := merged.(output)
-	if out.decision != event.DecisionDefer {
-		t.Fatalf("decision = %q, want defer", out.decision)
+	if out.Fields.decision != event.DecisionDefer {
+		t.Fatalf("decision = %q, want defer", out.Fields.decision)
 	}
 	if merged.Stop() {
 		t.Fatal("defer should not stop")
@@ -104,8 +88,8 @@ func TestMerge_PreToolUse_deferBeatsAskAndAllow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if merged.(output).decision != event.DecisionDefer {
-		t.Fatalf("decision = %q, want defer over allow", merged.(output).decision)
+	if merged.(output).Fields.decision != event.DecisionDefer {
+		t.Fatalf("decision = %q, want defer over allow", merged.(output).Fields.decision)
 	}
 }
 
@@ -115,8 +99,8 @@ func TestMerge_PreToolUse_denyBeatsDefer(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := merged.(output)
-	if out.decision != event.DecisionDeny || out.reason != "nope" {
-		t.Fatalf("decision = %q reason = %q", out.decision, out.reason)
+	if out.Fields.decision != event.DecisionDeny || out.Fields.reason != "nope" {
+		t.Fatalf("decision = %q reason = %q", out.Fields.decision, out.Fields.reason)
 	}
 	if !merged.Stop() {
 		t.Fatal("deny should stop")
@@ -124,13 +108,7 @@ func TestMerge_PreToolUse_denyBeatsDefer(t *testing.T) {
 }
 
 func TestEncode_PreToolDefer(t *testing.T) {
-	body, code, err := Defer().Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit = %d, want 0", code)
-	}
+	body := hooktest.Encode(t, Defer(), 0)
 	if !strings.Contains(string(body), `"permissionDecision":"defer"`) {
 		t.Fatalf("body = %s", body)
 	}
@@ -142,16 +120,10 @@ func TestMerge_PreToolUse_updatedInputOverwriteWarns(t *testing.T) {
 	origFirst := maps.Clone(first)
 	a := Allow().WithUpdatedInput(first)
 	b := Allow().WithUpdatedInput(second)
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 1 || warnings[0] != "updatedInput: overwritten by later handler" {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b, "updatedInput: overwritten by later handler")
 	out := merged.(output)
-	if out.updatedInput["command"] != "echo b" {
-		t.Fatalf("updatedInput = %v", out.updatedInput)
+	if out.Fields.updatedInput["command"] != "echo b" {
+		t.Fatalf("updatedInput = %v", out.Fields.updatedInput)
 	}
 	if !maps.Equal(first, origFirst) {
 		t.Fatalf("caller map mutated: %v", first)

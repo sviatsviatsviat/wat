@@ -1,8 +1,6 @@
 package beforesubmitprompt
 
 import (
-	"encoding/json"
-
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
@@ -20,66 +18,66 @@ type Output interface {
 }
 
 type output struct {
+	hookkit.ResponseState[output, promptFields]
+}
+
+type promptFields struct {
 	cont        *bool
 	userMessage string
+}
+
+func (f promptFields) response() output {
+	return output{hookkit.ResponseState[output, promptFields]{Fields: f}}
 }
 
 func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.cont == nil && o.userMessage == ""
+	return o.Fields.cont == nil && o.Fields.userMessage == ""
 }
 
 // WithContinue sets whether prompt submission should continue.
 func (o output) WithContinue(v bool) Output {
-	o.cont = &v
+	o.Fields.cont = &v
 	return o
 }
 
 // WithUserMessage sets a user-facing message when blocking.
 func (o output) WithUserMessage(msg string) Output {
-	o.userMessage = msg
+	o.Fields.userMessage = msg
 	return o
 }
 
-// Encode renders this output as Cursor stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
+// EncodeFields renders this output as Cursor stdout JSON.
+func (f promptFields) EncodeFields() ([]byte, int, error) {
 	out := map[string]any{}
-	if o.cont != nil {
-		out["continue"] = *o.cont
+	if f.cont != nil {
+		out["continue"] = *f.cont
 	}
-	if o.userMessage != "" {
-		out["user_message"] = o.userMessage
+	if f.userMessage != "" {
+		out["user_message"] = f.userMessage
 	}
-	if len(out) == 0 {
-		return nil, 0, nil
-	}
-	b, err := json.Marshal(out)
-	return b, 0, err
+	return hookkit.EncodeObject(out)
 }
 
-// Merge combines other into this beforeSubmitPrompt output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
+// MergeFields folds the response fields for this event.
+func (f promptFields) MergeFields(b promptFields) (hookkit.Output, []string, error) {
 	var warnings []string
-	cont := o.cont
+	cont := f.cont
 	if cont != nil && !*cont {
 		// continue:false is sticky
 	} else if b.cont != nil {
 		cont = b.cont
 	}
-	userMessage, w := hookkit.TakeLastString("userMessage", o.userMessage, b.userMessage)
+	userMessage, w := hookkit.TakeLastString("userMessage", f.userMessage, b.userMessage)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	return output{cont: cont, userMessage: userMessage}, warnings, nil
+	return promptFields{cont: cont, userMessage: userMessage}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.
 func (o output) Stop() bool {
-	return o.cont != nil && !*o.cont
+	return o.Fields.cont != nil && !*o.Fields.cont
 }

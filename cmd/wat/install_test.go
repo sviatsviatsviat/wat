@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
 	hostclaude "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	hostcopilot "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/copilot"
@@ -45,14 +47,7 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 
 	// Claude settings.json two-level shape.
 	claudePath := filepath.Join(project, ".claude", "settings.json")
-	claudeBytes, err := os.ReadFile(claudePath)
-	if err != nil {
-		t.Fatalf("read %s: %v", claudePath, err)
-	}
-	var settings hostclaude.Settings
-	if err := json.Unmarshal(claudeBytes, &settings); err != nil {
-		t.Fatalf("parse %s: %v\n%s", claudePath, err, string(claudeBytes))
-	}
+	settings := readFixtureJSON[hostclaude.Settings](t, claudePath)
 	if len(settings.Hooks) == 0 {
 		t.Fatalf("expected claude hooks to be populated")
 	}
@@ -77,14 +72,7 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 
 	// Copilot hooks file flat shape.
 	copilotPath := filepath.Join(project, ".github", "hooks", "wat.json")
-	copilotBytes, err := os.ReadFile(copilotPath)
-	if err != nil {
-		t.Fatalf("read %s: %v", copilotPath, err)
-	}
-	var copilotFile hostcopilot.File
-	if err := json.Unmarshal(copilotBytes, &copilotFile); err != nil {
-		t.Fatalf("parse %s: %v\n%s", copilotPath, err, string(copilotBytes))
-	}
+	copilotFile := readFixtureJSON[hostcopilot.File](t, copilotPath)
 	if copilotFile.Version != 1 {
 		t.Fatalf("copilot version = %d, want 1", copilotFile.Version)
 	}
@@ -94,14 +82,7 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 
 	// Cursor hooks file flat shape.
 	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
-	cursorBytes, err := os.ReadFile(cursorPath)
-	if err != nil {
-		t.Fatalf("read %s: %v", cursorPath, err)
-	}
-	var cursorFile hostcursor.File
-	if err := json.Unmarshal(cursorBytes, &cursorFile); err != nil {
-		t.Fatalf("parse %s: %v\n%s", cursorPath, err, string(cursorBytes))
-	}
+	cursorFile := readFixtureJSON[hostcursor.File](t, cursorPath)
 	if cursorFile.Version != 1 {
 		t.Fatalf("cursor version = %d, want 1", cursorFile.Version)
 	}
@@ -124,33 +105,12 @@ func TestInstallProject_mergePreservesUnrelated(t *testing.T) {
 		},
 	}
 	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
-	if err := os.MkdirAll(filepath.Dir(cursorPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	b, _ := json.MarshalIndent(unrelated, "", "  ")
-	b = append(b, '\n')
-	if err := os.WriteFile(cursorPath, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFixtureJSON(t, cursorPath, unrelated)
 
-	deps := installTestDeps(project)
 	watAbs := filepath.Join(project, "bin", "wat")
-	if err := installcfg.Install(installcfg.Config{
-		Agents:  installcfg.AgentPlan{Cursor: true},
-		WatPath: watAbs,
-		Modules: installTestModules(),
-	}, deps); err != nil {
-		t.Fatalf("installProject: %v", err)
-	}
+	installFixture(t, project, watAbs, installcfg.AgentPlan{Cursor: true})
 
-	gotBytes, err := os.ReadFile(cursorPath)
-	if err != nil {
-		t.Fatalf("read %s: %v", cursorPath, err)
-	}
-	var got hostcursor.File
-	if err := json.Unmarshal(gotBytes, &got); err != nil {
-		t.Fatalf("parse %s: %v", cursorPath, err)
-	}
+	got := readFixtureJSON[hostcursor.File](t, cursorPath)
 	raw := got.Hooks["sessionStart"][0]
 	h := parseHandler[hostcursor.Handler](t, raw)
 	if h.Command != "echo unrelated" {
@@ -159,50 +119,21 @@ func TestInstallProject_mergePreservesUnrelated(t *testing.T) {
 }
 
 func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
-	project := t.TempDir()
-	writeWatProjectFixture(t, project, demoConfig)
-
-	watAbs := filepath.Join(project, "bin", "wat")
-	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
-	if err := os.MkdirAll(filepath.Dir(cursorPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	seed := hostcursor.File{
-		Version: 1,
-		Hooks: map[string][]json.RawMessage{
-			"preToolUse": {
-				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " hook --agent cursor --event preToolUse"}),
-				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: "echo keep-me"}),
-			},
-			// An event no enabled hook handles: its wat entry is stale.
-			"stop": {
-				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " hook --agent cursor --event stop"}),
-			},
+	project, watAbs := installTestWorkspace(t)
+	cursorPath := writeCursorFixture(t, project, map[string][]json.RawMessage{
+		"preToolUse": {
+			mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " hook --agent cursor --event preToolUse"}),
+			mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: "echo keep-me"}),
 		},
-	}
-	b, _ := json.MarshalIndent(seed, "", "  ")
-	b = append(b, '\n')
-	if err := os.WriteFile(cursorPath, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
+		// An event no enabled hook handles: its wat entry is stale.
+		"stop": {
+			mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " hook --agent cursor --event stop"}),
+		},
+	})
 
-	deps := installTestDeps(project)
-	if err := installcfg.Install(installcfg.Config{
-		Agents:  installcfg.AgentPlan{Cursor: true},
-		WatPath: watAbs,
-		Modules: installTestModules(),
-	}, deps); err != nil {
-		t.Fatalf("installProject: %v", err)
-	}
+	installFixture(t, project, watAbs, installcfg.AgentPlan{Cursor: true})
 
-	gotBytes, err := os.ReadFile(cursorPath)
-	if err != nil {
-		t.Fatalf("read %s: %v", cursorPath, err)
-	}
-	var got hostcursor.File
-	if err := json.Unmarshal(gotBytes, &got); err != nil {
-		t.Fatalf("parse %s: %v", cursorPath, err)
-	}
+	got := readFixtureJSON[hostcursor.File](t, cursorPath)
 	if _, ok := got.Hooks["stop"]; ok {
 		t.Fatalf("stale stop entry was kept: %#v", got.Hooks["stop"])
 	}
@@ -217,18 +148,8 @@ func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
 }
 
 func TestInstallProject_agentFiltering(t *testing.T) {
-	project := t.TempDir()
-	writeWatProjectFixture(t, project, demoConfig)
-
-	deps := installTestDeps(project)
-	watAbs := filepath.Join(project, "bin", "wat")
-	if err := installcfg.Install(installcfg.Config{
-		Agents:  installcfg.AgentPlan{Cursor: true},
-		WatPath: watAbs,
-		Modules: installTestModules(),
-	}, deps); err != nil {
-		t.Fatalf("installProject: %v", err)
-	}
+	project, watAbs := installTestWorkspace(t)
+	installFixture(t, project, watAbs, installcfg.AgentPlan{Cursor: true})
 
 	if _, err := os.Stat(filepath.Join(project, ".cursor", "hooks.json")); err != nil {
 		t.Fatalf("cursor hooks not written: %v", err)
@@ -313,11 +234,7 @@ func TestUpsertClaudeGroups_dropsEmptyGroups(t *testing.T) {
 	cmd := installcfg.WatHookCommand(watAbs, "claude", event)
 
 	groups := []hostclaude.MatcherGroup{
-		{
-			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " hook --agent claude --event " + event}),
-			},
-		},
+		claudeCommandGroup(t, watAbs+" hook --agent claude --event "+event),
 		{
 			Matcher: "Write",
 			Hooks: []json.RawMessage{
@@ -347,16 +264,8 @@ func TestUpsertClaudeGroups_multipleDefaultGroupsOnlyFirstGetsWat(t *testing.T) 
 	cmd := installcfg.WatHookCommand(watAbs, "claude", event)
 
 	groups := []hostclaude.MatcherGroup{
-		{
-			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: "echo first-default"}),
-			},
-		},
-		{
-			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: "echo second-default"}),
-			},
-		},
+		claudeCommandGroup(t, "echo first-default"),
+		claudeCommandGroup(t, "echo second-default"),
 	}
 
 	got := installcfg.UpsertClaudeGroups(groups, cmd, "claude", event, watAbs)
@@ -394,33 +303,12 @@ func TestInstallProject_claudeMergePreservesUnrelated(t *testing.T) {
 		},
 	}
 	claudePath := filepath.Join(project, ".claude", "settings.json")
-	if err := os.MkdirAll(filepath.Dir(claudePath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	b, _ := json.MarshalIndent(unrelated, "", "  ")
-	b = append(b, '\n')
-	if err := os.WriteFile(claudePath, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFixtureJSON(t, claudePath, unrelated)
 
-	deps := installTestDeps(project)
 	watAbs := filepath.Join(project, "bin", "wat")
-	if err := installcfg.Install(installcfg.Config{
-		Agents:  installcfg.AgentPlan{Claude: true},
-		WatPath: watAbs,
-		Modules: installTestModules(),
-	}, deps); err != nil {
-		t.Fatalf("installProject: %v", err)
-	}
+	installFixture(t, project, watAbs, installcfg.AgentPlan{Claude: true})
 
-	gotBytes, err := os.ReadFile(claudePath)
-	if err != nil {
-		t.Fatalf("read %s: %v", claudePath, err)
-	}
-	var got hostclaude.Settings
-	if err := json.Unmarshal(gotBytes, &got); err != nil {
-		t.Fatalf("parse %s: %v", claudePath, err)
-	}
+	got := readFixtureJSON[hostclaude.Settings](t, claudePath)
 	groups := got.Hooks[claudePreToolUse]
 	if len(groups) < 2 {
 		t.Fatalf("expected matcher group plus default wat group, got %d groups", len(groups))
@@ -434,10 +322,7 @@ func TestInstallProject_claudeMergePreservesUnrelated(t *testing.T) {
 }
 
 func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
-	project := t.TempDir()
-	writeWatProjectFixture(t, project, demoConfig)
-
-	watAbs := filepath.Join(project, "bin", "wat")
+	project, watAbs := installTestWorkspace(t)
 	event := claudePreToolUse
 	seed := hostclaude.Settings{
 		Hooks: map[string][]hostclaude.MatcherGroup{
@@ -451,32 +336,11 @@ func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
 		},
 	}
 	claudePath := filepath.Join(project, ".claude", "settings.json")
-	if err := os.MkdirAll(filepath.Dir(claudePath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	b, _ := json.MarshalIndent(seed, "", "  ")
-	b = append(b, '\n')
-	if err := os.WriteFile(claudePath, b, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeFixtureJSON(t, claudePath, seed)
 
-	deps := installTestDeps(project)
-	if err := installcfg.Install(installcfg.Config{
-		Agents:  installcfg.AgentPlan{Claude: true},
-		WatPath: watAbs,
-		Modules: installTestModules(),
-	}, deps); err != nil {
-		t.Fatalf("installProject: %v", err)
-	}
+	installFixture(t, project, watAbs, installcfg.AgentPlan{Claude: true})
 
-	gotBytes, err := os.ReadFile(claudePath)
-	if err != nil {
-		t.Fatalf("read %s: %v", claudePath, err)
-	}
-	var got hostclaude.Settings
-	if err := json.Unmarshal(gotBytes, &got); err != nil {
-		t.Fatalf("parse %s: %v", claudePath, err)
-	}
+	got := readFixtureJSON[hostclaude.Settings](t, claudePath)
 	var commands []string
 	for _, g := range got.Hooks[event] {
 		for _, raw := range g.Hooks {
@@ -490,36 +354,19 @@ func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
 }
 
 func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
-	project := t.TempDir()
-	writeWatProjectFixture(t, project, demoConfig)
-
-	watAbs := filepath.Join(project, "bin", "wat")
-	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
-	if err := os.MkdirAll(filepath.Dir(cursorPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	seed := hostcursor.File{
-		Version: 1,
-		Hooks: map[string][]json.RawMessage{
-			cursorPostToolUse: {
-				mustHandlerRaw(t, hostcursor.Handler{
-					Type:    hostcursor.HandlerTypeCommand,
-					Command: installcfg.WatHookCommand(filepath.Join(project, "old", "wat"), cursor.Dialect, cursorPostToolUse),
-				}),
-				mustHandlerRaw(t, hostcursor.Handler{
-					Type:    hostcursor.HandlerTypeCommand,
-					Command: "echo keep-me",
-				}),
-			},
+	project, watAbs := installTestWorkspace(t)
+	cursorPath := writeCursorFixture(t, project, map[string][]json.RawMessage{
+		cursorPostToolUse: {
+			mustHandlerRaw(t, hostcursor.Handler{
+				Type:    hostcursor.HandlerTypeCommand,
+				Command: installcfg.WatHookCommand(filepath.Join(project, "old", "wat"), cursor.Dialect, cursorPostToolUse),
+			}),
+			mustHandlerRaw(t, hostcursor.Handler{
+				Type:    hostcursor.HandlerTypeCommand,
+				Command: "echo keep-me",
+			}),
 		},
-	}
-	body, err := json.MarshalIndent(seed, "", "  ")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(cursorPath, append(body, '\n'), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	})
 
 	deps := installTestDeps(project)
 	if err := installcfg.Install(installcfg.Config{
@@ -551,10 +398,7 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 }
 
 func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
-	project := t.TempDir()
-	writeWatProjectFixture(t, project, demoConfig)
-
-	watAbs := filepath.Join(project, "bin", "wat")
+	project, watAbs := installTestWorkspace(t)
 	claudePath := filepath.Join(project, ".claude", "settings.json")
 	if err := os.MkdirAll(filepath.Dir(claudePath), 0o755); err != nil {
 		t.Fatal(err)
@@ -724,14 +568,7 @@ func useInstallDeps(t *testing.T, project string, mods []module.Module) {
 }
 
 func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
-	project := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(project, ".wat"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	// Only "on" has a config file, so only its events are installed.
-	if err := os.WriteFile(filepath.Join(project, ".wat", "on.toml"), []byte(""), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	project := hooktest.Project(t, map[string]string{"on.toml": ""})
 	mods := []module.Module{
 		{Name: "off", Hooks: []module.Hook{cursorPreToolHook()}},
 		{Name: "on", Hooks: []module.Hook{claudePreToolHook()}},
@@ -755,9 +592,7 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 }
 
 func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
-	project := t.TempDir()
-	writeWatProjectFixture(t, project, demoConfig)
-	watAbs := filepath.Join(project, "bin", "wat")
+	project, watAbs := installTestWorkspace(t)
 	cfg := installcfg.Config{Agents: installcfg.AgentPlan{Claude: true}, WatPath: watAbs, Modules: installTestModules()}
 	if err := installcfg.Install(cfg, installTestDeps(project)); err != nil {
 		t.Fatal(err)
@@ -784,13 +619,7 @@ func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
 }
 
 func TestInstallProject_invalidConfigWritesNothing(t *testing.T) {
-	project := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(project, ".wat"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(project, ".wat", "nosuch.toml"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	project := hooktest.Project(t, map[string]string{"nosuch.toml": ""})
 
 	err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true},
@@ -854,4 +683,58 @@ func TestRunInstall_exitCodes(t *testing.T) {
 			t.Fatalf("stderr = %q", errBuf.String())
 		}
 	})
+}
+
+func installTestWorkspace(t *testing.T) (string, string) {
+	t.Helper()
+	project := t.TempDir()
+	writeWatProjectFixture(t, project, demoConfig)
+	return project, filepath.Join(project, "bin", "wat")
+}
+
+func installFixture(t *testing.T, project, watPath string, agents installcfg.AgentPlan) {
+	t.Helper()
+	cfg := installcfg.Config{Agents: agents, WatPath: watPath, Modules: installTestModules()}
+	if err := installcfg.Install(cfg, installTestDeps(project)); err != nil {
+		t.Fatalf("install fixture: %v", err)
+	}
+}
+
+func readFixtureJSON[T any](t *testing.T, path string) T {
+	t.Helper()
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	var value T
+	if err := json.Unmarshal(body, &value); err != nil {
+		t.Fatalf("parse %s: %v", path, err)
+	}
+	return value
+}
+
+func writeCursorFixture(t *testing.T, project string, hooks map[string][]json.RawMessage) string {
+	t.Helper()
+	path := filepath.Join(project, ".cursor", "hooks.json")
+	writeFixtureJSON(t, path, hostcursor.File{Version: 1, Hooks: hooks})
+	return path
+}
+
+func writeFixtureJSON(t *testing.T, path string, value any) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(body, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func claudeCommandGroup(t *testing.T, command string) hostclaude.MatcherGroup {
+	t.Helper()
+	return hostclaude.MatcherGroup{Hooks: []json.RawMessage{mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: command})}}
 }

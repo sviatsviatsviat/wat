@@ -5,25 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-)
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
+)
 
 func TestEncode_SessionStartEnv(t *testing.T) {
 	out, code, err := Noop().
@@ -94,7 +79,7 @@ func TestDecode_SessionStart(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := mustDecode[Event](t, tt.raw)
+			got := hooktest.Decode[Event](t, Target(), tt.raw)
 			if got.ConversationID != tt.want.ConversationID ||
 				got.Model != tt.want.Model ||
 				got.Cwd != tt.want.Cwd ||
@@ -116,20 +101,7 @@ func eventEnvelope(conversationID, model, cwd string) event.Envelope {
 }
 
 func TestMerge_SessionStart_contextJoins(t *testing.T) {
-	a := Context("one")
-	b := Context("two")
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 0 {
-		t.Fatalf("warnings = %v", warnings)
-	}
-	out := merged.(output)
-	if out.additionalContext != "one\n\ntwo" {
-		t.Fatalf("context = %q", out.additionalContext)
-	}
-	if merged.Stop() {
-		t.Fatal("context should not stop")
-	}
+	merged := hooktest.Merge(t, Context("one"), Context("two"))
+	hooktest.AssertEncoded(t, merged, `{"additional_context":"one\n\ntwo"}`, 0)
+	hooktest.AssertStops(t, merged, false)
 }

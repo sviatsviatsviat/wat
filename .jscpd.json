@@ -1,0 +1,8 @@
+{
+  "format": ["go"],
+  "mode": "weak",
+  "exitCode": 1,
+  "failOnEmpty": true,
+  "noColors": true,
+  "noTips": true
+}

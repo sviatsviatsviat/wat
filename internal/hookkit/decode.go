@@ -36,6 +36,14 @@ func EventDecoder[T Event](c *Codec) Decoder {
 	}
 }
 
+// BoundEventTarget builds the target of an event that needs a validation or
+// normalization step after decoding. A nil after performs plain JSON decoding.
+func BoundEventTarget[T Event](c *Codec, name string, after func(*T, []byte) error) Target {
+	return c.Target(name, func(raw []byte) (Event, error) {
+		return DecodeEventErr(c, raw, after)
+	})
+}
+
 // DecodeEvent unmarshals raw into T, optionally runs after, and wraps failures with c.
 func DecodeEvent[T Event](c *Codec, raw []byte, after func(*T, []byte)) (Event, error) {
 	ev, err := DecodeAsAndThen(raw, after)

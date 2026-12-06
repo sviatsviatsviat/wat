@@ -10,6 +10,7 @@ const hookEventName = "CwdChanged"
 
 // Event is the CwdChanged hook event.
 type Event struct {
+	hookkit.EventMetadata[claudeCwdChangedEvent] `json:"-"`
 	event.Envelope
 	// NewCwd is the new working directory.
 	NewCwd string `json:"new_cwd"`
@@ -17,15 +18,13 @@ type Event struct {
 	OldCwd string `json:"old_cwd,omitempty"`
 }
 
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Claude Code CwdChanged hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return claudeCwdChangedEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudeCwdChangedEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (claudeCwdChangedEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

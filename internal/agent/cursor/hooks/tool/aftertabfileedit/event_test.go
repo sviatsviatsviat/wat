@@ -3,24 +3,10 @@ package aftertabfileedit
 import (
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
 )
-
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
 
 // cursorAfterTabFileEdit mirrors Cursor Hooks docs for afterTabFileEdit,
 // including Tab-specific range / old_line / new_line edit detail.
@@ -51,7 +37,7 @@ const cursorAfterTabFileEdit = `{
 }`
 
 func TestDecode_AfterTabFileEdit(t *testing.T) {
-	ev := mustDecode[Event](t, cursorAfterTabFileEdit)
+	ev := hooktest.Decode[Event](t, Target(), cursorAfterTabFileEdit)
 
 	if ev.FilePath != "/w/main.go" {
 		t.Errorf("FilePath = %q, want /w/main.go", ev.FilePath)
@@ -86,7 +72,7 @@ func TestDecode_AfterTabFileEdit(t *testing.T) {
 }
 
 func TestDecode_AfterTabFileEdit_emptyEdits(t *testing.T) {
-	ev := mustDecode[Event](t, `{"hook_event_name":"afterTabFileEdit","conversation_id":"c1","file_path":"x.go","edits":[]}`)
+	ev := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"afterTabFileEdit","conversation_id":"c1","file_path":"x.go","edits":[]}`)
 	if ev.FilePath != "x.go" {
 		t.Errorf("FilePath = %q, want x.go", ev.FilePath)
 	}

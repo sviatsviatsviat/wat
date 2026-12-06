@@ -1,11 +1,16 @@
 package filechanged
 
+import (
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
+)
+
 // WatchPaths returns a result that replaces the dynamic FileChanged watch list.
 func WatchPaths(paths []string) Output {
-	return output{watchPaths: append([]string{}, paths...)}
+	return Noop().WithWatchPaths(paths)
 }
 
 // Noop returns an empty response (silent stdout).
 func Noop() Output {
-	return output{}
+	return event.NewWatchOutput[Event](runtime.WriteSessionEnv)
 }

@@ -3,17 +3,13 @@ package posttoolusefailure
 import (
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 )
 
 func TestEncode_PostToolFailureContext(t *testing.T) {
-	out, code, err := Context("retry with smaller input").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != event.WarnExit {
-		t.Fatalf("code=%d, want %d", code, event.WarnExit)
-	}
+	out := hooktest.Encode(t, Context("retry with smaller input"), event.WarnExit)
 	if string(out) != "retry with smaller input" {
 		t.Fatalf("stdout=%q", out)
 	}

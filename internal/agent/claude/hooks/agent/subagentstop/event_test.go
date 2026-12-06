@@ -3,11 +3,13 @@ package subagentstop
 import (
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode_SubagentStop(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"SubagentStop","agent_id":"a1","agent_type":"worker","stop_hook_active":true,"last_assistant_message":"done"}`, hookEventName)
+	ev := hooktest.Decode[Event](t, Target(), `{"session_id":"s","hook_event_name":"SubagentStop","agent_id":"a1","agent_type":"worker","stop_hook_active":true,"last_assistant_message":"done"}`)
 	if !ev.StopHookActive {
 		t.Fatal("StopHookActive = false, want true")
 	}
@@ -50,7 +52,7 @@ func TestDecode_SubagentStopBackgroundTasksAndCrons(t *testing.T) {
 			}
 		]
 	}`
-	ev := mustDecode[Event](t, raw, hookEventName)
+	ev := hooktest.Decode[Event](t, Target(), raw)
 	if ev.AgentTranscriptPath != "/tmp/sub.jsonl" {
 		t.Fatalf("AgentTranscriptPath = %q", ev.AgentTranscriptPath)
 	}
@@ -72,28 +74,9 @@ func TestDecode_SubagentStopBackgroundTasksAndCrons(t *testing.T) {
 
 func TestEncode_Context(t *testing.T) {
 	out := Context("more guidance")
-	body, code, err := out.Encode()
 	const want = `{"hookSpecificOutput":{"additionalContext":"more guidance","hookEventName":"SubagentStop"}}`
-	if err != nil || code != event.SuccessExit || string(body) != want {
-		t.Fatalf("Encode() = (%q, %d, %v), want (%q, %d, nil)", body, code, err, want, event.SuccessExit)
-	}
+	hooktest.AssertEncoded(t, out, want, event.SuccessExit)
 	if out.Stop() {
 		t.Fatal("context should allow later hooks to run")
 	}
-}
-
-func mustDecode[E any](t *testing.T, raw, wantName string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() != wantName {
-		t.Fatalf("EventName() = %q, want %q", ev.EventName(), wantName)
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
 }

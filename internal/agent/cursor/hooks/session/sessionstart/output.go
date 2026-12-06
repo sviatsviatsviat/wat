@@ -1,8 +1,6 @@
 package sessionstart
 
 import (
-	"encoding/json"
-
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
@@ -22,60 +20,60 @@ type Output interface {
 }
 
 type output struct {
+	hookkit.ResponseState[output, sessionStartFields]
+}
+
+type sessionStartFields struct {
 	env               map[string]string
 	additionalContext string
+}
+
+func (f sessionStartFields) response() output {
+	return output{hookkit.ResponseState[output, sessionStartFields]{Fields: f}}
 }
 
 func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return len(o.env) == 0 && o.additionalContext == ""
+	return len(o.Fields.env) == 0 && o.Fields.additionalContext == ""
 }
 
 // WithEnv sets environment variables for the session.
 func (o output) WithEnv(env map[string]string) Output {
-	o.env = env
+	o.Fields.env = env
 	return o
 }
 
 // WithAdditionalContext injects model context.
 func (o output) WithAdditionalContext(text string) Output {
-	o.additionalContext = text
+	o.Fields.additionalContext = text
 	return o
 }
 
-// Encode renders this output as Cursor stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
+// EncodeFields renders this output as Cursor stdout JSON.
+func (f sessionStartFields) EncodeFields() ([]byte, int, error) {
 	out := map[string]any{}
-	if len(o.env) > 0 {
-		out["env"] = o.env
+	if len(f.env) > 0 {
+		out["env"] = f.env
 	}
-	if o.additionalContext != "" {
-		out["additional_context"] = o.additionalContext
+	if f.additionalContext != "" {
+		out["additional_context"] = f.additionalContext
 	}
-	if len(out) == 0 {
-		return nil, 0, nil
-	}
-	b, err := json.Marshal(out)
-	return b, 0, err
+	return hookkit.EncodeObject(out)
 }
 
-// Merge combines other into this sessionStart output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
+// MergeFields folds the response fields for this event.
+func (f sessionStartFields) MergeFields(b sessionStartFields) (hookkit.Output, []string, error) {
 	var warnings []string
-	env, w := hookkit.TakeLastMap("env", o.env, b.env)
+	env, w := hookkit.TakeLastMap("env", f.env, b.env)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	return output{
+	return sessionStartFields{
 		env:               env,
-		additionalContext: hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
-	}, warnings, nil
+		additionalContext: hookkit.JoinContextStrings(f.additionalContext, b.additionalContext),
+	}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.

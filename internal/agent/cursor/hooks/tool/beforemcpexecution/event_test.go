@@ -1,37 +1,17 @@
 package beforemcpexecution
 
 import (
-	"encoding/json"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
 )
 
 func TestEncode_Noop(t *testing.T) {
-	out := Noop()
-	body, code, err := out.Encode()
-	if err != nil || code != 0 || len(body) != 0 {
-		t.Fatalf("Encode() = (%q, %d, %v), want silent success", body, code, err)
-	}
-	if !out.IsZero() || out.Stop() {
-		t.Fatal("empty output should have no effect on later hooks")
-	}
-}
-
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
+	hooktest.AssertNoop(t, cursor.NoopPermission())
 }
 
 func TestDecode_BeforeMCPExecution_URLAndCommand(t *testing.T) {
@@ -88,7 +68,7 @@ func TestDecode_BeforeMCPExecution_URLAndCommand(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			e := mustDecode[Event](t, tt.raw)
+			e := hooktest.Decode[Event](t, Target(), tt.raw)
 			if e.URL != tt.wantURL {
 				t.Fatalf("URL = %q, want %q", e.URL, tt.wantURL)
 			}
@@ -109,34 +89,16 @@ func TestDecode_BeforeMCPExecution_URLAndCommand(t *testing.T) {
 }
 
 func TestEncode_BeforeMCPExecutionDeny(t *testing.T) {
-	out, code, err := Deny("mcp blocked").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != event.PermissionDenyExit {
-		t.Fatalf("exit code = %d, want %d", code, event.PermissionDenyExit)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
+	out := hooktest.Encode(t, cursor.DenyPermission("mcp blocked"), event.PermissionDenyExit)
+	got := hooktest.Object(t, out)
 	if got["permission"] != "deny" || got["agent_message"] != "mcp blocked" {
 		t.Fatalf("bad output: %s", out)
 	}
 }
 
 func TestEncode_BeforeMCPAsk_enforcedPermission(t *testing.T) {
-	out, code, err := Ask("confirm MCP tool").Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0 (ask is not deny/exit 2)", code)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
+	out := hooktest.Encode(t, cursor.AskPermission("confirm MCP tool"), 0)
+	got := hooktest.Object(t, out)
 	if got["permission"] != "ask" {
 		t.Fatalf("permission = %v, want ask (enforced on beforeMCPExecution)", got["permission"])
 	}

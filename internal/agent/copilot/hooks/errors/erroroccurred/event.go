@@ -13,6 +13,7 @@ const hookEventName = "ErrorOccurred"
 
 // Event is the ErrorOccurred hook event.
 type Event struct {
+	hookkit.EventMetadata[copilotErrorOccurredEvent] `json:"-"`
 	event.Envelope
 	// Error is the error payload (string or object).
 	Error json.RawMessage `json:"error"`
@@ -21,9 +22,6 @@ type Event struct {
 	// Recoverable is true when the error may be retried.
 	Recoverable *bool `json:"recoverable"`
 }
-
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
 
 // Context returns error context.
 func (e Event) Context() string {
@@ -48,10 +46,11 @@ func (e Event) Detail() (event.ErrorDetail, bool) {
 
 // Target returns the GitHub Copilot ErrorOccurred hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return copilotErrorOccurredEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type copilotErrorOccurredEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (copilotErrorOccurredEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

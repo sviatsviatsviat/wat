@@ -1,17 +1,15 @@
 package event
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+)
 
 func TestContextResult_EncodeAndMerge(t *testing.T) {
 	a := ContextResult("one")
 	b := ContextResult("two")
-	merged, warnings, err := a.Merge(b)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 0 {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b)
 	out, exit, err := merged.Encode()
 	if err != nil {
 		t.Fatal(err)

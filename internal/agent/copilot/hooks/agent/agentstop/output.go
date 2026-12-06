@@ -1,8 +1,6 @@
 package agentstop
 
 import (
-	"encoding/json"
-
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
@@ -15,44 +13,47 @@ type Output interface {
 }
 
 type output struct {
+	hookkit.ResponseState[output, agentStopFields]
+}
+
+type agentStopFields struct {
 	reason string
+}
+
+func (f agentStopFields) response() output {
+	return output{hookkit.ResponseState[output, agentStopFields]{Fields: f}}
 }
 
 func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.reason == ""
+	return o.Fields.reason == ""
 }
 
-// Encode renders this output as Copilot stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
-	if o.reason == "" {
+// EncodeFields renders this output as Copilot stdout JSON.
+func (f agentStopFields) EncodeFields() ([]byte, int, error) {
+	if f.reason == "" {
 		return nil, 0, nil
 	}
 	out := map[string]any{
 		"decision": "block",
-		"reason":   o.reason,
+		"reason":   f.reason,
 	}
-	b, err := json.Marshal(out)
-	return b, 0, err
+	return hookkit.EncodeJSON(out, 0)
 }
 
-// Merge combines other into the receiver. other must be an output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	reason, warn := hookkit.TakeLastString("reason", o.reason, b.reason)
+// MergeFields folds the response fields for this event.
+func (f agentStopFields) MergeFields(b agentStopFields) (hookkit.Output, []string, error) {
+	reason, warn := hookkit.TakeLastString("reason", f.reason, b.reason)
 	var warnings []string
 	if warn != "" {
 		warnings = append(warnings, warn)
 	}
-	return output{reason: reason}, warnings, nil
+	return agentStopFields{reason: reason}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.
 func (o output) Stop() bool {
-	return o.reason != ""
+	return o.Fields.reason != ""
 }

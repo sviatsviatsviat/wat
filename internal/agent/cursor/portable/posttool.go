@@ -3,25 +3,23 @@ package portable
 import (
 	"encoding/json"
 
-	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
-	portableposttool "github.com/sviatsviatsviat/wat/internal/portable/posttool"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/afterfileedit"
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/aftermcpexecution"
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/posttooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/posttoolusefailure"
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
+	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
 	"github.com/sviatsviatsviat/wat/internal/portable/model"
+	portableposttool "github.com/sviatsviatsviat/wat/internal/portable/posttool"
+	portableposttoolfailure "github.com/sviatsviatsviat/wat/internal/portable/posttoolfailure"
 	"github.com/sviatsviatsviat/wat/internal/portable/tools"
 )
 
 // MapPostToolUse returns the portable event for the native PostToolUse event e, never nil.
 func MapPostToolUse(e posttooluse.Event) *portableposttool.Event {
-	return &portableposttool.Event{
-		Envelope: envelope(e.Envelope, e.EventName()),
-		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
-		Result:   &model.ToolResult{Text: e.ToolOutput, DurationMs: e.DurationMillis()},
-	}
+	result := &model.ToolResult{Text: e.ToolOutput, DurationMs: e.DurationMillis()}
+	return (*portableposttool.Event)(model.NewToolOutcome(envelope(e.Envelope, e.EventName()), e.ToolName, e.ToolInput.Raw(), e.ToolUseID, result))
 }
 
 // MapAfterMCPExecution returns the portable event for the native AfterMCPExecution event e, never nil.
@@ -64,22 +62,27 @@ func MapAfterFileEdit(e afterfileedit.Event) *portableposttool.Event {
 	return ev
 }
 
-// PostToolUseOutput maps a portable PostTool result to the native postToolUse
-// output.
-func PostToolUseOutput(r *portableposttool.Result) (posttooluse.Output, error) {
-	out := posttooluse.Context(r.Context)
-	if r.UpdatedOutput != "" {
-		out = out.WithUpdatedMCPOutput(r.UpdatedOutput)
-	}
-	return out, nil
-}
-
-// PostTool returns the hook of the portable PostTool event for Cursor, one native hook per
-// native event it covers. A nil run makes every invocation fail.
-func PostTool(run portableposttool.Run) module.Hook {
+func postTool(run portableposttool.Run) module.Hook {
 	return module.Group{
-		posttooluse.Hook{Run: adapt.Emit(MapPostToolUse, PostToolUseOutput, run)},
+		posttooluse.Hook{Run: adapt.Emit(MapPostToolUse, portableposttool.NativeOutput(posttooluse.Context, func(out posttooluse.Output, text string) posttooluse.Output {
+			return out.WithUpdatedMCPOutput(text)
+		}), run)},
 		aftermcpexecution.Hook{Run: adapt.Observe(MapAfterMCPExecution, run)},
 		afterfileedit.Hook{Run: adapt.Observe(MapAfterFileEdit, run)},
 	}
+}
+
+// MapPostToolUseFailure returns the portable event for the native PostToolUseFailure event e, never nil.
+func MapPostToolUseFailure(e posttoolusefailure.Event) *portableposttoolfailure.Event {
+	result := &model.ToolResult{
+		Error:       e.ErrorMessage,
+		FailureType: e.FailureType,
+		DurationMs:  e.DurationMillis(),
+		IsInterrupt: e.IsInterrupt,
+	}
+	return (*portableposttoolfailure.Event)(model.NewToolOutcome(envelope(e.Envelope, e.EventName()), e.ToolName, e.ToolInput.Raw(), e.ToolUseID, result))
+}
+
+func postToolFailure(run portableposttoolfailure.Run) module.Hook {
+	return posttoolusefailure.Hook{Run: adapt.Observe(MapPostToolUseFailure, run)}
 }

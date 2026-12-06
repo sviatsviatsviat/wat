@@ -4,12 +4,14 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
 func TestDecode_MessageDisplay(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"MessageDisplay","turn_id":"1","message_id":"m1","index":0,"final":true,"delta":"hi"}`, hookEventName)
+	hooktest.Decode[Event](t, Target(), `{"session_id":"s","hook_event_name":"MessageDisplay","turn_id":"1","message_id":"m1","index":0,"final":true,"delta":"hi"}`)
 }
 
 func TestEncode_MessageDisplayOverride(t *testing.T) {
@@ -17,11 +19,8 @@ func TestEncode_MessageDisplayOverride(t *testing.T) {
 	if out.IsZero() || out.Stop() {
 		t.Fatal("an empty override should clear the displayed text and allow later hooks to run")
 	}
-	body, code, err := out.Encode()
 	const want = `{"hookSpecificOutput":{"displayContent":"","hookEventName":"MessageDisplay"}}`
-	if err != nil || code != event.SuccessExit || string(body) != want {
-		t.Fatalf("Encode() = (%q, %d, %v), want (%q, %d, nil)", body, code, err, want, event.SuccessExit)
-	}
+	hooktest.AssertEncoded(t, out, want, event.SuccessExit)
 }
 
 func TestMerge_MessageDisplayOverride(t *testing.T) {
@@ -47,20 +46,4 @@ func TestMerge_MessageDisplayOverride(t *testing.T) {
 	if !merged.Stop() {
 		t.Fatal("continue:false should stop later hooks")
 	}
-}
-
-func mustDecode[E any](t *testing.T, raw, wantName string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() != wantName {
-		t.Fatalf("EventName() = %q, want %q", ev.EventName(), wantName)
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
 }

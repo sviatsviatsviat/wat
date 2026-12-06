@@ -13,114 +13,64 @@ import (
 // A nil value is a no-op.
 type Output interface {
 	hookkit.Output
-	isOutput()
 	// WithAdditionalContext injects model context.
 	WithAdditionalContext(text string) Output
 	// WithEnv sets session environment variables written to CLAUDE_ENV_FILE.
 	WithEnv(env map[string]string) Output
-	// WithContinue sets whether Claude should continue the session.
-	WithContinue(v bool) Output
-	// WithStopReason explains why the session was stopped.
-	WithStopReason(reason string) Output
-	// WithSuppressOutput suppresses hook stdout when true.
-	WithSuppressOutput(v bool) Output
-	// WithSystemMessage sets a user-visible system message.
-	WithSystemMessage(msg string) Output
-	// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-	WithTerminalSequence(seq string) Output
+	event.CommonSetters[setupFields, Output]
 }
 
 type output struct {
-	event.Common
+	event.CommonState[output, setupFields, Output]
+}
+
+type setupFields struct {
 	additionalContext string
 	env               map[string]string
 }
 
-func (output) isOutput() {}
-
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.Common.IsZero() && o.additionalContext == "" && len(o.env) == 0
+	return o.Common.IsZero() && o.Fields.additionalContext == "" && len(o.Fields.env) == 0
 }
 
 // WithAdditionalContext injects model context.
 func (o output) WithAdditionalContext(text string) Output {
-	o.additionalContext = text
+	o.Fields.additionalContext = text
 	return o
 }
 
 // WithEnv sets session environment variables written to CLAUDE_ENV_FILE.
 // The map is cloned so later caller mutations do not change the encoded payload.
 func (o output) WithEnv(env map[string]string) Output {
-	o.env = maps.Clone(env)
+	o.Fields.env = maps.Clone(env)
 	return o
 }
 
-// WithContinue sets whether Claude should continue the session.
-func (o output) WithContinue(v bool) Output {
-	o.Common = o.Common.WithContinue(v)
-	return o
+func (f setupFields) encodeInto(top, hso map[string]any) {
+	event.ApplyAdditionalContext(hso, f.additionalContext)
 }
 
-// WithStopReason explains why the session was stopped.
-func (o output) WithStopReason(reason string) Output {
-	o.Common = o.Common.WithStopReason(reason)
-	return o
-}
-
-// WithSuppressOutput suppresses hook stdout when true.
-func (o output) WithSuppressOutput(v bool) Output {
-	o.Common = o.Common.WithSuppressOutput(v)
-	return o
-}
-
-// WithSystemMessage sets a user-visible system message.
-func (o output) WithSystemMessage(msg string) Output {
-	o.Common = o.Common.WithSystemMessage(msg)
-	return o
-}
-
-// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-func (o output) WithTerminalSequence(seq string) Output {
-	o.Common = o.Common.WithTerminalSequence(seq)
-	return o
-}
-
-func (o output) encodeInto(top, hso map[string]any) {
-	event.ApplyCommon(top, o.Common)
-	if o.additionalContext != "" {
-		hso["additionalContext"] = o.additionalContext
-	}
-}
-
-// Encode renders this output as Claude Code stdout JSON.
+// EncodeCommon renders this output as Claude Code stdout JSON.
 // WithEnv appends export lines to CLAUDE_ENV_FILE when that env var is set.
-func (o output) Encode() ([]byte, int, error) {
-	if err := runtime.WriteEnvFile(o.env, nil, nil); err != nil {
-		return nil, event.SuccessExit, err
-	}
-	return event.MarshalHookOutput(hookEventName, o.encodeInto)
+func (f setupFields) EncodeCommon(common event.Common) ([]byte, int, error) {
+	return event.MarshalEnvOutput(hookEventName, common, f.encodeInto, f.env, runtime.WriteSessionEnv)
 }
 
-// Merge combines other into this Setup output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	mergedCommon, warnings := o.Common.Merge(b.Common)
-	env, w := hookkit.TakeLastMap("env", o.env, b.env)
+// WithCommon rebuilds the response with replacement common fields.
+func (f setupFields) WithCommon(common event.Common) Output {
+	return event.NewResponse[output](common, f)
+}
+
+// MergeFields folds the response fields for this event.
+func (f setupFields) MergeFields(b setupFields, mergedCommon event.Common, warnings []string) (hookkit.Output, []string, error) {
+	env, w := hookkit.TakeLastMap("env", f.env, b.env)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	return output{
-		Common:            mergedCommon,
-		additionalContext: hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
+	merged := setupFields{
+		additionalContext: hookkit.JoinContextStrings(f.additionalContext, b.additionalContext),
 		env:               env,
-	}, warnings, nil
-}
-
-// Stop reports whether remaining handlers should be skipped.
-func (o output) Stop() bool {
-	return o.Common.Stop()
+	}
+	return merged.WithCommon(mergedCommon), warnings, nil
 }

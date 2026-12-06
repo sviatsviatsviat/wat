@@ -1,9 +1,10 @@
 package event
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestMarshalHookOutput(t *testing.T) {
@@ -47,10 +48,7 @@ func TestMarshalHookOutput(t *testing.T) {
 		if code != SuccessExit {
 			t.Fatalf("exit = %d, want %d", code, SuccessExit)
 		}
-		var got map[string]any
-		if err := json.Unmarshal(out, &got); err != nil {
-			t.Fatal(err)
-		}
+		got := hooktest.Object(t, out)
 		if _, ok := got["hookSpecificOutput"]; ok {
 			t.Fatalf("unexpected hookSpecificOutput: %s", out)
 		}
@@ -69,14 +67,8 @@ func TestMarshalHookOutput(t *testing.T) {
 		if code != SuccessExit {
 			t.Fatalf("exit = %d, want %d", code, SuccessExit)
 		}
-		var got map[string]any
-		if err := json.Unmarshal(out, &got); err != nil {
-			t.Fatal(err)
-		}
-		hso, ok := got["hookSpecificOutput"].(map[string]any)
-		if !ok {
-			t.Fatalf("missing hookSpecificOutput: %s", out)
-		}
+		got := hooktest.Object(t, out)
+		hso := hooktest.FieldObject(t, got, "hookSpecificOutput")
 		if hso["hookEventName"] != "Notification" {
 			t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], "Notification")
 		}

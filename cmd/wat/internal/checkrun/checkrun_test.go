@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
@@ -48,16 +48,7 @@ const allChecks = "[checks.pass]\nenabled = true\n[checks.fail]\nenabled = true\
 
 func setup(t *testing.T, files map[string]string, mods []module.Module) (Deps, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
-	root := t.TempDir()
-	watDir := project.Dir(root)
-	if err := os.MkdirAll(watDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, content := range files {
-		if err := os.WriteFile(filepath.Join(watDir, name), []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
+	root := hooktest.Project(t, files)
 	var out, errOut bytes.Buffer
 	deps := Deps{
 		Project: project.DefaultDeps(),

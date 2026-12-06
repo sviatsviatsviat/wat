@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestEncode_ZeroOutput(t *testing.T) {
@@ -28,15 +28,9 @@ func TestEncode_PermissionUpdatedInput(t *testing.T) {
 func TestMerge_Permission_denyBeatsAllowAndStops(t *testing.T) {
 	a := AllowPermission().WithUserMessage("ok")
 	b := DenyPermission("blocked")
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 0 {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b)
 	out := merged.(permissionOutput)
-	if out.decision != DecisionDeny || out.agentMessage != "blocked" {
+	if out.Fields.decision != DecisionDeny || out.Fields.agentMessage != "blocked" {
 		t.Fatalf("got %#v", out)
 	}
 	if !merged.Stop() {
@@ -50,16 +44,10 @@ func TestMerge_Permission_updatedInputOverwriteWarns(t *testing.T) {
 	orig := maps.Clone(first)
 	a := AllowPermission().WithUpdatedInput(first)
 	b := AllowPermission().WithUpdatedInput(second)
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 1 || warnings[0] != "updatedInput: overwritten by later handler" {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b, "updatedInput: overwritten by later handler")
 	out := merged.(permissionOutput)
-	if out.updatedInput["command"] != "b" {
-		t.Fatalf("updatedInput = %v", out.updatedInput)
+	if out.Fields.updatedInput["command"] != "b" {
+		t.Fatalf("updatedInput = %v", out.Fields.updatedInput)
 	}
 	if !maps.Equal(first, orig) {
 		t.Fatalf("caller map mutated")
@@ -110,27 +98,8 @@ func TestEncode_PermissionOnly_stripsMessages(t *testing.T) {
 }
 
 func TestEncode_DenyUserMessage_stripsChainedAgentFields(t *testing.T) {
-	out, code, err := DenyPermissionUserMessage("blocked").
+	out := DenyPermissionUserMessage("blocked").
 		WithAgentMessage("agent").
-		WithUpdatedInput(map[string]any{"path": "secret"}).
-		Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0", code)
-	}
-	got := string(out)
-	if !strings.Contains(got, `"permission":"deny"`) {
-		t.Fatalf("missing permission deny: %s", got)
-	}
-	if !strings.Contains(got, `"user_message":"blocked"`) {
-		t.Fatalf("missing user_message: %s", got)
-	}
-	if strings.Contains(got, "agent_message") {
-		t.Fatalf("userMessageOnly must omit agent_message: %s", got)
-	}
-	if strings.Contains(got, "updated_input") {
-		t.Fatalf("userMessageOnly must omit updated_input: %s", got)
-	}
+		WithUpdatedInput(map[string]any{"path": "secret"})
+	hooktest.AssertEncoded(t, out, `{"permission":"deny","user_message":"blocked"}`, 0)
 }

@@ -7,6 +7,21 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/portable/tools"
 )
 
+// ToolOutcome is the shared event data from a finished or failed tool call.
+type ToolOutcome struct {
+	Envelope
+	// Tool describes the invocation when the agent supplies it.
+	Tool *ToolCall
+	// Result contains the outcome details when available.
+	Result *ToolResult
+}
+
+// NewToolOutcome combines the event envelope, a normalized native tool call,
+// and its result. A nil result indicates no details were supplied.
+func NewToolOutcome(env Envelope, native string, input json.RawMessage, id string, result *ToolResult) *ToolOutcome {
+	return &ToolOutcome{Envelope: env, Tool: NewToolCall(native, input, id), Result: result}
+}
+
 // ToolCall describes the tool invocation a pre/post tool event refers to.
 type ToolCall struct {
 	// Name is the normalized tool name (bash, edit, write, read, glob, grep, task, web_fetch, ...).

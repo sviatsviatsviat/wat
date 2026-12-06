@@ -5,27 +5,13 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
-
 func TestDecode_WorkspaceOpen(t *testing.T) {
-	e := mustDecode[Event](t, `{"hook_event_name":"workspaceOpen","cursor_version":"1.7.2","workspace_roots":["/w"],"user_email":null}`)
+	e := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"workspaceOpen","cursor_version":"1.7.2","workspace_roots":["/w"],"user_email":null}`)
 	if e.CursorVersion != "1.7.2" || len(e.WorkspaceRoots) != 1 || e.WorkspaceRoots[0] != "/w" {
 		t.Fatalf("event=%+v", e)
 	}
@@ -81,16 +67,10 @@ func TestMerge_WorkspaceOpen_pluginPathsTakeLast(t *testing.T) {
 	a := PluginPaths(first)
 	b := PluginPaths(second)
 
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 1 || warnings[0] == "" {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b, hookkit.OverwriteWarning("pluginPaths"))
 	out := merged.(output)
-	if !reflect.DeepEqual(out.pluginPaths, second) {
-		t.Fatalf("pluginPaths = %v, want %v", out.pluginPaths, second)
+	if !reflect.DeepEqual(out.Fields.pluginPaths, second) {
+		t.Fatalf("pluginPaths = %v, want %v", out.Fields.pluginPaths, second)
 	}
 	if merged.Stop() {
 		t.Fatal("pluginPaths should not stop")
@@ -98,14 +78,14 @@ func TestMerge_WorkspaceOpen_pluginPathsTakeLast(t *testing.T) {
 
 	// Merge must clone; mutating inputs or the merged slice must not cross-contaminate.
 	second[0] = "/mutated"
-	out.pluginPaths[1] = "/also-mutated"
+	out.Fields.pluginPaths[1] = "/also-mutated"
 	if !reflect.DeepEqual(first, []string{"/plugins/a"}) {
 		t.Fatalf("first input mutated: %v", first)
 	}
 	if !reflect.DeepEqual(second, []string{"/mutated", "/plugins/c"}) {
 		t.Fatalf("second input unexpectedly reshaped: %v", second)
 	}
-	if reflect.DeepEqual(out.pluginPaths, second) {
+	if reflect.DeepEqual(out.Fields.pluginPaths, second) {
 		t.Fatal("merged slice shares backing with caller input")
 	}
 }
@@ -113,15 +93,9 @@ func TestMerge_WorkspaceOpen_pluginPathsTakeLast(t *testing.T) {
 func TestMerge_WorkspaceOpen_emptyKeepsPrior(t *testing.T) {
 	a := PluginPaths([]string{"/plugins/a"})
 	b := Noop()
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 0 {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b)
 	out := merged.(output)
-	if !reflect.DeepEqual(out.pluginPaths, []string{"/plugins/a"}) {
-		t.Fatalf("pluginPaths = %v", out.pluginPaths)
+	if !reflect.DeepEqual(out.Fields.pluginPaths, []string{"/plugins/a"}) {
+		t.Fatalf("pluginPaths = %v", out.Fields.pluginPaths)
 	}
 }

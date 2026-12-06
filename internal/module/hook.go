@@ -70,12 +70,9 @@ func (ResultHook[E, O]) Targets() []hookkit.Target { return targetsOf[E]() }
 // non-nil interface that holds a nil value; an error from Run returns a nil
 // Output with that error.
 func (h ResultHook[E, O]) Invoke(ctx context.Context, env Env, _ hookkit.Target, ev hookkit.Event) (hookkit.Output, error) {
-	e, err := eventAs[E](ev)
+	e, err := invocationEvent[E](ev, h.Run != nil)
 	if err != nil {
 		return nil, err
-	}
-	if h.Run == nil {
-		return nil, noRunError[E]()
 	}
 	out, err := h.Run(ctx, env, e)
 	if err != nil {
@@ -104,15 +101,14 @@ func (ObserveHook[E]) Targets() []hookkit.Target { return targetsOf[E]() }
 // Invoke calls h.Run with ev, which must be an E as decoded by the Decode of
 // E's Target. It returns an error when ev is not an E or h.Run is nil, and
 // otherwise Run's error. The Output is always nil.
-func (h ObserveHook[E]) Invoke(ctx context.Context, env Env, _ hookkit.Target, ev hookkit.Event) (hookkit.Output, error) {
-	e, err := eventAs[E](ev)
-	if err != nil {
-		return nil, err
+func (h ObserveHook[E]) Invoke(ctx context.Context, env Env, target hookkit.Target, ev hookkit.Event) (hookkit.Output, error) {
+	adapter := ResultHook[E, hookkit.Output]{}
+	if h.Run != nil {
+		adapter.Run = func(ctx context.Context, env Env, e E) (hookkit.Output, error) {
+			return nil, h.Run(ctx, env, e)
+		}
 	}
-	if h.Run == nil {
-		return nil, noRunError[E]()
-	}
-	return nil, h.Run(ctx, env, e)
+	return adapter.Invoke(ctx, env, target, ev)
 }
 
 func targetsOf[E TargetEvent]() []hookkit.Target {
@@ -120,20 +116,19 @@ func targetsOf[E TargetEvent]() []hookkit.Target {
 	return []hookkit.Target{zero.Target()}
 }
 
-func eventAs[E TargetEvent](ev hookkit.Event) (E, error) {
+func invocationEvent[E TargetEvent](ev hookkit.Event, hasRun bool) (E, error) {
 	e, ok := ev.(E)
 	if !ok {
 		var zero E
 		t := zero.Target()
 		return e, fmt.Errorf("%s %s hook: got event %T, want %T", t.Agent, t.Event, ev, zero)
 	}
+	if !hasRun {
+		var zero E
+		t := zero.Target()
+		return e, fmt.Errorf("%s %s hook: Run is nil", t.Agent, t.Event)
+	}
 	return e, nil
-}
-
-func noRunError[E TargetEvent]() error {
-	var zero E
-	t := zero.Target()
-	return fmt.Errorf("%s %s hook: Run is nil", t.Agent, t.Event)
 }
 
 // Group is one hook made of the hooks of several native events, such as the
@@ -165,31 +160,18 @@ func (g Group) Invoke(ctx context.Context, env Env, t hookkit.Target, ev hookkit
 	return nil, fmt.Errorf("no hook handles %s %s", t.Agent, t.Event)
 }
 
-// PortableHook is a Hook declared against a portable event instead of native
-// ones, such as the Hook of a package under internal/portable. It has no Targets
-// of its own, and Invoke fails: wat replaces it with the native hooks of the
-// agents that support its event, using their Manifests, before it validates,
-// installs or runs anything.
-type PortableHook interface {
-	Hook
-	// PortableEvent names the portable event the hook handles, for example
-	// "PreTool". It is never empty.
-	PortableEvent() string
-}
-
 // Manifest is how one agent adopts portable hooks. Each agent declares its own,
-// and wat consults it to resolve the PortableHooks of modules.
+// and wat consults it to resolve the portable hooks of modules.
 type Manifest interface {
-	// Adopt returns the native hook of the agent that runs h, and false when
-	// the agent has no native event for h's portable event or does not know h.
-	Adopt(h PortableHook) (Hook, bool)
+	// Adopt returns the native hook of the agent that runs h. It returns false
+	// when h is nil, already native, or unsupported by the agent.
+	Adopt(h Hook) (Hook, bool)
 }
 
-// Resolve returns mods with every PortableHook in their Hooks replaced, in
-// place, by a Group of the hooks that the manifests adopt it as, in manifest
-// order. That Group targets nothing when no manifest adopts the hook, which
-// Validate rejects. Other hooks are kept. Neither mods nor their Hooks slices
-// are modified.
+// Resolve replaces each adopted hook with a Group of the native hooks in
+// manifest order. Hooks no manifest adopts are kept. Validate rejects a
+// portable hook that remains unresolved because it has no targets. Neither mods
+// nor their Hooks slices are modified.
 func Resolve(mods []Module, manifests ...Manifest) []Module {
 	out := make([]Module, len(mods))
 	for i, m := range mods {
@@ -200,15 +182,15 @@ func Resolve(mods []Module, manifests ...Manifest) []Module {
 		out[i].Hooks = make([]Hook, len(m.Hooks))
 		for j, h := range m.Hooks {
 			out[i].Hooks[j] = h
-			if p, ok := h.(PortableHook); ok {
-				out[i].Hooks[j] = adopted(p, manifests)
+			if native := adopted(h, manifests); len(native) != 0 {
+				out[i].Hooks[j] = native
 			}
 		}
 	}
 	return out
 }
 
-func adopted(h PortableHook, manifests []Manifest) Group {
+func adopted(h Hook, manifests []Manifest) Group {
 	var g Group
 	for _, m := range manifests {
 		if native, ok := m.Adopt(h); ok {

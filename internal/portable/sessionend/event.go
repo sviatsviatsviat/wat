@@ -3,7 +3,6 @@ package sessionend
 import (
 	"context"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
 
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -17,6 +16,15 @@ type Event struct {
 	Life *model.Lifecycle
 }
 
+// NativeHook binds the event envelope, reason, and background mapping to a
+// portable session-end handler.
+func NativeHook[N module.TargetEvent](details func(N) (model.Envelope, string, bool)) func(Run) module.Hook {
+	return adapt.Observing(func(native N) *Event {
+		env, reason, background := details(native)
+		return &Event{Envelope: env, Life: &model.Lifecycle{Reason: reason, Background: background}}
+	})
+}
+
 // Run handles one Event of the portable sessionend event, which no agent answers. A
 // non-nil error means the hook failed.
 type Run = func(ctx context.Context, env module.Env, e Event) error
@@ -27,19 +35,7 @@ type Run = func(ctx context.Context, env module.Env, e Event) error
 // Targets of its own and its Invoke fails. A nil Run makes the resolved hooks
 // fail when invoked.
 type Hook struct {
-	// Run handles each Event the agents report.
+	adapt.Unresolved
+	// Run handles the normalized event. A nil Run fails when a resolved hook is invoked.
 	Run Run
 }
-
-var _ module.PortableHook = Hook{}
-
-// Targets returns no targets: the agents' manifests supply them.
-func (Hook) Targets() []hookkit.Target { return nil }
-
-// Invoke always fails, because wat invokes only the resolved native hooks.
-func (Hook) Invoke(context.Context, module.Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
-	return nil, adapt.ErrUnresolved("SessionEnd")
-}
-
-// PortableEvent returns "SessionEnd".
-func (Hook) PortableEvent() string { return "SessionEnd" }

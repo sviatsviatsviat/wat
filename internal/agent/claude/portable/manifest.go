@@ -1,49 +1,35 @@
 package portable
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/portable/posttool"
-	"github.com/sviatsviatsviat/wat/internal/portable/posttoolfailure"
-	"github.com/sviatsviatsviat/wat/internal/portable/precompact"
-	"github.com/sviatsviatsviat/wat/internal/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/portable/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/portable/sessionstart"
-	"github.com/sviatsviatsviat/wat/internal/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/portable/subagentstart"
-	"github.com/sviatsviatsviat/wat/internal/portable/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/portable/userprompt"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/compact/precompact"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/prompt/userpromptsubmit"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/stop/stopevent"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttoolusefailure"
+	"github.com/sviatsviatsviat/wat/internal/portable"
+	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
+	portableposttool "github.com/sviatsviatsviat/wat/internal/portable/posttool"
+	portablesessionend "github.com/sviatsviatsviat/wat/internal/portable/sessionend"
+	portablestop "github.com/sviatsviatsviat/wat/internal/portable/stop"
 )
 
-type manifest struct{}
-
-// Manifest returns how Claude Code adopts portable hooks, which module.Resolve
-// consults: every portable event, built with the constructors of this package.
-func Manifest() module.Manifest { return manifest{} }
-
-// Adopt returns the Claude Code hook that runs h, and false when h is not the Hook of a
-// portable event this package knows.
-func (manifest) Adopt(h module.PortableHook) (module.Hook, bool) {
-	switch h := h.(type) {
-	case sessionstart.Hook:
-		return SessionStart(h.Run), true
-	case sessionend.Hook:
-		return SessionEnd(h.Run), true
-	case userprompt.Hook:
-		return UserPrompt(h.Run), true
-	case pretool.Hook:
-		return PreTool(h.Run), true
-	case posttool.Hook:
-		return PostTool(h.Run), true
-	case posttoolfailure.Hook:
-		return PostToolFailure(h.Run), true
-	case subagentstart.Hook:
-		return SubagentStart(h.Run), true
-	case subagentstop.Hook:
-		return SubagentStop(h.Run), true
-	case stop.Hook:
-		return Stop(h.Run), true
-	case precompact.Hook:
-		return PreCompact(h.Run), true
+// Manifest returns the native hook constructors for Claude Code.
+func Manifest() portable.Adapter {
+	return portable.Adapter{
+		SessionStart: adapt.EmittingContext(MapSessionStart, sessionstart.Context),
+		UserPrompt:   adapt.SilentlyObserving[userpromptsubmit.Output](MapUserPromptSubmit),
+		PreCompact:   adapt.SilentlyObserving[precompact.Output](MapPreCompact),
+		SessionEnd:   portablesessionend.NativeHook(mapSessionEnd),
+		PreTool:      adapt.Emitting(MapPreToolUse, PreToolUseOutput),
+		PostTool: adapt.Emitting(MapPostToolUse, portableposttool.NativeOutput(posttooluse.Context, func(out posttooluse.Output, text string) posttooluse.Output {
+			return out.WithUpdatedToolOutput(text)
+		})),
+		PostToolFailure: adapt.EmittingContext(MapPostToolUseFailure, posttoolusefailure.Context),
+		SubagentStart:   adapt.SilentlyObserving[subagentstart.Output](MapSubagentStart),
+		SubagentStop:    portablestop.NativeHook(MapSubagentStop, subagentstop.FollowUp),
+		Stop:            portablestop.NativeHook(MapStop, stopevent.FollowUp),
 	}
-	return nil, false
 }

@@ -4,10 +4,6 @@ import (
 	"context"
 	"testing"
 
-	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
-
 	claudepre "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/pretooluse"
 	copilotpre "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/pretooluse"
 	cursormcp "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforemcpexecution"
@@ -39,28 +35,20 @@ func TestHook_Targets(t *testing.T) {
 }
 
 func TestHook_Contract(t *testing.T) {
-	hooktest.Contract(t, cases, func(run func(hooktest.Observed) error) module.Hook {
-		if run == nil {
-			return newHook(nil)
-		}
-		return newHook(func(_ context.Context, _ module.Env, e pretool.Event) (*pretool.Result, error) {
-			return nil, run(hooktest.Observed{Agent: e.Agent, Name: e.Name})
-		})
+	hooktest.CheckContract(t, cases, hooktest.ObserveResult(newHook), func(e pretool.Event) hooktest.Observed {
+		return hooktest.Observed{Agent: e.Agent, Name: e.Name}
 	})
 }
 
 func TestHook_InvokeResults(t *testing.T) {
 	input := map[string]any{"command": "ls -la"}
-	results := []struct {
-		name string
-		res  *pretool.Result
-	}{
-		{"allow", pretool.Allow()},
-		{"deny", pretool.Deny("no")},
-		{"ask", pretool.Ask("sure?")},
-		{"allow with updated input", pretool.Allow().WithUpdatedInput(input)},
-		{"deny with updated input", pretool.Deny("no").WithUpdatedInput(input)},
-		{"ask with updated input", pretool.Ask("sure?").WithUpdatedInput(input)},
+	results := []hooktest.ResultCase[*pretool.Result]{
+		{Name: "allow", Result: pretool.Allow()},
+		{Name: "deny", Result: pretool.Deny("no")},
+		{Name: "ask", Result: pretool.Ask("sure?")},
+		{Name: "allow with updated input", Result: pretool.Allow().WithUpdatedInput(input)},
+		{Name: "deny with updated input", Result: pretool.Deny("no").WithUpdatedInput(input)},
+		{Name: "ask with updated input", Result: pretool.Ask("sure?").WithUpdatedInput(input)},
 	}
 	// The response each result produces for each case, by "result/agent/event".
 	wantResponses := map[string]hooktest.Response{
@@ -101,51 +89,24 @@ func TestHook_InvokeResults(t *testing.T) {
 		"ask with updated input/cursor/beforeMCPExecution":     {Stdout: `{"agent_message":"sure?","permission":"ask","updated_input":{"command":"ls -la"}}`},
 		"ask with updated input/cursor/beforeReadFile":         {Stdout: `{"permission":"deny","user_message":"sure?"}`},
 	}
-	for _, rc := range results {
-		for _, c := range cases {
-			key := rc.name + "/" + c.Name()
-			t.Run(key, func(t *testing.T) {
-				want, ok := wantResponses[key]
-				if !ok {
-					t.Fatalf("no expected response for %s", key)
-				}
-				if got := hooktest.Invoke(t, hookReturning(rc.res), c); got != want {
-					t.Fatalf("response = %+v, want %+v", got, want)
-				}
-			})
-		}
-	}
-	if len(wantResponses) != len(results)*len(cases) {
-		t.Fatalf("%d expected responses for %d results and %d cases", len(wantResponses), len(results), len(cases))
-	}
+	hooktest.CheckResults(t, cases, results, hookReturning, wantResponses)
 }
 
 func TestHook_InvokeOutput(t *testing.T) {
 	input := map[string]any{"command": "ls -la"}
 	deny := pretool.Deny("no").WithUpdatedInput(input)
 	ask := pretool.Ask("sure?")
-	tests := []struct {
-		name   string
-		res    *pretool.Result
-		target int // index into cases
-		want   hooktest.Response
-	}{
-		{"claude deny with updated input", deny, 0, hooktest.Response{Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"no","updatedInput":{"command":"ls -la"}}}`}},
-		{"copilot deny with updated input", deny, 1, hooktest.Response{Stdout: `{"modified_args":{"command":"ls -la"},"permission_decision":"deny","permission_decision_reason":"no"}`}},
-		{"cursor preToolUse deny with updated input", deny, 2, hooktest.Response{Stdout: `{"agent_message":"no","permission":"deny","updated_input":{"command":"ls -la"}}`, Exit: 2}},
-		{"cursor preToolUse ask is encoded though not enforced", ask, 2, hooktest.Response{Stdout: `{"agent_message":"sure?","permission":"ask"}`}},
-		{"cursor beforeShellExecution ask", ask, 3, hooktest.Response{Stdout: `{"agent_message":"sure?","permission":"ask"}`}},
-		{"cursor beforeReadFile deny drops updated input", deny, 5, hooktest.Response{Stdout: `{"permission":"deny","user_message":"no"}`}},
-		{"cursor beforeReadFile ask is a denial", ask, 5, hooktest.Response{Stdout: `{"permission":"deny","user_message":"sure?"}`}},
-		{"claude allow", pretool.Allow(), 0, hooktest.Response{Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}`}},
+	tests := []hooktest.OutputCase[*pretool.Result]{
+		{Name: "claude deny with updated input", Result: deny, Case: cases[0], Want: hooktest.Response{Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"no","updatedInput":{"command":"ls -la"}}}`}},
+		{Name: "copilot deny with updated input", Result: deny, Case: cases[1], Want: hooktest.Response{Stdout: `{"modified_args":{"command":"ls -la"},"permission_decision":"deny","permission_decision_reason":"no"}`}},
+		{Name: "cursor preToolUse deny with updated input", Result: deny, Case: cases[2], Want: hooktest.Response{Stdout: `{"agent_message":"no","permission":"deny","updated_input":{"command":"ls -la"}}`, Exit: 2}},
+		{Name: "cursor preToolUse ask is encoded though not enforced", Result: ask, Case: cases[2], Want: hooktest.Response{Stdout: `{"agent_message":"sure?","permission":"ask"}`}},
+		{Name: "cursor beforeShellExecution ask", Result: ask, Case: cases[3], Want: hooktest.Response{Stdout: `{"agent_message":"sure?","permission":"ask"}`}},
+		{Name: "cursor beforeReadFile deny drops updated input", Result: deny, Case: cases[5], Want: hooktest.Response{Stdout: `{"permission":"deny","user_message":"no"}`}},
+		{Name: "cursor beforeReadFile ask is a denial", Result: ask, Case: cases[5], Want: hooktest.Response{Stdout: `{"permission":"deny","user_message":"sure?"}`}},
+		{Name: "claude allow", Result: pretool.Allow(), Case: cases[0], Want: hooktest.Response{Stdout: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}`}},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := hooktest.Invoke(t, hookReturning(tt.res), cases[tt.target]); got != tt.want {
-				t.Fatalf("response = %+v, want %+v", got, tt.want)
-			}
-		})
-	}
+	hooktest.CheckOutputs(t, tests, hookReturning)
 }
 
 func TestHook_InvalidDecision(t *testing.T) {
@@ -177,7 +138,5 @@ func TestResult_WithUpdatedInputDoesNotMutate(t *testing.T) {
 // newHook is the hook of the portable event as wat resolves it with the manifest
 // of every agent.
 func newHook(run pretool.Run) module.Hook {
-	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{pretool.Hook{Run: run}}}},
-		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
-	return mods[0].Hooks[0]
+	return hooktest.Resolve(pretool.Hook{Run: run})
 }

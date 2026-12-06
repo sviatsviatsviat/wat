@@ -2,9 +2,7 @@ package doctor
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
-	"os"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/dialect"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
@@ -20,28 +18,14 @@ type installedCommand struct {
 	command     string
 }
 
-func readInstallJSON(deps Deps, path string, dest any) error {
-	data, err := deps.ReadFile(path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
-		}
-		return fmt.Errorf("read %s: %w", path, err)
-	}
-	if err := json.Unmarshal(data, dest); err != nil {
-		return fmt.Errorf("parse %s: %w", path, err)
-	}
-	return nil
-}
-
 func collectWatCommands(deps Deps, agent, path string) ([]installedCommand, error) {
 	switch agent {
 	case "claude":
 		return collectClaudeWatCommands(deps, path)
 	case "copilot":
-		return collectFlatWatCommands[copilot.File](deps, path, copilot.ParseFlatCommand)
+		return collectFlatWatCommands[copilot.File](deps, path)
 	case "cursor":
-		return collectFlatWatCommands[cursor.File](deps, path, cursor.ParseFlatCommand)
+		return collectFlatWatCommands[cursor.File](deps, path)
 	default:
 		return nil, fmt.Errorf("unknown agent %q", agent)
 	}
@@ -49,7 +33,7 @@ func collectWatCommands(deps Deps, agent, path string) ([]installedCommand, erro
 
 func collectClaudeWatCommands(deps Deps, path string) ([]installedCommand, error) {
 	var settings claude.Settings
-	if err := readInstallJSON(deps, path, &settings); err != nil {
+	if err := hookconfig.ReadFile(path, &settings, deps.ReadFile); err != nil {
 		return nil, err
 	}
 	var cmds []installedCommand
@@ -75,12 +59,12 @@ type flatHooksConfig interface {
 	HooksMap() map[string][]json.RawMessage
 }
 
-func collectFlatWatCommands[F flatHooksConfig](deps Deps, path string, parseCommand func(json.RawMessage) (string, bool)) ([]installedCommand, error) {
+func collectFlatWatCommands[F flatHooksConfig](deps Deps, path string) ([]installedCommand, error) {
 	var f F
-	if err := readInstallJSON(deps, path, &f); err != nil {
+	if err := hookconfig.ReadFile(path, &f, deps.ReadFile); err != nil {
 		return nil, err
 	}
-	return flatWatCommands(f.HooksMap(), parseCommand)
+	return flatWatCommands(f.HooksMap(), hookconfig.ParseFlatCommand)
 }
 
 func flatWatCommands(hooks map[string][]json.RawMessage, getCommand func(json.RawMessage) (string, bool)) ([]installedCommand, error) {

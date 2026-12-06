@@ -10,21 +10,20 @@ const hookEventName = "SubagentStart"
 
 // Event is the SubagentStart hook event.
 type Event struct {
+	hookkit.EventMetadata[copilotSubagentStartEvent] `json:"-"`
 	event.Envelope
 	event.AgentIdentity
 	// AgentDescription is the agent description.
 	AgentDescription string `json:"agent_description"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the GitHub Copilot SubagentStart hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return copilotSubagentStartEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type copilotSubagentStartEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (copilotSubagentStartEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

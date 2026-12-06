@@ -1,33 +1,15 @@
 package event
 
 import (
-	"encoding/json"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestToolFields_BindToolInput(t *testing.T) {
-	raw := []byte(`{"tool_name":"Shell","tool_input":{"command":"echo hi"},"tool_use_id":"tu-1"}`)
-	var tf ToolFields
-	if err := json.Unmarshal(raw, &tf); err != nil {
-		t.Fatal(err)
+	tf := hooktest.BindToolFixture[ToolFields](t, `{"tool_name":"Shell","tool_input":{"command":"echo hi"},"tool_use_id":"tu-1"}`)
+	if tf.ToolName != "Shell" || tf.ToolUseID != "tu-1" {
+		t.Fatalf("tool = %q with use ID %q, want Shell and tu-1", tf.ToolName, tf.ToolUseID)
 	}
-	if err := tf.BindToolInput(raw); err != nil {
-		t.Fatal(err)
-	}
-	if tf.ToolName != "Shell" {
-		t.Fatalf("ToolName = %q, want Shell", tf.ToolName)
-	}
-	if tf.ToolUseID != "tu-1" {
-		t.Fatalf("ToolUseID = %q, want tu-1", tf.ToolUseID)
-	}
-	if string(tf.ToolInput.Raw()) != `{"command":"echo hi"}` {
-		t.Fatalf("ToolInput.Raw() = %s", tf.ToolInput.Raw())
-	}
-}
-
-func TestToolFields_BindToolInput_missingToolName(t *testing.T) {
-	var tf ToolFields
-	if err := tf.BindToolInput([]byte(`{}`)); err == nil {
-		t.Fatal("BindToolInput returned nil for a payload without tool_name")
-	}
+	hooktest.AssertToolPayload(t, tf.ToolInput.Input, "Shell", `{"command":"echo hi"}`)
 }

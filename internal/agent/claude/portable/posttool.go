@@ -2,34 +2,25 @@ package portable
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttoolusefailure"
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
-	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/portable/adapt"
 	"github.com/sviatsviatsviat/wat/internal/portable/model"
 	portableposttool "github.com/sviatsviatsviat/wat/internal/portable/posttool"
+	portableposttoolfailure "github.com/sviatsviatsviat/wat/internal/portable/posttoolfailure"
 )
 
 // MapPostToolUse returns the portable event for the native PostToolUse event e, never nil.
 func MapPostToolUse(e posttooluse.Event) *portableposttool.Event {
-	return &portableposttool.Event{
-		Envelope: envelope(e.Envelope, e.EventName()),
-		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
-		Result:   &model.ToolResult{Raw: hookkit.CloneBytes(e.ToolResponse), Text: hookkit.RawToText(e.ToolResponse)},
-	}
+	result := &model.ToolResult{Raw: hookkit.CloneBytes(e.ToolResponse), Text: hookkit.RawToText(e.ToolResponse)}
+	return (*portableposttool.Event)(model.NewToolOutcome(envelope(e.Envelope, e.EventName()), e.ToolName, e.ToolInput.Raw(), e.ToolUseID, result))
 }
 
-// PostToolUseOutput maps a portable PostTool result to the native PostToolUse
-// output.
-func PostToolUseOutput(r *portableposttool.Result) (posttooluse.Output, error) {
-	out := posttooluse.Context(r.Context)
-	if r.UpdatedOutput != "" {
-		out = out.WithUpdatedToolOutput(r.UpdatedOutput)
+// MapPostToolUseFailure returns the portable event for the native PostToolUseFailure event e, never nil.
+func MapPostToolUseFailure(e posttoolusefailure.Event) *portableposttoolfailure.Event {
+	result := &model.ToolResult{
+		Error:       e.Error,
+		DurationMs:  e.DurationMs,
+		IsInterrupt: e.IsInterrupt,
 	}
-	return out, nil
-}
-
-// PostTool returns the hook of the portable PostTool event for Claude Code, one native hook per
-// native event it covers. A nil run makes every invocation fail.
-func PostTool(run portableposttool.Run) module.Hook {
-	return posttooluse.Hook{Run: adapt.Emit(MapPostToolUse, PostToolUseOutput, run)}
+	return (*portableposttoolfailure.Event)(model.NewToolOutcome(envelope(e.Envelope, e.EventName()), e.ToolName, e.ToolInput.Raw(), e.ToolUseID, result))
 }

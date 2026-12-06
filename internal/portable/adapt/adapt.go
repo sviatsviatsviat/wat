@@ -31,6 +31,41 @@ func Lift[E any](run func(ctx context.Context, env module.Env, e E) error) Run[E
 	}
 }
 
+// Observing binds a portable observe-only handler to a native observe hook.
+// A nil run makes the returned hook fail on invocation.
+func Observing[N module.TargetEvent, E any](toEvent func(N) *E) func(func(context.Context, module.Env, E) error) module.Hook {
+	return func(run func(context.Context, module.Env, E) error) module.Hook {
+		return module.ObserveHook[N]{Run: Observe(toEvent, Lift(run))}
+	}
+}
+
+// SilentlyObserving binds a portable observe-only handler to a native hook that
+// can return a response. The hook always returns a zero response.
+func SilentlyObserving[O hookkit.Output, N module.TargetEvent, E any](toEvent func(N) *E) func(func(context.Context, module.Env, E) error) module.Hook {
+	return func(run func(context.Context, module.Env, E) error) module.Hook {
+		return module.ResultHook[N, O]{Run: Silent[O](toEvent, Lift(run))}
+	}
+}
+
+// Emitting binds the event and response mappings for a result hook. The
+// constructor uses the same invocation rules as Emit.
+func Emitting[N module.TargetEvent, E, R any, O hookkit.Output](toEvent func(N) *E, toOutput func(*R) (O, error)) func(Run[E, R]) module.Hook {
+	return func(run Run[E, R]) module.Hook {
+		return module.ResultHook[N, O]{Run: Emit(toEvent, toOutput, run)}
+	}
+}
+
+// ContextResult carries text that a portable hook adds to the model's context.
+type ContextResult struct {
+	// Context is the text to add. Empty adds nothing.
+	Context string
+}
+
+// EmittingContext binds an event mapping and the native builder for model context.
+func EmittingContext[N module.TargetEvent, E any, O hookkit.Output](toEvent func(N) *E, build func(string) O) func(Run[E, ContextResult]) module.Hook {
+	return Emitting(toEvent, func(r *ContextResult) (O, error) { return build(r.Context), nil })
+}
+
 // Emit returns the Run of the native hook of N whose agent reads a response.
 // toEvent maps the decoded event to the portable one; a nil result means the
 // portable event does not cover this payload, so the hook has no opinion and
@@ -86,10 +121,4 @@ func errNilRun[N module.TargetEvent]() error {
 	var zero N
 	t := zero.Target()
 	return fmt.Errorf("%s %s: Run is nil", t.Agent, t.Event)
-}
-
-// ErrUnresolved is the error of a portable Hook that wat invoked without
-// resolving it to the native hooks of the agents, which is a bug in wat.
-func ErrUnresolved(event string) error {
-	return fmt.Errorf("portable %s hook is not resolved to an agent", event)
 }

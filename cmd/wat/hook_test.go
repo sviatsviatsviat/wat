@@ -3,10 +3,12 @@ package main
 import (
 	"bytes"
 	"context"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/agent/claude"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
@@ -52,7 +54,7 @@ func useHookDeps(t *testing.T, root, stdin string, mods []module.Module) {
 func hookModule() []module.Module {
 	return []module.Module{{Name: "demo", Hooks: []module.Hook{
 		teammateidle.Hook{Run: func(context.Context, module.Env, teammateidle.Event) (teammateidle.Output, error) {
-			return teammateidle.Block("keep working"), nil
+			return claude.BlockExit(teammateidle.Target(), "keep working"), nil
 		}},
 	}}}
 }
@@ -145,15 +147,11 @@ func TestRunHook_exitCodes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			root := t.TempDir()
-			if err := os.MkdirAll(filepath.Join(root, ".wat"), 0o755); err != nil {
-				t.Fatal(err)
-			}
+			files := map[string]string{}
 			if tt.enabled {
-				if err := os.WriteFile(filepath.Join(root, ".wat", "demo.toml"), []byte(""), 0o600); err != nil {
-					t.Fatal(err)
-				}
+				files["demo.toml"] = ""
 			}
+			root := hooktest.Project(t, files)
 			outBuf, errBuf := captureStreams(t)
 			stdin := tt.stdin
 			if stdin == "" {
@@ -207,18 +205,21 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 }
 
 func TestRunHook_help(t *testing.T) {
-	outBuf, errBuf := captureStreams(t)
+	assertCommandHelp(t, "hook", "wat hook", "-agent", "-event", "-fail-closed", "both are required")
+}
 
-	code := run([]string{"hook", "-h"})
-	if code != exitOK {
+func assertCommandHelp(t *testing.T, command string, expected ...string) {
+	t.Helper()
+	out, errOut := captureStreams(t)
+	if code := run([]string{command, "-h"}); code != exitOK {
 		t.Fatalf("exit = %d, want %d", code, exitOK)
 	}
-	for _, want := range []string{"wat hook", "-agent", "-event", "-fail-closed", "both are required"} {
-		if !strings.Contains(outBuf.String(), want) {
-			t.Errorf("stdout missing %q:\n%s", want, outBuf.String())
+	for _, want := range expected {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("stdout missing %q:\n%s", want, out.String())
 		}
 	}
-	if errBuf.Len() != 0 {
-		t.Fatalf("stderr = %q, want empty", errBuf.String())
+	if errOut.Len() != 0 {
+		t.Fatalf("stderr = %q, want empty", errOut.String())
 	}
 }

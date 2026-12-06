@@ -1,11 +1,13 @@
 package permissionrequest
 
+import "github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
+
 // Allow returns an allow verdict.
 func Allow() Output {
-	return output{behavior: "allow"}
+	return permissionResponse{behavior: "allow"}.WithCommon(event.Common{})
 }
 
 // Deny returns a deny verdict with a permission message.
 func Deny(message string) Output {
-	return output{behavior: "deny", message: message}
+	return permissionResponse{behavior: "deny", message: message}.WithCommon(event.Common{})
 }

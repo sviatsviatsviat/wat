@@ -1,30 +1,15 @@
 package beforesubmitprompt
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/stopevent"
 )
-
-func mustDecode[E any](t *testing.T, raw string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() == "" {
-		t.Fatal("EventName empty")
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
 
 func TestEncode_BeforeSubmitPromptBlock(t *testing.T) {
 	out, code, err := Block("blocked").Encode()
@@ -34,17 +19,14 @@ func TestEncode_BeforeSubmitPromptBlock(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("Block exit code = %d, want 0 (continue JSON, not exit 2)", code)
 	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
+	got := hooktest.Object(t, out)
 	if got["continue"] != false || got["user_message"] != "blocked" {
 		t.Fatalf("bad output: %s", out)
 	}
 }
 
 func TestDecode_BeforeSubmitPrompt(t *testing.T) {
-	e := mustDecode[Event](t, `{
+	e := hooktest.Decode[Event](t, Target(), `{
 		"hook_event_name":"beforeSubmitPrompt",
 		"conversation_id":"c1",
 		"generation_id":"g1",
@@ -74,15 +56,9 @@ func TestMerge_BeforeSubmitPrompt(t *testing.T) {
 	t.Run("continue_false_sticky", func(t *testing.T) {
 		a := Block("first")
 		b := output{}.WithContinue(true).WithUserMessage("second")
-		merged, warnings, err := a.Merge(b.(hookkit.Output))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(warnings) != 1 || !strings.Contains(warnings[0], "userMessage") {
-			t.Fatalf("warnings = %v", warnings)
-		}
+		merged := hooktest.Merge(t, a, b, "userMessage: overwritten by later handler")
 		out := merged.(output)
-		if out.cont == nil || *out.cont || out.userMessage != "second" {
+		if out.Fields.cont == nil || *out.Fields.cont || out.Fields.userMessage != "second" {
 			t.Fatalf("got %#v", out)
 		}
 		if !merged.Stop() {
@@ -93,15 +69,9 @@ func TestMerge_BeforeSubmitPrompt(t *testing.T) {
 	t.Run("later_continue_true", func(t *testing.T) {
 		a := Noop()
 		b := output{}.WithContinue(true)
-		merged, warnings, err := a.Merge(b.(hookkit.Output))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(warnings) != 0 {
-			t.Fatalf("warnings = %v", warnings)
-		}
+		merged := hooktest.Merge(t, a, b)
 		out := merged.(output)
-		if out.cont == nil || !*out.cont {
+		if out.Fields.cont == nil || !*out.Fields.cont {
 			t.Fatalf("got %#v", out)
 		}
 		if merged.Stop() {
@@ -129,9 +99,7 @@ func TestStop_BeforeSubmitPrompt(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.out.Stop(); got != tt.want {
-				t.Fatalf("Stop() = %v, want %v", got, tt.want)
-			}
+			hooktest.AssertStops(t, tt.out, tt.want)
 		})
 	}
 }

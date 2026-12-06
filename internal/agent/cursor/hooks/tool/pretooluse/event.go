@@ -10,14 +10,12 @@ const hookEventName = "preToolUse"
 
 // Event is the preToolUse hook event.
 type Event struct {
+	hookkit.EventMetadata[cursorPreToolUseEvent] `json:"-"`
 	event.Envelope
 	event.ToolFields
 	// AgentMessage is the pre-call narrative from the agent when present.
 	AgentMessage string `json:"agent_message"`
 }
-
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
 
 // ShellCommand extracts the shell command when the tool is Shell.
 func (e Event) ShellCommand() string {
@@ -29,16 +27,11 @@ func (e Event) ShellCommand() string {
 
 // Target returns the Cursor preToolUse hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
-}
+func Target() hookkit.Target { return cursorPreToolUseEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorPreToolUseEvent struct{}
 
-func decode(raw []byte) (hookkit.Event, error) {
-	return hookkit.DecodeEventErr(runtime.Codec, raw, func(e *Event, raw []byte) error {
-		return e.BindToolInput(raw)
-	})
+// Target describes the native event without inspecting a decoded payload.
+func (cursorPreToolUseEvent) Target() hookkit.Target {
+	return hookkit.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindToolInput)
 }

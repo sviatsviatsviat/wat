@@ -15,20 +15,19 @@ const hookEventName = "afterAgentResponse"
 // AgentResponse. That filter is host configuration, not a field on this
 // payload.
 type Event struct {
+	hookkit.EventMetadata[cursorAfterAgentResponseEvent] `json:"-"`
 	event.Envelope
 	// Text is the assistant's final response text.
 	Text string `json:"text"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor afterAgentResponse hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorAfterAgentResponseEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorAfterAgentResponseEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorAfterAgentResponseEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

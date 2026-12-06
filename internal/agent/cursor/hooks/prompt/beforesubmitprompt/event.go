@@ -13,6 +13,7 @@ const hookEventName = "beforeSubmitPrompt"
 // event are matched against the value UserPromptSubmit (a config filter string,
 // not the wire hook_event_name).
 type Event struct {
+	hookkit.EventMetadata[cursorBeforeSubmitPromptEvent] `json:"-"`
 	event.Envelope
 	// Prompt is the user prompt about to be submitted.
 	Prompt string `json:"prompt"`
@@ -20,15 +21,13 @@ type Event struct {
 	Attachments []event.Attachment `json:"attachments"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor beforeSubmitPrompt hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorBeforeSubmitPromptEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorBeforeSubmitPromptEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorBeforeSubmitPromptEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

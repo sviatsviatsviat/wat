@@ -10,32 +10,20 @@ const hookEventName = "postToolUse"
 
 // Event is the postToolUse hook event.
 type Event struct {
+	hookkit.EventMetadata[cursorPostToolUseEvent] `json:"-"`
 	event.Envelope
-	event.ToolFields
-	event.DurationFields
+	event.TimedToolFields
 	// ToolOutput is the tool output text.
 	ToolOutput string `json:"tool_output"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor postToolUse hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
-}
+func Target() hookkit.Target { return cursorPostToolUseEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorPostToolUseEvent struct{}
 
-func decode(raw []byte) (hookkit.Event, error) {
-	return hookkit.DecodeEventErr(runtime.Codec, raw, func(e *Event, raw []byte) error {
-		if err := e.BindToolInput(raw); err != nil {
-			return err
-		}
-		e.CaptureDurationPresent(raw)
-		return nil
-	})
+// Target describes the native event without inspecting a decoded payload.
+func (cursorPostToolUseEvent) Target() hookkit.Target {
+	return hookkit.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindTimedTool)
 }

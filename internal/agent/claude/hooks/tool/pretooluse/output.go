@@ -9,130 +9,88 @@ import (
 // Construct via the builders in this package and With* methods. A nil value is a no-op.
 type Output interface {
 	hookkit.Output
-	isOutput()
 	// WithUpdatedInput replaces tool arguments when set.
 	WithUpdatedInput(input map[string]any) Output
 	// WithAdditionalContext injects model context.
 	WithAdditionalContext(text string) Output
-	// WithContinue sets whether Claude should continue the session.
-	WithContinue(v bool) Output
-	// WithStopReason explains why the session was stopped.
-	WithStopReason(reason string) Output
-	// WithSuppressOutput suppresses hook stdout when true.
-	WithSuppressOutput(v bool) Output
-	// WithSystemMessage sets a user-visible system message.
-	WithSystemMessage(msg string) Output
-	// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-	WithTerminalSequence(seq string) Output
+	event.CommonSetters[toolDecision, Output]
 }
 
 type output struct {
-	event.Common
+	event.CommonState[output, toolDecision, Output]
+}
+
+type toolDecision struct {
 	decision          event.PermissionDecision
 	reason            string
 	updatedInput      map[string]any
 	additionalContext string
 }
 
-func (output) isOutput() {}
-
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.Common.IsZero() && o.decision == "" && o.reason == "" &&
-		o.updatedInput == nil && o.additionalContext == ""
+	return o.Common.IsZero() && o.Fields.decision == "" && o.Fields.reason == "" &&
+		o.Fields.updatedInput == nil && o.Fields.additionalContext == ""
+}
+
+// Stop reports whether remaining handlers should be skipped.
+func (o output) Stop() bool {
+	return o.Common.Stop() || o.Fields.decision == event.DecisionDeny
 }
 
 // WithUpdatedInput replaces tool arguments when set.
 func (o output) WithUpdatedInput(input map[string]any) Output {
-	o.updatedInput = input
+	o.Fields.updatedInput = input
 	return o
 }
 
 // WithAdditionalContext injects model context.
 func (o output) WithAdditionalContext(text string) Output {
-	o.additionalContext = text
+	o.Fields.additionalContext = text
 	return o
 }
 
-// WithContinue sets whether Claude should continue the session.
-func (o output) WithContinue(v bool) Output {
-	o.Common = o.Common.WithContinue(v)
-	return o
-}
-
-// WithStopReason explains why the session was stopped.
-func (o output) WithStopReason(reason string) Output {
-	o.Common = o.Common.WithStopReason(reason)
-	return o
-}
-
-// WithSuppressOutput suppresses hook stdout when true.
-func (o output) WithSuppressOutput(v bool) Output {
-	o.Common = o.Common.WithSuppressOutput(v)
-	return o
-}
-
-// WithSystemMessage sets a user-visible system message.
-func (o output) WithSystemMessage(msg string) Output {
-	o.Common = o.Common.WithSystemMessage(msg)
-	return o
-}
-
-// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-func (o output) WithTerminalSequence(seq string) Output {
-	o.Common = o.Common.WithTerminalSequence(seq)
-	return o
-}
-
-func (o output) encodeInto(top, hso map[string]any) {
-	event.ApplyCommon(top, o.Common)
-	if o.decision != "" {
-		hso["permissionDecision"] = string(o.decision)
-		if o.reason != "" {
-			hso["permissionDecisionReason"] = o.reason
+func (f toolDecision) encodeInto(top, hso map[string]any) {
+	if f.decision != "" {
+		hso["permissionDecision"] = string(f.decision)
+		if f.reason != "" {
+			hso["permissionDecisionReason"] = f.reason
 		}
-	} else if o.updatedInput != nil {
+	} else if f.updatedInput != nil {
 		hso["permissionDecision"] = "allow"
 	}
-	if o.updatedInput != nil {
-		hso["updatedInput"] = o.updatedInput
+	if f.updatedInput != nil {
+		hso["updatedInput"] = f.updatedInput
 	}
-	if o.additionalContext != "" {
-		hso["additionalContext"] = o.additionalContext
-	}
+	event.ApplyAdditionalContext(hso, f.additionalContext)
 }
 
-// Encode renders this output as Claude Code stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
-	return event.MarshalHookOutput(hookEventName, o.encodeInto)
+// EncodeCommon renders this output as Claude Code stdout JSON.
+func (f toolDecision) EncodeCommon(common event.Common) ([]byte, int, error) {
+	return event.MarshalCommonOutput(hookEventName, common, f.encodeInto)
 }
 
-// Merge combines other into this PreToolUse output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	mergedCommon, warnings := o.Common.Merge(b.Common)
+// WithCommon rebuilds the response with replacement common fields.
+func (f toolDecision) WithCommon(common event.Common) Output {
+	return event.NewResponse[output](common, f)
+}
+
+// MergeFields folds the response fields for this event.
+func (f toolDecision) MergeFields(b toolDecision, mergedCommon event.Common, warnings []string) (hookkit.Output, []string, error) {
 	decision, reason := hookkit.MergeRankedString(
-		string(o.decision), o.reason,
+		string(f.decision), f.reason,
 		string(b.decision), b.reason,
 		hookkit.PermissionRankString,
 	)
-	updatedInput, w := hookkit.TakeLastMap("updatedInput", o.updatedInput, b.updatedInput)
+	updatedInput, w := hookkit.TakeLastMap("updatedInput", f.updatedInput, b.updatedInput)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	return output{
-		Common:            mergedCommon,
+	merged := toolDecision{
 		decision:          event.PermissionDecision(decision),
 		reason:            reason,
 		updatedInput:      updatedInput,
-		additionalContext: hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
-	}, warnings, nil
-}
-
-// Stop reports whether remaining handlers should be skipped.
-func (o output) Stop() bool {
-	return o.Common.Stop() || o.decision == event.DecisionDeny
+		additionalContext: hookkit.JoinContextStrings(f.additionalContext, b.additionalContext),
+	}
+	return merged.WithCommon(mergedCommon), warnings, nil
 }

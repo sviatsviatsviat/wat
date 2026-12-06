@@ -15,6 +15,7 @@ const hookEventName = "afterAgentThought"
 // AgentThought. That filter is host configuration, not a field on this
 // payload.
 type Event struct {
+	hookkit.EventMetadata[cursorAfterAgentThoughtEvent] `json:"-"`
 	event.Envelope
 	// Text is the fully aggregated thinking text for the completed block.
 	Text string `json:"text"`
@@ -22,15 +23,13 @@ type Event struct {
 	DurationMs int64 `json:"duration_ms"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor afterAgentThought hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorAfterAgentThoughtEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorAfterAgentThoughtEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorAfterAgentThoughtEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

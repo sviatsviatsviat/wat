@@ -2,8 +2,27 @@ package hookconfig
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
 	"strings"
 )
+
+// ReadFile decodes a native hook config file into dest. An absent file leaves
+// dest unchanged. Read and parse errors include the config path.
+func ReadFile(path string, dest any, read func(string) ([]byte, error)) error {
+	data, err := read(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read %s: %w", path, err)
+	}
+	if err := json.Unmarshal(data, dest); err != nil {
+		return fmt.Errorf("parse %s: %w", path, err)
+	}
+	return nil
+}
 
 const flatCommandType = "command"
 

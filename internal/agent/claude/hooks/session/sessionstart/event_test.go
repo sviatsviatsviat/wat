@@ -6,37 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
-func mustDecode[E any](t *testing.T, raw, wantName string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() != wantName {
-		t.Fatalf("EventName() = %q, want %q", ev.EventName(), wantName)
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
-}
-
 func TestEncode_Env(t *testing.T) {
 	envPath := filepath.Join(t.TempDir(), "env.sh")
 	t.Setenv("CLAUDE_ENV_FILE", envPath)
-	out, code, err := Noop().WithEnv(map[string]string{"FOO": "bar", "BAZ": "qux"}).Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != event.SuccessExit {
-		t.Fatalf("exit = %d", code)
-	}
+	out := hooktest.Encode(t, Noop().WithEnv(map[string]string{"FOO": "bar", "BAZ": "qux"}), event.SuccessExit)
 	if out != nil {
 		t.Fatalf("env-only result should produce no stdout, got %q", out)
 	}
@@ -53,27 +31,14 @@ func TestEncode_Env(t *testing.T) {
 }
 
 func TestDecode(t *testing.T) {
-	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"SessionStart","source":"startup","model":"claude-3"}`, hookEventName)
+	ev := hooktest.Decode[Event](t, Target(), `{"session_id":"s","hook_event_name":"SessionStart","source":"startup","model":"claude-3"}`)
 	if ev.Source != "startup" || ev.Model != "claude-3" {
 		t.Fatalf("session start fields = %+v", ev)
 	}
 }
 
 func TestMerge_contextJoins(t *testing.T) {
-	a := Context("one")
-	b := Context("two")
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 0 {
-		t.Fatalf("warnings = %v", warnings)
-	}
-	out := merged.(output)
-	if out.additionalContext != "one\n\ntwo" {
-		t.Fatalf("context = %q", out.additionalContext)
-	}
-	if merged.Stop() {
-		t.Fatal("context merge should not stop")
-	}
+	merged := hooktest.Merge(t, Context("one"), Context("two"))
+	hooktest.AssertEncoded(t, merged, `{"hookSpecificOutput":{"additionalContext":"one\n\ntwo","hookEventName":"SessionStart"}}`, 0)
+	hooktest.AssertStops(t, merged, false)
 }

@@ -10,6 +10,7 @@ const hookEventName = "beforeReadFile"
 
 // Event is the beforeReadFile hook event.
 type Event struct {
+	hookkit.EventMetadata[cursorBeforeReadFileEvent] `json:"-"`
 	event.Envelope
 	// FilePath is the file path being read.
 	FilePath string `json:"file_path"`
@@ -19,15 +20,13 @@ type Event struct {
 	Attachments []event.Attachment `json:"attachments"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor beforeReadFile hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return cursorBeforeReadFileEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorBeforeReadFileEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (cursorBeforeReadFileEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

@@ -20,13 +20,11 @@ type Call struct {
 
 // Event is the PostToolBatch hook event.
 type Event struct {
+	hookkit.EventMetadata[claudePostToolBatchEvent] `json:"-"`
 	event.Envelope
 	// ToolCalls holds per-call metadata for the resolved parallel batch.
 	ToolCalls []Call `json:"tool_calls"`
 }
-
-// EventName returns the hook event name.
-func (Event) EventName() string { return hookEventName }
 
 func bindToolInputs(e *Event, raw []byte) {
 	var wire struct {
@@ -47,13 +45,14 @@ func bindToolInputs(e *Event, raw []byte) {
 
 // Target returns the Claude Code PostToolBatch hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
-}
+func Target() hookkit.Target { return claudePostToolBatchEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type claudePostToolBatchEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (claudePostToolBatchEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, decode)
+}
 
 func decode(raw []byte) (hookkit.Event, error) {
 	return hookkit.DecodeEvent(runtime.Codec, raw, bindToolInputs)

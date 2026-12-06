@@ -1,9 +1,6 @@
 package event
 
 import (
-	"errors"
-	"strings"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/tools"
 )
 
@@ -25,9 +22,5 @@ type ToolFields struct {
 // It returns an error when tool_name is missing, because the tool input
 // cannot be bound to an unnamed tool and the SDK never panics on a payload.
 func (t *ToolFields) BindToolInput(raw []byte) error {
-	if strings.TrimSpace(t.ToolName) == "" {
-		return errors.New("tool_name is required")
-	}
-	t.ToolInput = tools.NewInputFromPayload(t.ToolName, raw, "tool_input")
-	return nil
+	return t.ToolInput.BindPayload(t.ToolName, raw, "tool_input", "tool_name is required")
 }

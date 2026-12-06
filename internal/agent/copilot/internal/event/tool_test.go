@@ -1,17 +1,15 @@
 package event
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestToolFields_BindToolInput(t *testing.T) {
 	raw := []byte(`{"tool_name":"bash","tool_input":{"command":"pwd"}}`)
-	var tf ToolFields
-	if err := json.Unmarshal(raw, &tf); err != nil {
-		t.Fatal(err)
-	}
+	tf := hooktest.Unmarshal[ToolFields](t, raw)
 	if err := tf.BindToolInput(raw); err != nil {
 		t.Fatal(err)
 	}
@@ -25,10 +23,7 @@ func TestToolFields_BindToolInput(t *testing.T) {
 
 func TestToolFields_BindToolInput_MissingToolName(t *testing.T) {
 	raw := []byte(`{"toolName":"bash","toolArgs":{"command":"pwd"}}`)
-	var tf ToolFields
-	if err := json.Unmarshal(raw, &tf); err != nil {
-		t.Fatal(err)
-	}
+	tf := hooktest.Unmarshal[ToolFields](t, raw)
 	err := tf.BindToolInput(raw)
 	if err == nil {
 		t.Fatal("expected error for camelCase-only tool fields")

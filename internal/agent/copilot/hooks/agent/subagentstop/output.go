@@ -1,8 +1,6 @@
 package subagentstop
 
 import (
-	"encoding/json"
-
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
@@ -25,55 +23,56 @@ type Output interface {
 }
 
 type output struct {
+	hookkit.ResponseState[output, subagentStopFields]
+}
+
+type subagentStopFields struct {
 	reason           string
 	modifiedResponse string
+}
+
+func (f subagentStopFields) response() output {
+	return output{hookkit.ResponseState[output, subagentStopFields]{Fields: f}}
 }
 
 func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.reason == "" && o.modifiedResponse == ""
+	return o.Fields.reason == "" && o.Fields.modifiedResponse == ""
 }
 
 // WithModifiedResponse replaces the response returned to the parent when the
 // subagent is allowed to complete.
 func (o output) WithModifiedResponse(text string) Output {
-	o.modifiedResponse = text
+	o.Fields.modifiedResponse = text
 	return o
 }
 
-// Encode renders this output as Copilot stdout JSON.
+// EncodeFields renders this output as Copilot stdout JSON.
 // Field names decision, reason, and modifiedResponse match the Copilot Hooks
 // reference for both camelCase and VS Code compatible configs.
-func (o output) Encode() ([]byte, int, error) {
-	if o.reason != "" {
+func (f subagentStopFields) EncodeFields() ([]byte, int, error) {
+	if f.reason != "" {
 		out := map[string]any{
 			"decision": "block",
-			"reason":   o.reason,
+			"reason":   f.reason,
 		}
-		b, err := json.Marshal(out)
-		return b, 0, err
+		return hookkit.EncodeJSON(out, 0)
 	}
-	if o.modifiedResponse == "" {
+	if f.modifiedResponse == "" {
 		return nil, 0, nil
 	}
 	out := map[string]any{
-		"modifiedResponse": o.modifiedResponse,
+		"modifiedResponse": f.modifiedResponse,
 	}
-	b, err := json.Marshal(out)
-	return b, 0, err
+	return hookkit.EncodeJSON(out, 0)
 }
 
-// Merge combines other into the receiver. other must be an output.
-// Follow-up reason and modifiedResponse each take the last non-empty value.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	reason, warnReason := hookkit.TakeLastString("reason", o.reason, b.reason)
-	modified, warnMod := hookkit.TakeLastString("modifiedResponse", o.modifiedResponse, b.modifiedResponse)
+// MergeFields folds the response fields for this event.
+func (f subagentStopFields) MergeFields(b subagentStopFields) (hookkit.Output, []string, error) {
+	reason, warnReason := hookkit.TakeLastString("reason", f.reason, b.reason)
+	modified, warnMod := hookkit.TakeLastString("modifiedResponse", f.modifiedResponse, b.modifiedResponse)
 	var warnings []string
 	if warnReason != "" {
 		warnings = append(warnings, warnReason)
@@ -81,12 +80,12 @@ func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
 	if warnMod != "" {
 		warnings = append(warnings, warnMod)
 	}
-	return output{reason: reason, modifiedResponse: modified}, warnings, nil
+	return subagentStopFields{reason: reason, modifiedResponse: modified}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.
 // A FollowUp (block) stops the chain; a response rewrite alone does not, so
 // later handlers can still supply the winning modifiedResponse.
 func (o output) Stop() bool {
-	return o.reason != ""
+	return o.Fields.reason != ""
 }

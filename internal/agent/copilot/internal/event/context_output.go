@@ -10,35 +10,39 @@ type ContextOutput interface {
 }
 
 type contextOutput struct {
+	hookkit.ResponseState[contextOutput, contextOutputFields]
+}
+
+type contextOutputFields struct {
 	additionalContext string
+}
+
+func (f contextOutputFields) response() contextOutput {
+	return contextOutput{hookkit.ResponseState[contextOutput, contextOutputFields]{Fields: f}}
 }
 
 func (contextOutput) isContextOutput() {}
 
 // ContextResult returns a ContextOutput with optional additional context.
 func ContextResult(text string) ContextOutput {
-	return contextOutput{additionalContext: text}
+	return contextOutputFields{additionalContext: text}.response()
 }
 
 // IsZero reports whether this hook response is empty.
 func (o contextOutput) IsZero() bool {
-	return o.additionalContext == ""
+	return o.Fields.additionalContext == ""
 }
 
-// Encode renders this output as Copilot stdout JSON.
-func (o contextOutput) Encode() ([]byte, int, error) {
-	return EncodeAdditionalContext(o.additionalContext)
+// EncodeFields renders this output as Copilot stdout JSON.
+func (f contextOutputFields) EncodeFields() ([]byte, int, error) {
+	return EncodeAdditionalContext(f.additionalContext)
 }
 
-// Merge combines other into the receiver. other must be a contextOutput.
-func (o contextOutput) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(contextOutput)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	return contextOutput{
-		additionalContext: hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
-	}, nil, nil
+// MergeFields folds the response fields for this event.
+func (f contextOutputFields) MergeFields(b contextOutputFields) (hookkit.Output, []string, error) {
+	return contextOutputFields{
+		additionalContext: hookkit.JoinContextStrings(f.additionalContext, b.additionalContext),
+	}.response(), nil, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.

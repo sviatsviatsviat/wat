@@ -15,6 +15,7 @@ const hookEventName = "UserPromptTransformed"
 // history. Mutation-only: handlers may rewrite the model-facing content but
 // cannot block or handle the turn.
 type Event struct {
+	hookkit.EventMetadata[copilotUserPromptTransformedEvent] `json:"-"`
 	event.Envelope
 	// Prompt is the user prompt after UserPromptSubmitted hooks have run.
 	Prompt string `json:"prompt"`
@@ -22,15 +23,13 @@ type Event struct {
 	TransformedPrompt string `json:"transformed_prompt"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the GitHub Copilot UserPromptTransformed hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: hookkit.EventDecoder[Event](runtime.Codec)}
-}
+func Target() hookkit.Target { return copilotUserPromptTransformedEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type copilotUserPromptTransformedEvent struct{}
+
+// Target describes the native event without inspecting a decoded payload.
+func (copilotUserPromptTransformedEvent) Target() hookkit.Target {
+	return runtime.Codec.Target(hookEventName, hookkit.EventDecoder[Event](runtime.Codec))
+}

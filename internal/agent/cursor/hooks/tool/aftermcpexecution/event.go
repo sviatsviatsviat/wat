@@ -14,32 +14,20 @@ const hookEventName = "afterMCPExecution"
 // duration); there are no host-honored output fields. Handlers are observe-only.
 // Cloud agents do not load beforeMCPExecution / afterMCPExecution hooks.
 type Event struct {
+	hookkit.EventMetadata[cursorAfterMCPExecutionEvent] `json:"-"`
 	event.Envelope
-	event.ToolFields
-	event.DurationFields
+	event.TimedToolFields
 	// ResultJSON is the MCP result JSON text.
 	ResultJSON string `json:"result_json"`
 }
 
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
-
 // Target returns the Cursor afterMCPExecution hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
-}
+func Target() hookkit.Target { return cursorAfterMCPExecutionEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type cursorAfterMCPExecutionEvent struct{}
 
-func decode(raw []byte) (hookkit.Event, error) {
-	return hookkit.DecodeEventErr(runtime.Codec, raw, func(e *Event, raw []byte) error {
-		if err := e.BindToolInput(raw); err != nil {
-			return err
-		}
-		e.CaptureDurationPresent(raw)
-		return nil
-	})
+// Target describes the native event without inspecting a decoded payload.
+func (cursorAfterMCPExecutionEvent) Target() hookkit.Target {
+	return hookkit.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindTimedTool)
 }

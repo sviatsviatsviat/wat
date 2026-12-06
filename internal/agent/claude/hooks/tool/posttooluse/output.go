@@ -10,137 +10,70 @@ import (
 // A nil value is a no-op.
 type Output interface {
 	hookkit.Output
-	isOutput()
 	// WithUpdatedToolOutput replaces the tool result when set.
 	WithUpdatedToolOutput(output any) Output
 	// WithAdditionalContext injects model context.
 	WithAdditionalContext(text string) Output
-	// WithContinue sets whether Claude should continue the session.
-	WithContinue(v bool) Output
-	// WithStopReason explains why the session was stopped.
-	WithStopReason(reason string) Output
-	// WithSuppressOutput suppresses hook stdout when true.
-	WithSuppressOutput(v bool) Output
-	// WithSystemMessage sets a user-visible system message.
-	WithSystemMessage(msg string) Output
-	// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-	WithTerminalSequence(seq string) Output
+	event.CommonSetters[toolResponse, Output]
 }
 
 type output struct {
-	event.Common
-	eventName         string
-	block             bool
-	reason            string
-	additionalContext string
+	event.CommonState[output, toolResponse, Output]
+}
+
+type toolResponse struct {
+	event.DecisionFields
 	updatedToolOutput any
 }
 
-func (output) isOutput() {}
-
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.Common.IsZero() && !o.block && o.reason == "" &&
-		o.additionalContext == "" && o.updatedToolOutput == nil
+	return o.Common.IsZero() && o.Fields.IsZero() && o.Fields.updatedToolOutput == nil
+}
+
+// Stop reports whether remaining handlers should be skipped.
+func (o output) Stop() bool {
+	return o.Common.Stop() || o.Fields.Block
 }
 
 // WithUpdatedToolOutput replaces the tool result when set.
 func (o output) WithUpdatedToolOutput(output any) Output {
-	o.updatedToolOutput = hookkit.CloneJSONValue(output)
+	o.Fields.updatedToolOutput = hookkit.CloneJSONValue(output)
 	return o
 }
 
 // WithAdditionalContext injects model context.
 func (o output) WithAdditionalContext(text string) Output {
-	o.additionalContext = text
+	o.Fields.Context = text
 	return o
 }
 
-// WithContinue sets whether Claude should continue the session.
-func (o output) WithContinue(v bool) Output {
-	o.Common = o.Common.WithContinue(v)
-	return o
-}
-
-// WithStopReason explains why the session was stopped.
-func (o output) WithStopReason(reason string) Output {
-	o.Common = o.Common.WithStopReason(reason)
-	return o
-}
-
-// WithSuppressOutput suppresses hook stdout when true.
-func (o output) WithSuppressOutput(v bool) Output {
-	o.Common = o.Common.WithSuppressOutput(v)
-	return o
-}
-
-// WithSystemMessage sets a user-visible system message.
-func (o output) WithSystemMessage(msg string) Output {
-	o.Common = o.Common.WithSystemMessage(msg)
-	return o
-}
-
-// WithTerminalSequence sets an OSC terminal sequence (allowlisted).
-func (o output) WithTerminalSequence(seq string) Output {
-	o.Common = o.Common.WithTerminalSequence(seq)
-	return o
-}
-
-func (o output) encodeInto(top, hso map[string]any) {
-	event.ApplyCommon(top, o.Common)
-	if o.block {
-		top["decision"] = "block"
-		if o.reason != "" {
-			top["reason"] = o.reason
-		}
-	}
-	if o.updatedToolOutput != nil {
-		hso["updatedToolOutput"] = o.updatedToolOutput
-	}
-	if o.additionalContext != "" {
-		hso["additionalContext"] = o.additionalContext
+func (f toolResponse) encodeInto(top, hso map[string]any) {
+	f.Apply(top, hso)
+	if f.updatedToolOutput != nil {
+		hso["updatedToolOutput"] = f.updatedToolOutput
 	}
 }
 
-// Encode renders this output as Claude Code stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
-	return event.MarshalHookOutput(o.eventName, o.encodeInto)
+// EncodeCommon renders this output as Claude Code stdout JSON.
+func (f toolResponse) EncodeCommon(common event.Common) ([]byte, int, error) {
+	return event.MarshalCommonOutput(f.EventName, common, f.encodeInto)
 }
 
-// Merge combines other into this PostToolUse output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	mergedCommon, warnings := o.Common.Merge(b.Common)
-	oDec, bDec := "", ""
-	if o.block {
-		oDec = "block"
-	}
-	if b.block {
-		bDec = "block"
-	}
-	dec, reason := hookkit.MergeRankedString(oDec, o.reason, bDec, b.reason, hookkit.BlockDecisionRankString)
-	updatedToolOutput, w := hookkit.TakeLastAny("updatedToolOutput", o.updatedToolOutput, b.updatedToolOutput)
+// WithCommon rebuilds the response with replacement common fields.
+func (f toolResponse) WithCommon(common event.Common) Output {
+	return event.NewResponse[output](common, f)
+}
+
+// MergeFields folds the response fields for this event.
+func (f toolResponse) MergeFields(b toolResponse, mergedCommon event.Common, warnings []string) (hookkit.Output, []string, error) {
+	updatedToolOutput, w := hookkit.TakeLastAny("updatedToolOutput", f.updatedToolOutput, b.updatedToolOutput)
 	if w != "" {
 		warnings = append(warnings, w)
 	}
-	eventName := o.eventName
-	if eventName == "" {
-		eventName = b.eventName
-	}
-	return output{
-		Common:            mergedCommon,
-		eventName:         eventName,
-		block:             dec == "block",
-		reason:            reason,
-		additionalContext: hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
+	merged := toolResponse{
+		DecisionFields:    f.Merge(b.DecisionFields),
 		updatedToolOutput: updatedToolOutput,
-	}, warnings, nil
-}
-
-// Stop reports whether remaining handlers should be skipped.
-func (o output) Stop() bool {
-	return o.Common.Stop() || o.block
+	}
+	return merged.WithCommon(mergedCommon), warnings, nil
 }

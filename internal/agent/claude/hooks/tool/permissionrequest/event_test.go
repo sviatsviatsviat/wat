@@ -1,12 +1,11 @@
 package permissionrequest
 
 import (
-	"encoding/json"
 	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
@@ -34,17 +33,7 @@ func TestEncode_PermissionRequestUpdatedPermissions(t *testing.T) {
 			RuleContent: "rm -rf node_modules",
 		}},
 	}}
-	out, code, err := Allow().WithUpdatedPermissions(updates).Encode()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code != event.SuccessExit {
-		t.Fatalf("exit = %d", code)
-	}
-	var top map[string]any
-	if err := json.Unmarshal(out, &top); err != nil {
-		t.Fatal(err)
-	}
+	top := hooktest.EncodedObject(t, Allow().WithUpdatedPermissions(updates), event.SuccessExit)
 	hso, _ := top["hookSpecificOutput"].(map[string]any)
 	dec, _ := hso["decision"].(map[string]any)
 	got, ok := dec["updatedPermissions"].([]any)
@@ -66,7 +55,7 @@ func TestEncode_PermissionRequestUpdatedPermissions(t *testing.T) {
 }
 
 func TestDecode_PermissionRequest(t *testing.T) {
-	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PermissionRequest","tool_name":"Write","tool_use_id":"t2"}`, hookEventName)
+	hooktest.Decode[Event](t, Target(), `{"session_id":"s","hook_event_name":"PermissionRequest","tool_name":"Write","tool_use_id":"t2"}`)
 }
 
 const permissionRequestPayload = `{
@@ -91,7 +80,7 @@ const permissionRequestPayload = `{
 }`
 
 func TestDecode_PermissionRequestSuggestions(t *testing.T) {
-	ev := mustDecode[Event](t, permissionRequestPayload, hookEventName)
+	ev := hooktest.Decode[Event](t, Target(), permissionRequestPayload)
 	if ev.ToolName != "Bash" || ev.SessionID != "abc123" {
 		t.Fatalf("bad event: %+v", ev)
 	}
@@ -130,18 +119,12 @@ func TestMerge_PermissionRequest_updatedPermissionsOverwriteWarns(t *testing.T) 
 	b := Allow().WithUpdatedPermissions(second)
 	// Mutate caller-owned nested slices after With*; merge must keep clones.
 	second[0].Directories[0] = "/mutated"
-	merged, warnings, err := a.Merge(b.(hookkit.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) != 1 || warnings[0] != "updatedPermissions: overwritten by later handler" {
-		t.Fatalf("warnings = %v", warnings)
-	}
+	merged := hooktest.Merge(t, a, b, "updatedPermissions: overwritten by later handler")
 	out := merged.(output)
-	if len(out.updatedPermissions) != 1 ||
-		out.updatedPermissions[0].Type != event.PermissionUpdateAddDirectories ||
-		!reflect.DeepEqual(out.updatedPermissions[0].Directories, []string{"/tmp/extra"}) {
-		t.Fatalf("updatedPermissions = %+v", out.updatedPermissions)
+	if len(out.Fields.updatedPermissions) != 1 ||
+		out.Fields.updatedPermissions[0].Type != event.PermissionUpdateAddDirectories ||
+		!reflect.DeepEqual(out.Fields.updatedPermissions[0].Directories, []string{"/tmp/extra"}) {
+		t.Fatalf("updatedPermissions = %+v", out.Fields.updatedPermissions)
 	}
 	if !reflect.DeepEqual(first[0].Rules, origFirstRules) {
 		t.Fatalf("caller first rules mutated: %+v", first[0].Rules)
@@ -152,7 +135,7 @@ func TestMerge_PermissionRequest_updatedPermissionsOverwriteWarns(t *testing.T) 
 }
 
 func TestEncode_PermissionRequestEchoSuggestion(t *testing.T) {
-	ev := mustDecode[Event](t, permissionRequestPayload, hookEventName)
+	ev := hooktest.Decode[Event](t, Target(), permissionRequestPayload)
 	out, _, err := Allow().WithUpdatedPermissions(ev.PermissionSuggestions).Encode()
 	if err != nil {
 		t.Fatal(err)
@@ -161,20 +144,4 @@ func TestEncode_PermissionRequestEchoSuggestion(t *testing.T) {
 		!strings.Contains(string(out), `"localSettings"`) {
 		t.Fatalf("bad echo output: %s", out)
 	}
-}
-
-func mustDecode[E any](t *testing.T, raw, wantName string) E {
-	t.Helper()
-	ev, err := Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev.EventName() != wantName {
-		t.Fatalf("EventName() = %q, want %q", ev.EventName(), wantName)
-	}
-	typed, ok := ev.(E)
-	if !ok {
-		t.Fatalf("want %T, got %T", *new(E), ev)
-	}
-	return typed
 }

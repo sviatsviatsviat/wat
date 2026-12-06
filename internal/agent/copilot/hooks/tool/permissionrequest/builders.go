@@ -2,13 +2,13 @@ package permissionrequest
 
 // Allow returns an allow verdict that short-circuits the host permission flow.
 func Allow() Output {
-	return output{behavior: "allow"}
+	return permissionRequestFields{behavior: "allow"}.response()
 }
 
 // Deny returns a hard deny with a permission message, WarnExit (2), and
 // Stop so later handlers are skipped. Prefer Deny when the tool must not run.
 func Deny(message string) Output {
-	return output{behavior: "deny", message: message}
+	return permissionRequestFields{behavior: "deny", message: message}.response()
 }
 
 // SoftDeny returns a soft deny: wire behavior "deny" with exit 0 (no WarnExit)
@@ -16,7 +16,7 @@ func Deny(message string) Output {
 // SoftDeny does not open a user confirmation UI. Prefer Deny to block, or
 // Noop to fall through to the host permission service (including user prompting).
 func SoftDeny(message string) Output {
-	return output{behavior: "deny", message: message, suppressWarnExit: true}
+	return permissionRequestFields{behavior: "deny", message: message, suppressWarnExit: true}.response()
 }
 
 // Noop returns an empty response so the host permission flow continues.

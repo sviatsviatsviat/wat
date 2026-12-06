@@ -10,14 +10,7 @@ const (
 )
 
 // GrepInput is the input schema for the grep tool.
-type GrepInput struct {
-	Pattern         string `json:"pattern"`
-	Path            string `json:"path,omitempty"`
-	Glob            string `json:"glob,omitempty"`
-	OutputMode      string `json:"output_mode,omitempty"`
-	CaseInsensitive bool   `json:"-i,omitempty"`
-	Multiline       bool   `json:"multiline,omitempty"`
-}
+type GrepInput = hookkit.GrepInput
 
 // AsGrep returns the grep tool input when this payload is for grep, rg, or Grep.
 func (in Input) AsGrep() (GrepInput, bool) {

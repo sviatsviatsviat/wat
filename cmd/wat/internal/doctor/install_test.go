@@ -40,7 +40,7 @@ func TestAgentInstall_results(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+		deps := installTestConfig(body)
 		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
 		if len(results) != 1 || results[0].Status != Pass {
 			t.Fatalf("want single Pass, got %#v", results)
@@ -52,7 +52,7 @@ func TestAgentInstall_results(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+		deps := installTestConfig(body)
 		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
 		if !hasMessageContaining(results, "duplicate wat-managed entries") {
 			t.Fatalf("expected duplicate message, got %#v", results)
@@ -67,7 +67,7 @@ func TestAgentInstall_results(t *testing.T) {
 				}]
 			}
 		}`)
-		deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+		deps := installTestConfig(body)
 		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
 		if !hasMessageContaining(results, "unregistered --event") {
 			t.Fatalf("expected unregistered event message, got %#v", results)
@@ -85,7 +85,7 @@ func TestAgentInstall_results(t *testing.T) {
 				}]
 			}
 		}`)
-		deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+		deps := installTestConfig(body)
 		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
 		if !hasMessageContaining(results, `hooks["SessionStart"] has --event "PreToolUse"`) {
 			t.Fatalf("expected event slot Warn, got %#v", results)
@@ -103,7 +103,7 @@ func TestAgentInstall_results(t *testing.T) {
 				}]
 			}
 		}`)
-		deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+		deps := installTestConfig(body)
 		results := agentInstall(deps, "claude", claudePath, watAbs, expected)
 		if !hasMessageContaining(results, `hooks["PreToolUse"] has --agent "cursor"`) {
 			t.Fatalf("expected agent slot Warn, got %#v", results)
@@ -127,7 +127,7 @@ func TestCollectWatCommands(t *testing.T) {
 				}]
 			}
 		}`)
-		deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+		deps := installTestConfig(body)
 		cmds, err := collectWatCommands(deps, "claude", "settings.json")
 		if err != nil {
 			t.Fatal(err)
@@ -139,7 +139,7 @@ func TestCollectWatCommands(t *testing.T) {
 
 	t.Run("claude malformed", func(t *testing.T) {
 		body := []byte(`{"hooks":{"PreToolUse":[{"hooks":["not-an-object"]}]}}`)
-		deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+		deps := installTestConfig(body)
 		_, err := collectWatCommands(deps, "claude", "settings.json")
 		if err == nil || !strings.Contains(err.Error(), "malformed hook entry") {
 			t.Fatalf("got err %v, want malformed hook entry", err)
@@ -156,7 +156,7 @@ func TestCollectWatCommands(t *testing.T) {
 				]
 			}
 		}`)
-		deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+		deps := installTestConfig(body)
 		cmds, err := collectWatCommands(deps, "copilot", "wat.json")
 		if err != nil {
 			t.Fatal(err)
@@ -176,7 +176,7 @@ func TestCollectWatCommands(t *testing.T) {
 				]
 			}
 		}`)
-		deps := Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
+		deps := installTestConfig(body)
 		cmds, err := collectWatCommands(deps, "cursor", "hooks.json")
 		if err != nil {
 			t.Fatal(err)
@@ -338,4 +338,8 @@ func hasMessageContaining(results []Result, sub string) bool {
 		}
 	}
 	return false
+}
+
+func installTestConfig(body []byte) Deps {
+	return Deps{ReadFile: func(string) ([]byte, error) { return body, nil }}
 }

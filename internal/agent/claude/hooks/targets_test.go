@@ -1,9 +1,9 @@
 package hooks_test
 
 import (
-	"fmt"
-	"reflect"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstart"
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstop"
@@ -35,82 +35,41 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/instructionsloaded"
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/worktreecreate"
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/workspace/worktreeremove"
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 // TestTargets covers every Claude Code event package: its Target names the agent and
 // the event, and decodes a minimal payload into the package's own Event type.
 func TestTargets(t *testing.T) {
-	tests := []struct {
-		name  string
-		got   hookkit.Target
-		event hookkit.Event
-		hook  module.Hook
-		// extra holds the fields besides hook_event_name that the event's decoder requires.
-		extra string
-	}{
-		{"subagentstart", subagentstart.Target(), subagentstart.Event{}, subagentstart.Hook{}, ""},
-		{"subagentstop", subagentstop.Target(), subagentstop.Event{}, subagentstop.Hook{}, ""},
-		{"taskcompleted", taskcompleted.Target(), taskcompleted.Event{}, taskcompleted.Hook{}, ""},
-		{"taskcreated", taskcreated.Target(), taskcreated.Event{}, taskcreated.Hook{}, ""},
-		{"teammateidle", teammateidle.Target(), teammateidle.Event{}, teammateidle.Hook{}, ""},
-		{"postcompact", postcompact.Target(), postcompact.Event{}, postcompact.Hook{}, ""},
-		{"precompact", precompact.Target(), precompact.Event{}, precompact.Hook{}, ""},
-		{"elicitation", elicitation.Target(), elicitation.Event{}, elicitation.Hook{}, ""},
-		{"elicitationresult", elicitationresult.Target(), elicitationresult.Event{}, elicitationresult.Hook{}, ""},
-		{"userpromptexpansion", userpromptexpansion.Target(), userpromptexpansion.Event{}, userpromptexpansion.Hook{}, ""},
-		{"userpromptsubmit", userpromptsubmit.Target(), userpromptsubmit.Event{}, userpromptsubmit.Hook{}, ""},
-		{"sessionend", sessionend.Target(), sessionend.Event{}, sessionend.Hook{}, ""},
-		{"sessionstart", sessionstart.Target(), sessionstart.Event{}, sessionstart.Hook{}, ""},
-		{"setup", setup.Target(), setup.Event{}, setup.Hook{}, ""},
-		{"stopevent", stopevent.Target(), stopevent.Event{}, stopevent.Hook{}, ""},
-		{"stopfailure", stopfailure.Target(), stopfailure.Event{}, stopfailure.Hook{}, ""},
-		{"permissiondenied", permissiondenied.Target(), permissiondenied.Event{}, permissiondenied.Hook{}, `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{"permissionrequest", permissionrequest.Target(), permissionrequest.Event{}, permissionrequest.Hook{}, `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{"posttoolbatch", posttoolbatch.Target(), posttoolbatch.Event{}, posttoolbatch.Hook{}, ""},
-		{"posttooluse", posttooluse.Target(), posttooluse.Event{}, posttooluse.Hook{}, `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{"posttoolusefailure", posttoolusefailure.Target(), posttoolusefailure.Event{}, posttoolusefailure.Hook{}, `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{"pretooluse", pretooluse.Target(), pretooluse.Event{}, pretooluse.Hook{}, `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{"messagedisplay", messagedisplay.Target(), messagedisplay.Event{}, messagedisplay.Hook{}, ""},
-		{"notification", notification.Target(), notification.Event{}, notification.Hook{}, ""},
-		{"configchange", configchange.Target(), configchange.Event{}, configchange.Hook{}, ""},
-		{"cwdchanged", cwdchanged.Target(), cwdchanged.Event{}, cwdchanged.Hook{}, ""},
-		{"filechanged", filechanged.Target(), filechanged.Event{}, filechanged.Hook{}, ""},
-		{"instructionsloaded", instructionsloaded.Target(), instructionsloaded.Event{}, instructionsloaded.Hook{}, ""},
-		{"worktreecreate", worktreecreate.Target(), worktreecreate.Event{}, worktreecreate.Hook{}, ""},
-		{"worktreeremove", worktreeremove.Target(), worktreeremove.Event{}, worktreeremove.Hook{}, ""},
-	}
-	seen := map[string]bool{}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if tt.got.Agent != "claude" {
-				t.Fatalf("Agent = %q, want %q", tt.got.Agent, "claude")
-			}
-			if want := tt.event.EventName(); tt.got.Event != want {
-				t.Fatalf("Event = %q, want %q", tt.got.Event, want)
-			}
-			if seen[tt.got.Event] {
-				t.Fatalf("event %q is the target of two packages", tt.got.Event)
-			}
-			seen[tt.got.Event] = true
-			if ts := tt.hook.Targets(); len(ts) != 1 || ts[0].Agent != tt.got.Agent || ts[0].Event != tt.got.Event {
-				t.Fatalf("Hook.Targets = %+v, want only %+v", ts, tt.got)
-			}
-			if tt.got.Decode == nil {
-				t.Fatal("Decode is nil")
-			}
-			payload := fmt.Sprintf(`{"hook_event_name":%q%s}`, tt.got.Event, tt.extra)
-			ev, err := tt.got.Decode([]byte(payload))
-			if err != nil {
-				t.Fatalf("Decode(%s): %v", payload, err)
-			}
-			if reflect.TypeOf(ev) != reflect.TypeOf(tt.event) {
-				t.Fatalf("Decode returned %T, want %T", ev, tt.event)
-			}
-			if ev.EventName() != tt.got.Event {
-				t.Fatalf("decoded EventName = %q, want %q", ev.EventName(), tt.got.Event)
-			}
-		})
-	}
+	hooktest.AssertTargets(t, "claude", []hooktest.TargetCase{
+		{Name: "subagentstart", Target: subagentstart.Target(), Event: subagentstart.Event{}, Hook: subagentstart.Hook{}},
+		{Name: "subagentstop", Target: subagentstop.Target(), Event: subagentstop.Event{}, Hook: subagentstop.Hook{}},
+		{Name: "taskcompleted", Target: taskcompleted.Target(), Event: taskcompleted.Event{}, Hook: taskcompleted.Hook{}},
+		{Name: "taskcreated", Target: taskcreated.Target(), Event: taskcreated.Event{}, Hook: taskcreated.Hook{}},
+		{Name: "teammateidle", Target: teammateidle.Target(), Event: teammateidle.Event{}, Hook: teammateidle.Hook{}},
+		{Name: "postcompact", Target: postcompact.Target(), Event: postcompact.Event{}, Hook: postcompact.Hook{}},
+		{Name: "precompact", Target: precompact.Target(), Event: precompact.Event{}, Hook: precompact.Hook{}},
+		{Name: "elicitation", Target: elicitation.Target(), Event: elicitation.Event{}, Hook: elicitation.Hook{}},
+		{Name: "elicitationresult", Target: elicitationresult.Target(), Event: elicitationresult.Event{}, Hook: elicitationresult.Hook{}},
+		{Name: "userpromptexpansion", Target: userpromptexpansion.Target(), Event: userpromptexpansion.Event{}, Hook: userpromptexpansion.Hook{}},
+		{Name: "userpromptsubmit", Target: userpromptsubmit.Target(), Event: userpromptsubmit.Event{}, Hook: userpromptsubmit.Hook{}},
+		{Name: "sessionend", Target: sessionend.Target(), Event: sessionend.Event{}, Hook: sessionend.Hook{}},
+		{Name: "sessionstart", Target: sessionstart.Target(), Event: sessionstart.Event{}, Hook: sessionstart.Hook{}},
+		{Name: "setup", Target: setup.Target(), Event: setup.Event{}, Hook: setup.Hook{}},
+		{Name: "stopevent", Target: stopevent.Target(), Event: stopevent.Event{}, Hook: stopevent.Hook{}},
+		{Name: "stopfailure", Target: stopfailure.Target(), Event: stopfailure.Event{}, Hook: stopfailure.Hook{}},
+		{Name: "permissiondenied", Target: permissiondenied.Target(), Event: permissiondenied.Event{}, Hook: permissiondenied.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "permissionrequest", Target: permissionrequest.Target(), Event: permissionrequest.Event{}, Hook: permissionrequest.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "posttoolbatch", Target: posttoolbatch.Target(), Event: posttoolbatch.Event{}, Hook: posttoolbatch.Hook{}},
+		{Name: "posttooluse", Target: posttooluse.Target(), Event: posttooluse.Event{}, Hook: posttooluse.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "posttoolusefailure", Target: posttoolusefailure.Target(), Event: posttoolusefailure.Event{}, Hook: posttoolusefailure.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "pretooluse", Target: pretooluse.Target(), Event: pretooluse.Event{}, Hook: pretooluse.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "messagedisplay", Target: messagedisplay.Target(), Event: messagedisplay.Event{}, Hook: messagedisplay.Hook{}},
+		{Name: "notification", Target: notification.Target(), Event: notification.Event{}, Hook: notification.Hook{}},
+		{Name: "configchange", Target: configchange.Target(), Event: configchange.Event{}, Hook: configchange.Hook{}},
+		{Name: "cwdchanged", Target: cwdchanged.Target(), Event: cwdchanged.Event{}, Hook: cwdchanged.Hook{}},
+		{Name: "filechanged", Target: filechanged.Target(), Event: filechanged.Event{}, Hook: filechanged.Hook{}},
+		{Name: "instructionsloaded", Target: instructionsloaded.Target(), Event: instructionsloaded.Event{}, Hook: instructionsloaded.Hook{}},
+		{Name: "worktreecreate", Target: worktreecreate.Target(), Event: worktreecreate.Event{}, Hook: worktreecreate.Hook{}},
+		{Name: "worktreeremove", Target: worktreeremove.Target(), Event: worktreeremove.Event{}, Hook: worktreeremove.Hook{}},
+	})
 }

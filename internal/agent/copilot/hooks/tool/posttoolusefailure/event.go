@@ -13,14 +13,12 @@ const hookEventName = "PostToolUseFailure"
 
 // Event is the PostToolUseFailure hook event.
 type Event struct {
+	hookkit.EventMetadata[copilotPostToolUseFailureEvent] `json:"-"`
 	event.Envelope
 	event.ToolFields
 	// Error is the failure payload (string or object).
 	Error json.RawMessage `json:"error"`
 }
-
-// EventName returns the canonical hook event name.
-func (Event) EventName() string { return hookEventName }
 
 // ErrorMessage returns the failure message from the error field.
 func (e Event) ErrorMessage() string {
@@ -40,16 +38,11 @@ func (e Event) ErrorMessage() string {
 
 // Target returns the GitHub Copilot PostToolUseFailure hook target: its agent, its native
 // event name and the decoder of its payload.
-func Target() hookkit.Target {
-	return hookkit.Target{Agent: runtime.Dialect, Event: hookEventName, Decode: decode}
-}
+func Target() hookkit.Target { return copilotPostToolUseFailureEvent{}.Target() }
 
-// Target returns the package-level Target, which lets the generic Hook name the
-// event it handles.
-func (Event) Target() hookkit.Target { return Target() }
+type copilotPostToolUseFailureEvent struct{}
 
-func decode(raw []byte) (hookkit.Event, error) {
-	return hookkit.DecodeEventErr(runtime.Codec, raw, func(e *Event, payload []byte) error {
-		return e.BindToolInput(payload)
-	})
+// Target describes the native event without inspecting a decoded payload.
+func (copilotPostToolUseFailureEvent) Target() hookkit.Target {
+	return hookkit.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindToolInput)
 }

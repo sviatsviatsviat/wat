@@ -1,8 +1,6 @@
 package pretooluse
 
 import (
-	"encoding/json"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
@@ -17,67 +15,67 @@ type Output interface {
 }
 
 type output struct {
+	hookkit.ResponseState[output, toolPermissionFields]
+}
+
+type toolPermissionFields struct {
 	decision     event.PermissionDecision
 	reason       string
 	modifiedArgs map[string]any
+}
+
+func (f toolPermissionFields) response() output {
+	return output{hookkit.ResponseState[output, toolPermissionFields]{Fields: f}}
 }
 
 func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.decision == "" && o.reason == "" && o.modifiedArgs == nil
+	return o.Fields.decision == "" && o.Fields.reason == "" && o.Fields.modifiedArgs == nil
 }
 
 // WithModifiedArgs replaces tool arguments when set.
 func (o output) WithModifiedArgs(args map[string]any) Output {
-	o.modifiedArgs = args
+	o.Fields.modifiedArgs = args
 	return o
 }
 
-// Encode renders this output as Copilot stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
+// EncodeFields renders this output as Copilot stdout JSON.
+func (f toolPermissionFields) EncodeFields() ([]byte, int, error) {
 	out := map[string]any{}
-	if o.decision != "" {
-		out["permission_decision"] = string(o.decision)
-		if o.reason != "" {
-			out["permission_decision_reason"] = o.reason
+	if f.decision != "" {
+		out["permission_decision"] = string(f.decision)
+		if f.reason != "" {
+			out["permission_decision_reason"] = f.reason
 		}
 	}
-	if o.modifiedArgs != nil {
-		out["modified_args"] = o.modifiedArgs
+	if f.modifiedArgs != nil {
+		out["modified_args"] = f.modifiedArgs
 	}
-	if len(out) == 0 {
-		return nil, 0, nil
-	}
-	b, err := json.Marshal(out)
-	return b, 0, err
+	return hookkit.EncodeObject(out)
 }
 
-// Merge combines other into the receiver. other must be an output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
+// MergeFields folds the response fields for this event.
+func (f toolPermissionFields) MergeFields(b toolPermissionFields) (hookkit.Output, []string, error) {
 	decision, reason := hookkit.MergeRankedString(
-		string(o.decision), o.reason,
+		string(f.decision), f.reason,
 		string(b.decision), b.reason,
 		hookkit.PermissionRankString,
 	)
-	modifiedArgs, warn := hookkit.TakeLastMap("modified_args", o.modifiedArgs, b.modifiedArgs)
+	modifiedArgs, warn := hookkit.TakeLastMap("modified_args", f.modifiedArgs, b.modifiedArgs)
 	var warnings []string
 	if warn != "" {
 		warnings = append(warnings, warn)
 	}
-	return output{
+	return toolPermissionFields{
 		decision:     event.PermissionDecision(decision),
 		reason:       reason,
 		modifiedArgs: modifiedArgs,
-	}, warnings, nil
+	}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.
 func (o output) Stop() bool {
-	return o.decision == event.DecisionDeny
+	return o.Fields.decision == event.DecisionDeny
 }

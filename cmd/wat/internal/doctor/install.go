@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
@@ -201,7 +203,7 @@ func disableAllHooks(deps Deps, path string) []Result {
 		return nil
 	}
 	var settings claude.Settings
-	if err := readInstallJSON(deps, path, &settings); err != nil {
+	if err := hookconfig.ReadFile(path, &settings, deps.ReadFile); err != nil {
 		return nil
 	}
 	if settings.DisableAllHooks {

@@ -1,8 +1,6 @@
 package posttooluse
 
 import (
-	"encoding/json"
-
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
@@ -16,57 +14,57 @@ type Output interface {
 }
 
 type output struct {
+	hookkit.ResponseState[output, toolResultFields]
+}
+
+type toolResultFields struct {
 	modifiedResult    string
 	additionalContext string
+}
+
+func (f toolResultFields) response() output {
+	return output{hookkit.ResponseState[output, toolResultFields]{Fields: f}}
 }
 
 func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.modifiedResult == "" && o.additionalContext == ""
+	return o.Fields.modifiedResult == "" && o.Fields.additionalContext == ""
 }
 
 // WithModifiedResult replaces the tool result text when set.
 func (o output) WithModifiedResult(result string) Output {
-	o.modifiedResult = result
+	o.Fields.modifiedResult = result
 	return o
 }
 
-// Encode renders this output as Copilot stdout JSON.
-func (o output) Encode() ([]byte, int, error) {
+// EncodeFields renders this output as Copilot stdout JSON.
+func (f toolResultFields) EncodeFields() ([]byte, int, error) {
 	out := map[string]any{}
-	if o.modifiedResult != "" {
+	if f.modifiedResult != "" {
 		out["modified_result"] = map[string]any{
 			"result_type":         "success",
-			"text_result_for_llm": o.modifiedResult,
+			"text_result_for_llm": f.modifiedResult,
 		}
 	}
-	if o.additionalContext != "" {
-		out["additional_context"] = o.additionalContext
+	if f.additionalContext != "" {
+		out["additional_context"] = f.additionalContext
 	}
-	if len(out) == 0 {
-		return nil, 0, nil
-	}
-	b, err := json.Marshal(out)
-	return b, 0, err
+	return hookkit.EncodeObject(out)
 }
 
-// Merge combines other into the receiver. other must be an output.
-func (o output) Merge(other hookkit.Output) (hookkit.Output, []string, error) {
-	b, ok := other.(output)
-	if !ok {
-		return nil, nil, hookkit.ErrMergeType(o, other)
-	}
-	modifiedResult, warn := hookkit.TakeLastString("modified_result", o.modifiedResult, b.modifiedResult)
+// MergeFields folds the response fields for this event.
+func (f toolResultFields) MergeFields(b toolResultFields) (hookkit.Output, []string, error) {
+	modifiedResult, warn := hookkit.TakeLastString("modified_result", f.modifiedResult, b.modifiedResult)
 	var warnings []string
 	if warn != "" {
 		warnings = append(warnings, warn)
 	}
-	return output{
+	return toolResultFields{
 		modifiedResult:    modifiedResult,
-		additionalContext: hookkit.JoinContextStrings(o.additionalContext, b.additionalContext),
-	}, warnings, nil
+		additionalContext: hookkit.JoinContextStrings(f.additionalContext, b.additionalContext),
+	}.response(), warnings, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.
