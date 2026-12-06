@@ -8,10 +8,9 @@ model, and the portable event packages compose the adapters.
 
 ## Decisions
 
-Architectural decisions are recorded in [`decisions/`](decisions/).
-[ADR-0001](decisions/0001-built-in-modules.md) moves wat from hook projects
-that repositories author to modules compiled into wat; the sections below
-describe the current code and are rewritten as that move lands.
+wat moved from hook projects that repositories author to modules compiled into
+wat; the sections below describe the current code and are rewritten as that move
+lands.
 `wat check` and the `internal/module` and `internal/modules` packages, with
 `cmd/wat/internal/config` and `cmd/wat/internal/checkrun`, were its first step.
 `wat hook`, `wat install`, `wat doctor` and `wat init` over the enabled
@@ -61,7 +60,7 @@ internal/agent/claude, internal/agent/copilot, internal/agent/cursor
 ```
 
 The only third-party runtime dependency is the TOML parser, imported by
-`cmd/wat/internal/config` alone ([ADR-0002](decisions/0002-toml-dependency.md)).
+`cmd/wat/internal/config` alone.
 Portable defines the model and how to adopt it, and imports no agent; each agent
 owns its adapter. The only agent packages that import portable are the `portable`
 subpackages. The rest of an agent's packages, the native wire protocol, never
