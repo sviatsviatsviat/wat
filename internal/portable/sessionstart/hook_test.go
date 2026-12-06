@@ -2,10 +2,11 @@ package sessionstart_test
 
 import (
 	"context"
+	"testing"
+
 	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
 	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
 	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
-	"testing"
 
 	claudestart "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionstart"
 	copilotstart "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/session/sessionstart"

@@ -3,12 +3,13 @@ package doctor
 import (
 	"context"
 	"encoding/json"
-	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"os"
 	"path/filepath"
 	"testing"
+
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/internal/module"

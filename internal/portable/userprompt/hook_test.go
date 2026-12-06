@@ -2,10 +2,11 @@ package userprompt_test
 
 import (
 	"context"
+	"testing"
+
 	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
 	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
 	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
-	"testing"
 
 	claudeprompt "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/prompt/userpromptsubmit"
 	copilotprompt "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/prompt/userpromptsubmitted"

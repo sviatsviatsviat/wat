@@ -4,13 +4,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"

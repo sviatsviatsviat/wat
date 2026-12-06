@@ -2,10 +2,11 @@ package subagentstop_test
 
 import (
 	"context"
+	"testing"
+
 	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
 	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
 	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
-	"testing"
 
 	claudesub "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstop"
 	copilotstop "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/agentstop"
