@@ -52,15 +52,17 @@ func TestWatHook_dependenciesAsks(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stdout := preToolStdout(t, binary, dir, tt.tool, tt.input)
+			stdout, stderr, code := claudeHook(t, binary, dir, hookPreTool, map[string]any{
+				toolNameKey:   tt.tool,
+				toolInputKey:  tt.input,
+				"tool_use_id": "t1",
+			})
 			if tt.want == "" {
-				if stdout != "" {
-					t.Fatalf("stdout = %q, want none", stdout)
-				}
+				silent(t, tt.name, stdout, stderr, code)
 				return
 			}
-			decision, reason := permissionOf(t, stdout)
-			if decision != "ask" || reason != tt.want {
+			decision, reason := permissionOf(t, stdout, stderr, code)
+			if decision != decisionAsk || reason != tt.want {
 				t.Fatalf("decision = %q, reason = %q, want an ask with %q", decision, reason, tt.want)
 			}
 		})

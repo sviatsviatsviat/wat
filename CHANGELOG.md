@@ -63,7 +63,14 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   `Chosen option: "<option>", because <why>` outcome, no unfilled placeholder,
   no reference to a missing ADR and no reference to source code. A filled-in
   record kept in another Markdown file is reported. A repository without `dir`
-  passes.
+  passes. The module's hooks guard accepted records, the ones `base` (default
+  `main`) already holds: before an Edit or Write of one, the PreTool hook asks
+  the user, and before an agent or subagent finishes, the Stop hooks block once
+  to have the agent report each such record the branch modified or deleted
+  since `base`. When `base` resolves to no commit, the PreTool hook treats every
+  record on disk as accepted, and the Stop hooks fail. The `[hooks]` table of
+  `.wat/decisions.toml` sets `base`, `records` (globs, default
+  `docs/decisions/*.md`; empty switches the guard off) and `cite`.
 - The `changelog` module: its `format` check reports where `CHANGELOG.md`
   departs from Keep a Changelog 1.1.0, as `CHANGELOG.md:<line>: <problem>`: a
   missing file, a first section that is not `## [Unreleased]`, a release
