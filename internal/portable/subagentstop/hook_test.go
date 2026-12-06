@@ -2,6 +2,9 @@ package subagentstop_test
 
 import (
 	"context"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"testing"
 
 	claudesub "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstop"
@@ -20,24 +23,24 @@ var cases = []hooktest.Case{
 	{Target: cursorsub.Target(), Payload: `{"hook_event_name":"subagentStop","conversation_id":"c1","subagent_id":"a1","subagent_type":"explore","status":"completed","summary":"done"}`},
 }
 
-func hookReturning(res *subagentstop.Result) subagentstop.Hook {
-	return subagentstop.Hook{Name: "h", Run: func(context.Context, module.Env, subagentstop.Event) (*subagentstop.Result, error) {
+func hookReturning(res *subagentstop.Result) module.Hook {
+	return newHook(func(context.Context, module.Env, subagentstop.Event) (*subagentstop.Result, error) {
 		return res, nil
-	}}
+	})
 }
 
 func TestHook_Targets(t *testing.T) {
-	hooktest.RequireTargets(t, subagentstop.Hook{Name: "h"}, "claude/SubagentStop", "copilot/SubagentStop", "copilot/Stop", "cursor/subagentStop")
+	hooktest.RequireTargets(t, newHook(nil), "claude/SubagentStop", "copilot/SubagentStop", "copilot/Stop", "cursor/subagentStop")
 }
 
 func TestHook_Contract(t *testing.T) {
 	hooktest.Contract(t, cases, func(run func(hooktest.Observed) error) module.Hook {
 		if run == nil {
-			return subagentstop.Hook{Name: "h"}
+			return newHook(nil)
 		}
-		return subagentstop.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e subagentstop.Event) (*subagentstop.Result, error) {
+		return newHook(func(_ context.Context, _ module.Env, e subagentstop.Event) (*subagentstop.Result, error) {
 			return nil, run(hooktest.Observed{Agent: e.Agent, Name: e.Name})
-		}}
+		})
 	})
 }
 
@@ -52,10 +55,10 @@ func TestHook_RunEvent(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
 			var got subagentstop.Event
-			hooktest.Invoke(t, subagentstop.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e subagentstop.Event) (*subagentstop.Result, error) {
+			hooktest.Invoke(t, newHook(func(_ context.Context, _ module.Env, e subagentstop.Event) (*subagentstop.Result, error) {
 				got = e
 				return nil, nil
-			}}, c)
+			}), c)
 			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
@@ -118,14 +121,22 @@ func TestHook_InvokeOutput(t *testing.T) {
 func TestHook_IgnoresCopilotStopOfTheMainAgent(t *testing.T) {
 	c := hooktest.Case{Target: copilotstop.Target(), Payload: `{"hook_event_name":"Stop","timestamp":"2026-01-02T03:04:05Z","session_id":"s1","stop_reason":"end_turn"}`}
 	called := false
-	h := subagentstop.Hook{Name: "h", Run: func(context.Context, module.Env, subagentstop.Event) (*subagentstop.Result, error) {
+	h := newHook(func(context.Context, module.Env, subagentstop.Event) (*subagentstop.Result, error) {
 		called = true
 		return subagentstop.FollowUp("run the tests"), nil
-	}}
+	})
 	if got := hooktest.Invoke(t, h, c); got != (hooktest.Response{}) {
 		t.Fatalf("response = %+v, want none", got)
 	}
 	if called {
 		t.Fatal("Run was called for a Stop of the main agent")
 	}
+}
+
+// newHook is the hook of the portable event as wat resolves it with the manifest
+// of every agent.
+func newHook(run subagentstop.Run) module.Hook {
+	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{subagentstop.Hook{Run: run}}}},
+		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
+	return mods[0].Hooks[0]
 }

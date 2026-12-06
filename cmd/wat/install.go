@@ -6,7 +6,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 // installDeps holds the dependencies of wat install. Tests replace
@@ -19,7 +18,7 @@ type installDeps struct {
 }
 
 var watInstallDepsFn = func() installDeps {
-	return installDeps{Deps: installcfg.DefaultDeps(), Modules: modules.All()}
+	return installDeps{Deps: installcfg.DefaultDeps(), Modules: compiledModules()}
 }
 
 func newInstallCmd() *subcommandRunner {

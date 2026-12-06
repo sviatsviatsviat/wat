@@ -1,23 +1,25 @@
 // Package portable provides a unified hook event model for Claude Code,
 // GitHub Copilot, and Cursor. It defines typed portable events, hook-response
-// result types and one Hook per event that maps the native events of each agent
-// to them. Canonical tool names and typed tool-input helpers live in
+// result types and the way to adopt them. The agents map their native events to
+// these types in internal/agent/{claude,copilot,cursor}/portable. Canonical tool names and typed tool-input helpers live in
 // internal/portable/tools. The Agent field on each normalized event is a plain
 // string matching each per-agent SDK Dialect constant (claude.Dialect, ...).
 //
-// It depends on the per-agent packages; those packages remain usable
-// without it. Agent-only capabilities (BlockPrompt, Env, HaltSession, and
+// It imports no agent package: each agent owns its adapter. Agent-only capabilities (BlockPrompt, Env, HaltSession, and
 // others) belong in internal/agent/claude, internal/agent/copilot, and
 // internal/agent/cursor, and portable and native hooks can be listed in the
 // same module.
 //
 // # Portable hooks
 //
-// A module lists a portable hook as the Hook of one event package, next to
-// native hooks, and wat decodes each payload with the matching native Target and
-// calls Invoke:
+// A module declares a portable hook as the Hook of an event package, next to
+// native hooks, and names no agent. Each agent declares a module.Manifest that
+// says how it adopts portable hooks, and cmd/wat resolves the module's hooks with
+// them (module.Resolve), registering each for every agent that supports the
+// event; wat then decodes each payload with the matching native Target and calls
+// Invoke:
 //
-//	pretool.Hook{Name: "guard", Summary: "...", Run: guard}
+//	pretool.Hook{Run: guard}
 //
 //	func guard(ctx context.Context, env module.Env, e pretool.Event) (*pretool.Result, error) {
 //		return pretool.Deny("reason").WithUpdatedInput(m), nil // nil for no opinion
@@ -25,17 +27,17 @@
 //
 // The packages are sessionstart, sessionend, userprompt, pretool, posttool,
 // posttoolfailure, subagentstart, subagentstop, stop and precompact. Each
-// defines Event, Hook and, for events whose agents read a response, Result with
+// defines Event, Run and, for events whose agents read a response, Result with
 // package-level builders and fluent With* methods that return a modified copy.
-// A Hook targets the native events listed under Native events below, maps the
-// decoded native event to the portable Event, runs Run and maps its Result to
-// the native output of that event, so the agent downgrades listed below apply
-// to it as well. The types the events share (Envelope, ToolCall, ToolResult,
+// Each agent's manifest builds one native hook per native event listed under
+// Native events below, each with a Run that maps the decoded native event to the
+// portable Event, calls the portable Run and maps its Result to the native output
+// of that event, so the agent downgrades listed below apply to it as well. The types the events share (Envelope, ToolCall, ToolResult,
 // Lifecycle, TurnEnd, Subagent and CompactInfo) are aliased in this package.
 //
 // # Native events
 //
-// Each package's Hook targets these native events (Claude; Copilot; Cursor) and
+// The hooks the agents build for each event target these native events (Claude; Copilot; Cursor) and
 // exposes these result builders:
 //
 //   - SessionStart: SessionStart; SessionStart; sessionStart. Context.

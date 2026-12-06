@@ -1,6 +1,6 @@
 package portable
 
-import "github.com/sviatsviatsviat/wat/internal/portable/internal/model"
+import "github.com/sviatsviatsviat/wat/internal/portable/model"
 
 // Envelope carries the agent, native event name, session, working directory
 // and transcript path shared by every portable event. The portable event

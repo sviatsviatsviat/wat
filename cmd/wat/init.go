@@ -6,7 +6,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 // initDeps holds the dependencies of wat init. Tests replace watInitDepsFn to
@@ -18,7 +17,7 @@ type initDeps struct {
 }
 
 var watInitDepsFn = func() initDeps {
-	return initDeps{Deps: initproj.DefaultDeps(), Modules: modules.All()}
+	return initDeps{Deps: initproj.DefaultDeps(), Modules: compiledModules()}
 }
 
 func newInitCmd() *subcommandRunner {

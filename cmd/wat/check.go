@@ -7,7 +7,6 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 // watCheckDepsFn builds the dependencies of wat check. Tests replace it to
@@ -16,7 +15,7 @@ var watCheckDepsFn = func() checkrun.Deps {
 	return checkrun.Deps{
 		Project: project.DefaultDeps(),
 		Config:  config.DefaultDeps(),
-		Modules: modules.All(),
+		Modules: compiledModules(),
 		Stdout:  stdout,
 		Stderr:  stderr,
 	}

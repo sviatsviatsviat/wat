@@ -2,6 +2,9 @@ package pretool_test
 
 import (
 	"context"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"testing"
 
 	claudepre "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/pretooluse"
@@ -24,24 +27,24 @@ var cases = []hooktest.Case{
 	{Target: cursorread.Target(), Payload: `{"hook_event_name":"beforeReadFile","conversation_id":"c1","file_path":"/w/a.go","content":"x"}`},
 }
 
-func hookReturning(res *pretool.Result) pretool.Hook {
-	return pretool.Hook{Name: "h", Run: func(context.Context, module.Env, pretool.Event) (*pretool.Result, error) {
+func hookReturning(res *pretool.Result) module.Hook {
+	return newHook(func(context.Context, module.Env, pretool.Event) (*pretool.Result, error) {
 		return res, nil
-	}}
+	})
 }
 
 func TestHook_Targets(t *testing.T) {
-	hooktest.RequireTargets(t, pretool.Hook{Name: "h"}, "claude/PreToolUse", "copilot/PreToolUse", "cursor/preToolUse", "cursor/beforeShellExecution", "cursor/beforeMCPExecution", "cursor/beforeReadFile")
+	hooktest.RequireTargets(t, newHook(nil), "claude/PreToolUse", "copilot/PreToolUse", "cursor/preToolUse", "cursor/beforeShellExecution", "cursor/beforeMCPExecution", "cursor/beforeReadFile")
 }
 
 func TestHook_Contract(t *testing.T) {
 	hooktest.Contract(t, cases, func(run func(hooktest.Observed) error) module.Hook {
 		if run == nil {
-			return pretool.Hook{Name: "h"}
+			return newHook(nil)
 		}
-		return pretool.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e pretool.Event) (*pretool.Result, error) {
+		return newHook(func(_ context.Context, _ module.Env, e pretool.Event) (*pretool.Result, error) {
 			return nil, run(hooktest.Observed{Agent: e.Agent, Name: e.Name})
-		}}
+		})
 	})
 }
 
@@ -168,4 +171,12 @@ func TestResult_WithUpdatedInputDoesNotMutate(t *testing.T) {
 	if len(input) != 1 {
 		t.Fatalf("input mutated: %v", input)
 	}
+}
+
+// newHook is the hook of the portable event as wat resolves it with the manifest
+// of every agent.
+func newHook(run pretool.Run) module.Hook {
+	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{pretool.Hook{Run: run}}}},
+		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
+	return mods[0].Hooks[0]
 }

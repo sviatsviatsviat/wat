@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,30 +22,21 @@ import (
 
 const sessionStartPayload = `{"session_id":"s","hook_event_name":"SessionStart","source":"startup"}`
 
-// enableHooks is the config file that enables the hooks named name.
-func enableHooks(names ...string) string {
-	var b strings.Builder
-	for _, name := range names {
-		b.WriteString("[hooks." + name + "]\nenabled = true\n")
-	}
-	return b.String()
-}
-
 // portableContext adds text as session context through a portable hook named
 // "ctx".
 func portableContext(name, text string) module.Module {
-	return module.Module{Name: name, Hooks: []module.Hook{
-		portablestart.Hook{Name: "ctx", Run: func(context.Context, module.Env, portablestart.Event) (*portablestart.Result, error) {
-			return portablestart.Context(text), nil
-		}},
-	}}
+	run := func(context.Context, module.Env, portablestart.Event) (*portablestart.Result, error) {
+		return portablestart.Context(text), nil
+	}
+	return module.Resolve([]module.Module{{Name: name, Hooks: []module.Hook{portablestart.Hook{Run: run}}}},
+		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())[0]
 }
 
 // nativeContext adds text as session context through a Claude hook named
 // "ctx".
 func nativeContext(name, text string) module.Module {
 	return module.Module{Name: name, Hooks: []module.Hook{
-		claudestart.Hook{Name: "ctx", Run: func(context.Context, module.Env, claudestart.Event) (claudestart.Output, error) {
+		claudestart.Hook{Run: func(context.Context, module.Env, claudestart.Event) (claudestart.Output, error) {
 			return claudestart.Context(text), nil
 		}},
 	}}
@@ -51,7 +45,7 @@ func nativeContext(name, text string) module.Module {
 // idleBlocker blocks an idle teammate through a Claude hook named "ctx".
 func idleBlocker(name string) module.Module {
 	return module.Module{Name: name, Hooks: []module.Hook{
-		claudeidle.Hook{Name: "ctx", Run: func(context.Context, module.Env, claudeidle.Event) (claudeidle.Output, error) {
+		claudeidle.Hook{Run: func(context.Context, module.Env, claudeidle.Event) (claudeidle.Output, error) {
 			return claudeidle.Block("keep working"), nil
 		}},
 	}}
@@ -73,11 +67,11 @@ func newProject(t *testing.T, files map[string]string) string {
 	return dir
 }
 
-// hooksOn is the files map that enables hook "ctx" in each named module.
+// hooksOn is the files map that enables each named module.
 func hooksOn(modules ...string) map[string]string {
 	files := make(map[string]string, len(modules))
 	for _, m := range modules {
-		files[m] = enableHooks("ctx")
+		files[m] = ""
 	}
 	return files
 }
@@ -148,13 +142,10 @@ func TestRun_noEnabledHooks(t *testing.T) {
 	}
 }
 
-func TestRun_disabledHooksDoNotRun(t *testing.T) {
-	for name, content := range map[string]string{
-		"file without hook tables": "",
-		"hook disabled":            "[hooks.ctx]\nenabled = false\n",
-	} {
-		t.Run(name, func(t *testing.T) {
-			dir := newProject(t, map[string]string{"alpha": content})
+func TestRun_hooksOfAModuleWithoutConfigDoNotRun(t *testing.T) {
+	{
+		t.Run("module without a config file", func(t *testing.T) {
+			dir := newProject(t, nil)
 			got := runHook(t, dir, sessionStart, sessionStartPayload, nativeContext("alpha", "one"))
 			if got.code != 0 || got.stdout != "" {
 				t.Fatalf("exit = %d, stdout = %q, want 0 and no response", got.code, got.stdout)
@@ -166,11 +157,11 @@ func TestRun_disabledHooksDoNotRun(t *testing.T) {
 	}
 }
 
-func TestRun_unknownHookInConfigFails(t *testing.T) {
-	dir := newProject(t, map[string]string{"alpha": enableHooks("nosuch")})
+func TestRun_hookTableInConfigFails(t *testing.T) {
+	dir := newProject(t, map[string]string{"alpha": "[hooks.ctx]\nenabled = true\n"})
 	for failClosed, want := range map[bool]int{false: ExitError, true: 2} {
 		got := runHook(t, dir, Config{Agent: "claude", Event: "SessionStart", FailClosed: failClosed}, sessionStartPayload, nativeContext("alpha", "one"))
-		if got.code != want || got.stdout != "" || !strings.Contains(got.stderr, `module "alpha" has no hook "nosuch"`) {
+		if got.code != want || got.stdout != "" || !strings.Contains(got.stderr, "unknown key hooks") {
 			t.Fatalf("fail-closed %v: exit = %d, stdout = %q, stderr = %q", failClosed, got.code, got.stdout, got.stderr)
 		}
 	}

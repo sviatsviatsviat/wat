@@ -309,16 +309,13 @@ func configForEvents(agent string, events ...string) *config.Config {
 		targets[i] = hookkit.Target{Agent: agent, Event: event}
 	}
 	return &config.Config{Modules: []config.Enabled{{
-		Module: module.Module{Name: "demo"},
-		Hooks:  []module.Hook{targetsHook{targets}},
+		Module: module.Module{Name: "demo", Hooks: []module.Hook{targetsHook{targets}}},
 	}}}
 }
 
 // targetsHook is a module.Hook with fixed targets.
 type targetsHook struct{ targets []hookkit.Target }
 
-func (targetsHook) HookName() string            { return "log" }
-func (targetsHook) HookSummary() string         { return "" }
 func (h targetsHook) Targets() []hookkit.Target { return h.targets }
 func (targetsHook) Invoke(context.Context, module.Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
 	return nil, nil

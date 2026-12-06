@@ -46,13 +46,10 @@ type Enabled struct {
 	// Checks are the module's checks that the config enables, in the
 	// module's own order. It is empty when the file enables none.
 	Checks []module.Check
-	// Hooks are the module's hooks that the config enables, in the module's
-	// own order. It is empty when the file enables none.
-	Hooks []module.Hook
 }
 
-// Targets returns the native events that the enabled hooks of the enabled
-// modules handle: the union of their Targets, without duplicates, ordered by
+// Targets returns the native events that the hooks of the enabled modules
+// handle: the union of their Targets, without duplicates, ordered by
 // agent and then event name. It is empty when no hook is enabled, and for a
 // nil Config.
 func (c *Config) Targets() []hookkit.Target {
@@ -61,7 +58,7 @@ func (c *Config) Targets() []hookkit.Target {
 	}
 	var out []hookkit.Target
 	for _, m := range c.Modules {
-		for _, h := range m.Hooks {
+		for _, h := range m.Module.Hooks {
 			for _, t := range h.Targets() {
 				if !slices.ContainsFunc(out, func(o hookkit.Target) bool { return o.Agent == t.Agent && o.Event == t.Event }) {
 					out = append(out, t)
@@ -76,8 +73,8 @@ func (c *Config) Targets() []hookkit.Target {
 }
 
 // Events returns the sorted, deduplicated names of the native events of agent
-// that the enabled hooks handle: what wat install registers for agent. It is
-// empty when no enabled hook targets agent.
+// that the hooks of the enabled modules handle: what wat install registers for agent. It is
+// empty when no hook of an enabled module targets agent.
 func (c *Config) Events(agent string) []string {
 	var out []string
 	for _, t := range c.Targets() {
@@ -91,18 +88,17 @@ func (c *Config) Events(agent string) []string {
 // file is the TOML schema of a module's config file.
 type file struct {
 	Checks map[string]entry `toml:"checks"`
-	Hooks  map[string]entry `toml:"hooks"`
 }
 
-// entry is the table of one check or hook.
+// entry is the table of one check.
 type entry struct {
 	Enabled *bool `toml:"enabled"`
 }
 
 // Load reads the .wat/*.toml files in watDir and validates them against mods.
 // It returns an error describing every invalid file, in file name order: a
-// file that names no module in mods, an unknown check, hook or key, a check or
-// hook table without enabled, or invalid TOML. A watDir with no config files yields a
+// file that names no module in mods, an unknown check or key, a check table
+// without enabled, or invalid TOML. A watDir with no config files yields a
 // Config with no modules.
 func Load(watDir string, mods []module.Module, deps Deps) (*Config, error) {
 	if err := module.Validate(mods); err != nil {
@@ -173,12 +169,7 @@ func parse(m module.Module, data []byte) (Enabled, error) {
 	for i, c := range m.Checks {
 		checkNames[i] = c.Name
 	}
-	hookNames := make([]string, len(m.Hooks))
-	for i, h := range m.Hooks {
-		hookNames[i] = h.HookName()
-	}
-	problems = append(problems, tableProblems(m.Name, "checks", f.Checks, checkNames)...)
-	problems = append(problems, tableProblems(m.Name, "hooks", f.Hooks, hookNames)...)
+	problems = append(problems, tableProblems(m.Name, f.Checks, checkNames)...)
 	if len(problems) > 0 {
 		sort.Strings(problems)
 		return Enabled{}, errors.New(strings.Join(problems, "; "))
@@ -190,32 +181,26 @@ func parse(m module.Module, data []byte) (Enabled, error) {
 			out.Checks = append(out.Checks, c)
 		}
 	}
-	for _, h := range m.Hooks {
-		if e, ok := f.Hooks[h.HookName()]; ok && *e.Enabled {
-			out.Hooks = append(out.Hooks, h)
-		}
-	}
 	return out, nil
 }
 
-// tableProblems describes every table of the given kind ("checks" or "hooks")
-// that names an item the module does not have (known lists the names it has)
-// or lacks enabled.
-func tableProblems(module, kind string, tables map[string]entry, known []string) []string {
+// tableProblems describes every [checks.<name>] table that names a check the
+// module does not have (known lists the names it has) or lacks enabled.
+func tableProblems(module string, tables map[string]entry, known []string) []string {
 	var problems []string
 	for name, e := range tables {
 		switch {
 		case !slices.Contains(known, name):
-			problems = append(problems, fmt.Sprintf("module %q has no %s %q (%s: %s)", module, strings.TrimSuffix(kind, "s"), name, kind, listOrNone(known)))
+			problems = append(problems, fmt.Sprintf("module %q has no check %q (checks: %s)", module, name, listOrNone(known)))
 		case e.Enabled == nil:
-			problems = append(problems, fmt.Sprintf("%s.%s: enabled is required", kind, name))
+			problems = append(problems, fmt.Sprintf("checks.%s: enabled is required", name))
 		}
 	}
 	return problems
 }
 
-// unknownKeys returns the keys that are not checks, hooks, <kind>.<name> or
-// <kind>.<name>.enabled for the kinds checks and hooks, skipping keys below one already reported.
+// unknownKeys returns the keys that are not checks, checks.<name> or
+// checks.<name>.enabled, skipping keys below one already reported.
 func unknownKeys(keys []toml.Key) []string {
 	var unknown []string
 	var rejected []toml.Key
@@ -226,7 +211,7 @@ next:
 				continue next
 			}
 		}
-		valid := len(k) >= 1 && (k[0] == "checks" || k[0] == "hooks") && (len(k) <= 2 || (len(k) == 3 && k[2] == "enabled"))
+		valid := len(k) >= 1 && k[0] == "checks" && (len(k) <= 2 || (len(k) == 3 && k[2] == "enabled"))
 		if !valid {
 			rejected = append(rejected, k)
 			unknown = append(unknown, k.String())

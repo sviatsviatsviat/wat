@@ -625,7 +625,7 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 }
 
 // demoConfig is the .wat/demo.toml that enables every hook of the demo module.
-const demoConfig = "[hooks." + claudePreHook + "]\nenabled = true\n[hooks." + copilotPreHook + "]\nenabled = true\n[hooks." + cursorPreHook + "]\nenabled = true\n"
+const demoConfig = ""
 
 // writeWatProjectFixture creates a project whose .wat/demo.toml holds config.
 func writeWatProjectFixture(t *testing.T, project, config string) {
@@ -657,27 +657,20 @@ const (
 	cursorSessionEnd  = "sessionEnd"
 )
 
-// Names of the demo module's hooks; demo.toml enables all of them.
-const (
-	claudePreHook  = "claude-pre"
-	copilotPreHook = "copilot-pre"
-	cursorPreHook  = "cursor-pre"
-)
-
 func claudePreToolHook() module.Hook {
-	return claudepre.Hook{Name: claudePreHook, Run: func(context.Context, module.Env, claudepre.Event) (claudepre.Output, error) {
+	return claudepre.Hook{Run: func(context.Context, module.Env, claudepre.Event) (claudepre.Output, error) {
 		return nil, nil
 	}}
 }
 
 func copilotPreToolHook() module.Hook {
-	return copilotpre.Hook{Name: copilotPreHook, Run: func(context.Context, module.Env, copilotpre.Event) (copilotpre.Output, error) {
+	return copilotpre.Hook{Run: func(context.Context, module.Env, copilotpre.Event) (copilotpre.Output, error) {
 		return nil, nil
 	}}
 }
 
 func cursorPreToolHook() module.Hook {
-	return cursorpre.Hook{Name: cursorPreHook, Run: func(context.Context, module.Env, cursorpre.Event) (cursorpre.Output, error) {
+	return cursorpre.Hook{Run: func(context.Context, module.Env, cursorpre.Event) (cursorpre.Output, error) {
 		return nil, nil
 	}}
 }
@@ -736,7 +729,7 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Only "on" has a config file, so only its events are installed.
-	if err := os.WriteFile(filepath.Join(project, ".wat", "on.toml"), []byte("[hooks."+claudePreHook+"]\nenabled = true\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(project, ".wat", "on.toml"), []byte(""), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	mods := []module.Module{
@@ -758,29 +751,6 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(project, ".cursor", "hooks.json")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("a disabled module's cursor hook was installed (stat err = %v)", err)
-	}
-}
-
-func TestInstallProject_onlyEnabledHooksAreInstalled(t *testing.T) {
-	project := t.TempDir()
-	// demo.toml enables the Claude hook, disables the Cursor hook and omits the Copilot one.
-	writeWatProjectFixture(t, project, "[hooks."+claudePreHook+"]\nenabled = true\n[hooks."+cursorPreHook+"]\nenabled = false\n")
-
-	if err := installcfg.Install(installcfg.Config{
-		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
-		WatPath: filepath.Join(project, "bin", "wat"),
-		Modules: installTestModules(),
-	}, installTestDeps(project)); err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err := os.Stat(filepath.Join(project, ".claude", "settings.json")); err != nil {
-		t.Fatalf("the enabled hook was not installed: %v", err)
-	}
-	for _, path := range []string{filepath.Join(project, ".github", "hooks", "wat.json"), filepath.Join(project, ".cursor", "hooks.json")} {
-		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
-			t.Fatalf("%s was written for a hook that is not enabled (stat err = %v)", path, err)
-		}
 	}
 }
 

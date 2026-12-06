@@ -5,7 +5,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 func newDoctorCmd() *subcommandRunner {
@@ -34,7 +33,7 @@ type doctorDeps struct {
 }
 
 func defaultDoctorDeps() doctorDeps {
-	return doctorDeps{Deps: doctor.DefaultDeps(), Modules: modules.All()}
+	return doctorDeps{Deps: doctor.DefaultDeps(), Modules: compiledModules()}
 }
 
 func runDoctor(deps doctorDeps) int {

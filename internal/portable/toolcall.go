@@ -1,6 +1,6 @@
 package portable
 
-import "github.com/sviatsviatsviat/wat/internal/portable/internal/model"
+import "github.com/sviatsviatsviat/wat/internal/portable/model"
 
 // ToolCall describes the tool invocation a pre/post tool event refers to.
 type ToolCall = model.ToolCall

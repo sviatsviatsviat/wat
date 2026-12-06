@@ -33,7 +33,7 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 	})
 	c := &config.Config{Modules: []config.Enabled{
 		{Module: module.Module{Name: "other"}, Checks: []module.Check{other}},
-		{Module: module.Module{Name: "docs"}, Checks: []module.Check{finding, failing}, Hooks: []module.Hook{probe}},
+		{Module: module.Module{Name: "docs", Hooks: []module.Hook{probe}}, Checks: []module.Check{finding, failing}},
 	}}
 
 	if got := run(t, c, "fake", "TestEvent", `{}`); got != (result{}) {

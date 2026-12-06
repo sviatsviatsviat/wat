@@ -1,4 +1,4 @@
-// Package pretool is the portable PreTool hook: a module lists a Hook and wat
+// Package pretool is the portable PreTool hook: a module lists the hook that each agent's manifest builds and wat
 // runs it before a tool call, for Claude Code PreToolUse, GitHub Copilot
 // PreToolUse and Cursor preToolUse, beforeShellExecution, beforeMCPExecution
 // and beforeReadFile.

@@ -1,4 +1,4 @@
-// Package precompact is the portable PreCompact hook: a module lists a Hook and wat runs
+// Package precompact is the portable PreCompact hook: a module lists the hook that each agent's manifest builds and wat runs
 // it for Claude Code PreCompact, GitHub Copilot PreCompact and Cursor preCompact.
 //
 // The hook observes only. Run receives the normalized Event (Envelope and Compact (Trigger; CustomInstructions where the agent supplies it))

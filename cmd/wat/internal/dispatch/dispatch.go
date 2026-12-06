@@ -37,8 +37,9 @@ type Streams struct {
 	Err io.Writer
 }
 
-// selected is an enabled hook that targets the requested event.
+// selected is a hook of an enabled module that targets the requested event.
 type selected struct {
+	module string
 	hook   module.Hook
 	target hookkit.Target
 	env    module.Env
@@ -98,10 +99,10 @@ func selectHooks(req Request) []selected {
 	var out []selected
 	for _, m := range req.Config.Modules {
 		env := moduleEnv{root: req.Root, module: m.Module.Name, checks: m.Checks}
-		for _, h := range m.Hooks {
+		for _, h := range m.Module.Hooks {
 			for _, t := range h.Targets() {
 				if t.Agent == req.Agent && t.Event == req.Event {
-					out = append(out, selected{hook: h, target: t, env: env})
+					out = append(out, selected{module: m.Module.Name, hook: h, target: t, env: env})
 					break
 				}
 			}
@@ -115,7 +116,7 @@ func invokeAll(ctx context.Context, agent string, hooks []selected, ev hookkit.E
 	for _, h := range hooks {
 		out, err := h.hook.Invoke(ctx, h.env, h.target, ev)
 		if err != nil {
-			_, _ = fmt.Fprintf(errw, "wat hook: %s: hook %s: %v\n", agent, h.hook.HookName(), err)
+			_, _ = fmt.Fprintf(errw, "wat hook: %s: module %s: %s: %v\n", agent, h.module, h.target.Event, err)
 			return nil, 1
 		}
 		if out == nil || out.IsZero() {
