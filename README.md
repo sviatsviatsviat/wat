@@ -12,7 +12,21 @@ wat does not ship modules yet, so `wat init` writes no module files and
 
 ## Quick start
 
-Install the CLI:
+Install the CLI without Go on Linux or macOS. The script downloads the newest
+release for your machine, checks it against the release's `sha256sums.txt` and
+puts `wat` in `~/.local/bin`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/sviatsviatsviat/wat/main/install.sh | sh
+```
+
+Set `WAT_VERSION` (a release tag such as `v0.4.0-alpha`) to pick a release and
+`WAT_INSTALL_DIR` to pick the directory. On Windows, or to install by hand,
+download the archive and `sha256sums.txt` from the
+[releases page](https://github.com/sviatsviatsviat/wat/releases), verify the
+checksum and put `wat` or `wat.exe` on your `PATH`.
+
+With Go, install a release from source instead:
 
 ```bash
 go install github.com/sviatsviatsviat/wat/cmd/wat@v0.4.0-alpha
