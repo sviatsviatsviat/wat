@@ -853,8 +853,14 @@ func TestRunInstall_exitCodes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if want := installcfg.WatHookCommand(watAbs, "claude", claudePreToolUse); !strings.Contains(string(data), want) {
-			t.Fatalf("settings.json lacks %q:\n%s", want, data)
+		// settings.json holds the command JSON-encoded, which escapes the quotes
+		// and backslashes of a Windows path.
+		want, err := json.Marshal(installcfg.WatHookCommand(watAbs, "claude", claudePreToolUse))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), string(want[1:len(want)-1])) {
+			t.Fatalf("settings.json lacks %s:\n%s", want, data)
 		}
 	})
 
