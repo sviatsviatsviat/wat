@@ -9,7 +9,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/dialect"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/sdk/run"
+	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // ExitError is the exit code Run returns when the project or its

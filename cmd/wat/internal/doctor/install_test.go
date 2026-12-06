@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/sdk/run"
+	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 func TestAgentInstall_results(t *testing.T) {

@@ -12,18 +12,18 @@ import (
 	hostclaude "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor"
+	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/sdk/agnostic"
-	"github.com/sviatsviatsviat/wat/sdk/claude"
-	"github.com/sviatsviatsviat/wat/sdk/cursor"
-	sdkrun "github.com/sviatsviatsviat/wat/sdk/run"
+	sdkrun "github.com/sviatsviatsviat/wat/internal/run"
 )
 
 func doctorTestModules() []module.Module {
 	return []module.Module{{
 		Name: "demo",
 		Hooks: []sdkrun.Hooks{
-			agnostic.UseHooks().OnSessionEnd(func(context.Context, agnostic.SessionEndEvent) error { return nil }),
+			hook.UseHooks().OnSessionEnd(func(context.Context, hook.SessionEndEvent) error { return nil }),
 		},
 	}}
 }

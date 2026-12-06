@@ -2,7 +2,7 @@ package hookkit
 
 import "strings"
 
-// Canonical tool names used by [NormalizeToolName] and agnostic ToolCall.Name.
+// Canonical tool names used by [NormalizeToolName] and hook.ToolCall.Name.
 const (
 	// ToolBash is the normalized name for shell execution tools.
 	ToolBash = "bash"

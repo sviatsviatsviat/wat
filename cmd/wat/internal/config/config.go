@@ -12,7 +12,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/sviatsviatsviat/wat/internal/module"
-	sdkrun "github.com/sviatsviatsviat/wat/sdk/run"
+	sdkrun "github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // Ext is the suffix of a module's config file.

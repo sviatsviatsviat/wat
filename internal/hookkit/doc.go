@@ -3,5 +3,5 @@
 // installs, typed handler adapters, typed output merge helpers, tool input
 // helpers, and JSON/shell utilities. Native hooks.json handler encoding lives
 // in cmd/wat/internal/hookconfig. Hooks contribution types (run.Hooks /
-// run.Registry) live in sdk/run.
+// run.Registry) live in internal/run.
 package hookkit

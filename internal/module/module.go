@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/sviatsviatsviat/wat/sdk/run"
+	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // Module is a unit of repository policy compiled into wat. A repository

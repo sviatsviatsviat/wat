@@ -1,2 +1,2 @@
-// Package dialect parses CLI and config agent names into sdk dialect constants.
+// Package dialect parses CLI and config agent names into agent dialect constants.
 package dialect

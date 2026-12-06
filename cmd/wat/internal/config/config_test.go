@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/module"
-	sdkrun "github.com/sviatsviatsviat/wat/sdk/run"
+	sdkrun "github.com/sviatsviatsviat/wat/internal/run"
 )
 
 func run(context.Context, *module.Repo) error { return nil }

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	sdkclaude "github.com/sviatsviatsviat/wat/sdk/claude"
-	sdkcopilot "github.com/sviatsviatsviat/wat/sdk/copilot"
-	sdkcursor "github.com/sviatsviatsviat/wat/sdk/cursor"
+	sdkclaude "github.com/sviatsviatsviat/wat/internal/agent/claude"
+	sdkcopilot "github.com/sviatsviatsviat/wat/internal/agent/copilot"
+	sdkcursor "github.com/sviatsviatsviat/wat/internal/agent/cursor"
 )
 
 // Parse parses a dialect name from a CLI flag or config value.

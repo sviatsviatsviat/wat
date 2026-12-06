@@ -1,11 +1,11 @@
 ---
 name: changelog
-description: Maintain CHANGELOG.md and cut wat releases. Use when a change alters what a hook author or SDK consumer can observe, when editing the [Unreleased] section, or when releasing a version.
+description: Maintain CHANGELOG.md and cut wat releases. Use when a change alters what a user of the CLI can observe, when editing the [Unreleased] section, or when releasing a version.
 ---
 
 # Changelog
 
-`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions by [Semantic Versioning](https://semver.org/). Its users are hook authors running the CLI and Go developers importing the SDK. Match the style of the entries already there.
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions by [Semantic Versioning](https://semver.org/). Its users run the CLI; the Go packages are internal. Match the style of the entries already there.
 
 Add the entry under `## [Unreleased]` in the same change as the behavior.
 
@@ -14,7 +14,7 @@ Add the entry under `## [Unreleased]` in the same change as the behavior.
 A new or changed behavior a user can observe:
 
 - a CLI command, flag, discovery rule, installed config, cache rule, report, output stream or exit code;
-- a public SDK identifier, event, builder, typed tool input or compatibility contract;
+- a compatibility contract users rely on, such as the hook output an agent receives;
 - a native protocol mapping or the output a hook returns to an agent;
 - a security property.
 
@@ -22,7 +22,7 @@ No entry for internal refactors, tests, CI, lint configuration, documentation-on
 
 ## Writing an entry
 
-- Write the outcome, not the implementation: what the user can do or rely on. Public SDK identifiers are the contract and may be named; internal packages, codec files and helpers are not.
+- Write the outcome, not the implementation: what the user can do or rely on. Internal packages, codec files and helpers are never named.
 - One bullet per feature, with its related details.
 - The kinds are `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` and `Security`, each a `###` heading used once per release.
 - Start the bullet of a breaking change with `**Breaking:**` and say what the user must change.

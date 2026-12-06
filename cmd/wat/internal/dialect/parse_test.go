@@ -3,9 +3,9 @@ package dialect
 import (
 	"testing"
 
-	sdkclaude "github.com/sviatsviatsviat/wat/sdk/claude"
-	sdkcopilot "github.com/sviatsviatsviat/wat/sdk/copilot"
-	sdkcursor "github.com/sviatsviatsviat/wat/sdk/cursor"
+	sdkclaude "github.com/sviatsviatsviat/wat/internal/agent/claude"
+	sdkcopilot "github.com/sviatsviatsviat/wat/internal/agent/copilot"
+	sdkcursor "github.com/sviatsviatsviat/wat/internal/agent/cursor"
 )
 
 func TestParse(t *testing.T) {

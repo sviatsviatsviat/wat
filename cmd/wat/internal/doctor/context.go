@@ -1,6 +1,6 @@
 package doctor
 
-import "github.com/sviatsviatsviat/wat/sdk/run"
+import "github.com/sviatsviatsviat/wat/internal/run"
 
 // Context carries the project state that the install checks verify.
 type Context struct {
