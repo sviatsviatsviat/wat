@@ -12,8 +12,8 @@ import (
 	hostclaude "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/hook/sessionend"
 	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/portable/sessionend"
 )
 
 // doctorConfig is the .wat/demo.toml that enables the demo module's one hook.

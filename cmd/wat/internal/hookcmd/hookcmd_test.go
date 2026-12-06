@@ -13,8 +13,8 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	claudeidle "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/teammateidle"
 	claudestart "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionstart"
-	portablestart "github.com/sviatsviatsviat/wat/internal/hook/sessionstart"
 	"github.com/sviatsviatsviat/wat/internal/module"
+	portablestart "github.com/sviatsviatsviat/wat/internal/portable/sessionstart"
 )
 
 const sessionStartPayload = `{"session_id":"s","hook_event_name":"SessionStart","source":"startup"}`

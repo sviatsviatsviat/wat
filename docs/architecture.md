@@ -2,7 +2,7 @@
 
 `wat` separates native hook protocols, portable policy, process dispatch, and
 CLI orchestration. The central design rule is that protocol-specific behavior
-stays in its agent package while the portable `internal/hook` package depends on
+stays in its agent package while the portable `internal/portable` package depends on
 those packages and adapts only their common behavior.
 
 ## Decisions
@@ -16,7 +16,7 @@ describe the current code and are rewritten as that move lands.
 `wat hook`, `wat install`, `wat doctor` and `wat init` over the enabled
 modules' hooks, which replaced `wat test`, are its second. Typed hooks, a
 `module.Hook` per module entry in place of registrars and a registry, are its
-third, and moving the former public SDK to `internal/hook` and
+third, and moving the former public SDK to `internal/portable` and
 `internal/agent/*` is its fourth; nothing outside this repository imports them.
 
 ## Dependency direction
@@ -38,12 +38,12 @@ cmd/wat/internal/config
 
 internal/modules
   -> internal/module
-  -> internal/hook/*
+  -> internal/portable/*
 
 internal/module
   -> internal/hookkit
 
-internal/hook
+internal/portable
   -> internal/agent/claude, internal/agent/copilot, internal/agent/cursor
   -> internal/module
   -> internal/hookkit
@@ -55,7 +55,7 @@ internal/agent/claude, internal/agent/copilot, internal/agent/cursor
 
 The only third-party runtime dependency is the TOML parser, imported by
 `cmd/wat/internal/config` alone ([ADR-0002](decisions/0002-toml-dependency.md)).
-The per-agent packages do not import `internal/hook`; reversing that edge would
+The per-agent packages do not import `internal/portable`; reversing that edge would
 create both an import cycle and an ownership problem.
 
 ## Package responsibilities
@@ -114,23 +114,23 @@ share live once in that agent's `internal/event`, and shared native concepts in
 its `internal/runtime` or `internal/tools`. Native agent packages never share
 these types with each other.
 
-### `internal/hook`
+### `internal/portable`
 
 The portable package is an adapter layer, not a fourth wire protocol.
 
-`internal/hook/internal/model` defines the normalized leaf events. Per-agent
+`internal/portable/internal/model` defines the normalized leaf events. Per-agent
 mapping packages:
 
 ```text
-internal/hook/internal/{claude,copilot,cursor}
+internal/portable/internal/{claude,copilot,cursor}
 ```
 
 map native input to a normalized event and normalized results to native
-builders. Each event package under `internal/hook/<event>` is one `module.Hook`
+builders. Each event package under `internal/portable/<event>` is one `module.Hook`
 whose `Targets` list the native events of all three agents it handles.
 
 Canonical tool names and typed portable inputs live in
-`internal/hook/tools`. Native names are always preserved on `ToolCall.Native`;
+`internal/portable/tools`. Native names are always preserved on `ToolCall.Native`;
 normalization must not discard protocol information.
 
 Portable APIs expose only behavior that all three agents can represent
@@ -196,7 +196,7 @@ document the deliberate downgrade; do not fabricate parity.
 
 ## Architectural invariants
 
-- Native agent packages never import `internal/hook`.
+- Native agent packages never import `internal/portable`.
 - Native wire encoding stays inside the owning agent package.
 - `wat install` and `wat doctor` derive native events from the `Targets` of the
   enabled modules' enabled hooks; the CLI keeps no event table of its own.

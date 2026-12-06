@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/hook/sessionend"
 	"github.com/sviatsviatsviat/wat/internal/module"
+	"github.com/sviatsviatsviat/wat/internal/portable/sessionend"
 )
 
 // demoOn is the config file of module demo that enables its one hook.
