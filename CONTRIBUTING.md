@@ -4,10 +4,10 @@
 
 ## Development environment
 
-The module requires Go 1.26. The pinned Linux [Dev Container](.devcontainer/README.md) is the authoritative environment for the full check; a local Go toolchain is enough for editing and focused tests. Outside the container, install the pinned linter:
+The module requires Go 1.27.4. The pinned Linux [Dev Container](.devcontainer/README.md) is the authoritative environment for the full check; a local Go toolchain is enough for editing and focused tests. Outside the container, install the pinned linter:
 
 ```bash
-go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 ```
 
 Before opening a pull request:
