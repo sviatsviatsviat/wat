@@ -61,8 +61,8 @@ golangci-lint run ./...
 go build ./cmd/wat
 ```
 
-The Linux Dev Container remains the authoritative full-suite host (lint,
-govulncheck, and the `.wat/testdata` fixture loop). CI also runs `go test ./...`
+The Linux Dev Container remains the authoritative full-suite host (lint and
+govulncheck). CI also runs `go test ./...`
 and `go build ./cmd/wat` on Windows so CLI and e2e stay hermetic there.
 
 ## Updating the environment
