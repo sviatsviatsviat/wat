@@ -33,7 +33,9 @@ func newCheckCmd() *subcommandRunner {
 			"error and nothing runs. Checks run in module order, then check order, whatever the argument order.\n\n" +
 			"Each finding is printed to stdout as \"module/check: where: message\". A check that could not do\n" +
 			"its work prints \"module/check: could not check: <error>\" to stderr, and the remaining checks still\n" +
-			"run. A check missing from a module's file is disabled; a file's presence enables its module.\n\n" +
+			"run. A check missing from a module's file is disabled; a file's presence enables its module. A\n" +
+			"check's [checks.<name>] table also holds the options the check declares, and an unknown key or an\n" +
+			"invalid value is a configuration error.\n\n" +
 			"wat check needs only the .wat/ directory.\n\n" +
 			"Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not run, or no .wat/\n" +
 			"directory or invalid configuration.",

@@ -10,6 +10,9 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
+// filesTOML is the config file of the files module.
+const filesTOML = "files.toml"
+
 func moduleProject(t *testing.T, files map[string]string) string {
 	t.Helper()
 	return hooktest.Project(t, files)
@@ -79,20 +82,9 @@ func gitRepo(t *testing.T, dir string, args ...string) {
 	}
 }
 
-func TestWatCheck_docsAndFilesModules(t *testing.T) {
-	binary := buildWat(t)
-	dir := moduleProject(t, map[string]string{
-		"docs.toml":  "[checks.links]\nenabled = true\n",
-		"files.toml": "[checks.size]\nenabled = true\n",
-	})
-	files := map[string]string{
-		"README.md":        "See [the guide](docs/guide.md) and [the plan](docs/plan.md).\n",
-		"docs/guide.md":    "Back to [the readme](../README.md).\n",
-		"fixture.bin":      strings.Repeat("x", 512*1024+1),
-		"ignored/notes.md": "[gone](gone.md)\n",
-		".gitignore":       "ignored/\n",
-		"untracked-new.md": "[gone](gone.md)\n",
-	}
+// writeTree writes files, keyed by slash-separated path, under dir.
+func writeTree(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
 	for name, content := range files {
 		path := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
@@ -102,6 +94,69 @@ func TestWatCheck_docsAndFilesModules(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+func TestWatCheck_filesSizeOptions(t *testing.T) {
+	binary := buildWat(t)
+	dir := moduleProject(t, map[string]string{
+		filesTOML: "[checks.size]\nenabled = true\nmax-kib = 2\nexempt = [\"pnpm-lock.yaml\", \"testdata/**\"]\n",
+	})
+	writeTree(t, dir, map[string]string{
+		"big.bin":            strings.Repeat("x", 3*1024),
+		"sub/pnpm-lock.yaml": strings.Repeat("x", 3*1024),
+		"testdata/a/b.bin":   strings.Repeat("x", 3*1024),
+		"small.bin":          "x",
+	})
+	gitRepo(t, dir, "init", "--quiet")
+	gitRepo(t, dir, "add", ".")
+
+	stdout, stderr, code := runWat(t, binary, dir, "check")
+	if code != 1 {
+		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
+	}
+	if want := "files/size: big.bin: 3 KiB is over the 2 KiB limit\n"; stdout != want || stderr != "" {
+		t.Fatalf("stdout = %q, stderr = %q, want stdout %q", stdout, stderr, want)
+	}
+}
+
+func TestWatCheck_invalidCheckOptions(t *testing.T) {
+	tests := []struct {
+		name    string
+		table   string
+		wantErr string
+	}{
+		{name: "unknown key", table: "enabled = true\nmaxkib = 2\n", wantErr: "unknown key checks.size.maxkib"},
+		{name: "wrong type", table: "enabled = true\nmax-kib = \"big\"\n", wantErr: "checks.size:"},
+		{name: "rejected value", table: "enabled = false\nmax-kib = 0\n", wantErr: "checks.size: max-kib must be at least 1"},
+		{name: "bad glob", table: "enabled = true\nexempt = [\"a/[b\"]\n", wantErr: `exempt: bad pattern "a/[b"`},
+	}
+	binary := buildWat(t)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := moduleProject(t, map[string]string{filesTOML: "[checks.size]\n" + tt.table})
+			stdout, stderr, code := runWat(t, binary, dir, "check")
+			if code != 3 || stdout != "" || !strings.Contains(stderr, tt.wantErr) {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 3 and %q", code, stdout, stderr, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestWatCheck_docsAndFilesModules(t *testing.T) {
+	binary := buildWat(t)
+	dir := moduleProject(t, map[string]string{
+		"docs.toml": "[checks.links]\nenabled = true\n",
+		filesTOML:   "[checks.size]\nenabled = true\n",
+	})
+	files := map[string]string{
+		"README.md":        "See [the guide](docs/guide.md) and [the plan](docs/plan.md).\n",
+		"docs/guide.md":    "Back to [the readme](../README.md).\n",
+		"fixture.bin":      strings.Repeat("x", 512*1024+1),
+		"ignored/notes.md": "[gone](gone.md)\n",
+		".gitignore":       "ignored/\n",
+		"untracked-new.md": "[gone](gone.md)\n",
+	}
+	writeTree(t, dir, files)
 	gitRepo(t, dir, "init", "--quiet")
 	gitRepo(t, dir, "add", "README.md", "docs", "fixture.bin", ".gitignore")
 

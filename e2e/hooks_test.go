@@ -39,7 +39,7 @@ func TestWatInit_createsOnlyTheWatDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(inner) != 2 || inner[0].Name() != "docs.toml" || inner[1].Name() != "files.toml" {
+	if len(inner) != 2 || inner[0].Name() != "docs.toml" || inner[1].Name() != filesTOML {
 		t.Fatalf(".wat/ holds %v, want docs.toml and files.toml", inner)
 	}
 

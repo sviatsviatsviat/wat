@@ -45,9 +45,10 @@ type Config struct {
 type Enabled struct {
 	// Module is the enabled module.
 	Module modules.Module
-	// Checks are the module's checks that the config enables, in the
-	// module's own order. It is empty when the file enables none.
-	Checks []checksapi.Check
+	// Checks are the module's checks that the config enables, with their
+	// options, in the module's own order. It is empty when the file enables
+	// none.
+	Checks []EnabledCheck
 }
 
 // Targets returns the native events that the hooks of the enabled modules
@@ -87,12 +88,13 @@ func (c *Config) Events(agent string) []string {
 	return out
 }
 
-// file is the TOML schema of a module's config file.
+// file is the TOML schema of a module's config file. The tables stay
+// undecoded because their keys beyond enabled depend on the check.
 type file struct {
-	Checks map[string]entry `toml:"checks"`
+	Checks map[string]toml.Primitive `toml:"checks"`
 }
 
-// entry is the table of one check.
+// entry is the part of a check's table that every check shares.
 type entry struct {
 	Enabled *bool `toml:"enabled"`
 }
@@ -160,18 +162,41 @@ func parse(m modules.Module, data []byte) (Enabled, error) {
 	if err != nil {
 		return Enabled{}, err
 	}
+	optionKeys := make(map[string][]string, len(m.Checks))
+	for _, c := range m.Checks {
+		opts, err := optionsOf(c)
+		if err != nil {
+			return Enabled{}, err
+		}
+		for _, o := range opts {
+			optionKeys[c.Name] = append(optionKeys[c.Name], o.key)
+		}
+	}
 	// The decoder matches keys to struct fields case-insensitively and counts
 	// them decoded, so validate the spelling of the keys as written.
-	if unknown := unknownKeys(md.Keys()); len(unknown) > 0 {
+	if unknown := unknownKeys(md.Keys(), optionKeys); len(unknown) > 0 {
 		return Enabled{}, fmt.Errorf("unknown key %s", strings.Join(unknown, ", "))
 	}
 
+	// Every table is decoded and validated, enabled or not, so that a typo
+	// does not wait until the check is switched on.
 	var problems []string
-	checkNames := make([]string, len(m.Checks))
-	for i, c := range m.Checks {
-		checkNames[i] = c.Name
+	decoded := make(map[string]EnabledCheck, len(f.Checks))
+	for name, prim := range f.Checks {
+		c, ok := checkNamed(m, name)
+		if !ok {
+			problems = append(problems, fmt.Sprintf("module %q has no check %q (checks: %s)", m.Name, name, listOrNone(checkNames(m))))
+			continue
+		}
+		options, enabled, err := decodeTable(md, prim, c)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("checks.%s: %s", name, err))
+			continue
+		}
+		if enabled {
+			decoded[name] = EnabledCheck{Check: c, Options: options}
+		}
 	}
-	problems = append(problems, tableProblems(m.Name, f.Checks, checkNames)...)
 	if len(problems) > 0 {
 		sort.Strings(problems)
 		return Enabled{}, errors.New(strings.Join(problems, "; "))
@@ -179,31 +204,63 @@ func parse(m modules.Module, data []byte) (Enabled, error) {
 
 	out := Enabled{Module: m}
 	for _, c := range m.Checks {
-		if e, ok := f.Checks[c.Name]; ok && *e.Enabled {
-			out.Checks = append(out.Checks, c)
+		if ec, ok := decoded[c.Name]; ok {
+			out.Checks = append(out.Checks, ec)
 		}
 	}
 	return out, nil
 }
 
-// tableProblems describes every [checks.<name>] table that names a check the
-// module does not have (known lists the names it has) or lacks enabled.
-func tableProblems(module string, tables map[string]entry, known []string) []string {
-	var problems []string
-	for name, e := range tables {
-		switch {
-		case !slices.Contains(known, name):
-			problems = append(problems, fmt.Sprintf("module %q has no check %q (checks: %s)", module, name, listOrNone(known)))
-		case e.Enabled == nil:
-			problems = append(problems, fmt.Sprintf("checks.%s: enabled is required", name))
+// decodeTable decodes the table prim of check c: enabled, which is required,
+// and the options, which start at the defaults of c.Options so that a key the
+// table omits keeps its default. options is nil when c takes none. The error
+// is a decode failure, a missing enabled or the error of the options'
+// Validate method.
+func decodeTable(md toml.MetaData, prim toml.Primitive, c checksapi.Check) (options any, enabled bool, err error) {
+	var e entry
+	if err := md.PrimitiveDecode(prim, &e); err != nil {
+		return nil, false, err
+	}
+	if e.Enabled == nil {
+		return nil, false, errors.New("enabled is required")
+	}
+	if c.Options == nil {
+		return nil, *e.Enabled, nil
+	}
+	options = c.Options()
+	if err := md.PrimitiveDecode(prim, options); err != nil {
+		return nil, false, err
+	}
+	if v, ok := options.(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return nil, false, err
 		}
 	}
-	return problems
+	return options, *e.Enabled, nil
 }
 
-// unknownKeys returns the keys that are not checks, checks.<name> or
-// checks.<name>.enabled, skipping keys below one already reported.
-func unknownKeys(keys []toml.Key) []string {
+func checkNamed(m modules.Module, name string) (checksapi.Check, bool) {
+	for _, c := range m.Checks {
+		if c.Name == name {
+			return c, true
+		}
+	}
+	return checksapi.Check{}, false
+}
+
+func checkNames(m modules.Module) []string {
+	names := make([]string, len(m.Checks))
+	for i, c := range m.Checks {
+		names[i] = c.Name
+	}
+	return names
+}
+
+// unknownKeys returns the keys that are not checks, checks.<name>,
+// checks.<name>.enabled or checks.<name>.<option> (or a key below an option,
+// as a table or array value has), skipping keys below one already reported.
+// optionKeys lists the option keys of each check by name.
+func unknownKeys(keys []toml.Key, optionKeys map[string][]string) []string {
 	var unknown []string
 	var rejected []toml.Key
 next:
@@ -213,13 +270,22 @@ next:
 				continue next
 			}
 		}
-		valid := len(k) >= 1 && k[0] == "checks" && (len(k) <= 2 || (len(k) == 3 && k[2] == "enabled"))
-		if !valid {
+		if !validKey(k, optionKeys) {
 			rejected = append(rejected, k)
 			unknown = append(unknown, k.String())
 		}
 	}
 	return unknown
+}
+
+func validKey(k toml.Key, optionKeys map[string][]string) bool {
+	if len(k) < 1 || k[0] != "checks" {
+		return false
+	}
+	if len(k) <= 2 {
+		return true
+	}
+	return (len(k) == 3 && k[2] == "enabled") || slices.Contains(optionKeys[k[1]], k[2])
 }
 
 func knownModules(mods []modules.Module) string {

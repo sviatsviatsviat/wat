@@ -25,8 +25,10 @@ The project intends to use [Semantic Versioning](https://semver.org/).
 - `wat check [module | module/check ...]` runs the checks that a repository's
   `.wat/<module>.toml` files enable and prints each finding as
   `module/check: where: message`. A module's file enables the module and lists
-  its checks as `[checks.<name>]` tables with `enabled = true|false`; checks
-  not listed are disabled, and an unknown module, check or key is an error.
+  its checks as `[checks.<name>]` tables with `enabled = true|false`, which
+  may also hold the options that check declares; checks not listed are
+  disabled, and an unknown module, check or key, or an invalid option value, is
+  an error.
   Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not
   run or the configuration is invalid. The command needs only a `.wat/`
   directory.
@@ -37,13 +39,16 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   with `/` is relative to the repository root, and one that leaves the
   repository is reported.
 - The `files` module: its `size` check reports each regular file git tracks
-  that is larger than 512 KiB.
+  that is larger than `max-kib` KiB (default 512), except those matching a glob
+  in `exempt`. A glob without `/` matches a file name at any depth; any other
+  matches the whole path from the repository root, and `**` matches any number
+  of directories. `wat init` writes both options with their defaults.
 
 ### Changed
 
 - **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module
   compiled into wat, enabling all of the module's checks with their summaries as
-  comments; its hooks are active whenever the file exists. It
+  comments and their options at the defaults; its hooks are active whenever the file exists. It
   never overwrites an existing file, reports each path as created or kept, and
   its `--force` flag is gone.
 - **Breaking:** `wat install` derives the events to install from the hooks

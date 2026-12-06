@@ -84,7 +84,7 @@ func TestInit_generatedFilesLoadWithEveryCheckAndHookEnabled(t *testing.T) {
 	var enabled []string
 	for _, m := range cfg.Modules {
 		for _, c := range m.Checks {
-			enabled = append(enabled, m.Module.Name+"/"+c.Name)
+			enabled = append(enabled, m.Module.Name+"/"+c.Check.Name)
 		}
 	}
 	if want := []string{"gh/pr-title", "gh/labels"}; !reflect.DeepEqual(enabled, want) {
@@ -193,6 +193,60 @@ func TestInit_errors(t *testing.T) {
 	})
 }
 
+type templateOptions struct {
+	Limit int64    `toml:"limit" doc:"The limit,\nin KiB."`
+	Skip  []string `toml:"skip" doc:"Globs to skip."`
+}
+
+func TestTemplate_options(t *testing.T) {
+	sized := checksapi.Check{Name: "sized", Summary: "Sizes", Run: ok, Options: func() any {
+		return &templateOptions{Limit: 512, Skip: []string{}}
+	}}
+	m := modules.Module{Name: "x", Checks: []checksapi.Check{sized, {Name: "plain", Run: ok}}}
+
+	got, err := Template(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `# x
+#
+# This file's presence enables the module and its hooks. A check without a table
+# here is off; set enabled = false to switch one off.
+
+# Sizes
+[checks.sized]
+enabled = true
+# The limit, in KiB.
+limit = 512
+# Globs to skip.
+skip = []
+
+[checks.plain]
+enabled = true
+`
+	if got != want {
+		t.Fatalf("template:\n%s\nwant:\n%s", got, want)
+	}
+
+	cfg, err := config.Load(writeTemplate(t, m), []modules.Module{m}, config.DefaultDeps())
+	if err != nil {
+		t.Fatalf("template with options is not valid config: %v", err)
+	}
+	if opts := cfg.Modules[0].Checks[0].Options; !reflect.DeepEqual(opts, &templateOptions{Limit: 512, Skip: []string{}}) {
+		t.Fatalf("options loaded from the template = %+v, want the defaults", opts)
+	}
+}
+
+func TestTemplate_badOptions(t *testing.T) {
+	m := modules.Module{Name: "x", Checks: []checksapi.Check{{Name: "c", Run: ok, Options: func() any { return 3 }}}}
+	if _, err := Template(m); err == nil {
+		t.Fatal("Template = nil error, want the options error")
+	}
+	if err := Init(t.TempDir(), []modules.Module{m}, DefaultDeps(), &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "module x") {
+		t.Fatalf("Init err = %v, want the module named", err)
+	}
+}
+
 func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
 	m := modules.Module{Name: "x", Summary: "line one\nline two", Checks: []checksapi.Check{
 		{Name: "c", Summary: "first\n[checks.evil]", Run: ok},
@@ -209,7 +263,11 @@ func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
 func writeTemplate(t *testing.T, m modules.Module) string {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, m.Name+config.Ext), []byte(Template(m)), 0o600); err != nil {
+	content, err := Template(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, m.Name+config.Ext), []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return dir
