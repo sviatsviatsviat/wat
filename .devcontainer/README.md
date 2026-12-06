@@ -1,79 +1,32 @@
 # Dev Container
 
-The Dev Container is the authoritative Linux environment for wat's complete
-verification suite. It includes:
-
-- Go 1.27.4 from `mcr.microsoft.com/devcontainers/go:2.3.7-1.27-bookworm`;
-- golangci-lint 2.15.0;
-- ripgrep 15.1.0;
-- GitHub CLI 2.96.0;
-- Node.js 22.23.1 and the Claude Code CLI (feature `1.0.5`, latest CLI at
-  rebuild time; auto-update disabled via `DISABLE_AUTOUPDATER`).
-
-Claude Code auth and settings persist in the named volume `wat-claude-config`
-mounted at `/home/vscode/.claude`. The Dockerfile seeds that path as
-`vscode`-owned so the volume is writable on first create; `postStartCommand`
-also `chown`s it in case an older root-owned volume already exists.
-
-If transcript or settings writes still fail with `EACCES`, fix ownership or
-recreate the volume:
-
-```bash
-sudo chown -R vscode:vscode /home/vscode/.claude
-# or, from the host after stopping the container:
-# WARNING: removing wat-claude-config deletes persisted Claude authentication
-# and settings. Back up anything you need first.
-docker volume rm wat-claude-config
-```
-
-The repository lives in the named Docker volume `wat-workspace` at
-`/workspaces/wat`. Only the local `.devcontainer/` directory is bind-mounted,
-so configuration edits are visible during a rebuild without putting the Go
-workspace on a Windows bind mount.
-
 ## First-time setup
 
 1. Open the local checkout in an editor with Dev Containers support.
 2. Run **Dev Containers: Rebuild and Reopen in Container**.
-3. Clone the repository into the named volume:
+3. Initialize the checkout in a container terminal. The restore step preserves
+   the configuration mounted by the editor.
 
-```bash
-git clone https://github.com/sviatsviatsviat/wat.git /workspaces/wat
-cd /workspaces/wat
-go mod download
-```
+   ```bash
+   cd /workspaces/wat
+   git init -b main
+   git remote add origin https://github.com/sviatsviatsviat/wat.git
+   git fetch origin main
+   git reset --quiet --mixed origin/main
+   git branch --set-upstream-to=origin/main
+   git restore --worktree -- . ':(exclude).devcontainer'
+   go mod download
+   ```
 
 4. Open `/workspaces/wat` as the workspace folder if it was not selected
    automatically.
 
-The `postStartCommand` runs `go mod download` on later starts when `go.mod` is
-present.
-
-## Daily workflow
-
-Run commands from `/workspaces/wat`:
-
-```bash
-git pull
-go vet ./...
-go test ./...
-golangci-lint run ./...
-go build ./cmd/wat
-```
-
-The Linux Dev Container remains the authoritative full-suite host (lint and
-govulncheck). CI also runs `go test ./...`
-and `go build ./cmd/wat` on Windows so CLI and e2e stay hermetic there.
+Run the repository checks from the container checkout. [Commands](../AGENTS.md#commands)
 
 ## Updating the environment
 
-Edit `.devcontainer/Dockerfile` or `.devcontainer/devcontainer.json` in the
-host checkout, then rebuild the container. The bind mount makes the same files
-visible at `/workspaces/wat/.devcontainer/`.
-
-Keep image, Feature, and tool versions exact. When bumping a tool, update every
-reference to that same version in workflows and contributor/agent
-documentation.
+Edit the configuration in the host checkout, then rebuild the container.
+[Dockerfile](Dockerfile), [devcontainer.json](devcontainer.json), [CI and tool pins](../.agents/skills/ci-pins/SKILL.md)
 
 ## Troubleshooting
 
@@ -84,19 +37,31 @@ complete. Reopen the local checkout and run **Rebuild and Reopen in Container**
 again. Check the editor's Dev Containers output for build or server-install
 errors.
 
-### Workspace is empty after rebuild
+### Workspace is empty
 
-The named volume may not contain a clone yet. Follow the first-time clone
-steps. Container rebuilds preserve `wat-workspace`; they do not populate it
-from the host checkout.
+Rebuilds reuse the existing workspace volume. If the volume has no checkout,
+follow the [first-time setup](#first-time-setup).
+
+### Claude Code transcript or settings writes fail with `EACCES`
+
+Restore ownership from inside the container.
+
+```bash
+sudo chown -R vscode:vscode /home/vscode/.claude
+```
+
+If the problem persists, back up your Claude Code authentication and settings,
+stop the container, and remove the settings volume from the host before rebuilding.
+
+```bash
+docker volume rm wat-claude-config
+```
 
 ## Volume lifecycle
 
-The repository persists across container rebuilds. Removing the Docker volume
-deletes that clone and all unpushed work inside it:
+Removing the workspace volume deletes the checkout and all unpushed work in it.
+Back up that work before deliberately resetting the workspace.
 
 ```bash
 docker volume rm wat-workspace
 ```
-
-Only remove the volume when that destructive reset is intentional.

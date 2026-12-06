@@ -9,7 +9,7 @@ Every version is exact: an action's `uses:` is an `@vN.N.N` tag, and a tool in a
 
 To bump one dependency:
 
-1. Find every reference with `rg`. golangci-lint, for example, is pinned in `.github/workflows/ci.yml`, `.devcontainer/devcontainer.json`, `AGENTS.md` and `CONTRIBUTING.md`; govulncheck in every workflow command that runs it; an action in each `uses:` of it.
+1. Find every reference with `rg`. golangci-lint, for example, is pinned in `.github/workflows/ci.yml`, `.devcontainer/devcontainer.json` and `AGENTS.md`. Check every workflow command that runs govulncheck and every `uses:` of the action being updated.
 2. Update all of them in the same change, and leave unrelated pins alone unless compatibility needs another bump.
 3. Audit the workflows; both commands must print nothing:
 
