@@ -15,9 +15,14 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
+const (
+	badName   = "bad"
+	otherName = "other"
+)
+
 type testEvent struct{ raw string }
 
-func (testEvent) EventName() string { return "TestEvent" }
+func (testEvent) EventName() string { return testEventName }
 
 // foldOutput is an output whose body is overwritten by a later one.
 type foldOutput struct {
@@ -99,7 +104,7 @@ func returning(out common.Output) func(context.Context, common.Env, common.Event
 }
 
 func hook(name string, run func(context.Context, common.Env, common.Event) (common.Output, error)) fakeHook {
-	return fakeHook{name: name, targets: []common.Target{target("fake", "TestEvent")}, run: run}
+	return fakeHook{name: name, targets: []common.Target{target(fakeAgent, testEventName)}, run: run}
 }
 
 func cfg(mods ...config.Enabled) *config.Config { return &config.Config{Modules: mods} }
@@ -113,10 +118,17 @@ type result struct {
 	stdout, stderr string
 }
 
-func run(t *testing.T, c *config.Config, agent, event, stdin string) result {
+// fakeAgent and testEventName are the agent dialect and event the dispatch
+// tests register their hooks under.
+const (
+	fakeAgent     = "fake"
+	testEventName = "TestEvent"
+)
+
+func run(t *testing.T, c *config.Config, stdin string) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	code := Run(context.Background(), Request{Root: "/repo", Config: c, Agent: agent, Event: event},
+	code := Run(context.Background(), Request{Root: "/repo", Config: c, Agent: fakeAgent, Event: testEventName},
 		Streams{In: strings.NewReader(stdin), Out: &stdout, Err: &stderr})
 	return result{code, stdout.String(), stderr.String()}
 }
@@ -133,7 +145,7 @@ func TestRun_decodesOnceAndInvokesEveryHook(t *testing.T) {
 	}
 	c := cfg(enabled("a", hook("one", check), hook("two", check)), enabled("b", hook("three", check)))
 
-	got := run(t, c, "fake", "TestEvent", `{"ok":true}`)
+	got := run(t, c, `{"ok":true}`)
 	if got != (result{}) {
 		t.Fatalf("result = %+v, want exit 0 and no output", got)
 	}
@@ -154,7 +166,7 @@ func TestRun_invokesInModuleOrderThenHookOrder(t *testing.T) {
 		})
 	}
 	c := cfg(enabled("a", rec("a1"), rec("a2")), enabled("b", rec("b1")))
-	run(t, c, "fake", "TestEvent", `{}`)
+	run(t, c, `{}`)
 	if got := strings.Join(order, " "); got != "a1 a2 b1" {
 		t.Fatalf("order = %s", got)
 	}
@@ -168,12 +180,12 @@ func TestRun_selectsOnlyHooksOfTheRequestedEvent(t *testing.T) {
 			return nil, nil
 		}}
 	}
-	multi := fakeHook{name: "multi", targets: []common.Target{target("other", "X"), target("fake", "TestEvent")}, run: func(context.Context, common.Env, common.Event) (common.Output, error) {
+	multi := fakeHook{name: "multi", targets: []common.Target{target(otherName, "X"), target(fakeAgent, testEventName)}, run: func(context.Context, common.Env, common.Event) (common.Output, error) {
 		called = append(called, "multi")
 		return nil, nil
 	}}
-	c := cfg(enabled("a", rec("same", "fake", "TestEvent"), rec("other-agent", "other", "TestEvent"), rec("other-event", "fake", "Other"), multi))
-	if got := run(t, c, "fake", "TestEvent", `{}`); got != (result{}) {
+	c := cfg(enabled("a", rec("same", fakeAgent, testEventName), rec("other-agent", otherName, testEventName), rec("other-event", fakeAgent, "Other"), multi))
+	if got := run(t, c, `{}`); got != (result{}) {
 		t.Fatalf("result = %+v", got)
 	}
 	if got := strings.Join(called, " "); got != "same multi" {
@@ -188,11 +200,11 @@ func TestRun_noHandlersDrainsStdinAndWarns(t *testing.T) {
 		cfg          *config.Config
 		agent, event string
 	}{
-		{"nil config", nil, "fake", "TestEvent"},
-		{"no modules", cfg(), "fake", "TestEvent"},
-		{"module without hooks", cfg(enabled("a")), "fake", "TestEvent"},
-		{"other agent", cfg(enabled("a", hook("h", returning(nil)))), "other", "TestEvent"},
-		{"other event", cfg(enabled("a", hook("h", returning(nil)))), "fake", "Unregistered"},
+		{"nil config", nil, fakeAgent, testEventName},
+		{"no modules", cfg(), fakeAgent, testEventName},
+		{"module without hooks", cfg(enabled("a")), fakeAgent, testEventName},
+		{"other agent", cfg(enabled("a", hook("h", returning(nil)))), otherName, testEventName},
+		{"other event", cfg(enabled("a", hook("h", returning(nil)))), fakeAgent, "Unregistered"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -222,7 +234,7 @@ func TestRun_foldsOutputsAndEncodesOnce(t *testing.T) {
 		hook("first", returning(foldOutput{body: "first", encodes: &encodes})),
 		hook("second", returning(foldOutput{body: "second", encodes: &encodes, exitCode: 2})),
 	))
-	got := run(t, c, "fake", "TestEvent", `{}`)
+	got := run(t, c, `{}`)
 	if got.code != 2 || got.stdout != "second" {
 		t.Fatalf("exit = %d, stdout = %q, want 2 and the later body", got.code, got.stdout)
 	}
@@ -241,21 +253,21 @@ func TestRun_skipsNilAndZeroOutputs(t *testing.T) {
 		hook("body", returning(foldOutput{body: "kept"})),
 		hook("zero again", returning(foldOutput{})),
 	))
-	if got := run(t, c, "fake", "TestEvent", `{}`); got != (result{stdout: "kept"}) {
+	if got := run(t, c, `{}`); got != (result{stdout: "kept"}) {
 		t.Fatalf("result = %+v", got)
 	}
 }
 
 func TestRun_zeroOutputWritesNothing(t *testing.T) {
 	c := cfg(enabled("a", hook("zero", returning(foldOutput{}))))
-	if got := run(t, c, "fake", "TestEvent", `{}`); got != (result{}) {
+	if got := run(t, c, `{}`); got != (result{}) {
 		t.Fatalf("result = %+v", got)
 	}
 }
 
 func TestRun_bodyOnStderr(t *testing.T) {
 	c := cfg(enabled("a", hook("h", returning(foldOutput{body: "keep working\n", exitCode: 2, bodyOnStderr: true}))))
-	got := run(t, c, "fake", "TestEvent", `{}`)
+	got := run(t, c, `{}`)
 	if got != (result{code: 2, stderr: "keep working\n"}) {
 		t.Fatalf("result = %+v, want the body on stderr only", got)
 	}
@@ -263,7 +275,7 @@ func TestRun_bodyOnStderr(t *testing.T) {
 
 func TestRun_exitCodeWithoutBody(t *testing.T) {
 	c := cfg(enabled("a", hook("h", returning(foldOutput{stop: true, exitCode: 2}))))
-	if got := run(t, c, "fake", "TestEvent", `{}`); got != (result{code: 2}) {
+	if got := run(t, c, `{}`); got != (result{code: 2}) {
 		t.Fatalf("result = %+v", got)
 	}
 }
@@ -277,7 +289,7 @@ func TestRun_stopSkipsLaterHooks(t *testing.T) {
 			return foldOutput{body: "later"}, nil
 		})),
 	)
-	got := run(t, c, "fake", "TestEvent", `{}`)
+	got := run(t, c, `{}`)
 	if got != (result{stdout: "deny"}) || later.Load() != 0 {
 		t.Fatalf("result = %+v, later calls = %d", got, later.Load())
 	}
@@ -287,7 +299,7 @@ func TestRun_failuresExitOne(t *testing.T) {
 	boom := func(context.Context, common.Env, common.Event) (common.Output, error) {
 		return foldOutput{body: "ignored"}, errors.New("boom")
 	}
-	badDecode := fakeHook{name: "bad", targets: []common.Target{{Agent: "fake", Event: "TestEvent", Decode: func([]byte) (common.Event, error) {
+	badDecode := fakeHook{name: badName, targets: []common.Target{{Agent: fakeAgent, Event: testEventName, Decode: func([]byte) (common.Event, error) {
 		return nil, errors.New("not json")
 	}}}, run: returning(nil)}
 	tests := []struct {
@@ -308,7 +320,7 @@ func TestRun_failuresExitOne(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := run(t, tt.cfg, "fake", "TestEvent", tt.stdin)
+			got := run(t, tt.cfg, tt.stdin)
 			if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, tt.want) {
 				t.Fatalf("result = %+v, want exit 1 and stderr containing %q", got, tt.want)
 			}
@@ -319,7 +331,7 @@ func TestRun_failuresExitOne(t *testing.T) {
 func TestRun_hookErrorStopsLaterHooks(t *testing.T) {
 	var later atomic.Int32
 	c := cfg(enabled("a",
-		hook("bad", func(context.Context, common.Env, common.Event) (common.Output, error) {
+		hook(badName, func(context.Context, common.Env, common.Event) (common.Output, error) {
 			return nil, errors.New("boom")
 		}),
 		hook("later", func(context.Context, common.Env, common.Event) (common.Output, error) {
@@ -327,7 +339,7 @@ func TestRun_hookErrorStopsLaterHooks(t *testing.T) {
 			return nil, nil
 		}),
 	))
-	if got := run(t, c, "fake", "TestEvent", `{}`); got.code != 1 || later.Load() != 0 {
+	if got := run(t, c, `{}`); got.code != 1 || later.Load() != 0 {
 		t.Fatalf("result = %+v, later calls = %d", got, later.Load())
 	}
 }
@@ -335,7 +347,7 @@ func TestRun_hookErrorStopsLaterHooks(t *testing.T) {
 func TestRun_stdoutWriteFailure(t *testing.T) {
 	c := cfg(enabled("a", hook("h", returning(foldOutput{body: "x"}))))
 	var stderr bytes.Buffer
-	code := Run(context.Background(), Request{Config: c, Agent: "fake", Event: "TestEvent"},
+	code := Run(context.Background(), Request{Config: c, Agent: fakeAgent, Event: testEventName},
 		Streams{In: strings.NewReader(`{}`), Out: failingWriter{}, Err: &stderr})
 	if code != 1 || !strings.Contains(stderr.String(), "write stdout") {
 		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())

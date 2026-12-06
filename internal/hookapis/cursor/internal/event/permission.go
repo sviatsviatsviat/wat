@@ -146,17 +146,7 @@ func (f permissionOutputFields) EncodeFields() ([]byte, int, error) {
 		out["permission"] = string(f.decision)
 	}
 	if !f.permissionOnly {
-		if f.userMessage != "" {
-			out["user_message"] = f.userMessage
-		}
-		if !f.userMessageOnly {
-			if f.agentMessage != "" {
-				out["agent_message"] = f.agentMessage
-			}
-			if f.updatedInput != nil {
-				out["updated_input"] = f.updatedInput
-			}
-		}
+		f.encodeMessages(out)
 	}
 	if len(out) == 0 {
 		return nil, 0, nil
@@ -170,6 +160,23 @@ func (f permissionOutputFields) EncodeFields() ([]byte, int, error) {
 		exitCode = PermissionDenyExit
 	}
 	return b, exitCode, nil
+}
+
+// encodeMessages adds the user and agent messages and the updated input to out;
+// userMessageOnly keeps it to the user message.
+func (f permissionOutputFields) encodeMessages(out map[string]any) {
+	if f.userMessage != "" {
+		out["user_message"] = f.userMessage
+	}
+	if f.userMessageOnly {
+		return
+	}
+	if f.agentMessage != "" {
+		out["agent_message"] = f.agentMessage
+	}
+	if f.updatedInput != nil {
+		out["updated_input"] = f.updatedInput
+	}
 }
 
 // MergeFields folds the response fields for this event.

@@ -27,6 +27,21 @@ import (
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 )
 
+const (
+	cmdInstall = "install"
+)
+
+const (
+	agentClaude = "claude"
+)
+
+const (
+	bashTool      = "Bash"
+	binWatPath    = "/bin/wat"
+	echoKeepMe    = "echo keep-me"
+	echoUnrelated = "echo unrelated"
+)
+
 func TestInstallProject_freshInstallAll(t *testing.T) {
 	dir := t.TempDir()
 	project := filepath.Join(dir, "project")
@@ -34,11 +49,11 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 	if err := os.MkdirAll(subdir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeWatProjectFixture(t, project, demoConfig)
+	writeWatProjectFixture(t, project)
 
 	deps := installTestDeps(subdir)
 
-	watAbs := filepath.Join(project, "bin", "wat")
+	watAbs := filepath.Join(project, "bin", watBinary)
 	if err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 		WatPath: watAbs,
@@ -58,8 +73,8 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 		for _, g := range groups {
 			for _, raw := range g.Hooks {
 				h := parseHandler[hostclaude.Handler](t, raw)
-				if strings.Contains(h.Command, "hook --agent claude --event "+event) {
-					want := installcfg.WatHookCommand(watAbs, "claude", event)
+				if strings.Contains(h.Command, "hook --agent claude --event "+claudePreToolUse) {
+					want := installcfg.WatHookCommand(watAbs, agentClaude, event)
 					if h.Command != want {
 						t.Fatalf("claude command = %q, want %q", h.Command, want)
 					}
@@ -95,27 +110,27 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 
 func TestInstallProject_mergePreservesUnrelated(t *testing.T) {
 	project := t.TempDir()
-	writeWatProjectFixture(t, project, demoConfig)
+	writeWatProjectFixture(t, project)
 
 	// Seed Cursor config with an unrelated hook entry.
 	unrelated := hostcursor.File{
 		Version: 1,
 		Hooks: map[string][]json.RawMessage{
 			"sessionStart": {
-				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: "echo unrelated"}),
+				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: echoUnrelated}),
 			},
 		},
 	}
 	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
 	writeFixtureJSON(t, cursorPath, unrelated)
 
-	watAbs := filepath.Join(project, "bin", "wat")
+	watAbs := filepath.Join(project, "bin", watBinary)
 	installFixture(t, project, watAbs, installcfg.AgentPlan{Cursor: true})
 
 	got := readFixtureJSON[hostcursor.File](t, cursorPath)
 	raw := got.Hooks["sessionStart"][0]
 	h := parseHandler[hostcursor.Handler](t, raw)
-	if h.Command != "echo unrelated" {
+	if h.Command != echoUnrelated {
 		t.Fatalf("unrelated command changed: %q", h.Command)
 	}
 }
@@ -125,7 +140,7 @@ func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
 	cursorPath := writeCursorFixture(t, project, map[string][]json.RawMessage{
 		"preToolUse": {
 			mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " hook --agent cursor --event preToolUse"}),
-			mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: "echo keep-me"}),
+			mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: echoKeepMe}),
 		},
 		// An event no enabled hook handles: its wat entry is stale.
 		"stop": {
@@ -143,7 +158,7 @@ func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
 	for _, raw := range got.Hooks["preToolUse"] {
 		commands = append(commands, parseHandler[hostcursor.Handler](t, raw).Command)
 	}
-	want := []string{"echo keep-me", installcfg.WatHookCommand(watAbs, "cursor", "preToolUse")}
+	want := []string{echoKeepMe, installcfg.WatHookCommand(watAbs, "cursor", "preToolUse")}
 	if !reflect.DeepEqual(commands, want) {
 		t.Fatalf("preToolUse commands = %q, want %q", commands, want)
 	}
@@ -166,13 +181,13 @@ func TestInstallProject_agentFiltering(t *testing.T) {
 
 func TestInstallProject_noHooksDoesNotCreateConfigs(t *testing.T) {
 	project := t.TempDir()
-	writeWatProjectFixture(t, project, "")
+	writeWatProjectFixture(t, project)
 
 	deps := installTestDeps(project)
 	if err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
-		WatPath: filepath.Join(project, "bin", "wat"),
-		Modules: []modules.Module{{Name: "demo"}},
+		WatPath: filepath.Join(project, "bin", watBinary),
+		Modules: []modules.Module{{Name: demoModuleName}},
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -189,39 +204,39 @@ func TestInstallProject_noHooksDoesNotCreateConfigs(t *testing.T) {
 }
 
 func TestUpsertClaudeGroups_preservesUnrelatedRemovesWatManaged(t *testing.T) {
-	watAbs := "/bin/wat"
+	watAbs := binWatPath
 	event := claudePreToolUse
-	cmd := installcfg.WatHookCommand(watAbs, "claude", event)
+	cmd := installcfg.WatHookCommand(watAbs, agentClaude, event)
 
 	groups := []hostclaude.MatcherGroup{
 		{
-			Matcher: "Bash",
+			Matcher: bashTool,
 			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: "echo unrelated"}),
+				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: echoUnrelated}),
 			},
 		},
 		{
 			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " hook --agent claude --event " + event}),
-				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: "echo keep-me"}),
+				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: watAbs + " hook --agent claude --event " + event}),
+				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: echoKeepMe}),
 			},
 		},
 	}
 
-	got := installcfg.UpsertClaudeGroups(groups, cmd, "claude", event, watAbs)
+	got := installcfg.UpsertClaudeGroups(groups, cmd, agentClaude, event, watAbs)
 	if len(got) != 2 {
 		t.Fatalf("group count = %d, want 2", len(got))
 	}
-	if got[0].Matcher != "Bash" {
+	if got[0].Matcher != bashTool {
 		t.Fatalf("first group matcher = %q, want Bash", got[0].Matcher)
 	}
-	if h := parseHandler[hostclaude.Handler](t, got[0].Hooks[0]); h.Command != "echo unrelated" {
+	if h := parseHandler[hostclaude.Handler](t, got[0].Hooks[0]); h.Command != echoUnrelated {
 		t.Fatalf("unrelated matcher-group command changed: %q", h.Command)
 	}
-	if h := parseHandler[hostclaude.Handler](t, got[1].Hooks[0]); h.Command != "echo keep-me" {
+	if h := parseHandler[hostclaude.Handler](t, got[1].Hooks[0]); h.Command != echoKeepMe {
 		t.Fatalf("unrelated default-group command removed: %q", h.Command)
 	}
-	watCount := countClaudeWatHandlers(t, got[1].Hooks, "claude", event)
+	watCount := countClaudeWatHandlers(t, got[1].Hooks)
 	if watCount != 1 {
 		t.Fatalf("default group wat handler count = %d, want 1", watCount)
 	}
@@ -231,21 +246,21 @@ func TestUpsertClaudeGroups_preservesUnrelatedRemovesWatManaged(t *testing.T) {
 }
 
 func TestUpsertClaudeGroups_dropsEmptyGroups(t *testing.T) {
-	watAbs := "/bin/wat"
+	watAbs := binWatPath
 	event := claudePreToolUse
-	cmd := installcfg.WatHookCommand(watAbs, "claude", event)
+	cmd := installcfg.WatHookCommand(watAbs, agentClaude, event)
 
 	groups := []hostclaude.MatcherGroup{
 		claudeCommandGroup(t, watAbs+" hook --agent claude --event "+event),
 		{
 			Matcher: "Write",
 			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: "echo unrelated"}),
+				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: echoUnrelated}),
 			},
 		},
 	}
 
-	got := installcfg.UpsertClaudeGroups(groups, cmd, "claude", event, watAbs)
+	got := installcfg.UpsertClaudeGroups(groups, cmd, agentClaude, event, watAbs)
 	if len(got) != 2 {
 		t.Fatalf("group count = %d, want 2 (empty wat-only group removed, Write group kept, new default added)", len(got))
 	}
@@ -255,32 +270,32 @@ func TestUpsertClaudeGroups_dropsEmptyGroups(t *testing.T) {
 	if got[1].Matcher != "" {
 		t.Fatalf("second group should be default matcher group, got matcher %q", got[1].Matcher)
 	}
-	if countClaudeWatHandlers(t, got[1].Hooks, "claude", event) != 1 {
+	if countClaudeWatHandlers(t, got[1].Hooks) != 1 {
 		t.Fatalf("expected exactly one wat handler in new default group")
 	}
 }
 
 func TestUpsertClaudeGroups_multipleDefaultGroupsOnlyFirstGetsWat(t *testing.T) {
-	watAbs := "/bin/wat"
+	watAbs := binWatPath
 	event := claudePreToolUse
-	cmd := installcfg.WatHookCommand(watAbs, "claude", event)
+	cmd := installcfg.WatHookCommand(watAbs, agentClaude, event)
 
 	groups := []hostclaude.MatcherGroup{
 		claudeCommandGroup(t, "echo first-default"),
 		claudeCommandGroup(t, "echo second-default"),
 	}
 
-	got := installcfg.UpsertClaudeGroups(groups, cmd, "claude", event, watAbs)
+	got := installcfg.UpsertClaudeGroups(groups, cmd, agentClaude, event, watAbs)
 	if len(got) != 2 {
 		t.Fatalf("group count = %d, want 2", len(got))
 	}
 	if h := parseHandler[hostclaude.Handler](t, got[0].Hooks[0]); h.Command != "echo first-default" {
 		t.Fatalf("first default group unrelated hook changed: %q", h.Command)
 	}
-	if countClaudeWatHandlers(t, got[0].Hooks, "claude", event) != 1 {
+	if countClaudeWatHandlers(t, got[0].Hooks) != 1 {
 		t.Fatalf("first default group should contain exactly one wat handler")
 	}
-	if countClaudeWatHandlers(t, got[1].Hooks, "claude", event) != 0 {
+	if countClaudeWatHandlers(t, got[1].Hooks) != 0 {
 		t.Fatalf("second default group should not receive wat handler")
 	}
 	if h := parseHandler[hostclaude.Handler](t, got[1].Hooks[0]); h.Command != "echo second-default" {
@@ -290,15 +305,15 @@ func TestUpsertClaudeGroups_multipleDefaultGroupsOnlyFirstGetsWat(t *testing.T) 
 
 func TestInstallProject_claudeMergePreservesUnrelated(t *testing.T) {
 	project := t.TempDir()
-	writeWatProjectFixture(t, project, demoConfig)
+	writeWatProjectFixture(t, project)
 
 	unrelated := hostclaude.Settings{
 		Hooks: map[string][]hostclaude.MatcherGroup{
 			claudePreToolUse: {
 				{
-					Matcher: "Bash",
+					Matcher: bashTool,
 					Hooks: []json.RawMessage{
-						mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: "echo unrelated"}),
+						mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: echoUnrelated}),
 					},
 				},
 			},
@@ -307,7 +322,7 @@ func TestInstallProject_claudeMergePreservesUnrelated(t *testing.T) {
 	claudePath := filepath.Join(project, ".claude", "settings.json")
 	writeFixtureJSON(t, claudePath, unrelated)
 
-	watAbs := filepath.Join(project, "bin", "wat")
+	watAbs := filepath.Join(project, "bin", watBinary)
 	installFixture(t, project, watAbs, installcfg.AgentPlan{Claude: true})
 
 	got := readFixtureJSON[hostclaude.Settings](t, claudePath)
@@ -315,10 +330,10 @@ func TestInstallProject_claudeMergePreservesUnrelated(t *testing.T) {
 	if len(groups) < 2 {
 		t.Fatalf("expected matcher group plus default wat group, got %d groups", len(groups))
 	}
-	if groups[0].Matcher != "Bash" {
+	if groups[0].Matcher != bashTool {
 		t.Fatalf("matcher group lost: %q", groups[0].Matcher)
 	}
-	if h := parseHandler[hostclaude.Handler](t, groups[0].Hooks[0]); h.Command != "echo unrelated" {
+	if h := parseHandler[hostclaude.Handler](t, groups[0].Hooks[0]); h.Command != echoUnrelated {
 		t.Fatalf("unrelated matcher-group command changed: %q", h.Command)
 	}
 }
@@ -331,7 +346,7 @@ func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
 			event: {
 				{
 					Hooks: []json.RawMessage{
-						mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " hook --agent claude --event " + event}),
+						mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: watAbs + " hook --agent claude --event " + event}),
 					},
 				},
 			},
@@ -349,7 +364,7 @@ func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
 			commands = append(commands, parseHandler[hostclaude.Handler](t, raw).Command)
 		}
 	}
-	want := []string{installcfg.WatHookCommand(watAbs, "claude", event)}
+	want := []string{installcfg.WatHookCommand(watAbs, agentClaude, event)}
 	if !reflect.DeepEqual(commands, want) {
 		t.Fatalf("%s commands = %q, want %q", event, commands, want)
 	}
@@ -361,11 +376,11 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 		cursorPostToolUse: {
 			mustHandlerRaw(t, hostcursor.Handler{
 				Type:    hostcursor.HandlerTypeCommand,
-				Command: installcfg.WatHookCommand(filepath.Join(project, "old", "wat"), cursor.Dialect, cursorPostToolUse),
+				Command: installcfg.WatHookCommand(filepath.Join(project, "old", watBinary), cursor.Dialect, cursorPostToolUse),
 			}),
 			mustHandlerRaw(t, hostcursor.Handler{
 				Type:    hostcursor.HandlerTypeCommand,
-				Command: "echo keep-me",
+				Command: echoKeepMe,
 			}),
 		},
 	})
@@ -394,7 +409,7 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 	if len(staleHandlers) != 1 {
 		t.Fatalf("postToolUse handlers = %d, want unrelated handler only", len(staleHandlers))
 	}
-	if handler := parseHandler[hostcursor.Handler](t, staleHandlers[0]); handler.Command != "echo keep-me" {
+	if handler := parseHandler[hostcursor.Handler](t, staleHandlers[0]); handler.Command != echoKeepMe {
 		t.Fatalf("preserved command = %q, want echo keep-me", handler.Command)
 	}
 }
@@ -410,14 +425,14 @@ func seedStaleClaudeSettings(t *testing.T, project, claudePath string) {
 	seed := hostclaude.Settings{
 		Hooks: map[string][]hostclaude.MatcherGroup{
 			claudePostToolUse: {{
-				Matcher: "Bash",
+				Matcher: bashTool,
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{
-						Type:    "command",
-						Command: installcfg.WatHookCommand(filepath.Join(project, "old", "wat"), claude.Dialect, claudePostToolUse),
+						Type:    commandType,
+						Command: installcfg.WatHookCommand(filepath.Join(project, "old", watBinary), claude.Dialect, claudePostToolUse),
 					}),
 					mustHandlerRaw(t, hostclaude.Handler{
-						Type:    "command",
+						Type:    commandType,
 						Command: "echo keep-claude",
 					}),
 				},
@@ -425,8 +440,8 @@ func seedStaleClaudeSettings(t *testing.T, project, claudePath string) {
 			claudeSessionEnd: {{
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{
-						Type:    "command",
-						Command: installcfg.WatHookCommand(filepath.Join(project, "old", "wat"), claude.Dialect, claudeSessionEnd),
+						Type:    commandType,
+						Command: installcfg.WatHookCommand(filepath.Join(project, "old", watBinary), claude.Dialect, claudeSessionEnd),
 					}),
 				},
 			}},
@@ -478,17 +493,15 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 	}
 }
 
-// demoConfig is the .wat/demo.toml that enables every hook of the demo module.
-const demoConfig = ""
-
-// writeWatProjectFixture creates a project whose .wat/demo.toml holds config.
-func writeWatProjectFixture(t *testing.T, project, config string) {
+// writeWatProjectFixture creates a project whose empty .wat/demo.toml enables
+// every hook of the demo module.
+func writeWatProjectFixture(t *testing.T, project string) {
 	t.Helper()
 	watDir := filepath.Join(project, ".wat")
 	if err := os.MkdirAll(watDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(watDir, "demo.toml"), []byte(config), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(watDir, "demo.toml"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -530,7 +543,7 @@ func cursorPreToolHook() common.Hook {
 }
 
 func demoModule(hooks ...common.Hook) modules.Module {
-	return modules.Module{Name: "demo", Hooks: hooks}
+	return modules.Module{Name: demoModuleName, Hooks: hooks}
 }
 
 // installTestModules has a PreToolUse hook for every agent.
@@ -556,12 +569,12 @@ func parseHandler[T any](t *testing.T, raw json.RawMessage) T {
 	return parsed
 }
 
-func countClaudeWatHandlers(t *testing.T, hooks []json.RawMessage, agent, event string) int {
+func countClaudeWatHandlers(t *testing.T, hooks []json.RawMessage) int {
 	t.Helper()
 	var n int
 	for _, raw := range hooks {
 		h := parseHandler[hostclaude.Handler](t, raw)
-		if strings.Contains(h.Command, "hook --agent "+agent+" --event "+event) {
+		if strings.Contains(h.Command, "hook --agent claude --event "+claudePreToolUse) {
 			n++
 		}
 	}
@@ -584,7 +597,7 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 		{Name: "on", Hooks: []common.Hook{claudePreToolHook()}},
 	}
 
-	watAbs := filepath.Join(project, "bin", "wat")
+	watAbs := filepath.Join(project, "bin", watBinary)
 	if err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Cursor: true},
 		WatPath: watAbs,
@@ -633,7 +646,7 @@ func TestInstallProject_invalidConfigWritesNothing(t *testing.T) {
 
 	err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true},
-		WatPath: filepath.Join(project, "bin", "wat"),
+		WatPath: filepath.Join(project, "bin", watBinary),
 		Modules: installTestModules(),
 	}, installTestDeps(project))
 
@@ -648,12 +661,12 @@ func TestInstallProject_invalidConfigWritesNothing(t *testing.T) {
 func TestRunInstall_exitCodes(t *testing.T) {
 	t.Run("writes wat hook commands", func(t *testing.T) {
 		project := t.TempDir()
-		writeWatProjectFixture(t, project, demoConfig)
+		writeWatProjectFixture(t, project)
 		_, errBuf := captureStreams(t)
 		useInstallDeps(t, project, installTestModules())
-		watAbs := filepath.Join(project, "bin", "wat")
+		watAbs := filepath.Join(project, "bin", watBinary)
 
-		code := run([]string{"install", "--agent", "claude", "--wat-path", watAbs})
+		code := run([]string{cmdInstall, flagAgent, agentClaude, "--wat-path", watAbs})
 
 		if code != exitOK {
 			t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
@@ -664,7 +677,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 		}
 		// settings.json holds the command JSON-encoded, which escapes the quotes
 		// and backslashes of a Windows path.
-		want, err := json.Marshal(installcfg.WatHookCommand(watAbs, "claude", claudePreToolUse))
+		want, err := json.Marshal(installcfg.WatHookCommand(watAbs, agentClaude, claudePreToolUse))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -675,7 +688,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 
 	t.Run("unknown agent", func(t *testing.T) {
 		_, errBuf := captureStreams(t)
-		if code := run([]string{"install", "--agent", "nosuch"}); code != exitUsage {
+		if code := run([]string{cmdInstall, flagAgent, "nosuch"}); code != exitUsage {
 			t.Fatalf("exit = %d, want %d", code, exitUsage)
 		}
 		if !strings.Contains(errBuf.String(), "unknown agent") {
@@ -686,7 +699,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 	t.Run("no project", func(t *testing.T) {
 		_, errBuf := captureStreams(t)
 		useInstallDeps(t, t.TempDir(), installTestModules())
-		if code := run([]string{"install", "--wat-path", "wat"}); code != exitRuntimeFailure {
+		if code := run([]string{cmdInstall, "--wat-path", watBinary}); code != exitRuntimeFailure {
 			t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 		}
 		if !strings.Contains(errBuf.String(), "no .wat/ directory found") {
@@ -698,8 +711,8 @@ func TestRunInstall_exitCodes(t *testing.T) {
 func installTestWorkspace(t *testing.T) (string, string) {
 	t.Helper()
 	project := t.TempDir()
-	writeWatProjectFixture(t, project, demoConfig)
-	return project, filepath.Join(project, "bin", "wat")
+	writeWatProjectFixture(t, project)
+	return project, filepath.Join(project, "bin", watBinary)
 }
 
 func installFixture(t *testing.T, project, watPath string, agents installcfg.AgentPlan) {
@@ -746,5 +759,5 @@ func writeFixtureJSON(t *testing.T, path string, value any) {
 
 func claudeCommandGroup(t *testing.T, command string) hostclaude.MatcherGroup {
 	t.Helper()
-	return hostclaude.MatcherGroup{Hooks: []json.RawMessage{mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: command})}}
+	return hostclaude.MatcherGroup{Hooks: []json.RawMessage{mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: command})}}
 }

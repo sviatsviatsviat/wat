@@ -8,6 +8,18 @@ import (
 	"testing"
 )
 
+const (
+	stopEvent = "Stop"
+)
+
+const (
+	cmdHelp     = "help"
+	cmdHook     = "hook"
+	cmdVersion  = "version"
+	errNoWatDir = "no .wat/ directory found"
+	flagAgent   = "--agent"
+)
+
 func TestWat_usage(t *testing.T) {
 	binary := buildWat(t)
 
@@ -30,23 +42,23 @@ type usageCase struct {
 
 var usageCases = []usageCase{
 	{
-		name:       "help",
-		args:       []string{"help"},
+		name:       cmdHelp,
+		args:       []string{cmdHelp},
 		wantOutput: "The commands are:",
 	},
 	{
 		name:       "help_lists_commands",
-		args:       []string{"help"},
+		args:       []string{cmdHelp},
 		wantOutput: "doctor",
 	},
 	{
 		name:       "help_lists_version",
-		args:       []string{"help"},
-		wantOutput: "version",
+		args:       []string{cmdHelp},
+		wantOutput: cmdVersion,
 	},
 	{
 		name:       "version_help",
-		args:       []string{"version", "-h"},
+		args:       []string{cmdVersion, "-h"},
 		wantOutput: "module version",
 	},
 	{
@@ -65,17 +77,17 @@ var usageCases = []usageCase{
 	},
 	{
 		name:       "help_lists_hook",
-		args:       []string{"help"},
-		wantOutput: "hook",
+		args:       []string{cmdHelp},
+		wantOutput: cmdHook,
 	},
 	{
 		name:       "subcommand_help",
-		args:       []string{"hook", "--help"},
+		args:       []string{cmdHook, "--help"},
 		wantOutput: "-agent",
 	},
 	{
 		name:       "help_subcommand",
-		args:       []string{"help", "hook"},
+		args:       []string{cmdHelp, cmdHook},
 		wantOutput: "-fail-closed",
 	},
 	{
@@ -87,10 +99,10 @@ var usageCases = []usageCase{
 	},
 	{
 		name:         "hook_without_project",
-		args:         []string{"hook", "--agent", "claude", "--event", "Stop"},
+		args:         []string{cmdHook, flagAgent, agentClaude, flagEvent, stopEvent},
 		wantErr:      true,
 		wantCode:     1,
-		wantOutput:   "no .wat/ directory found",
+		wantOutput:   errNoWatDir,
 		emptyWorkDir: true,
 	},
 	{
@@ -98,7 +110,7 @@ var usageCases = []usageCase{
 		args:         []string{"install"},
 		wantErr:      true,
 		wantCode:     3,
-		wantOutput:   "no .wat/ directory found",
+		wantOutput:   errNoWatDir,
 		emptyWorkDir: true,
 	},
 	{
@@ -106,13 +118,13 @@ var usageCases = []usageCase{
 		args:         []string{"doctor"},
 		wantErr:      true,
 		wantCode:     4,
-		wantOutput:   "no .wat/ directory found",
+		wantOutput:   errNoWatDir,
 		wantOnStdout: true,
 		emptyWorkDir: true,
 	},
 	{
 		name:       "invalid_agent",
-		args:       []string{"hook", "--agent", "nosuch", "--event", "Stop"},
+		args:       []string{cmdHook, flagAgent, "nosuch", flagEvent, stopEvent},
 		wantErr:    true,
 		wantCode:   1,
 		wantOutput: "unknown agent dialect",
@@ -161,7 +173,7 @@ func runUsageCase(t *testing.T, binary string, tt usageCase) {
 func TestWat_version(t *testing.T) {
 	binary := buildWat(t)
 
-	for _, args := range [][]string{{"version"}, {"--version"}} {
+	for _, args := range [][]string{{cmdVersion}, {"--version"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			cmd := exec.Command(binary, args...)
 			var stdout, stderr bytes.Buffer

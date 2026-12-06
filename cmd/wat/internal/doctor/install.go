@@ -15,13 +15,17 @@ import (
 	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 )
 
+const (
+	groupInstall = "install"
+)
+
 // Install verifies wat on PATH and installed hook config entries.
 // Missing agent configs, missing wat-managed entries, and wat not on PATH are
 // warnings: they mean hooks will not be invoked, not that the project is broken.
 func Install(deps Deps, ctx Context) []Result {
 	if ctx.ConfigErr != nil {
 		return []Result{{
-			Group:   "install",
+			Group:   groupInstall,
 			Status:  Fail,
 			Message: "cannot verify install without a valid module configuration",
 			Fix:     "fix the .wat/*.toml files and re-run wat doctor",
@@ -42,7 +46,7 @@ func Install(deps Deps, ctx Context) []Result {
 		if _, ok := present[cfg.Path]; !ok {
 			if len(expected) > 0 {
 				results = append(results, Result{
-					Group:   "install",
+					Group:   groupInstall,
 					Status:  Warn,
 					Message: fmt.Sprintf("%s: hook config file missing", cfg.Agent),
 					Fix:     fmt.Sprintf("run wat install --agent %s", cfg.Agent),
@@ -56,7 +60,7 @@ func Install(deps Deps, ctx Context) []Result {
 	results = append(results, disableAllHooks(deps, paths.ConfigPath(sdkclaude.Dialect, root))...)
 	if len(ctx.Config.Targets()) == 0 && FailCount(results) == 0 {
 		results = append(results, Result{
-			Group:   "install",
+			Group:   groupInstall,
 			Status:  Pass,
 			Message: "no enabled hook; no install entries required",
 		})
@@ -72,7 +76,7 @@ func checkWatOnPath(deps Deps) (string, []Result) {
 	watAbs, err := deps.LookPath("wat")
 	if err != nil {
 		return "wat", []Result{{
-			Group:   "install",
+			Group:   groupInstall,
 			Status:  Warn,
 			Message: "wat not found on PATH",
 			Fix:     "install wat and ensure it is on PATH (or use wat install --wat-path)",
@@ -82,7 +86,7 @@ func checkWatOnPath(deps Deps) (string, []Result) {
 		watAbs = abs
 	}
 	return watAbs, []Result{{
-		Group:   "install",
+		Group:   groupInstall,
 		Status:  Pass,
 		Message: "wat on PATH at " + watAbs,
 	}}
@@ -99,7 +103,7 @@ func statConfigs(deps Deps, configs []paths.AgentConfig) (map[string]os.FileInfo
 			present[cfg.Path] = fi
 		} else if !errors.Is(err, os.ErrNotExist) {
 			results = append(results, Result{
-				Group:   "install",
+				Group:   groupInstall,
 				Status:  Fail,
 				Message: fmt.Sprintf("stat %s failed", cfg.Path),
 				Fix:     "fix permissions or re-run wat install",
@@ -115,7 +119,7 @@ func agentInstall(deps Deps, agent, path, watAbs string, expected []string) []Re
 	commands, err := collectWatCommands(deps, agent, path)
 	if err != nil {
 		return []Result{{
-			Group:   "install",
+			Group:   groupInstall,
 			Status:  Fail,
 			Message: fmt.Sprintf("%s: %v", path, err),
 			Fix:     fmt.Sprintf("run wat install --agent %s", agent),
@@ -127,7 +131,7 @@ func agentInstall(deps Deps, agent, path, watAbs string, expected []string) []Re
 
 	if len(results) == 0 && len(expected) > 0 {
 		results = append(results, Result{
-			Group:   "install",
+			Group:   groupInstall,
 			Status:  Pass,
 			Message: fmt.Sprintf("%s: %d hook entries present", agent, len(expected)),
 		})
@@ -140,7 +144,7 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 	for _, entry := range commands {
 		if r, ok := validateWatCommand(entry.command); !ok {
 			results = append(results, Result{
-				Group:   "install",
+				Group:   groupInstall,
 				Status:  Fail,
 				Message: r,
 				Fix:     "re-run wat install or fix the command in the config file",
@@ -150,7 +154,7 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 		parsedAgent, event, _ := installcfg.ParseWatFlags(entry.command)
 		if parsedAgent != agent {
 			results = append(results, Result{
-				Group:   "install",
+				Group:   groupInstall,
 				Status:  Warn,
 				Message: fmt.Sprintf("%s: hooks[%q] has --agent %q", agent, entry.configEvent, parsedAgent),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
@@ -158,7 +162,7 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 		}
 		if event != entry.configEvent {
 			results = append(results, Result{
-				Group:   "install",
+				Group:   groupInstall,
 				Status:  Warn,
 				Message: fmt.Sprintf("%s: hooks[%q] has --event %q", agent, entry.configEvent, event),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
@@ -167,7 +171,7 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 		if installcfg.IsWatManagedAgentCommand(entry.command, agent, watAbs) &&
 			!slices.Contains(expected, event) {
 			results = append(results, Result{
-				Group:   "install",
+				Group:   groupInstall,
 				Status:  Fail,
 				Message: fmt.Sprintf("%s: unregistered --event %q is still installed", agent, event),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
@@ -189,7 +193,7 @@ func checkExpectedCoverage(agent, watAbs string, expected []string, commands []i
 		switch count {
 		case 0:
 			results = append(results, Result{
-				Group:   "install",
+				Group:   groupInstall,
 				Status:  Warn,
 				Message: fmt.Sprintf("%s: missing hook entry for %s", agent, event),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
@@ -198,7 +202,7 @@ func checkExpectedCoverage(agent, watAbs string, expected []string, commands []i
 			continue
 		default:
 			results = append(results, Result{
-				Group:   "install",
+				Group:   groupInstall,
 				Status:  Fail,
 				Message: fmt.Sprintf("%s: duplicate wat-managed entries for %s", agent, event),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
@@ -218,7 +222,7 @@ func disableAllHooks(deps Deps, path string) []Result {
 	}
 	if settings.DisableAllHooks {
 		return []Result{{
-			Group:   "install",
+			Group:   groupInstall,
 			Status:  Warn,
 			Message: "claude disableAllHooks is true",
 			Fix:     "set disableAllHooks to false in .claude/settings.json",

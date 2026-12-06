@@ -21,8 +21,10 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 )
 
-// doctorConfig is the .wat/demo.toml that enables the demo module's one hook.
-const doctorConfig = ""
+const (
+	commandType = "command"
+	watBinary   = "wat"
+)
 
 func doctorTestModules() []modules.Module {
 	return []modules.Module{
@@ -32,7 +34,7 @@ func doctorTestModules() []modules.Module {
 
 func TestRunDoctor_missingWatProject(t *testing.T) {
 	dir := t.TempDir()
-	deps := doctorTestDeps(dir, filepath.Join(dir, "wat"))
+	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
 
 	out := checkedDoctor(t, deps, exitCheckFailed)
 	if !strings.Contains(out, "no .wat/ directory found") {
@@ -68,7 +70,7 @@ func TestRunDoctor_emptyProject(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, ".wat"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	deps := doctorTestDeps(dir, filepath.Join(dir, "wat"))
+	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
 	deps.Modules = nil
 
 	outBuf := captureStdout(t)
@@ -123,7 +125,7 @@ func TestRunDoctor_invalidEventInConfig(t *testing.T) {
 		Hooks: map[string][]hostclaude.MatcherGroup{
 			claudePreToolUse: {{
 				Hooks: []json.RawMessage{
-					mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: badCmd}),
+					mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: badCmd}),
 				},
 			}},
 		},
@@ -163,7 +165,7 @@ func TestRunDoctor_noLongerChecksTheToolchain(t *testing.T) {
 	deps := doctorTestDeps(project, watAbs)
 	lookPath := deps.LookPath
 	deps.LookPath = func(name string) (string, error) {
-		if name != "wat" {
+		if name != watBinary {
 			t.Errorf("doctor looked up %q, want only wat", name)
 		}
 		return lookPath(name)
@@ -194,9 +196,9 @@ func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs
 	}
 
 	project = t.TempDir()
-	writeWatProjectFixture(t, project, doctorConfig)
+	writeWatProjectFixture(t, project)
 
-	watAbs = filepath.Join(project, "bin", "wat")
+	watAbs = filepath.Join(project, "bin", watBinary)
 	if !o.skipInstall {
 		if err := installcfg.Install(installcfg.Config{
 			Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
@@ -216,7 +218,7 @@ func doctorTestDeps(project, watAbs string) doctorDeps {
 	deps.LookupEnv = func(string) (string, bool) { return "", false }
 	deps.Getwd = func() (string, error) { return project, nil }
 	deps.LookPath = func(name string) (string, error) {
-		if name == "wat" {
+		if name == watBinary {
 			return watAbs, nil
 		}
 		return exec.LookPath(name)

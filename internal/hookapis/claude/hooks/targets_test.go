@@ -37,6 +37,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/workspace/worktreeremove"
 )
 
+const (
+	bashToolInputFields = `,"tool_name":"Bash","tool_input":{"command":"ls"}`
+)
+
 // TestTargets covers every Claude Code event package: its Target names the agent and
 // the event, and decodes a minimal payload into the package's own Event type.
 func TestTargets(t *testing.T) {
@@ -57,12 +61,12 @@ func TestTargets(t *testing.T) {
 		{Name: "setup", Target: setup.Target(), Event: setup.Event{}, Hook: setup.Hook{}},
 		{Name: "stopevent", Target: stopevent.Target(), Event: stopevent.Event{}, Hook: stopevent.Hook{}},
 		{Name: "stopfailure", Target: stopfailure.Target(), Event: stopfailure.Event{}, Hook: stopfailure.Hook{}},
-		{Name: "permissiondenied", Target: permissiondenied.Target(), Event: permissiondenied.Event{}, Hook: permissiondenied.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{Name: "permissionrequest", Target: permissionrequest.Target(), Event: permissionrequest.Event{}, Hook: permissionrequest.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "permissiondenied", Target: permissiondenied.Target(), Event: permissiondenied.Event{}, Hook: permissiondenied.Hook{}, Extra: bashToolInputFields},
+		{Name: "permissionrequest", Target: permissionrequest.Target(), Event: permissionrequest.Event{}, Hook: permissionrequest.Hook{}, Extra: bashToolInputFields},
 		{Name: "posttoolbatch", Target: posttoolbatch.Target(), Event: posttoolbatch.Event{}, Hook: posttoolbatch.Hook{}},
-		{Name: "posttooluse", Target: posttooluse.Target(), Event: posttooluse.Event{}, Hook: posttooluse.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{Name: "posttoolusefailure", Target: posttoolusefailure.Target(), Event: posttoolusefailure.Event{}, Hook: posttoolusefailure.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
-		{Name: "pretooluse", Target: pretooluse.Target(), Event: pretooluse.Event{}, Hook: pretooluse.Hook{}, Extra: `,"tool_name":"Bash","tool_input":{"command":"ls"}`},
+		{Name: "posttooluse", Target: posttooluse.Target(), Event: posttooluse.Event{}, Hook: posttooluse.Hook{}, Extra: bashToolInputFields},
+		{Name: "posttoolusefailure", Target: posttoolusefailure.Target(), Event: posttoolusefailure.Event{}, Hook: posttoolusefailure.Hook{}, Extra: bashToolInputFields},
+		{Name: "pretooluse", Target: pretooluse.Target(), Event: pretooluse.Event{}, Hook: pretooluse.Hook{}, Extra: bashToolInputFields},
 		{Name: "messagedisplay", Target: messagedisplay.Target(), Event: messagedisplay.Event{}, Hook: messagedisplay.Hook{}},
 		{Name: "notification", Target: notification.Target(), Event: notification.Event{}, Hook: notification.Hook{}},
 		{Name: "configchange", Target: configchange.Target(), Event: configchange.Event{}, Hook: configchange.Hook{}},

@@ -8,19 +8,25 @@ import (
 	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
 
+const (
+	nameClaude  = "claude"
+	nameCopilot = "copilot"
+	nameCursor  = "cursor"
+)
+
 func TestParse(t *testing.T) {
 	tests := []struct {
 		name string
 		in   string
 		want string
 	}{
-		{name: "claude", in: "claude", want: sdkclaude.Dialect},
+		{name: nameClaude, in: nameClaude, want: sdkclaude.Dialect},
 		{name: "claude-code alias", in: "claude-code", want: sdkclaude.Dialect},
 		{name: "claudecode alias", in: "claudecode", want: sdkclaude.Dialect},
-		{name: "copilot", in: "copilot", want: sdkcopilot.Dialect},
+		{name: nameCopilot, in: nameCopilot, want: sdkcopilot.Dialect},
 		{name: "github-copilot alias", in: "github-copilot", want: sdkcopilot.Dialect},
 		{name: "gh alias", in: "gh", want: sdkcopilot.Dialect},
-		{name: "cursor", in: "cursor", want: sdkcursor.Dialect},
+		{name: nameCursor, in: nameCursor, want: sdkcursor.Dialect},
 		{name: "trimmed whitespace", in: "  CURSOR  ", want: sdkcursor.Dialect},
 		{name: "unknown", in: "vscode", want: ""},
 		{name: "empty", in: "", want: ""},
@@ -38,7 +44,7 @@ func TestValidate(t *testing.T) {
 	if err := Validate(""); err != nil {
 		t.Fatalf("empty: %v", err)
 	}
-	if err := Validate("claude"); err != nil {
+	if err := Validate(nameClaude); err != nil {
 		t.Fatalf("claude: %v", err)
 	}
 	if err := Validate("nosuch"); err == nil {
@@ -48,10 +54,10 @@ func TestValidate(t *testing.T) {
 
 func TestFailClosedExit(t *testing.T) {
 	tests := map[string]int{
-		"claude":  2, // exit 1 is non-blocking
-		"cursor":  2, // exit 1 is fail-open
-		"copilot": 1, // exit 2 is only a warning
-		"nosuch":  1,
+		nameClaude:  2, // exit 1 is non-blocking
+		nameCursor:  2, // exit 1 is fail-open
+		nameCopilot: 1, // exit 2 is only a warning
+		"nosuch":    1,
 	}
 	for agent, want := range tests {
 		if got := FailClosedExit(agent); got != want {

@@ -50,7 +50,7 @@ func (o elicitationOutput[E]) WithContent(content map[string]any) ElicitationOut
 	return o
 }
 
-func (f elicitationOutputFields[E]) encodeInto(top, hso map[string]any) {
+func (f elicitationOutputFields[E]) encodeInto(_, hso map[string]any) {
 	if f.action != "" {
 		hso["action"] = f.action
 	}

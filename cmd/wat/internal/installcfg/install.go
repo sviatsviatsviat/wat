@@ -23,6 +23,10 @@ import (
 	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
 
+const (
+	handlerTypeCommand = "command"
+)
+
 // AgentPlan selects which agent configs to install.
 type AgentPlan struct {
 	Claude  bool
@@ -180,7 +184,7 @@ func removeClaudeManagedGroups(groups []claude.MatcherGroup, agent, watAbs strin
 		var kept []json.RawMessage
 		for _, raw := range group.Hooks {
 			handler, err := hookconfig.ParseHandler[claude.Handler](raw)
-			if err != nil || (handler.Type != "" && handler.Type != "command") ||
+			if err != nil || (handler.Type != "" && handler.Type != handlerTypeCommand) ||
 				!IsWatManagedAgentCommand(handler.Command, agent, watAbs) {
 				kept = append(kept, raw)
 			}
@@ -205,7 +209,7 @@ func UpsertClaudeGroups(groups []claude.MatcherGroup, cmd, agent, event, watAbs 
 				kept = append(kept, raw)
 				continue
 			}
-			if h.Type == "" || h.Type == "command" {
+			if h.Type == "" || h.Type == handlerTypeCommand {
 				if IsWatManagedCommand(h.Command, agent, event, watAbs) {
 					continue
 				}
@@ -222,14 +226,14 @@ func UpsertClaudeGroups(groups []claude.MatcherGroup, cmd, agent, event, watAbs 
 	added := false
 	for i := range out {
 		if out[i].Matcher == "" && len(out[i].If) == 0 {
-			raw, _ := hookconfig.MarshalHandler(claude.Handler{Type: "command", Command: cmd})
+			raw, _ := hookconfig.MarshalHandler(claude.Handler{Type: handlerTypeCommand, Command: cmd})
 			out[i].Hooks = append(out[i].Hooks, raw)
 			added = true
 			break
 		}
 	}
 	if !added {
-		raw, _ := hookconfig.MarshalHandler(claude.Handler{Type: "command", Command: cmd})
+		raw, _ := hookconfig.MarshalHandler(claude.Handler{Type: handlerTypeCommand, Command: cmd})
 		out = append(out, claude.MatcherGroup{Hooks: []json.RawMessage{raw}})
 	}
 	return out

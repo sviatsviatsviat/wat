@@ -64,7 +64,7 @@ func (f permissionRequestFields) EncodeFields() ([]byte, int, error) {
 		return nil, 0, err
 	}
 	exitCode := 0
-	if f.behavior == "deny" && !f.suppressWarnExit {
+	if f.behavior == behaviorDeny && !f.suppressWarnExit {
 		exitCode = event.WarnExit
 	}
 	return b, exitCode, err
@@ -77,10 +77,10 @@ func (f permissionRequestFields) MergeFields(b permissionRequestFields) (common.
 		b.behavior, b.message,
 		common.PermissionRankString,
 	)
-	oHardDeny := f.behavior == "deny" && !f.suppressWarnExit
-	bHardDeny := b.behavior == "deny" && !b.suppressWarnExit
+	oHardDeny := f.behavior == behaviorDeny && !f.suppressWarnExit
+	bHardDeny := b.behavior == behaviorDeny && !b.suppressWarnExit
 	suppressWarnExit := false
-	if behavior == "deny" && !oHardDeny && !bHardDeny {
+	if behavior == behaviorDeny && !oHardDeny && !bHardDeny {
 		suppressWarnExit = f.suppressWarnExit || b.suppressWarnExit
 	}
 	return permissionRequestFields{
@@ -94,5 +94,5 @@ func (f permissionRequestFields) MergeFields(b permissionRequestFields) (common.
 // Stop reports whether remaining handlers should be skipped.
 // Hard Deny stops; SoftDeny (suppressWarnExit) does not.
 func (o output) Stop() bool {
-	return o.Fields.behavior == "deny" && !o.Fields.suppressWarnExit
+	return o.Fields.behavior == behaviorDeny && !o.Fields.suppressWarnExit
 }

@@ -5,6 +5,10 @@ import (
 	"testing"
 )
 
+const (
+	bashTool = "Bash"
+)
+
 func TestClonePermissionUpdates(t *testing.T) {
 	if ClonePermissionUpdates(nil) != nil {
 		t.Fatal("nil should stay nil")
@@ -13,7 +17,7 @@ func TestClonePermissionUpdates(t *testing.T) {
 		Type:        PermissionUpdateAddRules,
 		Behavior:    DecisionAllow,
 		Destination: PermissionDestinationSession,
-		Rules:       []PermissionRule{{ToolName: "Bash", RuleContent: "ls"}},
+		Rules:       []PermissionRule{{ToolName: bashTool, RuleContent: "ls"}},
 		Directories: []string{"/a"},
 	}}
 	got := ClonePermissionUpdates(src)
@@ -22,7 +26,7 @@ func TestClonePermissionUpdates(t *testing.T) {
 	}
 	got[0].Rules[0].ToolName = "Write"
 	got[0].Directories[0] = "/b"
-	if src[0].Rules[0].ToolName != "Bash" || src[0].Directories[0] != "/a" {
+	if src[0].Rules[0].ToolName != bashTool || src[0].Directories[0] != "/a" {
 		t.Fatal("clone must not alias nested slices")
 	}
 }

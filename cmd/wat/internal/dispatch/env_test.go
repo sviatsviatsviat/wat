@@ -17,10 +17,10 @@ import (
 func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 	failing := checksapi.Check{Name: "broken", Run: func(context.Context, *checksapi.Repo) error { return errors.New("no access") }}
 	finding := checksapi.Check{Name: "style", Run: func(_ context.Context, r *checksapi.Repo) error {
-		r.Fail("a.md:1", "bad")
+		r.Fail("a.md:1", badName)
 		return nil
 	}}
-	other := checksapi.Check{Name: "other", Run: func(_ context.Context, r *checksapi.Repo) error {
+	other := checksapi.Check{Name: otherName, Run: func(_ context.Context, r *checksapi.Repo) error {
 		r.Fail("", "from the other module")
 		return nil
 	}}
@@ -34,17 +34,17 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 		return nil, nil
 	})
 	c := &config.Config{Modules: []config.Enabled{
-		{Module: modules.Module{Name: "other"}, Checks: []checksapi.Check{other}},
+		{Module: modules.Module{Name: otherName}, Checks: []checksapi.Check{other}},
 		{Module: modules.Module{Name: "docs", Hooks: []common.Hook{probe}}, Checks: []checksapi.Check{finding, failing}},
 	}}
 
-	if got := run(t, c, "fake", "TestEvent", `{}`); got != (result{}) {
+	if got := run(t, c, `{}`); got != (result{}) {
 		t.Fatalf("result = %+v", got)
 	}
 	if gotRoot != "/repo" {
 		t.Fatalf("Root = %q, want /repo", gotRoot)
 	}
-	want := []checksapi.Finding{{Module: "docs", Check: "style", Where: "a.md:1", Message: "bad"}}
+	want := []checksapi.Finding{{Module: "docs", Check: "style", Where: "a.md:1", Message: badName}}
 	if !reflect.DeepEqual(gotFindings, want) {
 		t.Fatalf("Checks findings = %v, want %v (only the module's own checks)", gotFindings, want)
 	}
@@ -56,7 +56,7 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 func TestModuleEnv_Checks(t *testing.T) {
 	ran := 0
 	ok := checksapi.Check{Name: "ok", Run: func(context.Context, *checksapi.Repo) error { ran++; return nil }}
-	bad := checksapi.Check{Name: "bad", Run: func(_ context.Context, r *checksapi.Repo) error {
+	bad := checksapi.Check{Name: badName, Run: func(_ context.Context, r *checksapi.Repo) error {
 		ran++
 		r.Fail("", "partial finding")
 		return errors.New("boom")

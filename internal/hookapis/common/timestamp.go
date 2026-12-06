@@ -15,7 +15,7 @@ type Timestamp struct {
 // UnmarshalJSON accepts RFC3339 strings.
 func (t *Timestamp) UnmarshalJSON(data []byte) error {
 	data = bytes.TrimSpace(data)
-	if len(data) == 0 || string(data) == "null" {
+	if len(data) == 0 || string(data) == jsonNull {
 		return nil
 	}
 	var s string
