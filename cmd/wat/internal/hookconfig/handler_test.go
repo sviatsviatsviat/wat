@@ -10,11 +10,11 @@ func TestParseHandler(t *testing.T) {
 	type handler struct {
 		Command string `json:"command"`
 	}
-	got, err := ParseHandler[handler](json.RawMessage(`{"command":"wat run"}`))
+	got, err := ParseHandler[handler](json.RawMessage(`{"command":"wat hook"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Command != "wat run" {
+	if got.Command != "wat hook" {
 		t.Fatalf("Command = %q", got.Command)
 	}
 	empty, err := ParseHandler[handler](nil)
@@ -34,8 +34,8 @@ func TestParseFlatCommand(t *testing.T) {
 		want   string
 		wantOK bool
 	}{
-		{name: "command type", raw: `{"type":"command","command":"wat run"}`, want: "wat run", wantOK: true},
-		{name: "empty type", raw: `{"command":"wat run"}`, want: "wat run", wantOK: true},
+		{name: "command type", raw: `{"type":"command","command":"wat hook"}`, want: "wat hook", wantOK: true},
+		{name: "empty type", raw: `{"command":"wat hook"}`, want: "wat hook", wantOK: true},
 		{name: "prompt type", raw: `{"type":"prompt","command":"ignored"}`, want: "", wantOK: false},
 		{name: "invalid json", raw: `{`, want: "", wantOK: false},
 		{name: "nil raw", raw: "", want: "", wantOK: false},
@@ -63,12 +63,12 @@ func TestParseFlatCommand_nilRaw(t *testing.T) {
 
 func TestMarshalFlatCommand_roundTrip(t *testing.T) {
 	t.Parallel()
-	raw, err := MarshalFlatCommand("wat run --agent copilot --event stop")
+	raw, err := MarshalFlatCommand("wat hook --agent copilot --event stop")
 	if err != nil {
 		t.Fatal(err)
 	}
 	got, ok := ParseFlatCommand(raw)
-	if !ok || got != "wat run --agent copilot --event stop" {
+	if !ok || got != "wat hook --agent copilot --event stop" {
 		t.Fatalf("ParseFlatCommand() = (%q, %v)", got, ok)
 	}
 }

@@ -14,8 +14,7 @@ describe the current code and are rewritten as that move lands.
 `wat check` and the `internal/module` and `internal/modules` packages, with
 `cmd/wat/internal/config` and `cmd/wat/internal/checkrun`, were its first step.
 `wat hook`, `wat install`, `wat doctor` and `wat init` over the enabled
-modules' hooks, which replaced `wat run`, `wat test` and the `.wat/hooks.go`
-project, are its second; modules still register hooks through today's
+modules' hooks, which replaced `wat test`, are its second; modules still register hooks through today's
 `run.Hooks` values until the hook packages are restructured. Moving the former
 public SDK to `internal/hook`, `internal/agent/*` and `internal/run` was its
 third; nothing outside this repository imports them.

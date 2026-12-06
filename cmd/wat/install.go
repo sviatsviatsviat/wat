@@ -33,8 +33,8 @@ func newInstallCmd() *subcommandRunner {
 			"(.github/hooks/wat.json), and Cursor (.cursor/hooks.json) with the hooks of the modules that the\n" +
 			"repository's .wat/<module>.toml files enable.\n\n" +
 			"Only native events that an enabled module handles are installed, one \"wat hook --agent A --event E\"\n" +
-			"command per event however many hooks handle it. Stale wat-managed entries, including the \"wat run\"\n" +
-			"entries an older wat wrote, are removed or replaced; other entries and fields are preserved. Re-run\n" +
+			"command per event however many hooks handle it. Stale wat-managed entries are removed or\n" +
+			"replaced; other entries and fields are preserved. Re-run\n" +
 			"after enabling or disabling a module or upgrading wat to a version that handles more events.\n\n" +
 			"Each command names wat by absolute path, from --wat-path or resolved from PATH. A path with whitespace\n" +
 			"or shell metacharacters is double-quoted and escaped.",

@@ -87,8 +87,6 @@ func TestLoad(t *testing.T) {
 		{
 			name: "other files and directories are ignored",
 			files: map[string]string{
-				"hooks.go":             "package main\n",
-				"go.mod":               "module x\n",
 				".gitignore":           ".cache/\n",
 				".cache/whatever.toml": "not even toml [[[",
 				"notes.txt":            "x",

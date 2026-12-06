@@ -148,37 +148,6 @@ func TestRunDoctor_staleEntryOfDisabledModule(t *testing.T) {
 	}
 }
 
-func TestRunDoctor_legacyRunEntry(t *testing.T) {
-	project, watAbs := doctorTestProject(t)
-	claudePath := filepath.Join(project, ".claude", "settings.json")
-	settings := hostclaude.Settings{
-		Hooks: map[string][]hostclaude.MatcherGroup{
-			claude.EventSessionEnd: {{
-				Hooks: []json.RawMessage{
-					mustHandlerRaw(t, hostclaude.Handler{Type: "command", Command: watAbs + " run --agent claude --event " + claude.EventSessionEnd}),
-				},
-			}},
-		},
-	}
-	b, _ := json.MarshalIndent(settings, "", "  ")
-	if err := os.WriteFile(claudePath, append(b, '\n'), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	deps := doctorTestDeps(project, watAbs)
-
-	outBuf := captureStdout(t)
-	code := runDoctor(deps)
-	if code != exitCheckFailed {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitCheckFailed, outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), `removed "wat run" command`) {
-		t.Fatalf("output: %s", outBuf.String())
-	}
-	if !strings.Contains(outBuf.String(), "fix: run wat install --agent claude") {
-		t.Fatalf("output lacks the reinstall fix: %s", outBuf.String())
-	}
-}
-
 func TestRunDoctor_invalidEventInConfig(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
 	claudePath := filepath.Join(project, ".claude", "settings.json")

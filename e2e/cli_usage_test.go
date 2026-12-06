@@ -70,13 +70,6 @@ func TestWat_usage(t *testing.T) {
 			wantOutput: "-fail-closed",
 		},
 		{
-			name:       "run_is_gone",
-			args:       []string{"run"},
-			wantErr:    true,
-			wantCode:   1,
-			wantOutput: "unknown command",
-		},
-		{
 			name:       "test_is_gone",
 			args:       []string{"test"},
 			wantErr:    true,

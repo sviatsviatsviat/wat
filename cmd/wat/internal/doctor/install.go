@@ -135,14 +135,6 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 			})
 			continue
 		}
-		if installcfg.IsLegacyRunCommand(entry.command) {
-			results = append(results, Result{
-				Group:   "install",
-				Status:  Fail,
-				Message: fmt.Sprintf("%s: hooks[%q] uses the removed \"wat run\" command", agent, entry.configEvent),
-				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
-			})
-		}
 		parsedAgent, event, _ := installcfg.ParseWatFlags(entry.command)
 		if parsedAgent != agent {
 			results = append(results, Result{
@@ -178,8 +170,7 @@ func checkExpectedCoverage(agent, watAbs string, expected []string, commands []i
 	for _, event := range expected {
 		count := 0
 		for _, entry := range commands {
-			if installcfg.IsWatManagedCommand(entry.command, agent, event, watAbs) &&
-				!installcfg.IsLegacyRunCommand(entry.command) {
+			if installcfg.IsWatManagedCommand(entry.command, agent, event, watAbs) {
 				count++
 			}
 		}

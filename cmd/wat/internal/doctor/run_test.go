@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
@@ -128,10 +127,5 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 	}
 	if FailCount(results) != 1 {
 		t.Fatalf("fail count = %d, want 1\n%#v", FailCount(results), results)
-	}
-	for _, r := range results {
-		if strings.Contains(r.Message, "toolchain") || r.Group == "script" || r.Group == "cache" {
-			t.Fatalf("unexpected legacy check: %#v", r)
-		}
 	}
 }
