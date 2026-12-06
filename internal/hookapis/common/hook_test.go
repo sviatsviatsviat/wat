@@ -16,6 +16,7 @@ const (
 type fakeEnv struct{}
 
 func (fakeEnv) Root() string                                        { return "/repo" }
+func (fakeEnv) Settings() any                                       { return nil }
 func (fakeEnv) Checks(context.Context) ([]checksapi.Finding, error) { return nil, nil }
 
 var testTarget = Target{Agent: "test", Event: pingEventName}

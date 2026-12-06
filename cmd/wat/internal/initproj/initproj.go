@@ -74,8 +74,10 @@ func Init(root string, mods []modules.Module, deps Deps, out io.Writer) error {
 // Template returns the content of the .wat/<module>.toml that Init writes for
 // m: a header naming the module and, for every check in the module's order,
 // its summary as a comment above a table that enables it and sets each option
-// of the check at its default, after the option's description as a comment. The
-// error is non-nil when a check's options cannot be written (config.OptionLines).
+// of the check at its default, after the option's description as a comment. A
+// module with Settings then gets a [hooks] table that sets each setting the
+// same way; a module without gets none. The error is non-nil when a check's
+// options or the module's settings cannot be written (config.OptionLines).
 func Template(m modules.Module) (string, error) {
 	var b strings.Builder
 	b.WriteString("# " + m.Name)
@@ -89,11 +91,18 @@ func Template(m modules.Module) (string, error) {
 			b.WriteString("# " + oneLine(c.Summary) + "\n")
 		}
 		b.WriteString("[checks." + c.Name + "]\nenabled = true\n")
-		opts, err := config.OptionLines(c)
+		opts, err := config.OptionLines("check "+c.Name+" Options", c.Options)
 		if err != nil {
 			return "", err
 		}
 		b.WriteString(opts)
+	}
+	if m.Settings != nil {
+		settings, err := config.OptionLines("module "+m.Name+" Settings", m.Settings)
+		if err != nil {
+			return "", err
+		}
+		b.WriteString("\n# Settings that all of the module's hooks share.\n[hooks]\n" + settings)
 	}
 	return b.String(), nil
 }

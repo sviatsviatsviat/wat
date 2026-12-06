@@ -29,7 +29,8 @@ func newInitCmd() *subcommandRunner {
 		usage:   "[path]",
 		long: "Create the .wat/ directory under the optional path (default: current working directory) and, for\n" +
 			"every module compiled into wat, a .wat/<module>.toml that enables all of the module's checks and\n" +
-			"hooks, each with its summary as a comment, and sets the options of each check at their defaults. A\n" +
+			"hooks, each with its summary as a comment, and sets the options of each check and the settings of the\n" +
+			"module's hooks at their defaults. A\n" +
 			"file's presence enables its module; edit it to turn checks and hooks off, or delete it to disable\n" +
 			"the module.\n\n" +
 			"Each path is reported on stdout as created or kept. Safe to re-run: existing files are never\n" +

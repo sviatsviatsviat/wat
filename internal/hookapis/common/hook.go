@@ -7,11 +7,16 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// Env is what wat gives a hook while it runs: the repository it guards and the
-// checks of its own module.
+// Env is what wat gives a hook while it runs: the repository it guards, the
+// settings of its own module and the checks of its own module.
 type Env interface {
 	// Root is the absolute path of the directory that contains .wat/.
 	Root() string
+	// Settings is the module's hook settings as the repository configured them:
+	// the value Module.Settings returned, with the keys of the module file's
+	// [hooks] table decoded into it. It is nil when the module takes none. All
+	// of the module's hooks share the value, so a hook must not modify it.
+	Settings() any
 	// Checks runs the enabled checks of the hook's module and returns their
 	// findings, which is empty when the repository is clean. A non-nil error
 	// means a check could not be performed, not that it found violations.

@@ -3,33 +3,34 @@ package config
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
 const errNotStruct = "pointer to a struct"
 
 func TestOptionLines(t *testing.T) {
-	bad := func(v any) checksapi.Check { return checksapi.Check{Name: "c", Options: func() any { return v }} }
+	bad := func(v any) func() any { return func() any { return v } }
 	tests := []struct {
-		name    string
-		check   checksapi.Check
-		want    string
-		wantErr string
+		name     string
+		defaults func() any
+		want     string
+		wantErr  string
 	}{
-		{name: "no options", check: checksapi.Check{Name: "c"}, want: ""},
+		{name: "no defaults", defaults: nil, want: ""},
 		{
-			name:  "doc comments and defaults in field order",
-			check: checksapi.Check{Name: "c", Options: newSampleOptions},
-			want:  "# The limit, in KiB.\nlimit = 10\n# Names to skip.\nnames = []\nPlain = \"p\"\n",
+			name:     "doc comments and defaults in field order",
+			defaults: newSampleOptions,
+			want:     "# The limit, in KiB.\nlimit = 10\n# Names to skip.\nnames = []\nPlain = \"p\"\n",
 		},
-		{name: "not a pointer", check: bad(sampleOptions{}), wantErr: errNotStruct},
-		{name: "pointer to a non-struct", check: bad(new(int)), wantErr: errNotStruct},
-		{name: "nil", check: bad((*sampleOptions)(nil)), wantErr: errNotStruct},
+		{name: "not a pointer", defaults: bad(sampleOptions{}), wantErr: errNotStruct},
+		{name: "pointer to a non-struct", defaults: bad(new(int)), wantErr: errNotStruct},
+		{name: "nil pointer", defaults: bad((*sampleOptions)(nil)), wantErr: errNotStruct},
+		{name: "nil value", defaults: bad(nil), wantErr: errNotStruct},
+		{name: "empty array of tables", defaults: bad(&settingsWithRules{Rules: []sampleRule{}}), want: "rules = []\n"},
+		{name: "non-empty array of tables", defaults: bad(&settingsWithRules{Rules: []sampleRule{{Name: "a"}}}), wantErr: "cannot be written as a key"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := OptionLines(tt.check)
+			got, err := OptionLines("check c Options", tt.defaults)
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 					t.Fatalf("err = %v, want %q", err, tt.wantErr)
@@ -41,4 +42,8 @@ func TestOptionLines(t *testing.T) {
 			}
 		})
 	}
+}
+
+type settingsWithRules struct {
+	Rules []sampleRule `toml:"rules"`
 }

@@ -97,7 +97,7 @@ func selectHooks(req Request) []selected {
 	}
 	var out []selected
 	for _, m := range req.Config.Modules {
-		env := moduleEnv{root: req.Root, module: m.Module.Name, checks: m.Checks}
+		env := moduleEnv{root: req.Root, module: m.Module.Name, checks: m.Checks, settings: m.Settings}
 		for _, h := range m.Module.Hooks {
 			for _, t := range h.Targets() {
 				if t.Agent == req.Agent && t.Event == req.Event {

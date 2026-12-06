@@ -15,10 +15,16 @@ type moduleEnv struct {
 	root   string
 	module string
 	checks []config.EnabledCheck
+	// settings is config.Enabled.Settings: nil when the module takes none.
+	settings any
 }
 
 // Root returns the absolute path of the directory that contains .wat/.
 func (e moduleEnv) Root() string { return e.root }
+
+// Settings returns the module's hook settings as the configuration decoded
+// them, or nil when the module takes none.
+func (e moduleEnv) Settings() any { return e.settings }
 
 // Checks runs the module's enabled checks, in the module's order, through
 // checkrun.RunCheck and returns every finding they reported. A check that

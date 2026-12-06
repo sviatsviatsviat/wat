@@ -61,6 +61,10 @@ max-kib = 1024
 exempt = ["pnpm-lock.yaml", "testdata/**"]
 ```
 
+The hooks of a module share the settings in the file's `[hooks]` table, which
+`wat init` writes for a module whose hooks take settings; it follows the same
+rules.
+
 Edit the files, or delete one to disable its module, then install the hooks
 and verify the setup:
 

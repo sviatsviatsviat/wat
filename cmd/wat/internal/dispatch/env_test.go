@@ -26,16 +26,19 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 	}}
 
 	var gotRoot string
+	var gotSettings any
 	var gotFindings []checksapi.Finding
 	var gotErr error
 	probe := hook("probe", func(ctx context.Context, env common.Env, _ common.Event) (common.Output, error) {
 		gotRoot = env.Root()
+		gotSettings = env.Settings()
 		gotFindings, gotErr = env.Checks(ctx)
 		return nil, nil
 	})
+	settings := &struct{ Mode string }{Mode: "strict"}
 	c := &config.Config{Modules: []config.Enabled{
-		{Module: modules.Module{Name: otherName}, Checks: []config.EnabledCheck{{Check: other}}},
-		{Module: modules.Module{Name: "docs", Hooks: []common.Hook{probe}}, Checks: []config.EnabledCheck{{Check: finding}, {Check: failing}}},
+		{Module: modules.Module{Name: otherName}, Checks: []config.EnabledCheck{{Check: other}}, Settings: &struct{ Mode string }{Mode: "other"}},
+		{Module: modules.Module{Name: "docs", Hooks: []common.Hook{probe}}, Checks: []config.EnabledCheck{{Check: finding}, {Check: failing}}, Settings: settings},
 	}}
 
 	if got := run(t, c, `{}`); got != (result{}) {
@@ -43,6 +46,9 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 	}
 	if gotRoot != "/repo" {
 		t.Fatalf("Root = %q, want /repo", gotRoot)
+	}
+	if gotSettings != any(settings) {
+		t.Fatalf("Settings = %v, want the settings of the hook's own module", gotSettings)
 	}
 	want := []checksapi.Finding{{Module: "docs", Check: "style", Where: "a.md:1", Message: badName}}
 	if !reflect.DeepEqual(gotFindings, want) {
@@ -80,5 +86,11 @@ func TestModuleEnv_Checks(t *testing.T) {
 	none, err := moduleEnv{root: "/r", module: "m"}.Checks(context.Background())
 	if none != nil || err != nil {
 		t.Fatalf("no checks: findings = %v, err = %v, want nil and nil", none, err)
+	}
+}
+
+func TestModuleEnv_Settings(t *testing.T) {
+	if got := (moduleEnv{}).Settings(); got != nil {
+		t.Fatalf("Settings of a module without settings = %v, want nil", got)
 	}
 }

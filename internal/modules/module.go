@@ -25,6 +25,15 @@ type Module struct {
 	// repository enables the module, and the events wat install registers for
 	// it are their Targets. The zero value is a module without hooks.
 	Hooks []common.Hook
+	// Settings returns a new value holding the settings that all of the
+	// module's hooks share, at their defaults: a pointer to a struct whose
+	// exported fields carry toml tags naming the keys, and a doc tag with a
+	// one-line description that wat init writes as a comment. wat decodes the
+	// keys of the file's [hooks] table into it and gives it to the hooks as
+	// common.Env.Settings. When the value has a Validate() error method, a
+	// non-nil error makes the configuration invalid. Nil means the hooks take
+	// no settings, and a [hooks] table is an unknown key.
+	Settings func() any
 }
 
 var validName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)

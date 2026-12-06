@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
@@ -206,7 +205,7 @@ func checkResults(t *testing.T, spec hookSpec, manifest common.Manifest, c nativ
 		}
 	}
 	for _, build := range spec.invalid {
-		out, err := resolve(build(), manifest).Invoke(context.Background(), fakeEnv{}, c.Target, decode(t, c))
+		out, err := resolve(build(), manifest).Invoke(context.Background(), emptyEnv{}, c.Target, decode(t, c))
 		if err == nil || out != nil {
 			t.Fatalf("invalid result: Invoke = (%v, %v), want an error", out, err)
 		}
@@ -255,14 +254,6 @@ func resolve(h common.Hook, manifests ...common.Manifest) common.Hook {
 	return mods[0].Hooks[0]
 }
 
-type fakeEnv struct{}
-
-// Root returns a fixed repository root.
-func (fakeEnv) Root() string { return "/repo" }
-
-// Checks reports a clean repository.
-func (fakeEnv) Checks(context.Context) ([]checksapi.Finding, error) { return nil, nil }
-
 func decode(t *testing.T, c nativeCase) common.Event {
 	t.Helper()
 	ev, err := c.Target.Decode([]byte(c.Payload))
@@ -276,7 +267,7 @@ func decode(t *testing.T, c nativeCase) common.Event {
 // the hook dispatcher writes it. It fails the test when Invoke fails.
 func invoke(t *testing.T, h common.Hook, c nativeCase) Response {
 	t.Helper()
-	out, err := h.Invoke(context.Background(), fakeEnv{}, c.Target, decode(t, c))
+	out, err := h.Invoke(context.Background(), emptyEnv{}, c.Target, decode(t, c))
 	if err != nil {
 		t.Fatalf("invoke %s: %v", c.name(), err)
 	}
@@ -358,7 +349,7 @@ func contract(t *testing.T, c nativeCase, hook func(see func(any) error) common.
 	ev := decode(t, c)
 	var seen []observed
 	h := hook(func(event any) error { seen = append(seen, identify(t, event)); return nil })
-	out, err := h.Invoke(context.Background(), fakeEnv{}, c.Target, ev)
+	out, err := h.Invoke(context.Background(), emptyEnv{}, c.Target, ev)
 	if err != nil || out != nil {
 		t.Fatalf("nil Result: Invoke = (%v, %v), want (nil, nil)", out, err)
 	}
@@ -366,16 +357,16 @@ func contract(t *testing.T, c nativeCase, hook func(see func(any) error) common.
 		t.Fatalf("Run saw %v, want %v once", seen, want)
 	}
 
-	out, err = hook(func(any) error { return boom }).Invoke(context.Background(), fakeEnv{}, c.Target, ev)
+	out, err = hook(func(any) error { return boom }).Invoke(context.Background(), emptyEnv{}, c.Target, ev)
 	if !errors.Is(err, boom) || out != nil {
 		t.Fatalf("Run error: Invoke = (%v, %v), want (nil, boom)", out, err)
 	}
 
-	if out, err = hook(nil).Invoke(context.Background(), fakeEnv{}, c.Target, ev); err == nil || out != nil {
+	if out, err = hook(nil).Invoke(context.Background(), emptyEnv{}, c.Target, ev); err == nil || out != nil {
 		t.Fatalf("nil Run: Invoke = (%v, %v), want an error", out, err)
 	}
 
-	if out, err = h.Invoke(context.Background(), fakeEnv{}, c.Target, foreignEvent{}); err == nil || out != nil {
+	if out, err = h.Invoke(context.Background(), emptyEnv{}, c.Target, foreignEvent{}); err == nil || out != nil {
 		t.Fatalf("foreign event: Invoke = (%v, %v), want an error", out, err)
 	}
 }

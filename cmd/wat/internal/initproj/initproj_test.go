@@ -204,11 +204,7 @@ func TestTemplate_options(t *testing.T) {
 	}}
 	m := modules.Module{Name: "x", Checks: []checksapi.Check{sized, {Name: "plain", Run: ok}}}
 
-	got, err := Template(m)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := `# x
+	cfg := loadTemplate(t, m, `# x
 #
 # This file's presence enables the module and its hooks. A check without a table
 # here is off; set enabled = false to switch one off.
@@ -223,17 +219,47 @@ skip = []
 
 [checks.plain]
 enabled = true
-`
-	if got != want {
-		t.Fatalf("template:\n%s\nwant:\n%s", got, want)
-	}
-
-	cfg, err := config.Load(writeTemplate(t, m), []modules.Module{m}, config.DefaultDeps())
-	if err != nil {
-		t.Fatalf("template with options is not valid config: %v", err)
-	}
+`)
 	if opts := cfg.Modules[0].Checks[0].Options; !reflect.DeepEqual(opts, &templateOptions{Limit: 512, Skip: []string{}}) {
 		t.Fatalf("options loaded from the template = %+v, want the defaults", opts)
+	}
+}
+
+type templateSettings struct {
+	Mode  string   `toml:"mode" doc:"How strict\nto be."`
+	Paths []string `toml:"paths"`
+}
+
+func TestTemplate_settings(t *testing.T) {
+	newSettings := func() any { return &templateSettings{Mode: "lax", Paths: []string{"a"}} }
+	m := modules.Module{Name: "x", Checks: []checksapi.Check{{Name: "plain", Run: ok}}, Settings: newSettings}
+
+	cfg := loadTemplate(t, m, `# x
+#
+# This file's presence enables the module and its hooks. A check without a table
+# here is off; set enabled = false to switch one off.
+
+[checks.plain]
+enabled = true
+
+# Settings that all of the module's hooks share.
+[hooks]
+# How strict to be.
+mode = "lax"
+paths = ["a"]
+`)
+	if got := cfg.Modules[0].Settings; !reflect.DeepEqual(got, newSettings()) {
+		t.Fatalf("settings loaded from the template = %+v, want the defaults", got)
+	}
+
+	without, err := Template(modules.Module{Name: "y"})
+	if err != nil || strings.Contains(without, "[hooks]") {
+		t.Fatalf("template without settings = %q, %v, want no [hooks] table", without, err)
+	}
+
+	bad := modules.Module{Name: "z", Settings: func() any { return 3 }}
+	if _, err := Template(bad); err == nil || !strings.Contains(err.Error(), "module z Settings") {
+		t.Fatalf("Template with bad settings: err = %v, want the settings named", err)
 	}
 }
 
@@ -258,6 +284,24 @@ func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
 	if len(cfg.Modules) != 1 || len(cfg.Modules[0].Checks) != 1 {
 		t.Fatalf("config = %+v", cfg)
 	}
+}
+
+// loadTemplate checks that Template(m) is want and that the repository can load
+// it, and returns the loaded configuration.
+func loadTemplate(t *testing.T, m modules.Module, want string) *config.Config {
+	t.Helper()
+	got, err := Template(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Fatalf("template:\n%s\nwant:\n%s", got, want)
+	}
+	cfg, err := config.Load(writeTemplate(t, m), []modules.Module{m}, config.DefaultDeps())
+	if err != nil {
+		t.Fatalf("template is not valid config: %v", err)
+	}
+	return cfg
 }
 
 func writeTemplate(t *testing.T, m modules.Module) string {
