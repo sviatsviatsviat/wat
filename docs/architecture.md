@@ -5,12 +5,29 @@ CLI orchestration. The central design rule is that protocol-specific behavior
 stays in its agent SDK while the portable SDK depends on those SDKs and adapts
 only their common behavior.
 
+## Decisions
+
+Architectural decisions are recorded in [`decisions/`](decisions/).
+[ADR-0001](decisions/0001-built-in-modules.md) moves wat from hook projects
+that repositories author to modules compiled into wat; the sections below
+describe the current code and are rewritten as that move lands.
+`wat check` and the `internal/module` and `internal/modules` packages, with
+`cmd/wat/internal/config` and `cmd/wat/internal/checkrun`, are its first step.
+
 ## Dependency direction
 
 ```text
 cmd/wat
   -> sdk/claude, sdk/copilot, sdk/cursor
   -> sdk/run
+  -> internal/modules
+
+cmd/wat/internal/config
+  -> internal/module
+  -> github.com/BurntSushi/toml
+
+internal/modules
+  -> internal/module
 
 generated .wat hook project
   -> sdk/agnostic and/or native SDKs
@@ -28,9 +45,10 @@ sdk/run
   -> internal/hookkit
 ```
 
-The module has no third-party runtime dependencies. The per-agent SDKs do not
-import `sdk/agnostic`; reversing that edge would create both an import cycle and
-an ownership problem.
+The only third-party runtime dependency is the TOML parser, imported by
+`cmd/wat/internal/config` alone ([ADR-0002](decisions/0002-toml-dependency.md)).
+The per-agent SDKs do not import `sdk/agnostic`; reversing that edge would
+create both an import cycle and an ownership problem.
 
 ## Package responsibilities
 
@@ -114,6 +132,15 @@ Portable APIs expose only behavior that all three agents can represent
 honestly. Agent-specific fields such as Claude session environment or Cursor
 prompt blocking remain in the native SDKs.
 
+### `internal/module` and `internal/modules`
+
+`internal/module` defines `Module`, `Check`, `Repo` and `Finding`: the values a
+module is made of and the sink a check reports violations to. A check error
+means it could not check; a violation goes through `Repo.Fail`.
+`internal/modules` holds the list of modules compiled into wat, `All()`, and is
+the only place a module is added. `wat check` runs the enabled checks of these
+modules; `cmd/wat/internal/config` validates `.wat/*.toml` against the list.
+
 ### `internal/hookkit`
 
 `hookkit` is the module-private protocol machinery the native SDKs share. It
@@ -161,7 +188,9 @@ document the deliberate downgrade; do not fabricate parity.
 - Native wire encoding stays inside the owning SDK.
 - `wat install`, `wat test` and `wat doctor` derive registered events from
   `run.Inspect`; the CLI keeps no event table of its own.
-- The module has no third-party runtime dependencies.
+- The TOML parser is the only third-party runtime dependency and only
+  `cmd/wat/internal/config` imports it.
+- Checks import no hook or agent packages, so they run the same in CI.
 - Portable APIs expose only behavior all three agents can represent.
 - Registration and package initialization have no external side effects.
 - Merge helpers do not mutate caller-owned maps or slices.

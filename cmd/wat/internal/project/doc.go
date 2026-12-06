@@ -1,2 +1,2 @@
-// Package project locates and validates .wat/ hook project directories.
+// Package project locates and validates .wat/ project directories.
 package project

@@ -24,10 +24,12 @@ type subcommand struct {
 type subcommandRunner struct {
 	name    string
 	summary string
-	long    string
-	fs      *flag.FlagSet
-	shared  *sharedFlags
-	run     func() int
+	// usage is what follows "wat <name>" in the usage line; empty means "[flags]".
+	usage  string
+	long   string
+	fs     *flag.FlagSet
+	shared *sharedFlags
+	run    func() int
 }
 
 var subcommands = []subcommand{
@@ -35,6 +37,7 @@ var subcommands = []subcommand{
 	{name: "install", summary: "install registered hooks into agent configs", newCmd: newInstallCmd},
 	{name: "run", summary: "execute .wat/hooks.go on hook invocation", newCmd: newRunCmd},
 	{name: "test", summary: "run hook script against fixture payloads", newCmd: newTestCmd},
+	{name: "check", summary: "run the checks enabled in .wat/", newCmd: newCheckCmd},
 	{name: "doctor", summary: "verify toolchain, script, cache, and install state", newCmd: newDoctorCmd},
 	{name: "version", summary: "print the wat module / CLI version", newCmd: newVersionCmd},
 }
@@ -104,7 +107,11 @@ func (c *subcommandRunner) execute(args []string) int {
 func (c *subcommandRunner) helpText() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "wat %s — %s\n\n", c.name, c.summary)
-	fmt.Fprintf(&b, "Usage:\n\n\twat %s [flags]\n\n", c.name)
+	usage := c.usage
+	if usage == "" {
+		usage = "[flags]"
+	}
+	fmt.Fprintf(&b, "Usage:\n\n\twat %s %s\n\n", c.name, usage)
 	if c.long != "" {
 		fmt.Fprintf(&b, "%s\n\n", c.long)
 	}
@@ -137,13 +144,15 @@ func rootUsage() string {
 	_ = tw.Flush()
 	fmt.Fprint(&b, "\nUse \"wat <command> -h\" for more information about a command.\n\n")
 	fmt.Fprint(&b, "Commands that need a project search upward from the current directory for a .wat/\n"+
-		"directory holding hooks.go and go.mod. WAT_PROJECT_DIR names the directory that contains\n"+
-		".wat/ and skips the search.\n\n")
+		"directory holding hooks.go and go.mod; wat check needs only the .wat/ directory.\n"+
+		"WAT_PROJECT_DIR names the directory that contains .wat/ and skips the search.\n\n")
 	fmt.Fprint(&b, "Exit codes:\n\n"+
-		"\t0\tsuccess, or a wat test run whose expect document matched\n"+
-		"\t1\tinvalid usage, a hook build failure, a hook runtime or protocol error, or an expect mismatch\n"+
+		"\t0\tsuccess, a wat test run whose expect document matched, or a wat check with no findings\n"+
+		"\t1\tinvalid usage, a hook build failure, a hook runtime or protocol error, an expect mismatch,\n"+
+		"\t\tor a wat check with findings\n"+
 		"\t2\ta wat run --fail-closed build failure, or a host denial that uses exit 2\n"+
-		"\t3\truntime failure: no project, unreadable fixture, failed install, or missing version build info\n"+
+		"\t3\truntime failure: no project, unreadable fixture, failed install, missing version build info,\n"+
+		"\t\tinvalid .wat/ configuration, or a wat check whose check returned an error\n"+
 		"\t4\tat least one wat doctor check failed\n")
 	return b.String()
 }
