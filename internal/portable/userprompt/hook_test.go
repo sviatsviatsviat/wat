@@ -2,6 +2,9 @@ package userprompt_test
 
 import (
 	"context"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"testing"
 
 	claudeprompt "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/prompt/userpromptsubmit"
@@ -19,17 +22,17 @@ var cases = []hooktest.Case{
 }
 
 func TestHook_Targets(t *testing.T) {
-	hooktest.RequireTargets(t, userprompt.Hook{Name: "h"}, "claude/UserPromptSubmit", "copilot/UserPromptSubmit", "cursor/beforeSubmitPrompt")
+	hooktest.RequireTargets(t, newHook(nil), "claude/UserPromptSubmit", "copilot/UserPromptSubmit", "cursor/beforeSubmitPrompt")
 }
 
 func TestHook_Contract(t *testing.T) {
 	hooktest.Contract(t, cases, func(run func(hooktest.Observed) error) module.Hook {
 		if run == nil {
-			return userprompt.Hook{Name: "h"}
+			return newHook(nil)
 		}
-		return userprompt.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e userprompt.Event) error {
+		return newHook(func(_ context.Context, _ module.Env, e userprompt.Event) error {
 			return run(hooktest.Observed{Agent: e.Agent, Name: e.Name})
-		}}
+		})
 	})
 }
 
@@ -43,11 +46,19 @@ func TestHook_RunEvent(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
 			var got userprompt.Event
-			hooktest.Invoke(t, userprompt.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e userprompt.Event) error {
+			hooktest.Invoke(t, newHook(func(_ context.Context, _ module.Env, e userprompt.Event) error {
 				got = e
 				return nil
-			}}, c)
+			}), c)
 			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
+}
+
+// newHook is the hook of the portable event as wat resolves it with the manifest
+// of every agent.
+func newHook(run userprompt.Run) module.Hook {
+	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{userprompt.Hook{Run: run}}}},
+		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
+	return mods[0].Hooks[0]
 }

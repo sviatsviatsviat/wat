@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"encoding/json"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,13 +20,13 @@ import (
 )
 
 // doctorConfig is the .wat/demo.toml that enables the demo module's one hook.
-const doctorConfig = "[hooks.log]\nenabled = true\n"
+const doctorConfig = ""
 
 func doctorTestModules() []module.Module {
 	return []module.Module{{
 		Name: "demo",
 		Hooks: []module.Hook{
-			sessionend.Hook{Name: "log", Run: func(context.Context, module.Env, sessionend.Event) error { return nil }},
+			sessionEndHook(),
 		},
 	}}
 }
@@ -291,4 +294,11 @@ func captureStdout(t *testing.T) *strings.Builder {
 	stdout = buf
 	t.Cleanup(func() { stdout = prevStdout })
 	return buf
+}
+
+// sessionEndHook is a portable SessionEnd hook resolved for every agent.
+func sessionEndHook() module.Hook {
+	run := func(context.Context, module.Env, sessionend.Event) error { return nil }
+	return module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{sessionend.Hook{Run: run}}}},
+		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())[0].Hooks[0]
 }

@@ -2,6 +2,9 @@ package sessionend_test
 
 import (
 	"context"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"testing"
 
 	claudeend "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionend"
@@ -19,17 +22,17 @@ var cases = []hooktest.Case{
 }
 
 func TestHook_Targets(t *testing.T) {
-	hooktest.RequireTargets(t, sessionend.Hook{Name: "h"}, "claude/SessionEnd", "copilot/SessionEnd", "cursor/sessionEnd")
+	hooktest.RequireTargets(t, newHook(nil), "claude/SessionEnd", "copilot/SessionEnd", "cursor/sessionEnd")
 }
 
 func TestHook_Contract(t *testing.T) {
 	hooktest.Contract(t, cases, func(run func(hooktest.Observed) error) module.Hook {
 		if run == nil {
-			return sessionend.Hook{Name: "h"}
+			return newHook(nil)
 		}
-		return sessionend.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e sessionend.Event) error {
+		return newHook(func(_ context.Context, _ module.Env, e sessionend.Event) error {
 			return run(hooktest.Observed{Agent: e.Agent, Name: e.Name})
-		}}
+		})
 	})
 }
 
@@ -43,11 +46,19 @@ func TestHook_RunEvent(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
 			var got sessionend.Event
-			hooktest.Invoke(t, sessionend.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e sessionend.Event) error {
+			hooktest.Invoke(t, newHook(func(_ context.Context, _ module.Env, e sessionend.Event) error {
 				got = e
 				return nil
-			}}, c)
+			}), c)
 			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
+}
+
+// newHook is the hook of the portable event as wat resolves it with the manifest
+// of every agent.
+func newHook(run sessionend.Run) module.Hook {
+	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{sessionend.Hook{Run: run}}}},
+		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
+	return mods[0].Hooks[0]
 }

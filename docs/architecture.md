@@ -2,8 +2,9 @@
 
 `wat` separates native hook protocols, portable policy, process dispatch, and
 CLI orchestration. The central design rule is that protocol-specific behavior
-stays in its agent package while the portable `internal/portable` package depends on
-those packages and adapts only their common behavior.
+stays in its agent package. `internal/portable` defines the portable model and
+how to adopt it, each agent's `portable` subpackage adapts that agent to the
+model, and the portable event packages compose the adapters.
 
 ## Decisions
 
@@ -15,7 +16,7 @@ describe the current code and are rewritten as that move lands.
 `cmd/wat/internal/config` and `cmd/wat/internal/checkrun`, were its first step.
 `wat hook`, `wat install`, `wat doctor` and `wat init` over the enabled
 modules' hooks, which replaced `wat test`, are its second. Typed hooks, a
-`module.Hook` per module entry in place of registrars and a registry, are its
+`module.Hook` per module entry, without names or configuration, in place of registrars and a registry, are its
 third, and moving the former public SDK to `internal/portable` and
 `internal/agent/*` is its fourth; nothing outside this repository imports them.
 
@@ -25,6 +26,7 @@ third, and moving the former public SDK to `internal/portable` and
 cmd/wat
   -> cmd/wat/internal/*
   -> internal/modules
+  -> internal/agent/{claude,copilot,cursor}/portable   (their Manifests, to resolve portable hooks)
 
 cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
   -> cmd/wat/internal/config
@@ -38,15 +40,20 @@ cmd/wat/internal/config
 
 internal/modules
   -> internal/module
-  -> internal/portable/*
+  -> internal/portable/<event>
 
 internal/module
   -> internal/hookkit
 
-internal/portable
-  -> internal/agent/claude, internal/agent/copilot, internal/agent/cursor
+internal/portable/<event>
+  -> internal/portable/model, internal/portable/adapt
   -> internal/module
   -> internal/hookkit
+
+internal/agent/{claude,copilot,cursor}/portable
+  -> internal/portable/<event>, internal/portable/model, internal/portable/adapt
+  -> internal/agent/<agent>
+  -> internal/module
 
 internal/agent/claude, internal/agent/copilot, internal/agent/cursor
   -> internal/hookkit
@@ -55,8 +62,10 @@ internal/agent/claude, internal/agent/copilot, internal/agent/cursor
 
 The only third-party runtime dependency is the TOML parser, imported by
 `cmd/wat/internal/config` alone ([ADR-0002](decisions/0002-toml-dependency.md)).
-The per-agent packages do not import `internal/portable`; reversing that edge would
-create both an import cycle and an ownership problem.
+Portable defines the model and how to adopt it, and imports no agent; each agent
+owns its adapter. The only agent packages that import portable are the `portable`
+subpackages. The rest of an agent's packages, the native wire protocol, never
+import portable.
 
 ## Package responsibilities
 
@@ -80,7 +89,7 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage: it builds
 ### `cmd/wat/internal/dispatch`
 
 `dispatch` is the process boundary of `wat hook`: for one agent and native
-event it selects the enabled hooks of the enabled modules that target it, in
+event it selects the hooks of the enabled modules that target it, in
 module and hook order, decodes the payload once, invokes each hook with its
 module's `module.Env`, folds the outputs and encodes once. The package
 documentation describes the cycle and the merge order. The same
@@ -118,16 +127,30 @@ these types with each other.
 
 The portable package is an adapter layer, not a fourth wire protocol.
 
-`internal/portable/internal/model` defines the normalized leaf events. Per-agent
-mapping packages:
+Each event package under `internal/portable/<event>` is a vertical slice: its
+normalized `Event`, `Result`, `Run` and result builders. `internal/portable/model`
+holds only the types several events share, and `internal/portable/adapt` turns a
+portable `Run` into a native hook's `Run`. Per-agent adapter packages, owned by
+their agents:
 
 ```text
-internal/portable/internal/{claude,copilot,cursor}
+internal/agent/{claude,copilot,cursor}/portable
 ```
 
-map native input to a normalized event and normalized results to native
-builders. Each event package under `internal/portable/<event>` is one `module.Hook`
-whose `Targets` list the native events of all three agents it handles.
+map native input to the portable event and the portable result to native
+builders, and export one constructor per portable event, for example
+`claudeportable.PreTool(run)`, that returns the native hook (a `module.Group` when
+the agent has several native events for it) whose `Run` is the portable `Run`
+wrapped with `adapt.Emit`. Each agent declares its `module.Manifest`, which says
+which portable hooks it adopts and builds them with those constructors.
+
+A module declares a portable hook as the plain `Hook` of the event package, for
+example `pretool.Hook{Run: guard}`, and names no agent. `cmd/wat` calls
+`module.Resolve` once with the agents' manifests, which replaces each portable
+hook by the native hooks of every agent whose manifest adopts it, before the
+modules are validated, installed or run. A portable hook no manifest adopts
+targets nothing, so `module.Validate` rejects it. Nothing maps events at
+invocation time but the native hook itself.
 
 Canonical tool names and typed portable inputs live in
 `internal/portable/tools`. Native names are always preserved on `ToolCall.Native`;
@@ -144,10 +167,11 @@ prompt blocking remain in the native agent packages.
 violations to. A check error means it could not check; a violation goes through
 `Repo.Fail`. `internal/modules` holds the list of modules compiled into wat,
 `All()`, and is the only place a module is added. `wat check` runs the enabled
-checks of these modules and `wat hook` runs their enabled hooks;
+checks of these modules and `wat hook` runs the hooks of the enabled modules;
 `cmd/wat/internal/config` validates `.wat/*.toml` against the list.
 
-A `module.Hook` has a name, a summary, its `Targets` and `Invoke`. Every native
+A `module.Hook` has its `Targets` and `Invoke`; a module's hooks are active
+whenever its config file exists, and a hook has no name or configuration. Every native
 event package under `internal/agent/<agent>/hooks` exports `Target()`, the
 agent, native event name and payload decoder of its event, an `Event.Target()`
 method that returns it, and `type Hook = module.ResultHook[Event, Output]`
@@ -199,7 +223,7 @@ document the deliberate downgrade; do not fabricate parity.
 - Native agent packages never import `internal/portable`.
 - Native wire encoding stays inside the owning agent package.
 - `wat install` and `wat doctor` derive native events from the `Targets` of the
-  enabled modules' enabled hooks; the CLI keeps no event table of its own.
+  enabled modules' hooks; the CLI keeps no event table of its own.
 - The TOML parser is the only third-party runtime dependency and only
   `cmd/wat/internal/config` imports it.
 - Checks import no hook or agent packages, so they run the same in CI.

@@ -19,9 +19,9 @@ type Module struct {
 	// zero value is a module without checks.
 	Checks []Check
 	// Hooks are the module's hooks, in the order wat hook invokes them for
-	// an event that several of them handle, and the events wat install
-	// registers for an enabled module are the Targets of its enabled hooks.
-	// The zero value is a module without hooks.
+	// an event that several of them handle. They are active whenever the
+	// repository enables the module, and the events wat install registers for
+	// it are their Targets. The zero value is a module without hooks.
 	Hooks []Hook
 }
 
@@ -123,18 +123,9 @@ func Validate(mods []Module) error {
 			}
 		}
 
-		hooks := make(map[string]bool, len(m.Hooks))
-		for _, h := range m.Hooks {
-			name := h.HookName()
-			if !ValidName(name) {
-				return fmt.Errorf("module %q: hook name %q is invalid: use lower-case letters, digits and single hyphens", m.Name, name)
-			}
-			if hooks[name] {
-				return fmt.Errorf("module %q: hook %q is defined more than once", m.Name, name)
-			}
-			hooks[name] = true
+		for i, h := range m.Hooks {
 			if len(h.Targets()) == 0 {
-				return fmt.Errorf("module %q: hook %q targets no native event", m.Name, name)
+				return fmt.Errorf("module %q: hook %d targets no native event", m.Name, i+1)
 			}
 		}
 	}

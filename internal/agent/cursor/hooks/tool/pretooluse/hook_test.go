@@ -21,7 +21,7 @@ func TestHook_InvokeDecodedEvent(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got Event
-	h := Hook{Name: "guard", Run: func(_ context.Context, _ module.Env, e Event) (Output, error) {
+	h := Hook{Run: func(_ context.Context, _ module.Env, e Event) (Output, error) {
 		got = e
 		return Deny("no"), nil
 	}}

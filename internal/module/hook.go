@@ -24,12 +24,6 @@ type Env interface {
 // payload with the Decode of the Target it selected and passes the result to
 // Invoke.
 type Hook interface {
-	// HookName is the hook's name within its module and the key of its
-	// [hooks.<name>] table in the module's config. It is never empty.
-	HookName() string
-	// HookSummary is a one-line description of what the hook does. It may be
-	// empty.
-	HookSummary() string
 	// Targets lists the native events the hook handles, one for a hook of a
 	// native event package. It is never empty.
 	Targets() []hookkit.Target
@@ -60,24 +54,12 @@ type TargetEvent interface {
 // by comparing the result with the zero value of O, which would panic on a
 // non-comparable struct.
 type ResultHook[E TargetEvent, O hookkit.Output] struct {
-	// Name identifies the hook within its module and is the key of its
-	// [hooks.<Name>] table in the module's config. It must be non-empty and
-	// unique within the module.
-	Name string
-	// Summary is a one-line description of what the hook does.
-	Summary string
 	// Run handles one decoded event. env gives access to the repository and
 	// the checks of the hook's module. The zero value of O (nil) means the
 	// hook has no opinion; a non-nil error means the hook failed and its
 	// output is ignored. Run must be non-nil.
 	Run func(ctx context.Context, env Env, e E) (O, error)
 }
-
-// HookName returns h.Name.
-func (h ResultHook[E, O]) HookName() string { return h.Name }
-
-// HookSummary returns h.Summary.
-func (h ResultHook[E, O]) HookSummary() string { return h.Summary }
 
 // Targets returns the single native event of E.
 func (ResultHook[E, O]) Targets() []hookkit.Target { return targetsOf[E]() }
@@ -88,12 +70,12 @@ func (ResultHook[E, O]) Targets() []hookkit.Target { return targetsOf[E]() }
 // non-nil interface that holds a nil value; an error from Run returns a nil
 // Output with that error.
 func (h ResultHook[E, O]) Invoke(ctx context.Context, env Env, _ hookkit.Target, ev hookkit.Event) (hookkit.Output, error) {
-	e, err := eventAs[E](h.Name, ev)
+	e, err := eventAs[E](ev)
 	if err != nil {
 		return nil, err
 	}
 	if h.Run == nil {
-		return nil, noRunError[E](h.Name)
+		return nil, noRunError[E]()
 	}
 	out, err := h.Run(ctx, env, e)
 	if err != nil {
@@ -110,23 +92,11 @@ func (h ResultHook[E, O]) Invoke(ctx context.Context, env Env, _ hookkit.Target,
 // the hook only observes. Native event packages instantiate it as
 // `type Hook = module.ObserveHook[Event]`.
 type ObserveHook[E TargetEvent] struct {
-	// Name identifies the hook within its module and is the key of its
-	// [hooks.<Name>] table in the module's config. It must be non-empty and
-	// unique within the module.
-	Name string
-	// Summary is a one-line description of what the hook does.
-	Summary string
 	// Run handles one decoded event. env gives access to the repository and
 	// the checks of the hook's module. A non-nil error means the hook failed.
 	// Run must be non-nil.
 	Run func(ctx context.Context, env Env, e E) error
 }
-
-// HookName returns h.Name.
-func (h ObserveHook[E]) HookName() string { return h.Name }
-
-// HookSummary returns h.Summary.
-func (h ObserveHook[E]) HookSummary() string { return h.Summary }
 
 // Targets returns the single native event of E.
 func (ObserveHook[E]) Targets() []hookkit.Target { return targetsOf[E]() }
@@ -135,12 +105,12 @@ func (ObserveHook[E]) Targets() []hookkit.Target { return targetsOf[E]() }
 // E's Target. It returns an error when ev is not an E or h.Run is nil, and
 // otherwise Run's error. The Output is always nil.
 func (h ObserveHook[E]) Invoke(ctx context.Context, env Env, _ hookkit.Target, ev hookkit.Event) (hookkit.Output, error) {
-	e, err := eventAs[E](h.Name, ev)
+	e, err := eventAs[E](ev)
 	if err != nil {
 		return nil, err
 	}
 	if h.Run == nil {
-		return nil, noRunError[E](h.Name)
+		return nil, noRunError[E]()
 	}
 	return nil, h.Run(ctx, env, e)
 }
@@ -150,18 +120,100 @@ func targetsOf[E TargetEvent]() []hookkit.Target {
 	return []hookkit.Target{zero.Target()}
 }
 
-func eventAs[E TargetEvent](name string, ev hookkit.Event) (E, error) {
+func eventAs[E TargetEvent](ev hookkit.Event) (E, error) {
 	e, ok := ev.(E)
 	if !ok {
 		var zero E
 		t := zero.Target()
-		return e, fmt.Errorf("%s %s hook %q: got event %T, want %T", t.Agent, t.Event, name, ev, zero)
+		return e, fmt.Errorf("%s %s hook: got event %T, want %T", t.Agent, t.Event, ev, zero)
 	}
 	return e, nil
 }
 
-func noRunError[E TargetEvent](name string) error {
+func noRunError[E TargetEvent]() error {
 	var zero E
 	t := zero.Target()
-	return fmt.Errorf("%s %s hook %q: Run is nil", t.Agent, t.Event, name)
+	return fmt.Errorf("%s %s hook: Run is nil", t.Agent, t.Event)
+}
+
+// Group is one hook made of the hooks of several native events, such as the
+// native hooks a portable event package builds for the agents it covers. Its
+// Targets are those of its hooks in order, and Invoke runs the first hook that
+// handles the Target it is given. The zero Group targets nothing.
+type Group []Hook
+
+// Targets returns the Targets of every hook of g, in order.
+func (g Group) Targets() []hookkit.Target {
+	var out []hookkit.Target
+	for _, h := range g {
+		out = append(out, h.Targets()...)
+	}
+	return out
+}
+
+// Invoke calls Invoke of the first hook of g whose Targets include t, which
+// is matched by agent and event name. It returns an error when no hook of g
+// handles t.
+func (g Group) Invoke(ctx context.Context, env Env, t hookkit.Target, ev hookkit.Event) (hookkit.Output, error) {
+	for _, h := range g {
+		for _, ht := range h.Targets() {
+			if ht.Agent == t.Agent && ht.Event == t.Event {
+				return h.Invoke(ctx, env, t, ev)
+			}
+		}
+	}
+	return nil, fmt.Errorf("no hook handles %s %s", t.Agent, t.Event)
+}
+
+// PortableHook is a Hook declared against a portable event instead of native
+// ones, such as the Hook of a package under internal/portable. It has no Targets
+// of its own, and Invoke fails: wat replaces it with the native hooks of the
+// agents that support its event, using their Manifests, before it validates,
+// installs or runs anything.
+type PortableHook interface {
+	Hook
+	// PortableEvent names the portable event the hook handles, for example
+	// "PreTool". It is never empty.
+	PortableEvent() string
+}
+
+// Manifest is how one agent adopts portable hooks. Each agent declares its own,
+// and wat consults it to resolve the PortableHooks of modules.
+type Manifest interface {
+	// Adopt returns the native hook of the agent that runs h, and false when
+	// the agent has no native event for h's portable event or does not know h.
+	Adopt(h PortableHook) (Hook, bool)
+}
+
+// Resolve returns mods with every PortableHook in their Hooks replaced, in
+// place, by a Group of the hooks that the manifests adopt it as, in manifest
+// order. That Group targets nothing when no manifest adopts the hook, which
+// Validate rejects. Other hooks are kept. Neither mods nor their Hooks slices
+// are modified.
+func Resolve(mods []Module, manifests ...Manifest) []Module {
+	out := make([]Module, len(mods))
+	for i, m := range mods {
+		out[i] = m
+		if m.Hooks == nil {
+			continue
+		}
+		out[i].Hooks = make([]Hook, len(m.Hooks))
+		for j, h := range m.Hooks {
+			out[i].Hooks[j] = h
+			if p, ok := h.(PortableHook); ok {
+				out[i].Hooks[j] = adopted(p, manifests)
+			}
+		}
+	}
+	return out
+}
+
+func adopted(h PortableHook, manifests []Manifest) Group {
+	var g Group
+	for _, m := range manifests {
+		if native, ok := m.Adopt(h); ok {
+			g = append(g, native)
+		}
+	}
+	return g
 }

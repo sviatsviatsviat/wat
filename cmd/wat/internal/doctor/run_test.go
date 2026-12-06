@@ -3,6 +3,9 @@ package doctor
 import (
 	"context"
 	"encoding/json"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"os"
 	"path/filepath"
 	"testing"
@@ -13,14 +16,14 @@ import (
 )
 
 // demoOn is the config file of module demo that enables its one hook.
-const demoOn = "[hooks.log]\nenabled = true\n"
+const demoOn = ""
 
 func testModules() []module.Module {
 	return []module.Module{
 		{
 			Name: "demo",
 			Hooks: []module.Hook{
-				sessionend.Hook{Name: "log", Run: func(context.Context, module.Env, sessionend.Event) error { return nil }},
+				sessionEndHook(),
 			},
 		},
 		{Name: "bare"},
@@ -132,15 +135,9 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 	}
 }
 
-func TestRun_disabledHookExpectsNoEntries(t *testing.T) {
-	// demo.toml enables the module but not its hook, so no entry is expected.
-	dir := writeProject(t, map[string]string{"demo.toml": "[hooks.log]\nenabled = false\n"})
-	results := Run(runDeps(dir), testModules())
-
-	if FailCount(results) != 0 || statusCount(results, Warn) != 0 {
-		t.Fatalf("a module without enabled hooks must pass cleanly: %#v", results)
-	}
-	if !hasMessageContaining(results, "1 module(s) enabled") || !hasMessageContaining(results, "no enabled hook") {
-		t.Fatalf("results = %#v", results)
-	}
+// sessionEndHook is a portable SessionEnd hook resolved for every agent.
+func sessionEndHook() module.Hook {
+	run := func(context.Context, module.Env, sessionend.Event) error { return nil }
+	return module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{sessionend.Hook{Run: run}}}},
+		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())[0].Hooks[0]
 }

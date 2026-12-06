@@ -1,4 +1,4 @@
-// Package posttool is the portable PostTool hook: a module lists a Hook and
+// Package posttool is the portable PostTool hook: a module lists the hook that each agent's manifest builds and
 // wat runs it after a tool call, for Claude Code PostToolUse, GitHub Copilot
 // PostToolUse and Cursor postToolUse, afterMCPExecution and afterFileEdit.
 //

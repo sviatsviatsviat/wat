@@ -51,7 +51,7 @@ func useHookDeps(t *testing.T, root, stdin string, mods []module.Module) {
 
 func hookModule() []module.Module {
 	return []module.Module{{Name: "demo", Hooks: []module.Hook{
-		teammateidle.Hook{Name: "block", Run: func(context.Context, module.Env, teammateidle.Event) (teammateidle.Output, error) {
+		teammateidle.Hook{Run: func(context.Context, module.Env, teammateidle.Event) (teammateidle.Output, error) {
 			return teammateidle.Block("keep working"), nil
 		}},
 	}}}
@@ -150,7 +150,7 @@ func TestRunHook_exitCodes(t *testing.T) {
 				t.Fatal(err)
 			}
 			if tt.enabled {
-				if err := os.WriteFile(filepath.Join(root, ".wat", "demo.toml"), []byte("[hooks.block]\nenabled = true\n"), 0o600); err != nil {
+				if err := os.WriteFile(filepath.Join(root, ".wat", "demo.toml"), []byte(""), 0o600); err != nil {
 					t.Fatal(err)
 				}
 			}

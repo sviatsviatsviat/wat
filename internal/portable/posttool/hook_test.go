@@ -2,6 +2,9 @@ package posttool_test
 
 import (
 	"context"
+	claudeportable "github.com/sviatsviatsviat/wat/internal/agent/claude/portable"
+	copilotportable "github.com/sviatsviatsviat/wat/internal/agent/copilot/portable"
+	cursorportable "github.com/sviatsviatsviat/wat/internal/agent/cursor/portable"
 	"testing"
 
 	claudepost "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/tool/posttooluse"
@@ -22,24 +25,24 @@ var cases = []hooktest.Case{
 	{Target: cursoredit.Target(), Payload: `{"hook_event_name":"afterFileEdit","conversation_id":"c1","file_path":"/w/a.go","edits":[{"old_string":"a","new_string":"b"}]}`},
 }
 
-func hookReturning(res *posttool.Result) posttool.Hook {
-	return posttool.Hook{Name: "h", Run: func(context.Context, module.Env, posttool.Event) (*posttool.Result, error) {
+func hookReturning(res *posttool.Result) module.Hook {
+	return newHook(func(context.Context, module.Env, posttool.Event) (*posttool.Result, error) {
 		return res, nil
-	}}
+	})
 }
 
 func TestHook_Targets(t *testing.T) {
-	hooktest.RequireTargets(t, posttool.Hook{Name: "h"}, "claude/PostToolUse", "copilot/PostToolUse", "cursor/postToolUse", "cursor/afterMCPExecution", "cursor/afterFileEdit")
+	hooktest.RequireTargets(t, newHook(nil), "claude/PostToolUse", "copilot/PostToolUse", "cursor/postToolUse", "cursor/afterMCPExecution", "cursor/afterFileEdit")
 }
 
 func TestHook_Contract(t *testing.T) {
 	hooktest.Contract(t, cases, func(run func(hooktest.Observed) error) module.Hook {
 		if run == nil {
-			return posttool.Hook{Name: "h"}
+			return newHook(nil)
 		}
-		return posttool.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e posttool.Event) (*posttool.Result, error) {
+		return newHook(func(_ context.Context, _ module.Env, e posttool.Event) (*posttool.Result, error) {
 			return nil, run(hooktest.Observed{Agent: e.Agent, Name: e.Name})
-		}}
+		})
 	})
 }
 
@@ -55,10 +58,10 @@ func TestHook_RunEvent(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
 			var got posttool.Event
-			hooktest.Invoke(t, posttool.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e posttool.Event) (*posttool.Result, error) {
+			hooktest.Invoke(t, newHook(func(_ context.Context, _ module.Env, e posttool.Event) (*posttool.Result, error) {
 				got = e
 				return nil, nil
-			}}, c)
+			}), c)
 			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
@@ -131,4 +134,12 @@ func TestHook_InvokeOutput(t *testing.T) {
 			}
 		})
 	}
+}
+
+// newHook is the hook of the portable event as wat resolves it with the manifest
+// of every agent.
+func newHook(run posttool.Run) module.Hook {
+	mods := module.Resolve([]module.Module{{Name: "t", Hooks: []module.Hook{posttool.Hook{Run: run}}}},
+		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
+	return mods[0].Hooks[0]
 }

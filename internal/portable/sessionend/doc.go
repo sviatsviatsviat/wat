@@ -1,4 +1,4 @@
-// Package sessionend is the portable SessionEnd hook: a module lists a Hook and wat runs
+// Package sessionend is the portable SessionEnd hook: a module lists the hook that each agent's manifest builds and wat runs
 // it for Claude Code SessionEnd, GitHub Copilot SessionEnd and Cursor sessionEnd.
 //
 // The hook observes only. Run receives the normalized Event (Envelope and Life (Reason; Background on Cursor))

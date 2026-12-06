@@ -10,10 +10,10 @@ The project intends to use [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `wat hook --agent <agent> --event <event>` runs the hooks of the modules that
-  `.wat/<module>.toml` files enable, and of those modules only the hooks that
-  its `[hooks.<name>]` tables enable with `enabled = true|false`, as for
-  checks; hooks not listed are disabled. Both flags are required. An event that no
-  enabled hook handles writes no response, warns on stderr and exits 0. A
+  `.wat/<module>.toml` files enable. A module's hooks are active whenever its
+  file exists and have no configuration; a `[hooks.<name>]` table is an unknown
+  key. Both flags are required. An event that no hook of an enabled module
+  handles writes no response, warns on stderr and exits 0. A
   missing `.wat/` directory, an invalid configuration, or a hook, decode, merge
   or encode error exits 1, or with `--fail-closed` the agent's deny code: 2 for
   Claude Code and Cursor, and 1 for Copilot, which blocks on exit 1 and treats
@@ -31,12 +31,12 @@ The project intends to use [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module
-  compiled into wat, enabling all of the module's checks and hooks with their
-  summaries as comments. It
+  compiled into wat, enabling all of the module's checks with their summaries as
+  comments; its hooks are active whenever the file exists. It
   never overwrites an existing file, reports each path as created or kept, and
   its `--force` flag is gone.
-- **Breaking:** `wat install` derives the events to install from the enabled
-  hooks of the enabled modules, without building anything, and writes
+- **Breaking:** `wat install` derives the events to install from the hooks
+  of the enabled modules, without building anything, and writes
   `wat hook --agent <agent> --event <event>` commands.
 - **Breaking:** `wat doctor` is reduced to the `.wat/` directory, the module
   configuration, and the installed entries against the expected events

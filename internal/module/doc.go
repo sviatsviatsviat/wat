@@ -6,6 +6,8 @@
 // locally, so they import nothing from the agent or hook packages.
 //
 // A hook is an entrypoint to a module's checks for native agent events. The
-// Hook interface is implemented by the Hook type of each native event package,
-// and Env is what wat hands a hook while it runs.
+// Hook interface is implemented by the Hook type of each native event package
+// and by Group, which joins the hooks of several events into one, and Env is
+// what wat hands a hook while it runs. A hook has no name or configuration: it
+// is active whenever the repository enables its module.
 package module

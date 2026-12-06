@@ -59,19 +59,35 @@ var (
 )
 
 func TestResultHook_Targets(t *testing.T) {
-	h := ResultHook[pingEvent, pingOutput]{Name: "ping", Summary: "pings"}
-	if h.HookName() != "ping" || h.HookSummary() != "pings" {
-		t.Fatalf("HookName = %q, HookSummary = %q", h.HookName(), h.HookSummary())
-	}
-	got := h.Targets()
+	got := ResultHook[pingEvent, pingOutput]{}.Targets()
 	if len(got) != 1 || got[0].Agent != testTarget.Agent || got[0].Event != testTarget.Event {
 		t.Fatalf("Targets = %+v", got)
 	}
 }
 
-func TestObserveHook_Summary(t *testing.T) {
-	if got := (ObserveHook[pingEvent]{Name: "log", Summary: "logs"}).HookSummary(); got != "logs" {
-		t.Fatalf("HookSummary = %q", got)
+func TestGroup(t *testing.T) {
+	ping := ResultHook[pingEvent, pingOutput]{Run: func(context.Context, Env, pingEvent) (pingOutput, error) {
+		return mapOutput{m: map[string]string{"k": "v"}}, nil
+	}}
+	other := stubHook{targets: []hookkit.Target{{Agent: "claude", Event: "Other"}}}
+	g := Group{other, ping}
+
+	targets := g.Targets()
+	if len(targets) != 2 || targets[0].Event != "Other" || targets[1].Event != "Ping" {
+		t.Fatalf("Targets = %+v, want Other then Ping", targets)
+	}
+
+	out, err := g.Invoke(context.Background(), fakeEnv{}, testTarget, pingEvent{N: 1})
+	if err != nil || out == nil {
+		t.Fatalf("Invoke(Ping) = (%v, %v), want the ping output", out, err)
+	}
+
+	_, err = g.Invoke(context.Background(), fakeEnv{}, hookkit.Target{Agent: "claude", Event: "Unknown"}, pingEvent{})
+	if err == nil {
+		t.Fatal("Invoke of an unhandled target = nil error, want an error")
+	}
+	if len(Group(nil).Targets()) != 0 {
+		t.Fatal("the zero Group has targets")
 	}
 }
 
@@ -111,7 +127,7 @@ func TestResultHook_Invoke_interfaceOutput(t *testing.T) {
 					return inner(ctx, env, e)
 				}
 			}
-			out, err := ResultHook[pingEvent, pingOutput]{Name: "ping", Run: run}.Invoke(context.Background(), fakeEnv{}, testTarget, tt.event)
+			out, err := ResultHook[pingEvent, pingOutput]{Run: run}.Invoke(context.Background(), fakeEnv{}, testTarget, tt.event)
 			checkErr(t, err, tt.wantErr, tt.anyErr)
 			if tt.wantOut == nil {
 				if out != nil {
@@ -135,7 +151,7 @@ func TestResultHook_Invoke_pointerOutput(t *testing.T) {
 		return func(context.Context, Env, pingEvent) (*textOutput, error) { return out, err }
 	}
 	invoke := func(out *textOutput, err error) (hookkit.Output, error) {
-		return ResultHook[pingEvent, *textOutput]{Name: "ping", Run: run(out, err)}.Invoke(context.Background(), fakeEnv{}, testTarget, pingEvent{})
+		return ResultHook[pingEvent, *textOutput]{Run: run(out, err)}.Invoke(context.Background(), fakeEnv{}, testTarget, pingEvent{})
 	}
 	out, err := invoke(&textOutput{text: "hi"}, nil)
 	if err != nil || out == nil || out.(*textOutput).text != "hi" {
@@ -164,9 +180,9 @@ func TestObserveHook_Invoke(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := ObserveHook[pingEvent]{Name: "log", Run: tt.run}
-			if len(h.Targets()) != 1 || h.Targets()[0].Event != "Ping" || h.HookName() != "log" {
-				t.Fatalf("Targets = %+v, HookName = %q", h.Targets(), h.HookName())
+			h := ObserveHook[pingEvent]{Run: tt.run}
+			if len(h.Targets()) != 1 || h.Targets()[0].Event != "Ping" {
+				t.Fatalf("Targets = %+v", h.Targets())
 			}
 			out, err := h.Invoke(context.Background(), fakeEnv{}, testTarget, tt.event)
 			checkErr(t, err, tt.wantErr, tt.anyErr)
@@ -193,5 +209,60 @@ func checkErr(t *testing.T, err, want error, anyErr bool) {
 		}
 	case err != nil:
 		t.Fatal(err)
+	}
+}
+
+// portableStub is a PortableHook, as the Hook of a portable event package is.
+type portableStub struct{ event string }
+
+func (portableStub) Targets() []hookkit.Target { return nil }
+func (portableStub) Invoke(context.Context, Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
+	return nil, errors.New("unresolved")
+}
+func (h portableStub) PortableEvent() string { return h.event }
+
+// stubManifest adopts the portableStubs of its events as a hook that targets
+// its agent's event of the same name.
+type stubManifest struct {
+	agent  string
+	events []string
+}
+
+func (m stubManifest) Adopt(h PortableHook) (Hook, bool) {
+	for _, e := range m.events {
+		if e == h.PortableEvent() {
+			return stubHook{targets: []hookkit.Target{{Agent: m.agent, Event: e}}}, true
+		}
+	}
+	return nil, false
+}
+
+func TestResolve(t *testing.T) {
+	native := stubHook{targets: []hookkit.Target{{Agent: "claude", Event: "Native"}}}
+	mods := []Module{{Name: "gh", Hooks: []Hook{native, portableStub{"Stop"}, portableStub{"Nobody"}}}, {Name: "bare"}}
+	got := Resolve(mods, stubManifest{"claude", []string{"Stop"}}, stubManifest{"cursor", []string{"Stop", "Other"}})
+
+	hooks := got[0].Hooks
+	if len(hooks) != 3 || hooks[0].Targets()[0].Event != "Native" {
+		t.Fatalf("hooks = %#v, want the native hook kept first", hooks)
+	}
+	var stop []string
+	for _, target := range hooks[1].Targets() {
+		stop = append(stop, target.Agent+"/"+target.Event)
+	}
+	if len(stop) != 2 || stop[0] != "claude/Stop" || stop[1] != "cursor/Stop" {
+		t.Fatalf("resolved Stop targets = %v, want claude then cursor", stop)
+	}
+	if len(hooks[2].Targets()) != 0 {
+		t.Fatal("a portable hook no manifest adopts must target nothing")
+	}
+	if err := Validate(got); err == nil {
+		t.Fatal("Validate accepted a portable hook that no agent adopts")
+	}
+	if got[1].Name != "bare" || got[1].Hooks != nil {
+		t.Fatalf("module without hooks = %+v", got[1])
+	}
+	if _, ok := mods[0].Hooks[1].(portableStub); !ok {
+		t.Fatal("Resolve modified the caller's hooks")
 	}
 }

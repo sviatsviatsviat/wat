@@ -11,7 +11,6 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/dialect"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 // watHookDepsFn builds the dependencies of wat hook. Tests replace it to
@@ -20,7 +19,7 @@ var watHookDepsFn = func() hookcmd.Deps {
 	return hookcmd.Deps{
 		Project: project.DefaultDeps(),
 		Config:  config.DefaultDeps(),
-		Modules: modules.All(),
+		Modules: compiledModules(),
 		Stdin:   os.Stdin,
 		Stdout:  stdout,
 		Stderr:  stderr,
@@ -36,11 +35,11 @@ func newHookCmd() *subcommandRunner {
 	return &subcommandRunner{
 		name:    "hook",
 		summary: "run the enabled modules' hooks for one agent event",
-		long: "Run the hooks that the repository's .wat/<module>.toml files enable with [hooks.<name>] tables, for\n" +
+		long: "Run the hooks of the modules that the repository's .wat/<module>.toml files enable, for\n" +
 			"one native event that an agent reports, reading the event payload from stdin.\n\n" +
 			"Installed commands pass --agent and --event, and both are required. wat reads the payload once,\n" +
 			"runs every hook that handles the event in module order, merges their responses, writes one\n" +
-			"response to stdout and exits with the agent's code. An event that no enabled hook handles writes\n" +
+			"response to stdout and exits with the agent's code. An event that no hook of an enabled module handles writes\n" +
 			"no response, warns on stderr and exits 0.\n\n" +
 			"A hook, decode, merge or encode error exits 1, which Claude Code and Cursor treat as fail-open, and\n" +
 			"so does a missing .wat/ directory or invalid configuration. With --fail-closed these failures exit\n" +

@@ -78,8 +78,6 @@ type fakeHook struct {
 	run     func(ctx context.Context, env module.Env, ev hookkit.Event) (hookkit.Output, error)
 }
 
-func (h fakeHook) HookName() string          { return h.name }
-func (fakeHook) HookSummary() string         { return "" }
 func (h fakeHook) Targets() []hookkit.Target { return h.targets }
 func (h fakeHook) Invoke(ctx context.Context, env module.Env, _ hookkit.Target, ev hookkit.Event) (hookkit.Output, error) {
 	return h.run(ctx, env, ev)
@@ -106,7 +104,7 @@ func hook(name string, run func(context.Context, module.Env, hookkit.Event) (hoo
 func cfg(mods ...config.Enabled) *config.Config { return &config.Config{Modules: mods} }
 
 func enabled(name string, hooks ...module.Hook) config.Enabled {
-	return config.Enabled{Module: module.Module{Name: name}, Hooks: hooks}
+	return config.Enabled{Module: module.Module{Name: name, Hooks: hooks}}
 }
 
 type result struct {
@@ -297,7 +295,7 @@ func TestRun_failuresExitOne(t *testing.T) {
 		stdin string
 		want  string
 	}{
-		{"hook error", cfg(enabled("a", hook("h", boom))), `{}`, "hook h: boom"},
+		{"hook error", cfg(enabled("a", hook("h", boom))), `{}`, "module a: TestEvent: boom"},
 		{"empty stdin", cfg(enabled("a", hook("h", returning(nil)))), ``, "empty stdin"},
 		{"decode error", cfg(enabled("a", badDecode)), `{}`, "decode: not json"},
 		{
