@@ -34,12 +34,8 @@ go.work.sum
 # Local design and task tracking (not committed)
 /plan/
 
-# wat project cache
-.wat/.cache/
-
 # Editor/IDE
 # .idea/
 # .vscode/
 
-/.cursor/hooks/state/
 .cache/

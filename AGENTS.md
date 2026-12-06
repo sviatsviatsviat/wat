@@ -1,93 +1,61 @@
 # Repository instructions
 
-`wat` is a Go 1.26 module (`github.com/sviatsviatsviat/wat`) for authoring and
-installing hook scripts across Claude Code, GitHub Copilot, and Cursor.
+wat is a Go 1.26 module (`github.com/sviatsviatsviat/wat`) and CLI for writing agent hook handlers in Go once and installing them into Claude Code, GitHub Copilot and Cursor. Its users are hook authors, who run the CLI on a `.wat/` project, and Go developers, who import the SDK; both see the CLI, the public SDK packages and the hook output the agents receive.
 
 Read these committed references before changing behavior:
 
-- [Architecture](docs/architecture.md) for package ownership, dependencies, and
-  extension patterns.
-- [SDK API](docs/sdk.md) for the public author-facing contract.
-- [Using wat](docs/usage.md) for CLI behavior.
-- [Agent protocols](docs/agent-formats.md) for codec and normalization facts.
-- [Claude protocols](docs/agents/claude.md) for Claude Code-native host behavior.
-- [Copilot protocols](docs/agents/copilot.md) for Copilot-native host behavior.
-- [Cursor protocols](docs/agents/cursor.md) for Cursor-native host behavior.
-- [Contributing](CONTRIBUTING.md) for tests, docs, changelog, commits, and CI.
+- [Architecture](docs/architecture.md): dependency direction, package ownership, the core patterns and the invariants.
+- The code of the package you touch: its godoc and comments describe its behavior and contracts. Packages have no separate specifications; do not add one.
+- The public contract is in the code: godoc for the SDK (`go doc github.com/sviatsviatsviat/wat/sdk/agnostic`; each package's `doc.go` lists its registration methods) and `wat help` and `wat <command> -h` for the CLI.
+- [CHANGELOG](CHANGELOG.md): what each release changed for users.
 
-## Package map
+## Commands
 
-- `cmd/wat`: thin CLI entrypoints; behavior lives in focused
-  `cmd/wat/internal/*` packages.
-- `sdk/run`: process dispatch and registration manifests.
-- `sdk/claude`, `sdk/copilot`, `sdk/cursor`: native protocol owners and public
-  facades.
-- `sdk/agnostic`: portable model and fan-out adapters; depends on all native
-  SDKs.
-- `sdk/agnostic/tools`: canonical portable tool names and typed inputs.
-- `internal/hookkit`: module-private codec, handler, merge, and normalization
-  machinery.
-- `e2e`: public CLI and hook end-to-end tests (real `wat` binary + `.wat/`
-  project). Package-local tests stay injected and non-social. Fixture payloads
-  for e2e-only cases live under `e2e/testdata/`.
-- `.wat/testdata`: project-local fixtures and optional `*.expect.json` sidecars
-  for `wat test` (excluded from the hook binary cache key).
+- Full check, run after the final change and before saying done: `go vet ./... && go test ./... && golangci-lint run ./... && go build ./cmd/wat`. The Linux [Dev Container](.devcontainer/README.md) is the authoritative environment; CI also runs `govulncheck`, and `go test ./...` on Windows.
+- One package: `go test ./cmd/wat/internal/hooktest`. By name: `go test ./sdk/claude/... -run TestDecode_PreToolUse`. End to end, which builds the real CLI: `go test ./e2e`.
+- Lint alone: `golangci-lint run ./...`. Outside the Dev Container, install the pinned version: `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2`.
+- Godoc as users see it: `go doc github.com/sviatsviatsviat/wat/sdk/agnostic`.
 
-## Non-negotiable boundaries
+## How we build things (copy these, not nearby code)
 
-- Native SDKs must not import `sdk/agnostic`.
-- Native wire decoding, output encoding, merge, and exit behavior belong to the
-  owning native SDK.
-- Portable APIs expose only behavior all three agents can represent.
-- CLI install/test/doctor derive registered events from `run.Inspect`; do not
-  maintain a second event table.
-- Keep registration and package initialization free of external side effects.
-- CLI command files parse flags and map exit codes; inject I/O, filesystem,
-  environment, and process dependencies in internal implementations.
-- Every exported identifier has lead-name godoc; package overviews go in
-  `doc.go`. Follow [Contributing](CONTRIBUTING.md#documentation-and-godoc) for
-  the canonical rule and enforced checks.
-- Result/merge operations must not mutate caller-owned maps or slices.
-- Registerable hook packages always put `RegisterHandler` in `bind.go`
-  (observe-only: `RegisterObserve`; result-emitting: `RegisterWith`). `event.go`
-  is types + codec register/decode only — never registration. Observe-only
-  packages omit `results.go`/`output.go`, not `bind.go`.
-- Do not add custom `UnmarshalJSON` on hook event structs for duration or field
-  presence; follow
-  [Native hook layout](CONTRIBUTING.md#native-hook-layout).
+- **Native event:** one package per event under `sdk/<agent>/internal/hooks/<domain>/<event>/`. `event.go` holds the native input, `EventName` and the codec `register`/decode, never registration. `bind.go` holds `RegisterHandler`, which calls `register(d.Codec())` and then `hookkit.RegisterObserve` (observe-only) or `hookkit.RegisterWith` (result-emitting). A result-emitting event adds `results.go`, the hook-scoped builder, and `output.go`, the sealed output with fluent `With*` methods; an observe-only event omits those two files, not `bind.go`. Copy [pretooluse](sdk/claude/internal/hooks/tool/pretooluse/) (result-emitting) and [sessionend](sdk/claude/internal/hooks/session/sessionend/) (observe-only). Alias the public types from the SDK root ([export_hooks_tool.go](sdk/claude/export_hooks_tool.go)) and add the `UseHooks` method in [hooks.go](sdk/claude/hooks.go) and to the registration list in the package's `doc.go` when authors register it.
+- **Field presence and durations:** no custom `UnmarshalJSON` on hook event structs. Normalize in the codec's `DecodeEvent` after-callback with helpers such as `hookkit.RawObjectField`. A wire field cluster that several events of one SDK share is one embed in that SDK's `internal/event`, with its decode helpers on the embed; copy `DurationFields` in [duration.go](sdk/cursor/internal/event/duration.go). Embeds are never shared across SDKs.
+- **Portable event:** the normalized event and narrow result interfaces in `sdk/agnostic/internal/model`, one adapter per agent in `sdk/agnostic/internal/<agent>`, fanned out from the root `On*` method and listed, with its native events, in [doc.go](sdk/agnostic/doc.go). Copy PreCompact: [precompact.go](sdk/agnostic/precompact.go), [model](sdk/agnostic/internal/model/precompact.go), and the [claude](sdk/agnostic/internal/claude/precompact.go), [copilot](sdk/agnostic/internal/copilot/precompact.go) and [cursor](sdk/agnostic/internal/cursor/precompact.go) adapters. Test the native expansion with `run.Inspect` as in [hooks_manifest_test.go](sdk/agnostic/hooks_manifest_test.go).
+- **CLI command:** `cmd/wat/<command>.go` parses flags, prints help and maps exit codes; the behavior lives in a `cmd/wat/internal/<package>` with I/O, environment, file system and process functions injected. Copy [test.go](cmd/wat/test.go) and [hooktest](cmd/wat/internal/hooktest/). Help goes to stdout with exit 0, invalid usage to stderr with exit 1. The public flow is covered in `e2e/` as in [hooks_test.go](e2e/hooks_test.go).
+- **Unit tests:** beside the package, with I/O, environment, file system and process functions injected, `t.TempDir()`, inline JSON and table-driven `t.Run` cases; never `wat init`, a module `replace` or a real hook build. Copy [hooktest_test.go](cmd/wat/internal/hooktest/hooktest_test.go). A native event's test covers decode, the builder's output, the encoded JSON and the exit code: copy [pretooluse/event_test.go](sdk/claude/internal/hooks/tool/pretooluse/event_test.go). A merge snapshots the caller's maps and slices and asserts them unchanged: copy [merge_test.go](internal/hookkit/merge_test.go). A command asserts the exact exit code and what each of stdout and stderr holds: copy [version_test.go](cmd/wat/version_test.go).
+- **End-to-end tests:** build the real `cmd/wat`, scaffold a `.wat/` project and run the command or hook, as in [hooks_test.go](e2e/hooks_test.go); reusable native payloads go in `e2e/testdata/`. CI also runs the tests on Windows: no hard-coded `/` paths, shells or executable names.
+- **Godoc:** lint checks that every exported identifier has a comment leading with its name; the comment must also say what the name cannot: what `nil` or the zero value means, units and limits, the exit code or side effect a caller chooses. Copy `Noop` in [pretooluse/results.go](sdk/claude/internal/hooks/tool/pretooluse/results.go). A package overview in `doc.go` says how to use the package, as [sdk/run/doc.go](sdk/run/doc.go) does. Copyable author workflows are compiled `Example` functions, as in [example_test.go](sdk/claude/example_test.go).
 
-## Required verification
+## Starting a change
 
-```bash
-go vet ./...
-go test ./...
-golangci-lint run ./...
-go build ./cmd/wat
-```
+- One branch per change, `<type>/<slug>`, from `main` updated from `origin` (`git pull --ff-only`). When the change is done, push the branch and open a pull request against `main`. The user reviews and merges; never merge a pull request or push to `main`.
+- Inspect the execution path you change, its callers and its tests. For a bug, reproduce it, or state what prevents reproduction.
+- A native protocol fact comes from the host's documentation or a captured payload, not from another agent's protocol or memory. Record it, with its link, in the godoc of the code that relies on it.
+- Stop and ask when the request is ambiguous about anything a user can see: a public SDK identifier, a CLI flag, output or exit code, the native config `wat install` writes, or the output a hook returns to an agent. Also before a change to a dependency edge or an [invariant](docs/architecture.md#architectural-invariants), and before giving a portable API behavior that one of the three agents cannot represent.
+- Ask each decision as a poll question: the options concrete and exclusive, your recommendation first.
+- Use the gitignored `plan/` for scratch notes. Durable decisions go into `docs/` or an ADR (the [adr skill](.agents/skills/adr/SKILL.md)).
 
-Install the pinned linter outside the Dev Container:
+## Writing the change
 
-```bash
-go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
-```
+- **Scope:** implement the requested behavior and the supporting changes it needs. No drive-by refactors, renames or reformatting, and do not "fix" another package's design in passing; note it for the user.
+- **Simplicity:** the simplest implementation that satisfies the current requirements, reusing the existing packages and helpers. No speculative events, options or compatibility behavior. A new abstraction (interface, generic parameter, option, helper package) needs a concrete responsibility or boundary, or two real call sites today; say which in the plan. Remove what your change made dead.
+- **Dependencies:** the module has no third-party runtime dependencies. A new `require` in `go.mod` needs an ADR and the user's consent. Tool and GitHub Action versions are exact (the [ci-pins skill](.agents/skills/ci-pins/SKILL.md)).
+- **Failures:** return errors and handle them at the boundaries: the command's exit-code mapping, `run.Serve`'s process exit, `wat doctor`'s report. Never hide a failure behind a successful-looking default, such as an empty event for a payload that did not decode or a skipped config entry reported as installed.
+- **Side effects:** registration and package initialization have none, and result and merge operations never mutate caller-owned maps or slices.
+- **Comments:** every exported identifier has godoc that leads with its name and states its meaning: what it represents, its units and limits, what `nil` or the zero value means. Restating the name does not count. All other comments explain why, never what.
+- **Checks:** never suppress, skip or loosen a check (vet, lint, tests, govulncheck) to get green. If you think a check is wrong, stop and ask, quoting the exact error.
+- **Exemptions need the user's consent.** Never add or widen an exemption without the user saying yes to that specific exemption: a `//nolint`, `//lint:ignore` or `#nosec` directive; an `exclusions` rule, path or preset, a disabled linter or check in `.golangci.yml`; a `t.Skip`, or a build constraint or `testing.Short` guard that keeps a test from running in CI; a narrowed CI command; or a loosened threshold. Listing an exception in a proposal is not consent. If you believe a suppression is needed, say why; the user decides.
+- **Decision records need the user's consent to change:** editing, deleting or renaming an ADR in `docs/decisions/` that is on `main`.
 
-Use focused package tests while iterating, then run the complete suite
-(including `./e2e`). New public behavior requires real behavior tests and
-documentation in the same change. The Linux Dev Container is the authoritative
-full-suite environment (lint, govulncheck, `.wat` fixture loop). CI also runs
-`go test ./...` and `go build ./cmd/wat` on Windows for CLI and e2e coverage.
+## Finishing
 
-## Change hygiene
-
-- User-visible CLI, SDK, hook protocol, or security behavior belongs in
-  `CHANGELOG.md`. Internal refactors, CI, tests, docs-only edits, and agent
-  tooling do not.
-- Update README/guides/godoc together when their described behavior changes.
-- Keep GitHub Actions and tool versions exactly pinned. A dependency bump
-  updates every reference to that dependency in the same change.
-- Use conventional commits with imperative subjects: `feat:`, `fix:`,
-  `refactor:`, `test:`, `docs:`, or `chore:`.
-- Pull request summaries cover the full branch and list verification.
-
-Local design notes may use the gitignored `plan/` directory, but current
-architecture and behavior must be documented in committed files.
+- **Tests:** behavior tests for the changed behavior and for credible regression risks, at the layers "How we build things" shows. For a bug fix, show that the regression test fails without the fix. Fixtures are small and synthetic, never captured sessions with real paths or prompts.
+- **Docs:** docs hold only what code cannot say: the design and the contracts across packages. A native protocol fact belongs in the godoc of the code that relies on it. Never restate godoc, help text or file layouts in a document, and do not document planned behavior as shipped. A change to public behavior updates in the same change its godoc, command help and the README where it summarizes it. Add no new Markdown files unless the user asks.
+- **Changelog:** a change a user can observe gets an entry under `[Unreleased]`, as the [changelog skill](.agents/skills/changelog/SKILL.md) says.
+- **Review (Claude Code):** once the full check is green and you have inspected the diff, run the `reviewer` subagent ([.claude/agents/reviewer.md](.claude/agents/reviewer.md)) before committing. Give it the user's request, the plan in `plan/` and any decision the user made along the way, but not your reasoning, so it reads the change fresh.
+  - Each finding is a claim to check, not an order. Fix it, or rebut it with the rule or user decision that allows the change.
+  - After fixing, run the full check again and send the fixes and rebuttals to the same reviewer with SendMessage, so it judges them against its own findings. Commit when it replies `no findings`.
+  - When you and the reviewer disagree, the user judges: a finding it keeps open after your rebuttal, or anything still open after three rounds. Ask with one poll question per finding, your position and the reviewer's as the options. A finding about an exemption or anything under "Stop and ask" goes to the user without a rebuttal round.
+- **Commits:** conventional commits, as the [conventional-commits skill](.agents/skills/conventional-commits/SKILL.md) says. A pull request description covers the whole branch and lists the verification.
+- **Done means:** the full check is green, the request is met, the complete diff (including new files) is inspected and limited to it, the docs and changelog are updated, and in Claude Code the reviewer has no open findings or the user ruled on them.
+- **Report** the behavior changed, the verification performed with results, in Claude Code the review findings you fixed, the ones the reviewer withdrew and the user's rulings, and what was not checked: Windows (CI only), govulncheck outside the Dev Container, a live session of Claude Code, Copilot or Cursor running the hook.
