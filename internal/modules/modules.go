@@ -1,10 +1,20 @@
 package modules
 
+import (
+	"github.com/sviatsviatsviat/wat/internal/modules/docs"
+	"github.com/sviatsviatsviat/wat/internal/modules/files"
+)
+
 // All returns every module compiled into wat, in the order wat runs their
-// checks. The list is empty until a module is added to it, and callers may
-// modify the returned slice. A module lists a portable hook as the Hook of a
-// package under internal/hookapis/portable, which cmd/wat resolves with the
-// agents' manifests (see Resolve) before using the modules.
+// checks. Each call returns a new slice that callers may modify. A module's
+// checks and hooks live in its package under internal/modules, named after
+// the module; this list gives the module its name and summary. A module lists
+// a portable hook as the Hook of a package under internal/hookapis/portable,
+// which cmd/wat resolves with the agents' manifests (see Resolve) before using
+// the modules.
 func All() []Module {
-	return []Module{}
+	return []Module{
+		{Name: "docs", Summary: "Markdown documentation stays consistent with the repository's files.", Checks: docs.Checks()},
+		{Name: "files", Summary: "The files git tracks stay small.", Checks: files.Checks()},
+	}
 }

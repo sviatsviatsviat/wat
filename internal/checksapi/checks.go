@@ -32,32 +32,3 @@ type Finding struct {
 	// Message says what is wrong.
 	Message string
 }
-
-// Repo is the repository a check inspects and the sink for its findings. A
-// Repo belongs to one check run and is not safe for concurrent use.
-type Repo struct {
-	// Root is the absolute path of the directory that contains .wat/.
-	Root string
-
-	module   string
-	check    string
-	findings []Finding
-}
-
-// NewRepo returns the Repo for one run of the named check of the named
-// module against the repository at root.
-func NewRepo(root, moduleName, checkName string) *Repo {
-	return &Repo{Root: root, module: moduleName, check: checkName}
-}
-
-// Fail records a violation of the check that owns r. where locates it and may
-// be empty; message says what is wrong.
-func (r *Repo) Fail(where, message string) {
-	r.findings = append(r.findings, Finding{Module: r.module, Check: r.check, Where: where, Message: message})
-}
-
-// Findings returns the violations recorded by Fail, in the order they were
-// recorded. The result is a copy; it is nil when none were recorded.
-func (r *Repo) Findings() []Finding {
-	return append([]Finding(nil), r.findings...)
-}

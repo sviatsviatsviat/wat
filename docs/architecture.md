@@ -19,9 +19,14 @@ cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
   -> internal/modules, internal/hookapis/common
 
 internal/modules
+  -> internal/modules/<module>  (the checks and hooks of one module)
   -> internal/checksapi
   -> internal/hookapis/common
   -> internal/hookapis/portable/<event>
+
+internal/modules/<module>
+  -> internal/checksapi
+  -> internal/hookapis/common, internal/hookapis/portable/<event>
 
 internal/checksapi
   -> (no hookapis package)
@@ -110,7 +115,10 @@ prompt blocking remain in the native agent packages.
 ### `internal/modules` and `internal/checksapi`
 
 `internal/modules` defines a module, validates the module list, lists the
-modules compiled into wat and resolves their portable hooks. Project
+modules compiled into wat and resolves their portable hooks. Each module's
+checks and hooks live in its own package, `internal/modules/<module>`, which
+`modules.All` lists with the module's name and summary; a module package does
+not import `internal/modules`, so the list can import every module. Project
 configuration selects the enabled modules and checks. `internal/checksapi`
 defines checks, findings and the `Repo` a check inspects. A check can report
 violations while completing successfully. An execution error means the check
