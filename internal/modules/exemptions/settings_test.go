@@ -2,8 +2,9 @@ package exemptions
 
 import (
 	"reflect"
-	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
 )
 
 func TestNewSettings_defaultsAreValidAndProtectWat(t *testing.T) {
@@ -64,23 +65,7 @@ func TestSettings_Validate(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := tt.s.Validate()
-			if len(tt.wantErr) == 0 {
-				if err != nil {
-					t.Fatalf("Validate = %v, want nil", err)
-				}
-				return
-			}
-			if err == nil {
-				t.Fatalf("Validate = nil, want %q", tt.wantErr)
-			}
-			for _, want := range tt.wantErr {
-				if !strings.Contains(err.Error(), want) {
-					t.Errorf("Validate = %v, want it to contain %q", err, want)
-				}
-			}
-		})
+		consenttest.AssertValidate(t, tt.name, tt.s.Validate(), tt.wantErr)
 	}
 }
 

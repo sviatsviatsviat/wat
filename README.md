@@ -18,7 +18,12 @@ wat ships these modules, with checks or hooks:
   `max-kib` KiB (default 512), except those matching a glob in `exempt`.
 - `decisions`: `records` checks that architecture decision records in `dir`
   (default `docs/decisions`) follow the MADR minimal template with pros and
-  cons, are numbered without gaps and name no source code.
+  cons, are numbered without gaps and name no source code. Its hooks ask the
+  user before an agent edits an accepted record, one that `base` (default
+  `main`) already holds, and before the agent finishes report a record the
+  branch modified or deleted since `base`. The `[hooks]` table of
+  `.wat/decisions.toml` sets `base`, `records` (globs, default
+  `docs/decisions/*.md`; empty switches the guard off) and `cite`.
 - `changelog`: `format` reports where `CHANGELOG.md` departs from Keep a
   Changelog 1.1.0. `version-source` (default `none`) also compares the releases
   with `package.json` or the git tags, and `v-prefix` (default `false`) makes
