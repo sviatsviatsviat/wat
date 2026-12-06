@@ -1,11 +1,11 @@
 package cursor
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/afteragentresponse"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/afteragentthought"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/subagentstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/afteragentresponse"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/afteragentthought"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/stopevent"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/subagentstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/subagentstop"
 )
 
 // Stop is the stop hook event (status, loop_count, and shared envelope fields).

@@ -2,6 +2,8 @@ package runtime
 
 import (
 	"errors"
+
+	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
 // Dialect is the internal/run router name for Claude Code hooks.
@@ -16,3 +18,7 @@ var (
 	// ErrEventNameRequired indicates the payload omitted hook_event_name.
 	ErrEventNameRequired = errors.New("claude: decode: event name required (hook_event_name is required)")
 )
+
+// Codec is the one decoder registry and error wrapper of this agent. Event
+// packages decode with it, and the agent root installs it for registration.
+var Codec = hookkit.NewCodec(Dialect, ErrEmptyPayload, ErrDecodePayload, ErrEventNameRequired)

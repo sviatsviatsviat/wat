@@ -4,20 +4,20 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/agent/agentstop"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/agent/subagentstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/agent/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/compact/precompact"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/errors/erroroccurred"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/prompt/userpromptsubmitted"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/prompt/userprompttransformed"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/session/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/session/sessionstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/tool/permissionrequest"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/tool/posttooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/tool/posttoolusefailure"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/ui/notification"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/agentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/compact/precompact"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/errors/erroroccurred"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/prompt/userpromptsubmitted"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/prompt/userprompttransformed"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/session/sessionend"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/session/sessionstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/permissionrequest"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/posttooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/posttoolusefailure"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/ui/notification"
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/run"
@@ -27,8 +27,6 @@ import (
 type hooks struct {
 	hookkit.HandlerQueue
 }
-
-var codec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 // UseHooks returns a fluent registrar for this package's Copilot dialect.
 func UseHooks() *hooks {
@@ -48,7 +46,7 @@ func (c *hooks) Contribute(reg run.Registry) {
 	if c == nil {
 		return
 	}
-	c.Install(reg, runtime.Dialect, detectPayload, codec)
+	c.Install(reg, runtime.Dialect, detectPayload, runtime.Codec)
 }
 
 func detectPayload(raw []byte) bool {

@@ -1,8 +1,8 @@
 package copilot
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/session/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/hooks/session/sessionstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/session/sessionend"
+	"github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/session/sessionstart"
 )
 
 // SessionStart is the SessionStart hook event.

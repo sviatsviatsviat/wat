@@ -1,8 +1,8 @@
 package claude
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/prompt/userpromptexpansion"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/prompt/userpromptsubmit"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/prompt/userpromptexpansion"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/prompt/userpromptsubmit"
 )
 
 // UserPromptSubmit is the UserPromptSubmit hook event.

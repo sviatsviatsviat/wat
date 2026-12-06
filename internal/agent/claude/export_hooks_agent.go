@@ -1,11 +1,11 @@
 package claude
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/subagentstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/taskcompleted"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/taskcreated"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/agent/teammateidle"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/taskcompleted"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/taskcreated"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/teammateidle"
 )
 
 // SubagentStart is the SubagentStart hook event.

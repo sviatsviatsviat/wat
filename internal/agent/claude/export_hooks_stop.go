@@ -1,8 +1,8 @@
 package claude
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/stop/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/stop/stopfailure"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/stop/stopevent"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/stop/stopfailure"
 )
 
 // Stop is the Stop hook event.

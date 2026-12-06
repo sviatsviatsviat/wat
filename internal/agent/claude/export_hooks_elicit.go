@@ -1,8 +1,8 @@
 package claude
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/elicit/elicitation"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/hooks/elicit/elicitationresult"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/elicit/elicitation"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/elicit/elicitationresult"
 )
 
 // Elicitation is the Elicitation hook event.

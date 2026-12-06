@@ -5,27 +5,27 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/afteragentresponse"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/afteragentthought"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/subagentstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/agent/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/compact/precompact"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/prompt/beforesubmitprompt"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/session/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/session/sessionstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/session/workspaceopen"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/afterfileedit"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/aftermcpexecution"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/aftershellexecution"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/aftertabfileedit"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/beforemcpexecution"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/beforereadfile"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/beforeshellexecution"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/beforetabfileread"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/posttooluse"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/posttoolusefailure"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/afteragentresponse"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/afteragentthought"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/stopevent"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/subagentstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/compact/precompact"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/prompt/beforesubmitprompt"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/session/sessionend"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/session/sessionstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/session/workspaceopen"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/afterfileedit"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/aftermcpexecution"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/aftershellexecution"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/aftertabfileedit"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforemcpexecution"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforereadfile"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforeshellexecution"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/beforetabfileread"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/posttooluse"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/posttoolusefailure"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/tool/pretooluse"
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/run"
@@ -35,8 +35,6 @@ import (
 type hooks struct {
 	hookkit.HandlerQueue
 }
-
-var codec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 // UseHooks returns a fluent registrar for this package's Cursor dialect.
 func UseHooks() *hooks {
@@ -56,7 +54,7 @@ func (c *hooks) Contribute(reg run.Registry) {
 	if c == nil {
 		return
 	}
-	c.Install(reg, runtime.Dialect, detectPayload, codec)
+	c.Install(reg, runtime.Dialect, detectPayload, runtime.Codec)
 }
 
 func detectPayload(raw []byte) bool {

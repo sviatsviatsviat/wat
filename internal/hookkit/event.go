@@ -27,3 +27,21 @@ type Output interface {
 type BodyOnStderr interface {
 	BodyOnStderr() bool
 }
+
+// Target is one native event a hook can receive: which agent sends it, under
+// what name, and how to turn its payload into a typed Event. Every native event
+// package exports its own Target; dispatch decodes a payload once with the
+// matching Target's Decode and hands the result to each hook that lists it.
+type Target struct {
+	// Agent is the native dialect that sends the event, for example "claude".
+	// It is the agent package's dialect constant and is never empty.
+	Agent string
+	// Event is the event's native name as the agent writes it, for example
+	// "PreToolUse". With Agent it identifies the Target, and it equals the
+	// EventName of the Event that Decode returns.
+	Event string
+	// Decode parses one raw hook payload into the event package's Event type.
+	// It wraps failures with the agent's decode error sentinels and never
+	// returns a zero event for a payload that did not decode.
+	Decode func(raw []byte) (Event, error)
+}

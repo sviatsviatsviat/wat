@@ -1,0 +1,9 @@
+package beforesubmitprompt
+
+// Block blocks prompt submission with a user-facing message. Encoding writes
+// continue:false and user_message with process exit 0. Cursor's
+// beforeSubmitPrompt control channel is the JSON continue field; do not use
+// exit 2 for this event.
+func Block(userMessage string) Output {
+	return results{}.Block(userMessage)
+}

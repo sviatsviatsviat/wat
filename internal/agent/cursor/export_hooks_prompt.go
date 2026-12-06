@@ -1,7 +1,7 @@
 package cursor
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/prompt/beforesubmitprompt"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/prompt/beforesubmitprompt"
 )
 
 // BeforeSubmitPrompt is the beforeSubmitPrompt hook event.

@@ -1,9 +1,9 @@
 package cursor
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/session/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/session/sessionstart"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/hooks/session/workspaceopen"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/session/sessionend"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/session/sessionstart"
+	"github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/session/workspaceopen"
 )
 
 // SessionStart is the sessionStart hook event, including optional
