@@ -102,11 +102,12 @@ func MergeRankedString(dstDecision, dstDetail, srcDecision, srcDetail string, ra
 	oldRank := rank(dstDecision)
 	newRank := rank(srcDecision)
 	decision = srcDecision
-	if srcDetail != "" {
+	switch {
+	case srcDetail != "":
 		detail = srcDetail
-	} else if newRank > oldRank {
+	case newRank > oldRank:
 		detail = ""
-	} else {
+	default:
 		detail = dstDetail
 	}
 	return decision, detail

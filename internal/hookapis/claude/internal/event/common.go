@@ -140,7 +140,8 @@ func (c Common) Merge(other Common) (Common, []string) {
 	out := c
 
 	// continue:false is sticky; otherwise last non-nil wins.
-	if c.Cont != nil && !*c.Cont {
+	switch {
+	case c.Cont != nil && !*c.Cont:
 		out.Cont = c.Cont
 		if other.Cont != nil && !*other.Cont {
 			sr, w := common.TakeLastString("stopReason", c.StopReason, other.StopReason)
@@ -151,7 +152,7 @@ func (c Common) Merge(other Common) (Common, []string) {
 		} else {
 			out.StopReason = c.StopReason
 		}
-	} else if other.Cont != nil {
+	case other.Cont != nil:
 		if c.Cont != nil {
 			warnings = append(warnings, common.OverwriteWarning("continue"))
 		}
@@ -165,7 +166,7 @@ func (c Common) Merge(other Common) (Common, []string) {
 				warnings = append(warnings, w)
 			}
 		}
-	} else {
+	default:
 		sr, w := common.TakeLastString("stopReason", c.StopReason, other.StopReason)
 		out.StopReason = sr
 		if w != "" {
