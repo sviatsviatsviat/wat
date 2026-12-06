@@ -3,8 +3,8 @@
 The Dev Container is the authoritative Linux environment for wat's complete
 verification suite. It includes:
 
-- Go 1.26 from `mcr.microsoft.com/devcontainers/go:2-1.26-bookworm`;
-- golangci-lint 2.12.2;
+- Go 1.27.4 from `mcr.microsoft.com/devcontainers/go:2.3.7-1.27-bookworm`;
+- golangci-lint 2.15.0;
 - ripgrep 15.1.0;
 - GitHub CLI 2.96.0;
 - Node.js 22.23.1 and the Claude Code CLI (feature `1.0.5`, latest CLI at

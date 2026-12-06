@@ -1,6 +1,6 @@
 # Repository instructions
 
-wat is a Go 1.26 module (`github.com/sviatsviatsviat/wat`) and CLI that ships repository checks and agent hook handlers as built-in modules, which a repository enables with `.wat/<module>.toml` files, and installs the hooks into Claude Code, GitHub Copilot and Cursor. Its Go packages are all internal: the hook packages under `internal/portable` and `internal/agent` are what wat's modules are written with, and nothing outside the repository imports them. Its users are the people who run the CLI on a repository, and in its CI; they see the CLI and the hook output the agents receive.
+wat is a Go 1.27.4 module (`github.com/sviatsviatsviat/wat`) and CLI that ships repository checks and agent hook handlers as built-in modules, which a repository enables with `.wat/<module>.toml` files, and installs the hooks into Claude Code, GitHub Copilot and Cursor. Its Go packages are all internal: the hook packages under `internal/portable` and `internal/agent` are what wat's modules are written with, and nothing outside the repository imports them. Its users are the people who run the CLI on a repository, and in its CI; they see the CLI and the hook output the agents receive.
 
 Read these committed references before changing behavior:
 
@@ -13,7 +13,7 @@ Read these committed references before changing behavior:
 
 - Full check, run after the final change and before saying done: `go vet ./... && go test ./... && golangci-lint run ./... && go build ./cmd/wat`. The Linux [Dev Container](.devcontainer/README.md) is the authoritative environment; CI also runs `govulncheck`, and `go test ./...` on Windows.
 - One package: `go test ./cmd/wat/internal/checkrun`. By name: `go test ./internal/agent/claude/... -run TestDecode_PreToolUse`. End to end, which builds the real CLI: `go test ./e2e`.
-- Lint alone: `golangci-lint run ./...`. Outside the Dev Container, install the pinned version: `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2`.
+- Lint alone: `golangci-lint run ./...`. Outside the Dev Container, install the pinned version: `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0`.
 - Godoc of the portable hook package: `go doc ./internal/portable`.
 
 ## How we build things (copy these, not nearby code)
