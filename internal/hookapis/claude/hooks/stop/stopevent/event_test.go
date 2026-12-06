@@ -67,8 +67,9 @@ func TestDecode_Stop(t *testing.T) {
 	}
 }
 
-func TestDecode_StopBackgroundTasksAndCrons(t *testing.T) {
-	raw := `{
+// stopBackgroundPayload is a Stop payload with one background task of each
+// type and two session crons, one recurring and one one-shot.
+const stopBackgroundPayload = `{
 		"session_id":"s",
 		"hook_event_name":"Stop",
 		"stop_hook_active":true,
@@ -117,13 +118,21 @@ func TestDecode_StopBackgroundTasksAndCrons(t *testing.T) {
 			}
 		]
 	}`
-	ev := hooktest.Decode[Event](t, Target(), raw)
+
+func TestDecode_StopBackgroundTasksAndCrons(t *testing.T) {
+	ev := hooktest.Decode[Event](t, Target(), stopBackgroundPayload)
 	if !ev.StopHookActive {
 		t.Fatal("StopHookActive = false, want true")
 	}
 	if len(ev.BackgroundTasks) != 4 {
 		t.Fatalf("len(BackgroundTasks) = %d, want 4", len(ev.BackgroundTasks))
 	}
+	assertBackgroundTasks(t, ev)
+	assertSessionCrons(t, ev)
+}
+
+func assertBackgroundTasks(t *testing.T, ev Event) {
+	t.Helper()
 	shell := ev.BackgroundTasks[0]
 	if shell.ID != "task-001" || shell.Type != "shell" || shell.Status != "running" ||
 		shell.Description != "tail logs" || shell.Command != "tail -f /var/log/syslog" {
@@ -141,6 +150,10 @@ func TestDecode_StopBackgroundTasksAndCrons(t *testing.T) {
 	if wf.Name != "ci" {
 		t.Fatalf("workflow task = %#v", wf)
 	}
+}
+
+func assertSessionCrons(t *testing.T, ev Event) {
+	t.Helper()
 	if len(ev.SessionCrons) != 2 {
 		t.Fatalf("len(SessionCrons) = %d, want 2", len(ev.SessionCrons))
 	}

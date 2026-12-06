@@ -19,8 +19,6 @@ import (
 // Missing agent configs, missing wat-managed entries, and wat not on PATH are
 // warnings: they mean hooks will not be invoked, not that the project is broken.
 func Install(deps Deps, ctx Context) []Result {
-	var results []Result
-
 	if ctx.ConfigErr != nil {
 		return []Result{{
 			Group:   "install",
@@ -29,26 +27,7 @@ func Install(deps Deps, ctx Context) []Result {
 			Fix:     "fix the .wat/*.toml files and re-run wat doctor",
 		}}
 	}
-	watAbs, watPathErr := deps.LookPath("wat")
-	if watPathErr != nil {
-		results = append(results, Result{
-			Group:   "install",
-			Status:  Warn,
-			Message: "wat not found on PATH",
-			Fix:     "install wat and ensure it is on PATH (or use wat install --wat-path)",
-		})
-		watAbs = "wat"
-	} else {
-		if abs, err := filepath.Abs(watAbs); err == nil {
-			watAbs = abs
-		}
-		results = append(results, Result{
-			Group:   "install",
-			Status:  Pass,
-			Message: "wat on PATH at " + watAbs,
-		})
-	}
-
+	watAbs, results := checkWatOnPath(deps)
 	if ctx.WatErr != nil {
 		// The project check already reported this failure.
 		return results
@@ -56,21 +35,8 @@ func Install(deps Deps, ctx Context) []Result {
 
 	root := filepath.Dir(ctx.WatDir)
 	configs := paths.All(root)
-
-	present := make(map[string]os.FileInfo, len(configs))
-	for _, cfg := range configs {
-		fi, err := deps.Stat(cfg.Path)
-		if err == nil {
-			present[cfg.Path] = fi
-		} else if !errors.Is(err, os.ErrNotExist) {
-			results = append(results, Result{
-				Group:   "install",
-				Status:  Fail,
-				Message: fmt.Sprintf("stat %s failed", cfg.Path),
-				Fix:     "fix permissions or re-run wat install",
-			})
-		}
-	}
+	present, statFailures := statConfigs(deps, configs)
+	results = append(results, statFailures...)
 	for _, cfg := range configs {
 		expected := ctx.Config.Events(cfg.Agent)
 		if _, ok := present[cfg.Path]; !ok {
@@ -97,6 +63,50 @@ func Install(deps Deps, ctx Context) []Result {
 	}
 
 	return results
+}
+
+// checkWatOnPath looks wat up on PATH. It returns the absolute path that
+// installed commands are compared against, or "wat" when wat is not on PATH,
+// with the Pass or Warn result for the lookup.
+func checkWatOnPath(deps Deps) (string, []Result) {
+	watAbs, err := deps.LookPath("wat")
+	if err != nil {
+		return "wat", []Result{{
+			Group:   "install",
+			Status:  Warn,
+			Message: "wat not found on PATH",
+			Fix:     "install wat and ensure it is on PATH (or use wat install --wat-path)",
+		}}
+	}
+	if abs, err := filepath.Abs(watAbs); err == nil {
+		watAbs = abs
+	}
+	return watAbs, []Result{{
+		Group:   "install",
+		Status:  Pass,
+		Message: "wat on PATH at " + watAbs,
+	}}
+}
+
+// statConfigs returns the file info of each existing hook config by path. A
+// config that is absent is not a failure; any other stat error is a Fail result.
+func statConfigs(deps Deps, configs []paths.AgentConfig) (map[string]os.FileInfo, []Result) {
+	var results []Result
+	present := make(map[string]os.FileInfo, len(configs))
+	for _, cfg := range configs {
+		fi, err := deps.Stat(cfg.Path)
+		if err == nil {
+			present[cfg.Path] = fi
+		} else if !errors.Is(err, os.ErrNotExist) {
+			results = append(results, Result{
+				Group:   "install",
+				Status:  Fail,
+				Message: fmt.Sprintf("stat %s failed", cfg.Path),
+				Fix:     "fix permissions or re-run wat install",
+			})
+		}
+	}
+	return present, results
 }
 
 func agentInstall(deps Deps, agent, path, watAbs string, expected []string) []Result {

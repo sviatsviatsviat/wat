@@ -11,97 +11,7 @@ import (
 func TestWat_usage(t *testing.T) {
 	binary := buildWat(t)
 
-	tests := []usageCase{
-		{
-			name:       "help",
-			args:       []string{"help"},
-			wantOutput: "The commands are:",
-		},
-		{
-			name:       "help_lists_commands",
-			args:       []string{"help"},
-			wantOutput: "doctor",
-		},
-		{
-			name:       "help_lists_version",
-			args:       []string{"help"},
-			wantOutput: "version",
-		},
-		{
-			name:       "version_help",
-			args:       []string{"version", "-h"},
-			wantOutput: "module version",
-		},
-		{
-			name:       "no_args",
-			args:       nil,
-			wantErr:    true,
-			wantCode:   1,
-			wantOutput: "Usage:",
-		},
-		{
-			name:       "unknown_command",
-			args:       []string{"nosuchcommand"},
-			wantErr:    true,
-			wantCode:   1,
-			wantOutput: "unknown command",
-		},
-		{
-			name:       "help_lists_hook",
-			args:       []string{"help"},
-			wantOutput: "hook",
-		},
-		{
-			name:       "subcommand_help",
-			args:       []string{"hook", "--help"},
-			wantOutput: "-agent",
-		},
-		{
-			name:       "help_subcommand",
-			args:       []string{"help", "hook"},
-			wantOutput: "-fail-closed",
-		},
-		{
-			name:       "test_is_gone",
-			args:       []string{"test"},
-			wantErr:    true,
-			wantCode:   1,
-			wantOutput: "unknown command",
-		},
-		{
-			name:         "hook_without_project",
-			args:         []string{"hook", "--agent", "claude", "--event", "Stop"},
-			wantErr:      true,
-			wantCode:     1,
-			wantOutput:   "no .wat/ directory found",
-			emptyWorkDir: true,
-		},
-		{
-			name:         "install_without_project",
-			args:         []string{"install"},
-			wantErr:      true,
-			wantCode:     3,
-			wantOutput:   "no .wat/ directory found",
-			emptyWorkDir: true,
-		},
-		{
-			name:         "doctor_without_project",
-			args:         []string{"doctor"},
-			wantErr:      true,
-			wantCode:     4,
-			wantOutput:   "no .wat/ directory found",
-			wantOnStdout: true,
-			emptyWorkDir: true,
-		},
-		{
-			name:       "invalid_agent",
-			args:       []string{"hook", "--agent", "nosuch", "--event", "Stop"},
-			wantErr:    true,
-			wantCode:   1,
-			wantOutput: "unknown agent dialect",
-		},
-	}
-	for _, tt := range tests {
+	for _, tt := range usageCases {
 		t.Run(tt.name, func(t *testing.T) {
 			runUsageCase(t, binary, tt)
 		})
@@ -116,6 +26,97 @@ type usageCase struct {
 	wantOutput   string
 	wantOnStdout bool
 	emptyWorkDir bool
+}
+
+var usageCases = []usageCase{
+	{
+		name:       "help",
+		args:       []string{"help"},
+		wantOutput: "The commands are:",
+	},
+	{
+		name:       "help_lists_commands",
+		args:       []string{"help"},
+		wantOutput: "doctor",
+	},
+	{
+		name:       "help_lists_version",
+		args:       []string{"help"},
+		wantOutput: "version",
+	},
+	{
+		name:       "version_help",
+		args:       []string{"version", "-h"},
+		wantOutput: "module version",
+	},
+	{
+		name:       "no_args",
+		args:       nil,
+		wantErr:    true,
+		wantCode:   1,
+		wantOutput: "Usage:",
+	},
+	{
+		name:       "unknown_command",
+		args:       []string{"nosuchcommand"},
+		wantErr:    true,
+		wantCode:   1,
+		wantOutput: "unknown command",
+	},
+	{
+		name:       "help_lists_hook",
+		args:       []string{"help"},
+		wantOutput: "hook",
+	},
+	{
+		name:       "subcommand_help",
+		args:       []string{"hook", "--help"},
+		wantOutput: "-agent",
+	},
+	{
+		name:       "help_subcommand",
+		args:       []string{"help", "hook"},
+		wantOutput: "-fail-closed",
+	},
+	{
+		name:       "test_is_gone",
+		args:       []string{"test"},
+		wantErr:    true,
+		wantCode:   1,
+		wantOutput: "unknown command",
+	},
+	{
+		name:         "hook_without_project",
+		args:         []string{"hook", "--agent", "claude", "--event", "Stop"},
+		wantErr:      true,
+		wantCode:     1,
+		wantOutput:   "no .wat/ directory found",
+		emptyWorkDir: true,
+	},
+	{
+		name:         "install_without_project",
+		args:         []string{"install"},
+		wantErr:      true,
+		wantCode:     3,
+		wantOutput:   "no .wat/ directory found",
+		emptyWorkDir: true,
+	},
+	{
+		name:         "doctor_without_project",
+		args:         []string{"doctor"},
+		wantErr:      true,
+		wantCode:     4,
+		wantOutput:   "no .wat/ directory found",
+		wantOnStdout: true,
+		emptyWorkDir: true,
+	},
+	{
+		name:       "invalid_agent",
+		args:       []string{"hook", "--agent", "nosuch", "--event", "Stop"},
+		wantErr:    true,
+		wantCode:   1,
+		wantOutput: "unknown agent dialect",
+	},
 }
 
 func runUsageCase(t *testing.T, binary string, tt usageCase) {

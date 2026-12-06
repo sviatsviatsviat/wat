@@ -399,9 +399,11 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 	}
 }
 
-func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
-	project, watAbs := installTestWorkspace(t)
-	claudePath := filepath.Join(project, ".claude", "settings.json")
+// seedStaleClaudeSettings writes Claude settings holding wat-managed handlers
+// from an old wat binary next to an unrelated handler on PostToolUse, and a
+// wat-managed SessionEnd handler that nothing registers anymore.
+func seedStaleClaudeSettings(t *testing.T, project, claudePath string) {
+	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(claudePath), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -437,6 +439,12 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 	if err := os.WriteFile(claudePath, append(body, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
+	project, watAbs := installTestWorkspace(t)
+	claudePath := filepath.Join(project, ".claude", "settings.json")
+	seedStaleClaudeSettings(t, project, claudePath)
 
 	deps := installTestDeps(project)
 	if err := installcfg.Install(installcfg.Config{

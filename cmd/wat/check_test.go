@@ -27,42 +27,7 @@ func TestRunCheck_exitCodes(t *testing.T) {
 		}},
 	}}}
 
-	tests := []struct {
-		name       string
-		config     string
-		args       []string
-		wantCode   int
-		wantStdout string
-		wantStderr string // substring; empty means stderr must be empty
-	}{
-		{name: "clean", config: "[checks.clean]\nenabled = true\n", wantCode: exitOK},
-		{
-			name:       "findings",
-			config:     "[checks.dirty]\nenabled = true\n",
-			wantCode:   exitUsage,
-			wantStdout: "demo/dirty: x.md:2: broken\n",
-		},
-		{
-			name:       "invalid usage",
-			config:     "[checks.clean]\nenabled = true\n",
-			args:       []string{"demo/nope"},
-			wantCode:   exitUsage,
-			wantStderr: `module "demo" has no check "nope"`,
-		},
-		{
-			name:       "invalid configuration",
-			config:     "[checks.nope]\nenabled = true\n",
-			wantCode:   exitRuntimeFailure,
-			wantStderr: `module "demo" has no check "nope"`,
-		},
-		{
-			name:       "unknown flag",
-			args:       []string{"-x"},
-			wantCode:   exitUsage,
-			wantStderr: "wat check:",
-		},
-	}
-	for _, tt := range tests {
+	for _, tt := range runCheckExitCodesCases {
 		t.Run(tt.name, func(t *testing.T) {
 			files := map[string]string{}
 			if tt.config != "" {
@@ -101,6 +66,44 @@ func TestRunCheck_exitCodes(t *testing.T) {
 			}
 		})
 	}
+}
+
+type runCheckExitCodesCase struct {
+	name       string
+	config     string
+	args       []string
+	wantCode   int
+	wantStdout string
+	wantStderr string // substring; empty means stderr must be empty
+}
+
+var runCheckExitCodesCases = []runCheckExitCodesCase{
+	{name: "clean", config: "[checks.clean]\nenabled = true\n", wantCode: exitOK},
+	{
+		name:       "findings",
+		config:     "[checks.dirty]\nenabled = true\n",
+		wantCode:   exitUsage,
+		wantStdout: "demo/dirty: x.md:2: broken\n",
+	},
+	{
+		name:       "invalid usage",
+		config:     "[checks.clean]\nenabled = true\n",
+		args:       []string{"demo/nope"},
+		wantCode:   exitUsage,
+		wantStderr: `module "demo" has no check "nope"`,
+	},
+	{
+		name:       "invalid configuration",
+		config:     "[checks.nope]\nenabled = true\n",
+		wantCode:   exitRuntimeFailure,
+		wantStderr: `module "demo" has no check "nope"`,
+	},
+	{
+		name:       "unknown flag",
+		args:       []string{"-x"},
+		wantCode:   exitUsage,
+		wantStderr: "wat check:",
+	},
 }
 
 func TestRunCheck_help(t *testing.T) {
