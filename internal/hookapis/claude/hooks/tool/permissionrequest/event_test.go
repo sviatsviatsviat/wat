@@ -108,6 +108,26 @@ func TestDecode_PermissionRequestSuggestions(t *testing.T) {
 	}
 }
 
+func TestMerge_PermissionRequest_equalRankMessagesJoin(t *testing.T) {
+	tests := []struct {
+		name string
+		a, b Output
+		want string
+	}{
+		{"denies join", Deny("first"), Deny("second"), "first\n\nsecond"},
+		{"identical messages are not repeated", Deny("same"), Deny("same"), "same"},
+		{"allow then deny keeps the deny message", Allow(), Deny("second"), "second"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out := hooktest.Merge(t, tt.a, tt.b).(output)
+			if out.Fields.behavior != "deny" || out.Fields.message != tt.want {
+				t.Fatalf("got behavior=%q message=%q, want deny %q", out.Fields.behavior, out.Fields.message, tt.want)
+			}
+		})
+	}
+}
+
 func TestMerge_PermissionRequest_updatedPermissionsOverwriteWarns(t *testing.T) {
 	first := []event.PermissionUpdate{{
 		Type:        event.PermissionUpdateSetMode,

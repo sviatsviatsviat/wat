@@ -45,12 +45,8 @@ func (f agentStopFields) EncodeFields() ([]byte, int, error) {
 
 // MergeFields folds the response fields for this event.
 func (f agentStopFields) MergeFields(b agentStopFields) (common.Output, []string, error) {
-	reason, warn := common.TakeLastString("reason", f.reason, b.reason)
-	var warnings []string
-	if warn != "" {
-		warnings = append(warnings, warn)
-	}
-	return agentStopFields{reason: reason}.response(), warnings, nil
+	reason := common.JoinReasons(f.reason, b.reason)
+	return agentStopFields{reason: reason}.response(), nil, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.

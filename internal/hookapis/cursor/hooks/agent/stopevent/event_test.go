@@ -2,8 +2,9 @@ package stopevent
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const cursorStop = `{
@@ -68,19 +69,6 @@ func TestEncode_StopEmptyFollowUpSilent(t *testing.T) {
 	}
 }
 
-func TestMerge_StopFollowUpTakeLast(t *testing.T) {
-	merged, warnings, err := FollowUp("first").Merge(FollowUp("second"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(warnings) == 0 || !strings.Contains(warnings[0], "followUpMessage") {
-		t.Fatalf("want take-last warning, got %v", warnings)
-	}
-	out, code, err := merged.Encode()
-	if err != nil || code != 0 {
-		t.Fatalf("encode: %v code=%d", err, code)
-	}
-	if !strings.Contains(string(out), `"followup_message":"second"`) {
-		t.Fatalf("merged output = %s", out)
-	}
+func TestMerge_StopFollowUpsJoin(t *testing.T) {
+	hooktest.AssertFollowUpsJoin(t, FollowUp, "followup_message")
 }

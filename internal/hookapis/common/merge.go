@@ -93,24 +93,33 @@ func TakeLastAny(field string, dst, src any) (val any, warning string) {
 
 // MergeRankedString merges a ranked string decision and its paired detail.
 // rank should return higher values for stricter decisions. When the incoming
-// rank is lower, dst is unchanged. When the incoming rank is higher without a
-// detail, the previous detail is cleared.
+// rank is lower, dst is unchanged. When the incoming rank is higher, the
+// incoming detail replaces the previous one, and the previous detail is
+// cleared if there is none. When the ranks are equal, the details are joined
+// in call order with [JoinReasons], so a hook's reason is not lost to a later
+// hook that answers at the same strictness; an empty incoming detail keeps
+// the previous one.
 func MergeRankedString(dstDecision, dstDetail, srcDecision, srcDetail string, rank func(string) int) (decision, detail string) {
-	if rank(srcDecision) < rank(dstDecision) {
-		return dstDecision, dstDetail
-	}
 	oldRank := rank(dstDecision)
 	newRank := rank(srcDecision)
-	decision = srcDecision
 	switch {
-	case srcDetail != "":
-		detail = srcDetail
+	case newRank < oldRank:
+		return dstDecision, dstDetail
 	case newRank > oldRank:
-		detail = ""
+		return srcDecision, srcDetail
 	default:
-		detail = dstDetail
+		return srcDecision, JoinReasons(dstDetail, srcDetail)
 	}
-	return decision, detail
+}
+
+// JoinReasons joins two reasons that reach the agent together, existing first,
+// with a blank line between them. An empty side is dropped, and a reason equal
+// to existing is not repeated.
+func JoinReasons(existing, add string) string {
+	if existing == add {
+		return existing
+	}
+	return JoinContextStrings(existing, add)
 }
 
 // PermissionRankString returns deny > defer > ask > allow > unknown for

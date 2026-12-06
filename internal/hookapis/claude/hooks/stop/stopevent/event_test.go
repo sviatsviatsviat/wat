@@ -51,6 +51,10 @@ func TestMerge_StopFollowUpWinsOverContext(t *testing.T) {
 	}
 }
 
+func TestMerge_StopFollowUpsJoin(t *testing.T) {
+	hooktest.AssertFollowUpsJoin(t, FollowUp, "reason", `"decision":"block"`)
+}
+
 func TestDecode_Stop(t *testing.T) {
 	ev := hooktest.Decode[Event](t, Target(), `{"session_id":"s","hook_event_name":"Stop","stop_hook_active":false,"last_assistant_message":"bye"}`)
 	if ev.StopHookActive {

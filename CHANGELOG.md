@@ -22,7 +22,9 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   missing `.wat/` directory, an invalid configuration, or a hook, decode, merge
   or encode error exits 1, or with `--fail-closed` the agent's deny code: 2 for
   Claude Code and Cursor, and 1 for Copilot, which blocks on exit 1 and treats
-  exit 2 as a warning, so the flag changes nothing there.
+  exit 2 as a warning, so the flag changes nothing there. When several hooks
+  answer an event at the same strictness, their reasons reach the agent joined
+  in hook order.
 - `wat check [module | module/check ...]` runs the checks that a repository's
   `.wat/<module>.toml` files enable and prints each finding as
   `module/check: where: message`. A module's file enables the module and lists

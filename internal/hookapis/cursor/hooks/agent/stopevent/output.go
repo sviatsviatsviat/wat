@@ -44,12 +44,8 @@ func (f stopFields) EncodeFields() ([]byte, int, error) {
 
 // MergeFields folds the response fields for this event.
 func (f stopFields) MergeFields(b stopFields) (common.Output, []string, error) {
-	var warnings []string
-	followUpMessage, w := common.TakeLastString("followUpMessage", f.followUpMessage, b.followUpMessage)
-	if w != "" {
-		warnings = append(warnings, w)
-	}
-	return stopFields{followUpMessage: followUpMessage}.response(), warnings, nil
+	followUpMessage := common.JoinReasons(f.followUpMessage, b.followUpMessage)
+	return stopFields{followUpMessage: followUpMessage}.response(), nil, nil
 }
 
 // Stop reports whether remaining handlers should be skipped.

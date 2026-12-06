@@ -7,7 +7,12 @@ import (
 )
 
 const (
-	denyDecision = "deny"
+	denyDecision  = "deny"
+	askDecision   = "ask"
+	sameReason    = "same"
+	firstReason   = "first"
+	secondReason  = "second"
+	joinedReasons = "first\n\nsecond"
 )
 
 func TestTakeLastPtr(t *testing.T) {
@@ -120,6 +125,52 @@ func TestMergeRankedString(t *testing.T) {
 	d, r = MergeRankedString("defer", "", denyDecision, "no", PermissionRankString)
 	if d != denyDecision || r != "no" {
 		t.Fatalf("deny beats defer: %q %q", d, r)
+	}
+}
+
+func TestMergeRankedString_EqualRank(t *testing.T) {
+	tests := []struct {
+		name         string
+		dst          string
+		dstDetail    string
+		src          string
+		srcDetail    string
+		wantDecision string
+		wantDetail   string
+	}{
+		{name: "asks join", dst: askDecision, dstDetail: firstReason, src: askDecision, srcDetail: secondReason, wantDecision: askDecision, wantDetail: joinedReasons},
+		{name: "denies join", dst: denyDecision, dstDetail: firstReason, src: denyDecision, srcDetail: secondReason, wantDecision: denyDecision, wantDetail: joinedReasons},
+		{name: "ask then deny keeps the deny reason", dst: askDecision, dstDetail: firstReason, src: denyDecision, srcDetail: secondReason, wantDecision: denyDecision, wantDetail: secondReason},
+		{name: "deny then ask keeps the deny reason", dst: denyDecision, dstDetail: firstReason, src: askDecision, srcDetail: secondReason, wantDecision: denyDecision, wantDetail: firstReason},
+		{name: "identical reasons are not repeated", dst: askDecision, dstDetail: sameReason, src: askDecision, srcDetail: sameReason, wantDecision: askDecision, wantDetail: sameReason},
+		{name: "empty incoming reason keeps the earlier one", dst: askDecision, dstDetail: firstReason, src: askDecision, srcDetail: "", wantDecision: askDecision, wantDetail: firstReason},
+		{name: "empty earlier reason takes the incoming one", dst: askDecision, dstDetail: "", src: askDecision, srcDetail: secondReason, wantDecision: askDecision, wantDetail: secondReason},
+		{name: "three reasons join in order", dst: askDecision, dstDetail: joinedReasons, src: askDecision, srcDetail: "third", wantDecision: askDecision, wantDetail: "first\n\nsecond\n\nthird"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d, r := MergeRankedString(tt.dst, tt.dstDetail, tt.src, tt.srcDetail, PermissionRankString)
+			if d != tt.wantDecision || r != tt.wantDetail {
+				t.Fatalf("got %q %q, want %q %q", d, r, tt.wantDecision, tt.wantDetail)
+			}
+		})
+	}
+}
+
+func TestJoinReasons(t *testing.T) {
+	tests := []struct{ name, existing, add, want string }{
+		{"both", "a", "b", "a\n\nb"},
+		{"identical", "a", "a", "a"},
+		{"empty existing", "", "b", "b"},
+		{"empty add", "a", "", "a"},
+		{"both empty", "", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := JoinReasons(tt.existing, tt.add); got != tt.want {
+				t.Fatalf("got %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 

@@ -130,6 +130,13 @@ func TestMerge_PreToolUse_updatedInputOverwriteWarns(t *testing.T) {
 	}
 }
 
+func TestMerge_PreToolUse_equalRankReasonsJoin(t *testing.T) {
+	decide := func(o common.Output) (string, string) {
+		return string(o.(output).Fields.decision), o.(output).Fields.reason
+	}
+	hooktest.AssertEqualRankReasonsJoin(t, Ask, Deny, decide)
+}
+
 func TestMerge_PreToolUse_askDoesNotStop(t *testing.T) {
 	out := Ask("confirm")
 	if out.(output).Stop() {

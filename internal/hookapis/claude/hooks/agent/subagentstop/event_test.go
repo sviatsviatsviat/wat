@@ -80,3 +80,7 @@ func TestEncode_Context(t *testing.T) {
 		t.Fatal("context should allow later hooks to run")
 	}
 }
+
+func TestMerge_SubagentStopFollowUpsJoin(t *testing.T) {
+	hooktest.AssertFollowUpsJoin(t, FollowUp, "reason", `"decision":"block"`)
+}
