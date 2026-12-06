@@ -15,8 +15,9 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   (default `~/.local/bin`). Windows users download the `.zip` from the release.
 - `wat hook --agent <agent> --event <event>` runs the hooks of the modules that
   `.wat/<module>.toml` files enable. A module's hooks are active whenever its
-  file exists and have no configuration; a `[hooks.<name>]` table is an unknown
-  key. Both flags are required. An event that no hook of an enabled module
+  file exists and share the settings of its file's `[hooks]` table, which
+  `wat init` writes at their defaults; an unknown key or an invalid value there
+  is a configuration error. Both flags are required. An event that no hook of an enabled module
   handles writes no response, warns on stderr and exits 0. A
   missing `.wat/` directory, an invalid configuration, or a hook, decode, merge
   or encode error exits 1, or with `--fail-closed` the agent's deny code: 2 for
