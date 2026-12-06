@@ -72,3 +72,14 @@ func TestEncode_BeforeShellAsk_enforcedPermission(t *testing.T) {
 		t.Fatalf("Ask default must not set user_message: %s", out)
 	}
 }
+
+func TestEncode_Noop(t *testing.T) {
+	out := Noop()
+	body, code, err := out.Encode()
+	if err != nil || code != 0 || len(body) != 0 {
+		t.Fatalf("Encode() = (%q, %d, %v), want silent success", body, code, err)
+	}
+	if !out.IsZero() || out.Stop() {
+		t.Fatal("empty output should have no effect on later hooks")
+	}
+}

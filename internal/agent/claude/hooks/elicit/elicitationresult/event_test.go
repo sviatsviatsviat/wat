@@ -1,7 +1,6 @@
 package elicitationresult
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
@@ -34,24 +33,28 @@ func TestDecode_ElicitationResult(t *testing.T) {
 	}
 }
 
-func TestEncode_Decline(t *testing.T) {
-	out, code, err := Decline().Encode()
-	if err != nil {
-		t.Fatal(err)
+func TestEncode_Actions(t *testing.T) {
+	tests := []struct {
+		action string
+		build  func() Output
+		stop   bool
+	}{
+		{action: "accept", build: Accept},
+		{action: "decline", build: Decline, stop: true},
+		{action: "cancel", build: Cancel, stop: true},
 	}
-	if code != event.SuccessExit {
-		t.Fatalf("exit = %d", code)
-	}
-	var got map[string]any
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
-	hso, ok := got["hookSpecificOutput"].(map[string]any)
-	if !ok || hso["hookEventName"] != hookEventName || hso["action"] != "decline" {
-		t.Fatalf("got %s", out)
-	}
-	if !Decline().Stop() {
-		t.Fatal("decline should stop")
+	for _, tt := range tests {
+		t.Run(tt.action, func(t *testing.T) {
+			out := tt.build()
+			body, code, err := out.Encode()
+			want := `{"hookSpecificOutput":{"action":"` + tt.action + `","hookEventName":"ElicitationResult"}}`
+			if err != nil || code != event.SuccessExit || string(body) != want {
+				t.Fatalf("Encode() = (%q, %d, %v), want (%q, %d, nil)", body, code, err, want, event.SuccessExit)
+			}
+			if got := out.Stop(); got != tt.stop {
+				t.Fatalf("Stop() = %v, want %v", got, tt.stop)
+			}
+		})
 	}
 }
 

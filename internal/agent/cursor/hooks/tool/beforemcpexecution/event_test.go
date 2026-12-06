@@ -7,6 +7,17 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
 )
 
+func TestEncode_Noop(t *testing.T) {
+	out := Noop()
+	body, code, err := out.Encode()
+	if err != nil || code != 0 || len(body) != 0 {
+		t.Fatalf("Encode() = (%q, %d, %v), want silent success", body, code, err)
+	}
+	if !out.IsZero() || out.Stop() {
+		t.Fatal("empty output should have no effect on later hooks")
+	}
+}
+
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
 	ev, err := Target().Decode([]byte(raw))

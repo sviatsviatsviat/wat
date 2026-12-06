@@ -39,3 +39,29 @@ func TestDecode_PostToolUse(t *testing.T) {
 		t.Fatalf("PostToolUse=%+v", e)
 	}
 }
+
+func TestEncode_Noop(t *testing.T) {
+	tests := []struct {
+		name string
+		out  Output
+		want string
+	}{
+		{name: "empty", out: Noop()},
+		{
+			name: "replacement result only",
+			out:  Noop().WithModifiedResult("rewritten"),
+			want: `{"modified_result":{"result_type":"success","text_result_for_llm":"rewritten"}}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body, code, err := tt.out.Encode()
+			if err != nil || code != 0 || string(body) != tt.want {
+				t.Fatalf("Encode() = (%q, %d, %v), want (%q, 0, nil)", body, code, err, tt.want)
+			}
+			if tt.out.IsZero() != (tt.want == "") || tt.out.Stop() {
+				t.Fatalf("IsZero() = %v, Stop() = %v", tt.out.IsZero(), tt.out.Stop())
+			}
+		})
+	}
+}

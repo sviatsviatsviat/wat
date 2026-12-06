@@ -5,8 +5,7 @@ import (
 )
 
 // Output is the response a subagentstop Hook returns, a stopevent.Output.
-// Build it with the functions in this package and refine it with its With*
-// methods; nil means the hook has no opinion.
+// Build it with FollowUp. A nil value means the hook has no opinion.
 type Output = stopevent.Output
 
 // FollowUp emits followup_message so Cursor auto-submits text as the next
@@ -16,10 +15,4 @@ type Output = stopevent.Output
 // null means unlimited); see Event.LoopCount. That option is not an SDK field.
 func FollowUp(text string) Output {
 	return stopevent.FollowUp(text)
-}
-
-// Noop returns an empty response (silent stdout). Prefer returning nil from a
-// hook unless chaining.
-func Noop() Output {
-	return stopevent.Noop()
 }

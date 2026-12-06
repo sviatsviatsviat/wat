@@ -2,6 +2,8 @@ package subagentstop
 
 import (
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
 )
 
 func TestDecode_SubagentStop(t *testing.T) {
@@ -65,6 +67,18 @@ func TestDecode_SubagentStopBackgroundTasksAndCrons(t *testing.T) {
 	cron := ev.SessionCrons[0]
 	if cron.ID != "cron-parent" || cron.Schedule != "*/5 * * * *" || !cron.Recurring || cron.Prompt != "poll" {
 		t.Fatalf("session cron = %#v", cron)
+	}
+}
+
+func TestEncode_Context(t *testing.T) {
+	out := Context("more guidance")
+	body, code, err := out.Encode()
+	const want = `{"hookSpecificOutput":{"additionalContext":"more guidance","hookEventName":"SubagentStop"}}`
+	if err != nil || code != event.SuccessExit || string(body) != want {
+		t.Fatalf("Encode() = (%q, %d, %v), want (%q, %d, nil)", body, code, err, want, event.SuccessExit)
+	}
+	if out.Stop() {
+		t.Fatal("context should allow later hooks to run")
 	}
 }
 

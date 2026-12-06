@@ -80,6 +80,31 @@ func TestDecode_Elicitation(t *testing.T) {
 	}
 }
 
+func TestEncode_Actions(t *testing.T) {
+	tests := []struct {
+		action string
+		build  func() Output
+		stop   bool
+	}{
+		{action: "accept", build: Accept},
+		{action: "decline", build: Decline, stop: true},
+		{action: "cancel", build: Cancel, stop: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.action, func(t *testing.T) {
+			out := tt.build()
+			body, code, err := out.Encode()
+			want := `{"hookSpecificOutput":{"action":"` + tt.action + `","hookEventName":"Elicitation"}}`
+			if err != nil || code != event.SuccessExit || string(body) != want {
+				t.Fatalf("Encode() = (%q, %d, %v), want (%q, %d, nil)", body, code, err, want, event.SuccessExit)
+			}
+			if got := out.Stop(); got != tt.stop {
+				t.Fatalf("Stop() = %v, want %v", got, tt.stop)
+			}
+		})
+	}
+}
+
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
 	ev, err := Target().Decode([]byte(raw))
