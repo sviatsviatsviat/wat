@@ -10,7 +10,7 @@ import (
 //
 // Tab (inline completions) only; Cursor does not run this hook in cloud agents.
 // Input is file_path and content (no attachments). Output is permission
-// allow|deny only — see [Results].
+// allow|deny only; see [Allow] and [Deny].
 type Event struct {
 	event.Envelope
 	// FilePath is the file path being read.
@@ -31,8 +31,3 @@ func Target() hookkit.Target {
 // Target returns the package-level Target, which lets the generic Hook name the
 // event it handles.
 func (Event) Target() hookkit.Target { return Target() }
-
-// register registers this hook event decoder on c.
-func register(c *hookkit.Codec) {
-	c.Register(event.BeforeTabFileRead, Target().Decode)
-}

@@ -14,42 +14,43 @@ describe the current code and are rewritten as that move lands.
 `wat check` and the `internal/module` and `internal/modules` packages, with
 `cmd/wat/internal/config` and `cmd/wat/internal/checkrun`, were its first step.
 `wat hook`, `wat install`, `wat doctor` and `wat init` over the enabled
-modules' hooks, which replaced `wat test`, are its second; modules still register hooks through today's
-`run.Hooks` values until the hook packages are restructured. Moving the former
-public SDK to `internal/hook`, `internal/agent/*` and `internal/run` was its
-third; nothing outside this repository imports them.
+modules' hooks, which replaced `wat test`, are its second. Typed hooks, a
+`module.Hook` per module entry in place of registrars and a registry, are its
+third, and moving the former public SDK to `internal/hook` and
+`internal/agent/*` is its fourth; nothing outside this repository imports them.
 
 ## Dependency direction
 
 ```text
 cmd/wat
-  -> internal/agent/claude, internal/agent/copilot, internal/agent/cursor
-  -> internal/run
+  -> cmd/wat/internal/*
   -> internal/modules
+
+cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
+  -> cmd/wat/internal/config
+  -> internal/module
+  -> internal/hookkit
 
 cmd/wat/internal/config
   -> internal/module
-  -> internal/run
+  -> internal/hookkit
   -> github.com/BurntSushi/toml
 
 internal/modules
   -> internal/module
+  -> internal/hook/*
 
 internal/module
-  -> internal/run
   -> internal/hookkit
 
 internal/hook
   -> internal/agent/claude, internal/agent/copilot, internal/agent/cursor
-  -> internal/run
+  -> internal/module
+  -> internal/hookkit
 
 internal/agent/claude, internal/agent/copilot, internal/agent/cursor
-  -> internal/run
   -> internal/hookkit
   -> internal/module            (the event packages' Hook types only)
-
-internal/run
-  -> internal/hookkit
 ```
 
 The only third-party runtime dependency is the TOML parser, imported by
@@ -76,21 +77,16 @@ agents' native config files.
 The [`e2e`](../e2e/) package owns public end-to-end coverage: it builds
 `cmd/wat`, creates a real `.wat/` project, and exercises CLI commands.
 
-### `internal/run`
+### `cmd/wat/internal/dispatch`
 
-`run` is the process boundary. The registrars implement `run.Hooks` and
-contribute native handlers to a sealed registry.
-
-`Dispatch` performs one dispatch cycle for a given agent and event, decoding
-and encoding once and returning the exit code; `wat hook` calls it with the
-hooks of the enabled modules. `Serve` is the same cycle for a stand-alone
-process that takes the hints from its argv. The package documentation describes
-the cycle and the merge order.
-
-`Inspect` follows the same contribution path without invoking handlers and
-returns the native dialect/event manifest that `wat install` and `wat doctor`
-derive from the enabled modules' hooks. Registration metadata must therefore
-never be maintained in a separate CLI table.
+`dispatch` is the process boundary of `wat hook`: for one agent and native
+event it selects the enabled hooks of the enabled modules that target it, in
+module and hook order, decodes the payload once, invokes each hook with its
+module's `module.Env`, folds the outputs and encodes once. The package
+documentation describes the cycle and the merge order. The same
+`hookkit.Target` lists that it selects by are what `wat install` and
+`wat doctor` read through `config.Config`, so which events are installed is
+never maintained in a separate CLI table.
 
 ### Per-agent packages
 
@@ -101,41 +97,37 @@ contracts:
 - typed event payloads and embedded native envelopes;
 - typed result builders and sealed outputs;
 - output merge, stop, encode, and exit behavior;
-- payload detection and codec registration;
-- a fluent `UseHooks` registrar.
+- decode errors that name the agent.
 
-Agent package roots are facades. Most exported types are aliases to vertical
-event packages, one per native event:
+Each agent package root holds only its dialect and wire runtime. The events
+live in vertical packages, one per native event:
 
 ```text
 internal/agent/<agent>/hooks/<domain>/<event>/
 ```
 
-Each event package owns its input, decoding, registration and, for
-result-emitting events, its builder and sealed output;
+Each event package owns its input, its `Target`, its `Hook` type and, for
+result-emitting events, its builders and sealed output;
 [AGENTS.md](../AGENTS.md#how-we-build-things-copy-these-not-nearby-code)
 names the packages to copy. Wire field clusters that several events of one agent
-share live once in that agent's `internal/event`, and shared native concepts in its
-`internal/event`, `internal/runtime` or `internal/tools`, aliased deliberately
-from the package root. Native agent packages never share these types with each other.
-
-Not every decoded event is registerable. The exported `UseHooks` methods are the
-supported handler surface; decode-only event types serve internal adapters.
+share live once in that agent's `internal/event`, and shared native concepts in
+its `internal/runtime` or `internal/tools`. Native agent packages never share
+these types with each other.
 
 ### `internal/hook`
 
 The portable package is an adapter layer, not a fourth wire protocol.
 
-`internal/hook/internal/model` defines the normalized leaf events and portable
-result interfaces. Per-agent adapter packages:
+`internal/hook/internal/model` defines the normalized leaf events. Per-agent
+mapping packages:
 
 ```text
 internal/hook/internal/{claude,copilot,cursor}
 ```
 
-map native input to a normalized event, wrap native result builders behind the
-portable interface, and return native outputs. A root `On*` method appends all
-supported native registrations to one deferred registrar.
+map native input to a normalized event and normalized results to native
+builders. Each event package under `internal/hook/<event>` is one `module.Hook`
+whose `Targets` list the native events of all three agents it handles.
 
 Canonical tool names and typed portable inputs live in
 `internal/hook/tools`. Native names are always preserved on `ToolCall.Native`;
@@ -147,26 +139,25 @@ prompt blocking remain in the native agent packages.
 
 ### `internal/module` and `internal/modules`
 
-`internal/module` defines `Module`, `Check`, `Repo` and `Finding`: the values a
-module is made of and the sink a check reports violations to. A check error
-means it could not check; a violation goes through `Repo.Fail`.
-`internal/modules` holds the list of modules compiled into wat, `All()`, and is
-the only place a module is added. `wat check` runs the enabled checks of these
-modules and `wat hook` runs their hooks; `cmd/wat/internal/config` validates
-`.wat/*.toml` against the list. `Module.Hooks` holds `run.Hooks` values, a
-temporary shape that per-event hook types replace.
+`internal/module` defines `Module`, `Check`, `Hook`, `Env`, `Repo` and
+`Finding`: the values a module is made of and the sink a check reports
+violations to. A check error means it could not check; a violation goes through
+`Repo.Fail`. `internal/modules` holds the list of modules compiled into wat,
+`All()`, and is the only place a module is added. `wat check` runs the enabled
+checks of these modules and `wat hook` runs their enabled hooks;
+`cmd/wat/internal/config` validates `.wat/*.toml` against the list.
 
-Those hook types exist beside it. Every native event package under
-`internal/agent/<agent>/hooks` exports `Target()`, the agent, native event name
-and payload decoder of its event, an `Event.Target()` method that returns it, and
-`type Hook = module.ResultHook[Event, Output]` (`module.ObserveHook[Event]` for an
-event the agent reads no response for). The two generic types in `internal/module`
-implement `module.Hook` once: dispatch decodes a payload once with the selected
-`hookkit.Target`'s decoder and calls `Invoke`, which asserts the event type and
-runs `Run` with a `module.Env`, the repository root and the module's checks. A
-nil `Output` is returned as a nil interface. The event packages also export
-package-level builders (`pretooluse.Deny`) so a `Run` function builds its result
-without a registrar. Modules do not list these types yet.
+A `module.Hook` has a name, a summary, its `Targets` and `Invoke`. Every native
+event package under `internal/agent/<agent>/hooks` exports `Target()`, the
+agent, native event name and payload decoder of its event, an `Event.Target()`
+method that returns it, and `type Hook = module.ResultHook[Event, Output]`
+(`module.ObserveHook[Event]` for an event the agent reads no response for). The
+two generic types implement `module.Hook` once: dispatch decodes a payload once
+with the selected `hookkit.Target`'s decoder and calls `Invoke`, which asserts
+the event type and runs `Run` with a `module.Env`, the repository root and the
+module's checks. A nil `Output` is returned as a nil interface. The event
+packages also export package-level builders (`pretooluse.Deny`) so a `Run`
+function builds its result without a registrar.
 
 ### `internal/hookkit`
 
@@ -176,31 +167,25 @@ merely for convenience.
 
 ## Core implementation patterns
 
-### Deferred fluent registration
-
-`UseHooks` does not perform runtime work. It queues typed registration
-functions. `Contribute` installs them into a registry later. This allows the
-same module values to drive both `run.Dispatch` and `run.Inspect`.
-
 ### Decode once, encode once
 
-The native codec peeks the event name before decoding. If no handler is
-registered, the process exits successfully without decoding that event. When
-handlers exist, one typed event is shared across them and their outputs are
-folded before a single encode.
+`wat hook` selects the hooks first, so an event nobody enabled is never
+decoded: the process drains stdin, warns and exits successfully. Otherwise one
+typed event is shared across the selected hooks and their outputs are folded
+before a single encode.
 
 This keeps wire policy in one place and avoids invalid combinations produced by
 concatenating independent JSON responses.
 
 ### Hook-scoped result builders
 
-Handlers do not construct outputs with struct literals. Each result-producing
-registration supplies a builder whose methods match that event's legal
+Hooks do not construct outputs with struct literals. Each result-producing
+event package exports builders whose names match that event's legal
 responses. Fluent `With*` methods add advanced fields to a builder-produced
 value.
 
 Return `nil` for no opinion. Builders may also expose `Noop` on native APIs,
-but portable handlers use `nil` because it maps consistently.
+but portable hooks use `nil` because it maps consistently.
 
 ### Preserve native information at normalization boundaries
 
@@ -213,11 +198,11 @@ document the deliberate downgrade; do not fabricate parity.
 
 - Native agent packages never import `internal/hook`.
 - Native wire encoding stays inside the owning agent package.
-- `wat install` and `wat doctor` derive registered events from `run.Inspect`
-  over the enabled modules' hooks; the CLI keeps no event table of its own.
+- `wat install` and `wat doctor` derive native events from the `Targets` of the
+  enabled modules' enabled hooks; the CLI keeps no event table of its own.
 - The TOML parser is the only third-party runtime dependency and only
   `cmd/wat/internal/config` imports it.
 - Checks import no hook or agent packages, so they run the same in CI.
 - Portable APIs expose only behavior all three agents can represent.
-- Registration and package initialization have no external side effects.
+- Package initialization has no external side effects.
 - Merge helpers do not mutate caller-owned maps or slices.

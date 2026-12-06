@@ -2,13 +2,11 @@ package precompact_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	claudecompact "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/compact/precompact"
 	copilotcompact "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/compact/precompact"
 	cursorcompact "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/compact/precompact"
-	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/hook/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/hook/precompact"
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -21,8 +19,7 @@ var cases = []hooktest.Case{
 }
 
 func TestHook_Targets(t *testing.T) {
-	old := hook.UseHooks().OnPreCompact(func(context.Context, hook.PreCompactEvent) error { return nil })
-	hooktest.MatchTargets(t, precompact.Hook{Name: "h"}, old)
+	hooktest.RequireTargets(t, precompact.Hook{Name: "h"}, "claude/PreCompact", "copilot/PreCompact", "cursor/preCompact")
 }
 
 func TestHook_Contract(t *testing.T) {
@@ -36,24 +33,21 @@ func TestHook_Contract(t *testing.T) {
 	})
 }
 
-func TestHook_RunSeesTheEventOfTheRegistrationPath(t *testing.T) {
+func TestHook_RunEvent(t *testing.T) {
+	// The JSON of the Event that Run receives, by "agent/event".
+	wantEvents := map[string]string{
+		"claude/PreCompact":  `{"Agent":"claude","Name":"PreCompact","Session":"s1","Cwd":"","TranscriptPath":"","Compact":{"Trigger":"auto","CustomInstructions":""}}`,
+		"copilot/PreCompact": `{"Agent":"copilot","Name":"PreCompact","Session":"s1","Cwd":"","TranscriptPath":"","Compact":{"Trigger":"auto","CustomInstructions":""}}`,
+		"cursor/preCompact":  `{"Agent":"cursor","Name":"preCompact","Session":"c1","Cwd":"","TranscriptPath":"","Compact":{"Trigger":"auto","CustomInstructions":""}}`,
+	}
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
-			var want, got precompact.Event
-			hooktest.Dispatch(t, c, hook.UseHooks().OnPreCompact(func(_ context.Context, e hook.PreCompactEvent) error {
-				want = e
-				return nil
-			}))
+			var got precompact.Event
 			hooktest.Invoke(t, precompact.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e precompact.Event) error {
 				got = e
 				return nil
 			}}, c)
-			if want.Agent == "" {
-				t.Fatal("the registration path did not run")
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("Run saw %+v, the registration path saw %+v", got, want)
-			}
+			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
 }

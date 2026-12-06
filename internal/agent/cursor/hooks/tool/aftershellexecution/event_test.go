@@ -2,17 +2,11 @@ package aftershellexecution
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,8 +52,4 @@ func TestDecode_AfterShellExecution_durationMs(t *testing.T) {
 	if got := e.DurationMillis(); got != 25 {
 		t.Fatalf("DurationMillis() = %d, want 25", got)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

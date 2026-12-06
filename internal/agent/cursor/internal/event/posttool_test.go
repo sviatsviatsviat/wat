@@ -9,7 +9,7 @@ import (
 )
 
 func TestEncode_PostToolUpdatedMCPOutput(t *testing.T) {
-	out, code, err := NewPostToolResults().Noop().
+	out, code, err := NoopPostTool().
 		WithUpdatedMCPOutput(map[string]any{"modified": "output"}).
 		WithAdditionalContext("extra").
 		Encode()
@@ -31,7 +31,7 @@ func TestEncode_PostToolUpdatedMCPOutput(t *testing.T) {
 }
 
 func TestEncode_PostToolZero(t *testing.T) {
-	out, code, err := NewPostToolResults().Noop().Encode()
+	out, code, err := NoopPostTool().Encode()
 	if err != nil || code != 0 {
 		t.Fatalf("encode: %v code=%d", err, code)
 	}
@@ -41,8 +41,8 @@ func TestEncode_PostToolZero(t *testing.T) {
 }
 
 func TestMerge_PostTool_updatedMCPOverwriteWarns(t *testing.T) {
-	a := NewPostToolResults().Noop().WithUpdatedMCPOutput("a")
-	b := NewPostToolResults().Noop().WithUpdatedMCPOutput("b")
+	a := NoopPostTool().WithUpdatedMCPOutput("a")
+	b := NoopPostTool().WithUpdatedMCPOutput("b")
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)

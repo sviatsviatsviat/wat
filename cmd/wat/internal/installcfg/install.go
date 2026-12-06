@@ -20,7 +20,6 @@ import (
 	sdkcopilot "github.com/sviatsviatsviat/wat/internal/agent/copilot"
 	sdkcursor "github.com/sviatsviatsviat/wat/internal/agent/cursor"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // AgentPlan selects which agent configs to install.
@@ -97,7 +96,6 @@ func Install(cfg Config, deps Deps) error {
 	if err != nil {
 		return err
 	}
-	manifest := run.Inspect(loaded.Hooks()...)
 
 	watAbs, err := resolveWatPath(cfg.WatPath, deps)
 	if err != nil {
@@ -105,17 +103,17 @@ func Install(cfg Config, deps Deps) error {
 	}
 
 	if cfg.Agents.Claude {
-		if err := installClaude(root, watAbs, manifest.EventsFor(sdkclaude.Dialect), deps); err != nil {
+		if err := installClaude(root, watAbs, loaded.Events(sdkclaude.Dialect), deps); err != nil {
 			return err
 		}
 	}
 	if cfg.Agents.Copilot {
-		if err := installCopilot(root, watAbs, manifest.EventsFor(sdkcopilot.Dialect), deps); err != nil {
+		if err := installCopilot(root, watAbs, loaded.Events(sdkcopilot.Dialect), deps); err != nil {
 			return err
 		}
 	}
 	if cfg.Agents.Cursor {
-		if err := installCursor(root, watAbs, manifest.EventsFor(sdkcursor.Dialect), deps); err != nil {
+		if err := installCursor(root, watAbs, loaded.Events(sdkcursor.Dialect), deps); err != nil {
 			return err
 		}
 	}

@@ -2,13 +2,11 @@ package sessionstart_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	claudestart "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionstart"
 	copilotstart "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/session/sessionstart"
 	cursorstart "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/session/sessionstart"
-	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/hook/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/hook/sessionstart"
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -27,10 +25,7 @@ func hookReturning(res *sessionstart.Result) sessionstart.Hook {
 }
 
 func TestHook_Targets(t *testing.T) {
-	old := hook.UseHooks().OnSessionStart(func(context.Context, hook.SessionStartEvent, hook.SessionStartResults) (hook.SessionStartResult, error) {
-		return nil, nil
-	})
-	hooktest.MatchTargets(t, sessionstart.Hook{Name: "h"}, old)
+	hooktest.RequireTargets(t, sessionstart.Hook{Name: "h"}, "claude/SessionStart", "copilot/SessionStart", "cursor/sessionStart")
 }
 
 func TestHook_Contract(t *testing.T) {
@@ -44,49 +39,58 @@ func TestHook_Contract(t *testing.T) {
 	})
 }
 
-func TestHook_RunSeesTheEventOfTheRegistrationPath(t *testing.T) {
+func TestHook_RunEvent(t *testing.T) {
+	// The JSON of the Event that Run receives, by "agent/event".
+	wantEvents := map[string]string{
+		"claude/SessionStart":  `{"Agent":"claude","Name":"SessionStart","Session":"s1","Cwd":"","TranscriptPath":"","Life":{"Source":"startup","Reason":"","Model":"m","InitialPrompt":"","Background":false}}`,
+		"copilot/SessionStart": `{"Agent":"copilot","Name":"SessionStart","Session":"s1","Cwd":"","TranscriptPath":"","Life":{"Source":"new","Reason":"","Model":"","InitialPrompt":"","Background":false}}`,
+		"cursor/sessionStart":  `{"Agent":"cursor","Name":"sessionStart","Session":"c1","Cwd":"","TranscriptPath":"","Life":{"Source":"","Reason":"","Model":"m","InitialPrompt":"","Background":false}}`,
+	}
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
-			var want, got sessionstart.Event
-			hooktest.Dispatch(t, c, hook.UseHooks().OnSessionStart(func(_ context.Context, e hook.SessionStartEvent, _ hook.SessionStartResults) (hook.SessionStartResult, error) {
-				want = e
-				return nil, nil
-			}))
+			var got sessionstart.Event
 			hooktest.Invoke(t, sessionstart.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e sessionstart.Event) (*sessionstart.Result, error) {
 				got = e
 				return nil, nil
 			}}, c)
-			if want.Agent == "" {
-				t.Fatal("the registration path did not run")
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("Run saw %+v, the registration path saw %+v", got, want)
-			}
+			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
 }
 
-func TestHook_InvokeMatchesRegistration(t *testing.T) {
+func TestHook_InvokeResults(t *testing.T) {
 	results := []struct {
 		name string
 		res  *sessionstart.Result
-		old  func(hook.SessionStartResults) hook.SessionStartResult
 	}{
-		{"context", sessionstart.Context("be careful"), func(r hook.SessionStartResults) hook.SessionStartResult { return r.Context("be careful") }},
-		{"empty context", sessionstart.Context(""), func(r hook.SessionStartResults) hook.SessionStartResult { return r.Context("") }},
+		{"context", sessionstart.Context("be careful")},
+		{"empty context", sessionstart.Context("")},
+	}
+	// The response each result produces for each case, by "result/agent/event".
+	wantResponses := map[string]hooktest.Response{
+		"context/claude/SessionStart":        {Stdout: `{"hookSpecificOutput":{"additionalContext":"be careful","hookEventName":"SessionStart"}}`},
+		"context/copilot/SessionStart":       {Stdout: `{"additional_context":"be careful"}`},
+		"context/cursor/sessionStart":        {Stdout: `{"additional_context":"be careful"}`},
+		"empty context/claude/SessionStart":  {},
+		"empty context/copilot/SessionStart": {},
+		"empty context/cursor/sessionStart":  {},
 	}
 	for _, rc := range results {
 		for _, c := range cases {
-			t.Run(rc.name+"/"+c.Name(), func(t *testing.T) {
-				got := hooktest.Invoke(t, hookReturning(rc.res), c)
-				want := hooktest.Dispatch(t, c, hook.UseHooks().OnSessionStart(func(_ context.Context, _ hook.SessionStartEvent, r hook.SessionStartResults) (hook.SessionStartResult, error) {
-					return rc.old(r), nil
-				}))
-				if got != want {
-					t.Fatalf("Invoke wrote %+v, the registration path wrote %+v", got, want)
+			key := rc.name + "/" + c.Name()
+			t.Run(key, func(t *testing.T) {
+				want, ok := wantResponses[key]
+				if !ok {
+					t.Fatalf("no expected response for %s", key)
+				}
+				if got := hooktest.Invoke(t, hookReturning(rc.res), c); got != want {
+					t.Fatalf("response = %+v, want %+v", got, want)
 				}
 			})
 		}
+	}
+	if len(wantResponses) != len(results)*len(cases) {
+		t.Fatalf("%d expected responses for %d results and %d cases", len(wantResponses), len(results), len(cases))
 	}
 }
 

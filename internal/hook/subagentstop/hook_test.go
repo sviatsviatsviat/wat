@@ -2,14 +2,12 @@ package subagentstop_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	claudesub "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstop"
 	copilotstop "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/agentstop"
 	copilotsub "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstop"
 	cursorsub "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/hook/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/hook/subagentstop"
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -29,10 +27,7 @@ func hookReturning(res *subagentstop.Result) subagentstop.Hook {
 }
 
 func TestHook_Targets(t *testing.T) {
-	old := hook.UseHooks().OnSubagentStop(func(context.Context, hook.StopEvent, hook.StopResults) (hook.StopResult, error) {
-		return nil, nil
-	})
-	hooktest.MatchTargets(t, subagentstop.Hook{Name: "h"}, old)
+	hooktest.RequireTargets(t, subagentstop.Hook{Name: "h"}, "claude/SubagentStop", "copilot/SubagentStop", "copilot/Stop", "cursor/subagentStop")
 }
 
 func TestHook_Contract(t *testing.T) {
@@ -46,48 +41,56 @@ func TestHook_Contract(t *testing.T) {
 	})
 }
 
-func TestHook_RunSeesTheEventOfTheRegistrationPath(t *testing.T) {
+func TestHook_RunEvent(t *testing.T) {
+	// The JSON of the Event that Run receives, by "agent/event".
+	wantEvents := map[string]string{
+		"claude/SubagentStop":  `{"Agent":"claude","Name":"SubagentStop","Session":"s1","Cwd":"","TranscriptPath":"","Turn":{"Status":"","LoopCount":0,"StopHookActive":false,"LastAssistantMessage":"done"},"Subagent":{"ID":"a1","Type":"Explore","Task":"","Summary":"done","Status":"","TranscriptPath":"","LoopCount":0}}`,
+		"copilot/SubagentStop": `{"Agent":"copilot","Name":"SubagentStop","Session":"s1","Cwd":"","TranscriptPath":"","Turn":{"Status":"end_turn","LoopCount":0,"StopHookActive":false,"LastAssistantMessage":"done"},"Subagent":{"ID":"","Type":"explore","Task":"","Summary":"done","Status":"end_turn","TranscriptPath":"","LoopCount":0}}`,
+		"copilot/Stop":         `{"Agent":"copilot","Name":"Stop","Session":"s1","Cwd":"","TranscriptPath":"","Turn":{"Status":"end_turn","LoopCount":0,"StopHookActive":false,"LastAssistantMessage":""},"Subagent":{"ID":"","Type":"explore","Task":"","Summary":"","Status":"end_turn","TranscriptPath":"","LoopCount":0}}`,
+		"cursor/subagentStop":  `{"Agent":"cursor","Name":"subagentStop","Session":"c1","Cwd":"","TranscriptPath":"","Turn":null,"Subagent":{"ID":"a1","Type":"explore","Task":"","Summary":"done","Status":"completed","TranscriptPath":"","LoopCount":0}}`,
+	}
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
-			var want, got subagentstop.Event
-			hooktest.Dispatch(t, c, hook.UseHooks().OnSubagentStop(func(_ context.Context, e hook.StopEvent, _ hook.StopResults) (hook.StopResult, error) {
-				want = e
-				return nil, nil
-			}))
+			var got subagentstop.Event
 			hooktest.Invoke(t, subagentstop.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e subagentstop.Event) (*subagentstop.Result, error) {
 				got = e
 				return nil, nil
 			}}, c)
-			if want.Agent == "" {
-				t.Fatal("the registration path did not run")
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("Run saw %+v, the registration path saw %+v", got, want)
-			}
+			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
 }
 
-func TestHook_InvokeMatchesRegistration(t *testing.T) {
+func TestHook_InvokeResults(t *testing.T) {
 	results := []struct {
 		name string
 		res  *subagentstop.Result
-		old  func(hook.StopResults) hook.StopResult
 	}{
-		{"follow up", subagentstop.FollowUp("run the tests"), func(r hook.StopResults) hook.StopResult { return r.FollowUp("run the tests") }},
+		{"follow up", subagentstop.FollowUp("run the tests")},
+	}
+	// The response each result produces for each case, by "result/agent/event".
+	wantResponses := map[string]hooktest.Response{
+		"follow up/claude/SubagentStop":  {Stdout: `{"decision":"block","reason":"run the tests"}`},
+		"follow up/copilot/SubagentStop": {Stdout: `{"decision":"block","reason":"run the tests"}`},
+		"follow up/copilot/Stop":         {Stdout: `{"decision":"block","reason":"run the tests"}`},
+		"follow up/cursor/subagentStop":  {Stdout: `{"followup_message":"run the tests"}`},
 	}
 	for _, rc := range results {
 		for _, c := range cases {
-			t.Run(rc.name+"/"+c.Name(), func(t *testing.T) {
-				got := hooktest.Invoke(t, hookReturning(rc.res), c)
-				want := hooktest.Dispatch(t, c, hook.UseHooks().OnSubagentStop(func(_ context.Context, _ hook.StopEvent, r hook.StopResults) (hook.StopResult, error) {
-					return rc.old(r), nil
-				}))
-				if got != want {
-					t.Fatalf("Invoke wrote %+v, the registration path wrote %+v", got, want)
+			key := rc.name + "/" + c.Name()
+			t.Run(key, func(t *testing.T) {
+				want, ok := wantResponses[key]
+				if !ok {
+					t.Fatalf("no expected response for %s", key)
+				}
+				if got := hooktest.Invoke(t, hookReturning(rc.res), c); got != want {
+					t.Fatalf("response = %+v, want %+v", got, want)
 				}
 			})
 		}
+	}
+	if len(wantResponses) != len(results)*len(cases) {
+		t.Fatalf("%d expected responses for %d results and %d cases", len(wantResponses), len(results), len(cases))
 	}
 }
 

@@ -4,18 +4,13 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_Notification(t *testing.T) {
 	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"Notification","notification_type":"idle_prompt","message":"waiting"}`, event.Notification)
 
-	out, code, err := results{}.Context("idle note").Encode()
+	out, code, err := Context("idle note").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,8 +34,8 @@ func TestDecode_Notification(t *testing.T) {
 }
 
 func TestMerge_Common_continueFalseStops(t *testing.T) {
-	a := results{}.Context("a")
-	b := results{}.Context("").WithContinue(false)
+	a := Context("a")
+	b := Context("").WithContinue(false)
 	merged, _, err := a.Merge(b)
 	if err != nil {
 		t.Fatal(err)
@@ -50,13 +45,9 @@ func TestMerge_Common_continueFalseStops(t *testing.T) {
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

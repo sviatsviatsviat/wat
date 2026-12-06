@@ -10,7 +10,7 @@ import (
 //
 // Cursor may send telemetry fields beyond the portable intersection
 // (description, duration_ms, message_count, tool_call_count, modified_files).
-// Follow-up output is built via StopResults.FollowUp; Cursor only consumes
+// Follow-up output is built via [FollowUp]; Cursor only consumes
 // followup_message when Status is "completed". Host-side loop caps use the
 // hooks.json loop_limit handler option, not an SDK input or output field.
 type Event struct {
@@ -51,8 +51,3 @@ func Target() hookkit.Target {
 // Target returns the package-level Target, which lets the generic Hook name the
 // event it handles.
 func (Event) Target() hookkit.Target { return Target() }
-
-// register registers this hook event decoder on c.
-func register(c *hookkit.Codec) {
-	c.Register(event.SubagentStop, Target().Decode)
-}

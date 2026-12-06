@@ -5,7 +5,7 @@ import (
 )
 
 // CommonOutput is a shared-fields-only response for events that only accept those fields.
-// Construct via Results builders and With* methods. A nil value is a no-op.
+// Construct via the builders in this package and With* methods. A nil value is a no-op.
 type CommonOutput interface {
 	hookkit.Output
 	isCommonOutput()

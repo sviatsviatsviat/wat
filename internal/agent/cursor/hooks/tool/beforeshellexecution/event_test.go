@@ -4,13 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 const cursorShell = `{
   "conversation_id": "c1",
@@ -27,7 +22,7 @@ const cursorShell = `{
 }`
 
 func TestDecodeEncode_BeforeShellDeny(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(cursorShell))
+	ev, err := Target().Decode([]byte(cursorShell))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +34,7 @@ func TestDecodeEncode_BeforeShellDeny(t *testing.T) {
 		t.Fatalf("bad event: %+v", shell)
 	}
 
-	out, code, err := event.NewPermissionResults().Deny("force push blocked").Encode()
+	out, code, err := Deny("force push blocked").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +51,7 @@ func TestDecodeEncode_BeforeShellDeny(t *testing.T) {
 }
 
 func TestEncode_BeforeShellAsk_enforcedPermission(t *testing.T) {
-	out, code, err := event.NewPermissionResults().Ask("confirm force push").Encode()
+	out, code, err := Ask("confirm force push").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,8 +71,4 @@ func TestEncode_BeforeShellAsk_enforcedPermission(t *testing.T) {
 	if _, ok := got["user_message"]; ok {
 		t.Fatalf("Ask default must not set user_message: %s", out)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

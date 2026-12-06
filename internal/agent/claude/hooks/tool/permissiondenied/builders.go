@@ -2,5 +2,5 @@ package permissiondenied
 
 // Retry returns a retry-requested PermissionDenied result.
 func Retry() Output {
-	return results{}.Retry()
+	return output{retry: true}
 }

@@ -4,19 +4,14 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_PostToolUse(t *testing.T) {
 	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"PostToolUse","tool_name":"Read","tool_response":"file contents"}`, event.PostToolUse)
 
 	t.Run("context", func(t *testing.T) {
-		out, code, err := results{}.Context("tool finished").Encode()
+		out, code, err := Context("tool finished").Encode()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -40,7 +35,7 @@ func TestDecode_PostToolUse(t *testing.T) {
 	})
 
 	t.Run("block", func(t *testing.T) {
-		out, code, err := results{}.Block("unsafe output").Encode()
+		out, code, err := Block("unsafe output").Encode()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -61,13 +56,9 @@ func TestDecode_PostToolUse(t *testing.T) {
 	})
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

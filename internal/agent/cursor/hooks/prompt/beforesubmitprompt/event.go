@@ -30,8 +30,3 @@ func Target() hookkit.Target {
 // Target returns the package-level Target, which lets the generic Hook name the
 // event it handles.
 func (Event) Target() hookkit.Target { return Target() }
-
-// register registers this hook event decoder on c.
-func register(c *hookkit.Codec) {
-	c.Register(event.BeforeSubmitPrompt, Target().Decode)
-}

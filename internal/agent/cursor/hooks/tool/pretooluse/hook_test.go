@@ -37,19 +37,25 @@ func TestHook_InvokeDecodedEvent(t *testing.T) {
 	}
 }
 
-func TestBuilders_MatchResults(t *testing.T) {
+func TestBuilders_Encode(t *testing.T) {
 	tests := []struct {
-		name      string
-		got, want Output
+		name     string
+		out      Output
+		wantBody string
+		wantExit int
 	}{
-		{"Allow", Allow(), results{}.Allow()},
-		{"Deny", Deny("no"), results{}.Deny("no")},
-		{"Ask", Ask("sure?"), results{}.Ask("sure?")},
+		{"Allow", Allow(), `{"permission":"allow"}`, 0},
+		{"Deny", Deny("no"), `{"agent_message":"no","permission":"deny"}`, 2},
+		{"Ask", Ask("sure?"), `{"agent_message":"sure?","permission":"ask"}`, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if !reflect.DeepEqual(tt.got, tt.want) {
-				t.Fatalf("got %#v, want %#v", tt.got, tt.want)
+			body, exit, err := tt.out.Encode()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(body) != tt.wantBody || exit != tt.wantExit {
+				t.Fatalf("Encode = (%s, %d), want (%s, %d)", body, exit, tt.wantBody, tt.wantExit)
 			}
 		})
 	}

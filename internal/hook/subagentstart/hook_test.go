@@ -2,13 +2,11 @@ package subagentstart_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	claudesub "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/subagentstart"
 	copilotsub "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/agent/subagentstart"
 	cursorsub "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/agent/subagentstart"
-	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/hook/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/hook/subagentstart"
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -21,8 +19,7 @@ var cases = []hooktest.Case{
 }
 
 func TestHook_Targets(t *testing.T) {
-	old := hook.UseHooks().OnSubagentStart(func(context.Context, hook.SubagentStartEvent) error { return nil })
-	hooktest.MatchTargets(t, subagentstart.Hook{Name: "h"}, old)
+	hooktest.RequireTargets(t, subagentstart.Hook{Name: "h"}, "claude/SubagentStart", "copilot/SubagentStart", "cursor/subagentStart")
 }
 
 func TestHook_Contract(t *testing.T) {
@@ -36,24 +33,21 @@ func TestHook_Contract(t *testing.T) {
 	})
 }
 
-func TestHook_RunSeesTheEventOfTheRegistrationPath(t *testing.T) {
+func TestHook_RunEvent(t *testing.T) {
+	// The JSON of the Event that Run receives, by "agent/event".
+	wantEvents := map[string]string{
+		"claude/SubagentStart":  `{"Agent":"claude","Name":"SubagentStart","Session":"s1","Cwd":"","TranscriptPath":"","Subagent":{"ID":"a1","Type":"Explore","Task":"","Summary":"","Status":"","TranscriptPath":"","LoopCount":0}}`,
+		"copilot/SubagentStart": `{"Agent":"copilot","Name":"SubagentStart","Session":"s1","Cwd":"","TranscriptPath":"","Subagent":{"ID":"","Type":"explore","Task":"","Summary":"","Status":"","TranscriptPath":"","LoopCount":0}}`,
+		"cursor/subagentStart":  `{"Agent":"cursor","Name":"subagentStart","Session":"c1","Cwd":"","TranscriptPath":"","Subagent":{"ID":"a1","Type":"explore","Task":"look","Summary":"","Status":"","TranscriptPath":"","LoopCount":0}}`,
+	}
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
-			var want, got subagentstart.Event
-			hooktest.Dispatch(t, c, hook.UseHooks().OnSubagentStart(func(_ context.Context, e hook.SubagentStartEvent) error {
-				want = e
-				return nil
-			}))
+			var got subagentstart.Event
 			hooktest.Invoke(t, subagentstart.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e subagentstart.Event) error {
 				got = e
 				return nil
 			}}, c)
-			if want.Agent == "" {
-				t.Fatal("the registration path did not run")
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("Run saw %+v, the registration path saw %+v", got, want)
-			}
+			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
 }

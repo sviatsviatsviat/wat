@@ -1,12 +1,12 @@
 // Package hooktest holds the test helpers shared by the portable hook
 // packages: decoding a native payload with its Target, invoking a portable
-// hook, rendering the response the way run.Dispatch does, and checking a
-// portable hook against the registration path it replaces.
+// hook, rendering the response the way the hook dispatcher does, and pinning
+// the targets, events and responses of a portable hook.
 package hooktest
 
 import (
-	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -14,7 +14,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // Case is one native event a portable hook handles: its Target and a minimal
@@ -53,7 +52,7 @@ func Decode(t *testing.T, c Case) hookkit.Event {
 }
 
 // Invoke decodes c.Payload, invokes h and renders the Output it returns the
-// way run.Dispatch writes it. It fails the test when Invoke fails.
+// way the hook dispatcher writes it. It fails the test when Invoke fails.
 func Invoke(t *testing.T, h module.Hook, c Case) Response {
 	t.Helper()
 	out, err := h.Invoke(context.Background(), fakeEnv{}, c.Target, Decode(t, c))
@@ -63,7 +62,7 @@ func Invoke(t *testing.T, h module.Hook, c Case) Response {
 	return Render(t, out)
 }
 
-// Render returns the Response for out as run.Dispatch writes it: nothing for a
+// Render returns the Response for out as the hook dispatcher writes it: nothing for a
 // nil or zero output, otherwise the encoded body on stdout, or on stderr when
 // the output asks for that, and the output's exit code.
 func Render(t *testing.T, out hookkit.Output) Response {
@@ -84,32 +83,31 @@ func Render(t *testing.T, out hookkit.Output) Response {
 	return Response{Stdout: string(body), Exit: exit}
 }
 
-// Dispatch runs old, a registration of the path a portable hook replaces,
-// through run.Dispatch for c and returns what it wrote.
-func Dispatch(t *testing.T, c Case, old run.Hooks) Response {
+// RequireTargets requires that h handles exactly the native events in want,
+// each written "agent/event", in any order.
+func RequireTargets(t *testing.T, h module.Hook, want ...string) {
 	t.Helper()
-	var stdout, stderr bytes.Buffer
-	exit := run.Dispatch(context.Background(), c.Target.Agent, c.Target.Event, strings.NewReader(c.Payload), &stdout, &stderr, old)
-	return Response{Stdout: stdout.String(), Stderr: stderr.String(), Exit: exit}
+	var got []string
+	for _, target := range h.Targets() {
+		got = append(got, target.Agent+"/"+target.Event)
+	}
+	slices.Sort(got)
+	want = slices.Sorted(slices.Values(want))
+	if !slices.Equal(got, want) {
+		t.Errorf("targets = %v, want %v", got, want)
+	}
 }
 
-// MatchTargets requires that h handles exactly the native events that old, a
-// registration of the path h replaces, installs on each agent.
-func MatchTargets(t *testing.T, h module.Hook, old run.Hooks) {
+// RequireEvent requires that the JSON encoding of ev is want. It pins every
+// exported field of a portable Event without a literal of the Go value.
+func RequireEvent(t *testing.T, ev any, want string) {
 	t.Helper()
-	manifest := run.Inspect(old)
-	for _, agent := range []string{"claude", "copilot", "cursor"} {
-		var got []string
-		for _, target := range h.Targets() {
-			if target.Agent == agent {
-				got = append(got, target.Event)
-			}
-		}
-		slices.Sort(got)
-		want := manifest.EventsFor(agent)
-		if !slices.Equal(got, want) {
-			t.Errorf("%s targets = %v, want %v", agent, got, want)
-		}
+	got, err := json.Marshal(ev)
+	if err != nil {
+		t.Fatalf("marshal %T: %v", ev, err)
+	}
+	if string(got) != want {
+		t.Errorf("event = %s, want %s", got, want)
 	}
 }
 

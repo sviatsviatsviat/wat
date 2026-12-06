@@ -8,17 +8,19 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/hook"
+	"github.com/sviatsviatsviat/wat/internal/hook/sessionend"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/run"
 )
+
+// demoOn is the config file of module demo that enables its one hook.
+const demoOn = "[hooks.log]\nenabled = true\n"
 
 func testModules() []module.Module {
 	return []module.Module{
 		{
 			Name: "demo",
-			Hooks: []run.Hooks{
-				hook.UseHooks().OnSessionEnd(func(context.Context, hook.SessionEndEvent) error { return nil }),
+			Hooks: []module.Hook{
+				sessionend.Hook{Name: "log", Run: func(context.Context, module.Env, sessionend.Event) error { return nil }},
 			},
 		},
 		{Name: "bare"},
@@ -81,13 +83,13 @@ func TestRun_emptyProject(t *testing.T) {
 	if FailCount(results) != 0 || statusCount(results, Warn) != 0 {
 		t.Fatalf("an empty project must pass cleanly: %#v", results)
 	}
-	if !hasMessageContaining(results, "0 module(s) enabled") || !hasMessageContaining(results, "no enabled module registers hooks") {
+	if !hasMessageContaining(results, "0 module(s) enabled") || !hasMessageContaining(results, "no enabled hook") {
 		t.Fatalf("results = %#v", results)
 	}
 }
 
 func TestRun_enabledModuleNeedsInstall(t *testing.T) {
-	dir := writeProject(t, map[string]string{"demo.toml": ""})
+	dir := writeProject(t, map[string]string{"demo.toml": demoOn})
 	results := Run(runDeps(dir), testModules())
 
 	if FailCount(results) != 0 {
@@ -104,7 +106,7 @@ func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 }
 
 func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
-	// demo registers hooks but the repository has no demo.toml, so a leftover
+	// demo has a hook but the repository has no demo.toml, so a leftover
 	// wat entry is stale.
 	dir := writeProject(t, map[string]string{"bare.toml": ""})
 	claudeDir := filepath.Join(dir, ".claude")
@@ -127,5 +129,18 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 	}
 	if FailCount(results) != 1 {
 		t.Fatalf("fail count = %d, want 1\n%#v", FailCount(results), results)
+	}
+}
+
+func TestRun_disabledHookExpectsNoEntries(t *testing.T) {
+	// demo.toml enables the module but not its hook, so no entry is expected.
+	dir := writeProject(t, map[string]string{"demo.toml": "[hooks.log]\nenabled = false\n"})
+	results := Run(runDeps(dir), testModules())
+
+	if FailCount(results) != 0 || statusCount(results, Warn) != 0 {
+		t.Fatalf("a module without enabled hooks must pass cleanly: %#v", results)
+	}
+	if !hasMessageContaining(results, "1 module(s) enabled") || !hasMessageContaining(results, "no enabled hook") {
+		t.Fatalf("results = %#v", results)
 	}
 }

@@ -6,7 +6,7 @@ import (
 )
 
 // Output is the response for PostToolUse and PostToolUseFailure events.
-// Construct via Results / posttoolusefailure.Results builders and With* methods.
+// Construct via the Context builder of posttooluse or posttoolusefailure and With* methods.
 // A nil value is a no-op.
 type Output interface {
 	hookkit.Output

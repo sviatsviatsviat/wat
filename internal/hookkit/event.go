@@ -16,12 +16,12 @@ type Output interface {
 	// Merge combines other into the receiver. other must be the same concrete type.
 	// warnings lists non-fatal issues (e.g. last-wins overwrite of updatedInput).
 	Merge(other Output) (merged Output, warnings []string, err error)
-	// Stop reports whether remaining handlers should be skipped.
+	// Stop reports whether remaining hooks should be skipped.
 	Stop() bool
 }
 
 // BodyOnStderr is an optional Output extension. When BodyOnStderr returns true,
-// run writes Encode's body to stderr instead of stdout. Native outputs use this
+// the dispatcher writes Encode's body to stderr instead of stdout. Native outputs use this
 // when a host ignores stdout for a given exit code and reads the reason from
 // stderr (for example Claude BlockExit).
 type BodyOnStderr interface {
@@ -30,7 +30,7 @@ type BodyOnStderr interface {
 
 // Target is one native event a hook can receive: which agent sends it, under
 // what name, and how to turn its payload into a typed Event. Every native event
-// package exports its own Target; dispatch decodes a payload once with the
+// package exports its own Target; wat hook decodes a payload once with the
 // matching Target's Decode and hands the result to each hook that lists it.
 type Target struct {
 	// Agent is the native dialect that sends the event, for example "claude".

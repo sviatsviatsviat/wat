@@ -6,15 +6,12 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 )
 
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +26,7 @@ func mustDecode[E any](t *testing.T, raw string) E {
 }
 
 func TestEncode_SessionStartEnv(t *testing.T) {
-	out, code, err := results{}.Noop().
+	out, code, err := Noop().
 		WithEnv(map[string]string{"K": "V"}).
 		WithAdditionalContext("ctx").Encode()
 	if err != nil || code != 0 {
@@ -119,8 +116,8 @@ func eventEnvelope(conversationID, model, cwd string) event.Envelope {
 }
 
 func TestMerge_SessionStart_contextJoins(t *testing.T) {
-	a := results{}.Context("one")
-	b := results{}.Context("two")
+	a := Context("one")
+	b := Context("two")
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -135,8 +132,4 @@ func TestMerge_SessionStart_contextJoins(t *testing.T) {
 	if merged.Stop() {
 		t.Fatal("context should not stop")
 	}
-}
-
-func init() {
-	register(testCodec)
 }

@@ -11,52 +11,75 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude"
-	"github.com/sviatsviatsviat/wat/internal/hook"
+	claudeidle "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/teammateidle"
+	claudestart "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/session/sessionstart"
+	portablestart "github.com/sviatsviatsviat/wat/internal/hook/sessionstart"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	"github.com/sviatsviatsviat/wat/internal/run"
 )
 
 const sessionStartPayload = `{"session_id":"s","hook_event_name":"SessionStart","source":"startup"}`
 
-// portableContext adds text as session context through a portable hook.
+// enableHooks is the config file that enables the hooks named name.
+func enableHooks(names ...string) string {
+	var b strings.Builder
+	for _, name := range names {
+		b.WriteString("[hooks." + name + "]\nenabled = true\n")
+	}
+	return b.String()
+}
+
+// portableContext adds text as session context through a portable hook named
+// "ctx".
 func portableContext(name, text string) module.Module {
-	return module.Module{Name: name, Hooks: []run.Hooks{
-		hook.UseHooks().OnSessionStart(func(_ context.Context, _ hook.SessionStartEvent, r hook.SessionStartResults) (hook.SessionStartResult, error) {
-			return r.Context(text), nil
-		}),
+	return module.Module{Name: name, Hooks: []module.Hook{
+		portablestart.Hook{Name: "ctx", Run: func(context.Context, module.Env, portablestart.Event) (*portablestart.Result, error) {
+			return portablestart.Context(text), nil
+		}},
 	}}
 }
 
-// nativeContext adds text as session context through a Claude hook.
+// nativeContext adds text as session context through a Claude hook named
+// "ctx".
 func nativeContext(name, text string) module.Module {
-	return module.Module{Name: name, Hooks: []run.Hooks{
-		claude.UseHooks().SessionStart(func(_ context.Context, _ claude.SessionStart, r claude.SessionStartResults) (claude.SessionStartOutput, error) {
-			return r.Context(text), nil
-		}),
+	return module.Module{Name: name, Hooks: []module.Hook{
+		claudestart.Hook{Name: "ctx", Run: func(context.Context, module.Env, claudestart.Event) (claudestart.Output, error) {
+			return claudestart.Context(text), nil
+		}},
 	}}
 }
 
+// idleBlocker blocks an idle teammate through a Claude hook named "ctx".
 func idleBlocker(name string) module.Module {
-	return module.Module{Name: name, Hooks: []run.Hooks{
-		claude.UseHooks().TeammateIdle(func(_ context.Context, _ claude.TeammateIdle, r claude.TeammateIdleResults) (claude.ExitBlockOutput, error) {
-			return r.Block("keep working"), nil
-		}),
+	return module.Module{Name: name, Hooks: []module.Hook{
+		claudeidle.Hook{Name: "ctx", Run: func(context.Context, module.Env, claudeidle.Event) (claudeidle.Output, error) {
+			return claudeidle.Block("keep working"), nil
+		}},
 	}}
 }
 
-func newProject(t *testing.T, files ...string) string {
+// newProject creates a repository whose .wat/ holds the module files, a map
+// from module name to the content of its config file.
+func newProject(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(dir, ".wat"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range files {
-		if err := os.WriteFile(filepath.Join(dir, ".wat", name+".toml"), nil, 0o600); err != nil {
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, ".wat", name+".toml"), []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
 	return dir
+}
+
+// hooksOn is the files map that enables hook "ctx" in each named module.
+func hooksOn(modules ...string) map[string]string {
+	files := make(map[string]string, len(modules))
+	for _, m := range modules {
+		files[m] = enableHooks("ctx")
+	}
+	return files
 }
 
 type result struct {
@@ -85,7 +108,7 @@ func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...module.
 var sessionStart = Config{Agent: "claude", Event: "SessionStart"}
 
 func TestRun_modulesRunInModuleOrder(t *testing.T) {
-	dir := newProject(t, "alpha", "beta")
+	dir := newProject(t, hooksOn("alpha", "beta"))
 
 	got := runHook(t, dir, sessionStart, sessionStartPayload, portableContext("alpha", "one"), nativeContext("beta", "two"))
 	if got.code != 0 || got.stderr != "" {
@@ -102,7 +125,7 @@ func TestRun_modulesRunInModuleOrder(t *testing.T) {
 }
 
 func TestRun_onlyEnabledModulesRun(t *testing.T) {
-	dir := newProject(t, "beta")
+	dir := newProject(t, hooksOn("beta"))
 
 	got := runHook(t, dir, sessionStart, sessionStartPayload, portableContext("alpha", "one"), nativeContext("beta", "two"))
 	if got.code != 0 {
@@ -114,7 +137,7 @@ func TestRun_onlyEnabledModulesRun(t *testing.T) {
 }
 
 func TestRun_noEnabledHooks(t *testing.T) {
-	dir := newProject(t)
+	dir := newProject(t, nil)
 
 	got := runHook(t, dir, sessionStart, sessionStartPayload, portableContext("alpha", "one"))
 	if got.code != 0 || got.stdout != "" {
@@ -125,8 +148,36 @@ func TestRun_noEnabledHooks(t *testing.T) {
 	}
 }
 
+func TestRun_disabledHooksDoNotRun(t *testing.T) {
+	for name, content := range map[string]string{
+		"file without hook tables": "",
+		"hook disabled":            "[hooks.ctx]\nenabled = false\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := newProject(t, map[string]string{"alpha": content})
+			got := runHook(t, dir, sessionStart, sessionStartPayload, nativeContext("alpha", "one"))
+			if got.code != 0 || got.stdout != "" {
+				t.Fatalf("exit = %d, stdout = %q, want 0 and no response", got.code, got.stdout)
+			}
+			if !strings.Contains(got.stderr, `no handlers for "SessionStart"`) {
+				t.Fatalf("stderr = %q, want the no-handlers warning", got.stderr)
+			}
+		})
+	}
+}
+
+func TestRun_unknownHookInConfigFails(t *testing.T) {
+	dir := newProject(t, map[string]string{"alpha": enableHooks("nosuch")})
+	for failClosed, want := range map[bool]int{false: ExitError, true: 2} {
+		got := runHook(t, dir, Config{Agent: "claude", Event: "SessionStart", FailClosed: failClosed}, sessionStartPayload, nativeContext("alpha", "one"))
+		if got.code != want || got.stdout != "" || !strings.Contains(got.stderr, `module "alpha" has no hook "nosuch"`) {
+			t.Fatalf("fail-closed %v: exit = %d, stdout = %q, stderr = %q", failClosed, got.code, got.stdout, got.stderr)
+		}
+	}
+}
+
 func TestRun_otherEventHasNoHandlers(t *testing.T) {
-	dir := newProject(t, "alpha")
+	dir := newProject(t, hooksOn("alpha"))
 
 	got := runHook(t, dir, Config{Agent: "claude", Event: "Stop"}, `{"hook_event_name":"Stop"}`, portableContext("alpha", "one"))
 	if got.code != 0 || got.stdout != "" {
@@ -138,7 +189,7 @@ func TestRun_otherEventHasNoHandlers(t *testing.T) {
 }
 
 func TestRun_passesThroughHookExitCodes(t *testing.T) {
-	dir := newProject(t, "alpha")
+	dir := newProject(t, hooksOn("alpha"))
 
 	t.Run("block", func(t *testing.T) {
 		got := runHook(t, dir, Config{Agent: "claude", Event: "TeammateIdle"}, `{"hook_event_name":"TeammateIdle"}`, idleBlocker("alpha"))
@@ -208,7 +259,7 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 		},
 		{
 			name:       "unknown module file",
-			dir:        func(t *testing.T) string { return newProject(t, "nosuch") },
+			dir:        func(t *testing.T) string { return newProject(t, map[string]string{"nosuch": ""}) },
 			wantStderr: `no module named "nosuch"`,
 		},
 	}

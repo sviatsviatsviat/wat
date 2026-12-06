@@ -10,12 +10,12 @@ import (
 type Output = event.DecisionOutput
 
 // Context returns a context-injection-only PostToolBatch result.
-func Context(text string) Output {
-	return results{}.Context(text)
+func Context(text string) event.DecisionOutput {
+	return event.ContextDecision(event.PostToolBatch, text)
 }
 
 // Block returns a decision:"block" result that stops the agentic loop.
 // Encodes with SuccessExit; Claude processes JSON only on exit 0.
-func Block(reason string) Output {
-	return results{}.Block(reason)
+func Block(reason string) event.DecisionOutput {
+	return event.BlockDecision(event.PostToolBatch, reason)
 }

@@ -1,14 +1,17 @@
 package doctor
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/run"
+	"github.com/sviatsviatsviat/wat/internal/hookkit"
+	"github.com/sviatsviatsviat/wat/internal/module"
 )
 
 func TestAgentInstall_results(t *testing.T) {
@@ -269,7 +272,7 @@ func TestInstall_reusesCachedStats(t *testing.T) {
 		return nil, os.ErrNotExist
 	}
 
-	_ = Install(deps, Context{WatDir: watDir, Manifest: manifestForEvents("claude", []string{"PreToolUse"})})
+	_ = Install(deps, Context{WatDir: watDir, Config: configForEvents("claude", "PreToolUse")})
 	// One Stat from the presence scan, one from disableAllHooks — not a third from the install loop.
 	if n := statCalls[claudePath]; n != 2 {
 		t.Fatalf("stat(%s) called %d times, want 2", claudePath, n)
@@ -298,16 +301,27 @@ func claudeConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
 	return json.Marshal(map[string]any{"hooks": hooks})
 }
 
-func manifestForEvents(agent string, events []string) run.Manifest {
-	manifest := run.Manifest{Version: 1}
-	for _, event := range events {
-		manifest.Registrations = append(manifest.Registrations, run.Registration{
-			Dialect:      agent,
-			Event:        event,
-			HandlerCount: 1,
-		})
+// configForEvents returns a Config whose one enabled hook targets the given
+// events of agent.
+func configForEvents(agent string, events ...string) *config.Config {
+	targets := make([]hookkit.Target, len(events))
+	for i, event := range events {
+		targets[i] = hookkit.Target{Agent: agent, Event: event}
 	}
-	return manifest
+	return &config.Config{Modules: []config.Enabled{{
+		Module: module.Module{Name: "demo"},
+		Hooks:  []module.Hook{targetsHook{targets}},
+	}}}
+}
+
+// targetsHook is a module.Hook with fixed targets.
+type targetsHook struct{ targets []hookkit.Target }
+
+func (targetsHook) HookName() string            { return "log" }
+func (targetsHook) HookSummary() string         { return "" }
+func (h targetsHook) Targets() []hookkit.Target { return h.targets }
+func (targetsHook) Invoke(context.Context, module.Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
+	return nil, nil
 }
 
 func statusCount(results []Result, status Status) int {

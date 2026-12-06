@@ -4,17 +4,12 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +98,7 @@ func TestDecode_BeforeMCPExecution_URLAndCommand(t *testing.T) {
 }
 
 func TestEncode_BeforeMCPExecutionDeny(t *testing.T) {
-	out, code, err := event.NewPermissionResults().Deny("mcp blocked").Encode()
+	out, code, err := Deny("mcp blocked").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +115,7 @@ func TestEncode_BeforeMCPExecutionDeny(t *testing.T) {
 }
 
 func TestEncode_BeforeMCPAsk_enforcedPermission(t *testing.T) {
-	out, code, err := event.NewPermissionResults().Ask("confirm MCP tool").Encode()
+	out, code, err := Ask("confirm MCP tool").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,8 +135,4 @@ func TestEncode_BeforeMCPAsk_enforcedPermission(t *testing.T) {
 	if _, ok := got["user_message"]; ok {
 		t.Fatalf("Ask default must not set user_message: %s", out)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

@@ -6,5 +6,11 @@ package stopevent
 // eligible. Auto follow-ups are limited by hooks.json loop_limit (default 5;
 // null means unlimited); see Event.LoopCount. That option is not an SDK field.
 func FollowUp(text string) Output {
-	return NewResults().FollowUp(text)
+	return output{followUpMessage: text}
+}
+
+// Noop returns an empty response (silent stdout). Prefer returning nil from a
+// hook unless chaining.
+func Noop() Output {
+	return output{}
 }

@@ -11,9 +11,8 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude"
+	"github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/agent/teammateidle"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	sdkrun "github.com/sviatsviatsviat/wat/internal/run"
 )
 
 // captureStreams replaces the command's stdout and stderr for the test.
@@ -51,10 +50,10 @@ func useHookDeps(t *testing.T, root, stdin string, mods []module.Module) {
 }
 
 func hookModule() []module.Module {
-	return []module.Module{{Name: "demo", Hooks: []sdkrun.Hooks{
-		claude.UseHooks().TeammateIdle(func(_ context.Context, _ claude.TeammateIdle, r claude.TeammateIdleResults) (claude.ExitBlockOutput, error) {
-			return r.Block("keep working"), nil
-		}),
+	return []module.Module{{Name: "demo", Hooks: []module.Hook{
+		teammateidle.Hook{Name: "block", Run: func(context.Context, module.Env, teammateidle.Event) (teammateidle.Output, error) {
+			return teammateidle.Block("keep working"), nil
+		}},
 	}}}
 }
 
@@ -151,7 +150,7 @@ func TestRunHook_exitCodes(t *testing.T) {
 				t.Fatal(err)
 			}
 			if tt.enabled {
-				if err := os.WriteFile(filepath.Join(root, ".wat", "demo.toml"), nil, 0o600); err != nil {
+				if err := os.WriteFile(filepath.Join(root, ".wat", "demo.toml"), []byte("[hooks.block]\nenabled = true\n"), 0o600); err != nil {
 					t.Fatal(err)
 				}
 			}

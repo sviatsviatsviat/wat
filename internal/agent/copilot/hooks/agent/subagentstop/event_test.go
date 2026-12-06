@@ -8,14 +8,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
-func init() {
-	register(testCodec)
-}
 
 const copilotSubagentStop = `{
   "hook_event_name": "SubagentStop",
@@ -30,7 +23,7 @@ const copilotSubagentStop = `{
 }`
 
 func TestDecode_SubagentStop(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(copilotSubagentStop))
+	ev, err := Target().Decode([]byte(copilotSubagentStop))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +46,7 @@ func TestDecode_SubagentStop(t *testing.T) {
 }
 
 func TestDecode_SubagentStop_withoutMessage(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(`{"hook_event_name":"SubagentStop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","agent_name":"task","stop_reason":"end_turn"}`))
+	ev, err := Target().Decode([]byte(`{"hook_event_name":"SubagentStop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","agent_name":"task","stop_reason":"end_turn"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +57,7 @@ func TestDecode_SubagentStop_withoutMessage(t *testing.T) {
 }
 
 func TestEncode_SubagentStopFollowUp(t *testing.T) {
-	out, code, err := NewResults().FollowUp("continue").Encode()
+	out, code, err := FollowUp("continue").Encode()
 	if err != nil || code != 0 {
 		t.Fatal(err, code)
 	}
@@ -77,7 +70,7 @@ func TestEncode_SubagentStopFollowUp(t *testing.T) {
 }
 
 func TestEncode_SubagentStopModifiedResponse(t *testing.T) {
-	out, code, err := NewResults().ModifiedResponse("redacted for parent").Encode()
+	out, code, err := ModifiedResponse("redacted for parent").Encode()
 	if err != nil || code != 0 {
 		t.Fatal(err, code)
 	}
@@ -94,7 +87,7 @@ func TestEncode_SubagentStopModifiedResponse(t *testing.T) {
 }
 
 func TestEncode_SubagentStopBlockWinsOverModifiedResponse(t *testing.T) {
-	out, code, err := NewResults().FollowUp("keep going").WithModifiedResponse("ignored").Encode()
+	out, code, err := FollowUp("keep going").WithModifiedResponse("ignored").Encode()
 	if err != nil || code != 0 {
 		t.Fatal(err, code)
 	}
@@ -107,8 +100,8 @@ func TestEncode_SubagentStopBlockWinsOverModifiedResponse(t *testing.T) {
 }
 
 func TestMerge_SubagentStopTakesLast(t *testing.T) {
-	a := NewResults().ModifiedResponse("first")
-	b := NewResults().ModifiedResponse("second")
+	a := ModifiedResponse("first")
+	b := ModifiedResponse("second")
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -129,8 +122,8 @@ func TestMerge_SubagentStopTakesLast(t *testing.T) {
 }
 
 func TestMerge_SubagentStopFollowUpStops(t *testing.T) {
-	a := NewResults().ModifiedResponse("rewrite")
-	b := NewResults().FollowUp("continue")
+	a := ModifiedResponse("rewrite")
+	b := FollowUp("continue")
 	merged, _, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -148,7 +141,7 @@ func TestMerge_SubagentStopFollowUpStops(t *testing.T) {
 }
 
 func TestEncode_SubagentStopNoop(t *testing.T) {
-	out, code, err := NewResults().Noop().Encode()
+	out, code, err := Noop().Encode()
 	if err != nil || code != 0 || out != nil {
 		t.Fatalf("Noop Encode = %q %d %v", out, code, err)
 	}

@@ -19,7 +19,7 @@ const (
 )
 
 // PermissionOutput is the response for permission-gating events.
-// Construct via PermissionResults builders and With* methods. A nil value is a no-op.
+// Construct via the permission builders and With* methods. A nil value is a no-op.
 type PermissionOutput interface {
 	hookkit.Output
 	isPermissionOutput()
@@ -75,78 +75,36 @@ func (o permissionOutput) WithUpdatedInput(input map[string]any) PermissionOutpu
 	return o
 }
 
-// PermissionResults is the hook-scoped response builder supplied to permission On* handlers by registration.
-type PermissionResults interface {
-	// Allow returns an allow verdict.
-	Allow() PermissionOutput
-	// Deny returns a deny verdict with an agent-facing message and typically
-	// PermissionDenyExit. Event-specific builders may use user_message and exit 0.
-	Deny(agentMessage string) PermissionOutput
-	// Ask returns an ask verdict with an agent-facing message. Enforcement is
-	// event-specific: beforeShellExecution and beforeMCPExecution escalate to the
-	// user; preToolUse accepts ask but does not enforce it today.
-	Ask(agentMessage string) PermissionOutput
-	// Noop returns an empty response (silent stdout). Prefer nil from handlers when not chaining With*.
-	Noop() PermissionOutput
-	isPermissionResults()
-}
-
-type permissionResults struct{}
-
-func (permissionResults) isPermissionResults() {}
-
-// Allow returns an allow verdict.
-func (permissionResults) Allow() PermissionOutput {
+// AllowPermission returns an allow verdict.
+func AllowPermission() PermissionOutput {
 	return permissionOutput{decision: DecisionAllow}
 }
 
-// Deny returns a deny verdict with an agent-facing message and PermissionDenyExit.
-func (permissionResults) Deny(agentMessage string) PermissionOutput {
+// DenyPermission returns a deny verdict with an agent-facing message and
+// PermissionDenyExit.
+func DenyPermission(agentMessage string) PermissionOutput {
 	return permissionOutput{decision: DecisionDeny, agentMessage: agentMessage}
 }
 
-// Ask returns an ask verdict with an agent-facing message. Cursor enforces ask on
-// beforeShellExecution and beforeMCPExecution; see those events' godoc for
-// contrast with preToolUse and subagentStart.
-func (permissionResults) Ask(agentMessage string) PermissionOutput {
+// AskPermission returns an ask verdict with an agent-facing message. Cursor
+// enforces ask on beforeShellExecution and beforeMCPExecution; see those
+// events' godoc for contrast with preToolUse and subagentStart.
+func AskPermission(agentMessage string) PermissionOutput {
 	return permissionOutput{decision: DecisionAsk, agentMessage: agentMessage}
 }
 
-// Noop returns an empty response (silent stdout).
-func (permissionResults) Noop() PermissionOutput {
+// NoopPermission returns an empty response (silent stdout), the base for
+// chaining With* methods without a verdict.
+func NoopPermission() PermissionOutput {
 	return permissionOutput{}
 }
 
-// GateResults is embedded by per-event permission Results builders.
-type GateResults struct{}
-
-// Allow returns an allow verdict.
-func (GateResults) Allow() PermissionOutput {
-	return permissionOutput{decision: DecisionAllow}
-}
-
-// Deny returns a deny verdict with an agent-facing message.
-func (GateResults) Deny(agentMessage string) PermissionOutput {
-	return permissionOutput{decision: DecisionDeny, agentMessage: agentMessage}
-}
-
-// Ask returns an ask verdict with an agent-facing message. Cursor enforces ask on
-// beforeShellExecution and beforeMCPExecution; see those events' godoc for
-// contrast with preToolUse and subagentStart.
-func (GateResults) Ask(agentMessage string) PermissionOutput {
-	return permissionOutput{decision: DecisionAsk, agentMessage: agentMessage}
-}
-
-// Noop returns an empty response (silent stdout).
-func (GateResults) Noop() PermissionOutput {
-	return permissionOutput{}
-}
-
-// DenyUserMessage returns a deny verdict with a user-facing message and process
-// exit 0. Cursor's subagentStart and beforeReadFile schemas apply permission
-// from JSON and do not use agent_message; exit 2 would re-wrap stdout as the
-// user message. Encoding omits chained agent_message / updated_input.
-func (GateResults) DenyUserMessage(userMessage string) PermissionOutput {
+// DenyPermissionUserMessage returns a deny verdict with a user-facing message
+// and process exit 0. Cursor's subagentStart and beforeReadFile schemas apply
+// permission from JSON and do not use agent_message; exit 2 would re-wrap
+// stdout as the user message. Encoding omits chained agent_message /
+// updated_input.
+func DenyPermissionUserMessage(userMessage string) PermissionOutput {
 	return permissionOutput{
 		decision:        DecisionDeny,
 		userMessage:     userMessage,
@@ -157,7 +115,7 @@ func (GateResults) DenyUserMessage(userMessage string) PermissionOutput {
 
 // PermissionOnlyAllow returns an allow verdict that encodes only permission.
 // Cursor's beforeTabFileRead schema accepts allow|deny and no message fields.
-func (GateResults) PermissionOnlyAllow() PermissionOutput {
+func PermissionOnlyAllow() PermissionOutput {
 	return permissionOutput{decision: DecisionAllow, permissionOnly: true}
 }
 
@@ -165,7 +123,7 @@ func (GateResults) PermissionOnlyAllow() PermissionOutput {
 // process exit 0. Cursor's beforeTabFileRead schema is allow|deny only; exit 0
 // lets the host apply the JSON permission field (exit 2 would treat stdout as a
 // raw deny message rather than schema JSON).
-func (GateResults) PermissionOnlyDeny() PermissionOutput {
+func PermissionOnlyDeny() PermissionOutput {
 	return permissionOutput{
 		decision:       DecisionDeny,
 		denyExitZero:   true,
@@ -240,9 +198,4 @@ func (o permissionOutput) Merge(other hookkit.Output) (hookkit.Output, []string,
 // Stop reports whether remaining handlers should be skipped.
 func (o permissionOutput) Stop() bool {
 	return o.decision == DecisionDeny
-}
-
-// NewPermissionResults returns a PermissionResults builder for handlers outside this package.
-func NewPermissionResults() PermissionResults {
-	return permissionResults{}
 }

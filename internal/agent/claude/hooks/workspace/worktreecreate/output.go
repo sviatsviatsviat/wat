@@ -6,7 +6,7 @@ import (
 )
 
 // Output is the response for this hook event.
-// Construct via Results builders and With* methods.
+// Construct via the builders in this package and With* methods.
 // A nil value is a no-op.
 //
 // Encode writes a plain worktree path for Claude Code command hooks (the

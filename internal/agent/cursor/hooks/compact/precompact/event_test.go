@@ -8,15 +8,11 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +73,7 @@ func TestDecode_PreCompact_manualTrigger(t *testing.T) {
 }
 
 func TestEncode_PreCompact_userMessage(t *testing.T) {
-	out, code, err := results{}.UserMessage("Compacting context…").Encode()
+	out, code, err := UserMessage("Compacting context…").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,8 +94,8 @@ func TestEncode_PreCompact_userMessage(t *testing.T) {
 }
 
 func TestMerge_PreCompact_userMessageLastWins(t *testing.T) {
-	a := results{}.UserMessage("first")
-	b := results{}.UserMessage("second")
+	a := UserMessage("first")
+	b := UserMessage("second")
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -117,8 +113,4 @@ func TestMerge_PreCompact_userMessageLastWins(t *testing.T) {
 	if !strings.Contains(string(out), `"user_message":"second"`) {
 		t.Fatalf("merged user_message = %s, want second", out)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

@@ -4,13 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_ElicitationResult(t *testing.T) {
 	ev := mustDecode[Event](t, `{
@@ -40,7 +35,7 @@ func TestDecode_ElicitationResult(t *testing.T) {
 }
 
 func TestEncode_Decline(t *testing.T) {
-	out, code, err := results{}.Decline().Encode()
+	out, code, err := Decline().Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,18 +50,14 @@ func TestEncode_Decline(t *testing.T) {
 	if !ok || hso["hookEventName"] != event.ElicitationResult || hso["action"] != "decline" {
 		t.Fatalf("got %s", out)
 	}
-	if !(results{}.Decline().Stop()) {
+	if !Decline().Stop() {
 		t.Fatal("decline should stop")
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

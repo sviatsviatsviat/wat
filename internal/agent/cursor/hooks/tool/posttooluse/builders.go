@@ -11,5 +11,11 @@ type Output = event.PostToolOutput
 
 // Context returns a context-injection-only PostTool result.
 func Context(text string) Output {
-	return event.NewPostToolResults().Context(text)
+	return event.PostToolContext(text)
+}
+
+// Noop returns an empty response (silent stdout). Prefer returning nil from a
+// hook unless chaining With* methods.
+func Noop() Output {
+	return event.NoopPostTool()
 }

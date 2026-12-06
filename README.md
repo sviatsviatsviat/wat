@@ -30,11 +30,14 @@ wat init
 ```
 
 `wat init` creates `.wat/` with one `<module>.toml` for every module compiled
-into wat. A file's presence enables its module, and each check is turned on or
-off in it:
+into wat. A file's presence enables its module, and each check and each hook is
+turned on or off in it:
 
 ```toml
 [checks.file-size]
+enabled = true
+
+[hooks.guard]
 enabled = true
 ```
 
@@ -48,8 +51,8 @@ wat doctor
 
 `wat install` writes `wat hook --agent <agent> --event <event>` entries into
 `.claude/settings.json`, `.github/hooks/wat.json` and `.cursor/hooks.json` for
-the events that the enabled modules handle, and keeps all other entries. Re-run
-it after enabling or disabling a module.
+the events that the enabled hooks of the enabled modules handle, and keeps all
+other entries. Re-run it after enabling or disabling a module or a hook.
 
 Run the checks, for example in CI:
 

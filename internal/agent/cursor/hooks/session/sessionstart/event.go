@@ -12,7 +12,7 @@ import (
 // for or enforce a blocking response. The wire schema also accepts continue
 // and user_message output fields, but current callers do not enforce them;
 // session creation proceeds even when continue is false. Prefer env and
-// additional_context via [Results] and [Output].
+// additional_context via [Output].
 //
 // sessionStart is not available for Cursor cloud agents.
 type Event struct {
@@ -36,8 +36,3 @@ func Target() hookkit.Target {
 // Target returns the package-level Target, which lets the generic Hook name the
 // event it handles.
 func (Event) Target() hookkit.Target { return Target() }
-
-// register registers this hook event decoder on c.
-func register(c *hookkit.Codec) {
-	c.Register(event.SessionStart, Target().Decode)
-}

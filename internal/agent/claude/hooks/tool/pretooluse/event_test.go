@@ -12,10 +12,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
 
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
 func TestEncode_PreToolDeny(t *testing.T) {
-	out, code, err := results{}.Deny("destructive command").Encode()
+	out, code, err := Deny("destructive command").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +26,7 @@ func TestEncode_PreToolDeny(t *testing.T) {
 }
 
 func TestEncode_ZeroOutput(t *testing.T) {
-	out := results{}.Noop()
+	out := Noop()
 	if !out.IsZero() {
 		t.Fatal("noop should be zero")
 	}
@@ -46,7 +44,7 @@ const preToolUsePayload = `{
 }`
 
 func TestDecode_PreToolUse(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(preToolUsePayload))
+	ev, err := Target().Decode([]byte(preToolUsePayload))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +56,7 @@ func TestDecode_PreToolUse(t *testing.T) {
 
 func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 	raw := []byte(`{"session_id":"s1","hook_event_name":"PreToolUse","cwd":"/w","tool_name":123}`)
-	_, err := testCodec.Decode(raw)
+	_, err := Target().Decode(raw)
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -68,8 +66,8 @@ func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 }
 
 func TestMerge_PreToolUse_denyBeatsAllowAndStops(t *testing.T) {
-	a := results{}.Allow().WithAdditionalContext("ctx-a")
-	b := results{}.Deny("nope").WithAdditionalContext("ctx-b")
+	a := Allow().WithAdditionalContext("ctx-a")
+	b := Deny("nope").WithAdditionalContext("ctx-b")
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -90,7 +88,7 @@ func TestMerge_PreToolUse_denyBeatsAllowAndStops(t *testing.T) {
 }
 
 func TestMerge_PreToolUse_deferBeatsAskAndAllow(t *testing.T) {
-	merged, _, err := results{}.Ask("confirm").Merge(results{}.Defer().(hookkit.Output))
+	merged, _, err := Ask("confirm").Merge(Defer().(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +100,7 @@ func TestMerge_PreToolUse_deferBeatsAskAndAllow(t *testing.T) {
 		t.Fatal("defer should not stop")
 	}
 
-	merged, _, err = results{}.Defer().Merge(results{}.Allow().(hookkit.Output))
+	merged, _, err = Defer().Merge(Allow().(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +110,7 @@ func TestMerge_PreToolUse_deferBeatsAskAndAllow(t *testing.T) {
 }
 
 func TestMerge_PreToolUse_denyBeatsDefer(t *testing.T) {
-	merged, _, err := results{}.Defer().Merge(results{}.Deny("nope").(hookkit.Output))
+	merged, _, err := Defer().Merge(Deny("nope").(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +124,7 @@ func TestMerge_PreToolUse_denyBeatsDefer(t *testing.T) {
 }
 
 func TestEncode_PreToolDefer(t *testing.T) {
-	body, code, err := results{}.Defer().Encode()
+	body, code, err := Defer().Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,8 +140,8 @@ func TestMerge_PreToolUse_updatedInputOverwriteWarns(t *testing.T) {
 	first := map[string]any{"command": "echo a"}
 	second := map[string]any{"command": "echo b"}
 	origFirst := maps.Clone(first)
-	a := results{}.Allow().WithUpdatedInput(first)
-	b := results{}.Allow().WithUpdatedInput(second)
+	a := Allow().WithUpdatedInput(first)
+	b := Allow().WithUpdatedInput(second)
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -161,14 +159,10 @@ func TestMerge_PreToolUse_updatedInputOverwriteWarns(t *testing.T) {
 }
 
 func TestMerge_PreToolUse_askDoesNotStop(t *testing.T) {
-	out := results{}.Ask("confirm")
+	out := Ask("confirm")
 	if out.(output).Stop() {
 		t.Fatal("ask should not stop")
 	}
-}
-
-func init() {
-	register(testCodec)
 }
 
 func TestTargetDecode_missingToolNameIsAnError(t *testing.T) {

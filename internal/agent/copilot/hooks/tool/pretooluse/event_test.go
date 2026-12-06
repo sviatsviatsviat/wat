@@ -14,8 +14,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/runtime"
 )
 
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
 const copilotPreToolUse = `{
   "hook_event_name": "PreToolUse",
   "session_id": "s1",
@@ -26,7 +24,7 @@ const copilotPreToolUse = `{
 }`
 
 func TestDecodeEncode_PreToolDeny(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(copilotPreToolUse))
+	ev, err := Target().Decode([]byte(copilotPreToolUse))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +36,7 @@ func TestDecodeEncode_PreToolDeny(t *testing.T) {
 		t.Fatalf("bad tool: name=%q shell=%q", pre.NativeToolName(), pre.ShellCommand())
 	}
 
-	out, code, err := results{}.Deny("destructive command").Encode()
+	out, code, err := Deny("destructive command").Encode()
 	if err != nil || code != 0 {
 		t.Fatalf("encode: %v code=%d", err, code)
 	}
@@ -63,7 +61,7 @@ func TestDecode_VSCodePreToolBash(t *testing.T) {
   "tool_name": "Bash",
   "tool_input": {"command": "ls -la"}
 }`
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +73,7 @@ func TestDecode_VSCodePreToolBash(t *testing.T) {
 
 func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 	raw := []byte(`{"hook_event_name":"PreToolUse","session_id":"s1","cwd":"/w","tool_name":123}`)
-	_, err := testCodec.Decode(raw)
+	_, err := Target().Decode(raw)
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -86,7 +84,7 @@ func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 
 func TestDecode_ToolInputNotAliased(t *testing.T) {
 	raw := []byte(`{"hook_event_name":"PreToolUse","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","tool_name":"bash","tool_input":{"command":"ls"}}`)
-	ev, err := testCodec.Decode(raw)
+	ev, err := Target().Decode(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +97,7 @@ func TestDecode_ToolInputNotAliased(t *testing.T) {
 }
 
 func TestEncode_PreToolAllowModifiedArgs(t *testing.T) {
-	out, code, err := results{}.Allow().WithModifiedArgs(map[string]any{"command": "echo safe"}).Encode()
+	out, code, err := Allow().WithModifiedArgs(map[string]any{"command": "echo safe"}).Encode()
 	if err != nil || code != 0 {
 		t.Fatal(err, code)
 	}
@@ -109,15 +107,15 @@ func TestEncode_PreToolAllowModifiedArgs(t *testing.T) {
 }
 
 func TestEncode_ZeroOutput(t *testing.T) {
-	out := results{}.Noop()
+	out := Noop()
 	if !out.IsZero() {
 		t.Fatal("noop should be zero")
 	}
 }
 
 func TestMerge_PreTool_denyBeatsAllowAndStops(t *testing.T) {
-	a := results{}.Allow()
-	b := results{}.Deny("blocked")
+	a := Allow()
+	b := Deny("blocked")
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -138,8 +136,8 @@ func TestMerge_PreTool_modifiedArgsOverwriteWarns(t *testing.T) {
 	first := map[string]any{"cmd": "a"}
 	second := map[string]any{"cmd": "b"}
 	orig := maps.Clone(first)
-	a := results{}.Allow().WithModifiedArgs(first)
-	b := results{}.Allow().WithModifiedArgs(second)
+	a := Allow().WithModifiedArgs(first)
+	b := Allow().WithModifiedArgs(second)
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -157,7 +155,7 @@ func TestMerge_PreTool_modifiedArgsOverwriteWarns(t *testing.T) {
 }
 
 func TestToolInput_AsBash(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(`{"hook_event_name":"PreToolUse","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","tool_name":"Bash","tool_input":{"command":"ls -la"}}`))
+	ev, err := Target().Decode([]byte(`{"hook_event_name":"PreToolUse","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","tool_name":"Bash","tool_input":{"command":"ls -la"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,15 +167,11 @@ func TestToolInput_AsBash(t *testing.T) {
 }
 
 func TestDecode_PreToolUse_MissingToolName(t *testing.T) {
-	_, err := testCodec.Decode([]byte(`{"hook_event_name":"PreToolUse","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","toolName":"bash","toolArgs":{"command":"pwd"}}`))
+	_, err := Target().Decode([]byte(`{"hook_event_name":"PreToolUse","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","toolName":"bash","toolArgs":{"command":"pwd"}}`))
 	if err == nil {
 		t.Fatal("expected decode error for camelCase tool fields")
 	}
 	if !strings.Contains(err.Error(), "tool_name is required") {
 		t.Fatalf("err = %v", err)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

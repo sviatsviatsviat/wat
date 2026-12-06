@@ -4,17 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,8 +52,4 @@ func TestDecode_AfterAgentThought(t *testing.T) {
 			t.Errorf("DurationMs = %d, want 0 when omitted", ev.DurationMs)
 		}
 	})
-}
-
-func init() {
-	register(testCodec)
 }

@@ -4,20 +4,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_UserPromptExpansion(t *testing.T) {
 	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"UserPromptExpansion","expansion_type":"slash_command","command_name":"foo"}`, event.UserPromptExpansion)
 }
 
 func TestEncode_UserPromptExpansionBlock(t *testing.T) {
-	out, code, err := results{}.Block("blocked expansion").Encode()
+	out, code, err := Block("blocked expansion").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,13 +24,9 @@ func TestEncode_UserPromptExpansionBlock(t *testing.T) {
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

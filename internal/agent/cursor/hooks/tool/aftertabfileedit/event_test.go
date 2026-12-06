@@ -3,17 +3,12 @@ package aftertabfileedit
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,8 +93,4 @@ func TestDecode_AfterTabFileEdit_emptyEdits(t *testing.T) {
 	if len(ev.Edits) != 0 {
 		t.Fatalf("len(Edits) = %d, want 0", len(ev.Edits))
 	}
-}
-
-func init() {
-	register(testCodec)
 }

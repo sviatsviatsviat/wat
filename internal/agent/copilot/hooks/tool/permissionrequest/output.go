@@ -8,7 +8,7 @@ import (
 )
 
 // Output is the response for PermissionRequest events.
-// Construct via Results builders and With* methods. A nil value is a no-op.
+// Construct via the builders in this package and With* methods. A nil value is a no-op.
 type Output interface {
 	hookkit.Output
 	isOutput()

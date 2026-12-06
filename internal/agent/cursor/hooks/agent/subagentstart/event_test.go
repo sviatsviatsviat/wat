@@ -3,17 +3,11 @@ package subagentstart
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +51,7 @@ func TestDecode_SubagentStart(t *testing.T) {
 }
 
 func TestEncode_SubagentStartDeny_userMessageExitZero(t *testing.T) {
-	out, code, err := results{}.Deny("pinned model blocked").Encode()
+	out, code, err := Deny("pinned model blocked").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +71,7 @@ func TestEncode_SubagentStartDeny_userMessageExitZero(t *testing.T) {
 }
 
 func TestEncode_SubagentStartSoftDeny_sameAsDeny(t *testing.T) {
-	out, code, err := results{}.SoftDeny("blocked").Encode()
+	out, code, err := SoftDeny("blocked").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,8 +133,4 @@ func TestDecode_SubagentStart_liveSamePinned(t *testing.T) {
 	if ev.SubagentModel == "" || ev.SubagentModel == "auto" || ev.SubagentModel == "default" || ev.SubagentModel == "inherit" {
 		t.Fatalf("same-pinned concrete ID must not look like a sentinel: %q", ev.SubagentModel)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

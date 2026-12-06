@@ -67,15 +67,14 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 
 	var findings, failed bool
 	for _, s := range selected {
-		repo := module.NewRepo(root, s.module, s.check.Name)
-		runErr := s.check.Run(ctx, repo)
-		for _, f := range repo.Findings() {
+		fs, runErr := RunCheck(ctx, root, s.module, s.check)
+		for _, f := range fs {
 			findings = true
 			_, _ = fmt.Fprintln(deps.Stdout, formatFinding(f))
 		}
 		if runErr != nil {
 			failed = true
-			_, _ = fmt.Fprintf(deps.Stderr, "%s/%s: could not check: %v\n", s.module, s.check.Name, runErr)
+			_, _ = fmt.Fprintln(deps.Stderr, runErr)
 		}
 	}
 	switch {
@@ -85,6 +84,20 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 		return ExitFindings
 	}
 	return ExitOK
+}
+
+// RunCheck runs check c of the module named moduleName against the repository
+// at root and returns the findings it reported, in the order it reported them,
+// including those reported before it failed. The error is non-nil when the
+// check returned one, and names the check ("module/check: could not check:
+// ..."). Both wat check and the Env that wat gives a hook run checks through
+// it.
+func RunCheck(ctx context.Context, root, moduleName string, c module.Check) ([]module.Finding, error) {
+	repo := module.NewRepo(root, moduleName, c.Name)
+	if err := c.Run(ctx, repo); err != nil {
+		return repo.Findings(), fmt.Errorf("%s/%s: could not check: %w", moduleName, c.Name, err)
+	}
+	return repo.Findings(), nil
 }
 
 func formatFinding(f module.Finding) string {

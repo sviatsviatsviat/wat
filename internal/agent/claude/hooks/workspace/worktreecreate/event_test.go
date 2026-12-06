@@ -8,10 +8,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_WorktreeCreate(t *testing.T) {
 	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"WorktreeCreate","name":"feature-auth"}`, event.WorktreeCreate)
@@ -21,7 +18,7 @@ func TestDecode_WorktreeCreate(t *testing.T) {
 }
 
 func TestEncode_Path_plainStdout(t *testing.T) {
-	out, code, err := results{}.Path("/tmp/wt").Encode()
+	out, code, err := Path("/tmp/wt").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +34,7 @@ func TestEncode_Path_plainStdout(t *testing.T) {
 }
 
 func TestEncode_Path_ignoresCommonJSON(t *testing.T) {
-	out, code, err := results{}.Path("/tmp/wt").WithSystemMessage("note").WithContinue(true).Encode()
+	out, code, err := Path("/tmp/wt").WithSystemMessage("note").WithContinue(true).Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,8 +66,8 @@ func TestEncode_emptyPath(t *testing.T) {
 }
 
 func TestMerge_Path_lastWins(t *testing.T) {
-	a := results{}.Path("/tmp/a")
-	b := results{}.Path("/tmp/b")
+	a := Path("/tmp/a")
+	b := Path("/tmp/b")
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)
@@ -90,13 +87,9 @@ func TestMerge_Path_lastWins(t *testing.T) {
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

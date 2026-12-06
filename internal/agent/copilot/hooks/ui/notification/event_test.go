@@ -4,17 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/copilot/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
-func init() {
-	register(testCodec)
-}
 
 func TestDecode_Notification(t *testing.T) {
 	raw := `{
@@ -26,7 +17,7 @@ func TestDecode_Notification(t *testing.T) {
   "title": "Shell completed",
   "notification_type": "shell_completed"
 }`
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +34,7 @@ func TestDecode_Notification(t *testing.T) {
 }
 
 func TestEncode_NotificationContext(t *testing.T) {
-	out, code, err := results{}.Context("extra").Encode()
+	out, code, err := Context("extra").Encode()
 	if err != nil || code != 0 {
 		t.Fatal(err, code)
 	}

@@ -4,13 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 const cursorStop = `{
   "conversation_id": "c1",
@@ -23,7 +17,7 @@ const cursorStop = `{
 }`
 
 func TestDecodeEncode_StopFollowUp(t *testing.T) {
-	ev, err := testCodec.Decode([]byte(cursorStop))
+	ev, err := Target().Decode([]byte(cursorStop))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +32,7 @@ func TestDecodeEncode_StopFollowUp(t *testing.T) {
 		t.Fatalf("Model = %q", stop.Model)
 	}
 
-	out, code, err := results{}.FollowUp("retry with fixed creds").Encode()
+	out, code, err := FollowUp("retry with fixed creds").Encode()
 	if err != nil || code != 0 {
 		t.Fatalf("encode: %v code=%d", err, code)
 	}
@@ -55,7 +49,7 @@ func TestDecodeEncode_StopFollowUp(t *testing.T) {
 }
 
 func TestEncode_StopNoopSilent(t *testing.T) {
-	out, code, err := results{}.Noop().Encode()
+	out, code, err := Noop().Encode()
 	if err != nil || code != 0 {
 		t.Fatalf("encode: %v code=%d", err, code)
 	}
@@ -65,7 +59,7 @@ func TestEncode_StopNoopSilent(t *testing.T) {
 }
 
 func TestEncode_StopEmptyFollowUpSilent(t *testing.T) {
-	out, code, err := results{}.FollowUp("").Encode()
+	out, code, err := FollowUp("").Encode()
 	if err != nil || code != 0 {
 		t.Fatalf("encode: %v code=%d", err, code)
 	}
@@ -75,7 +69,7 @@ func TestEncode_StopEmptyFollowUpSilent(t *testing.T) {
 }
 
 func TestMerge_StopFollowUpTakeLast(t *testing.T) {
-	merged, warnings, err := results{}.FollowUp("first").Merge(results{}.FollowUp("second"))
+	merged, warnings, err := FollowUp("first").Merge(FollowUp("second"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,8 +83,4 @@ func TestMerge_StopFollowUpTakeLast(t *testing.T) {
 	if !strings.Contains(string(out), `"followup_message":"second"`) {
 		t.Fatalf("merged output = %s", out)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

@@ -5,5 +5,11 @@ package beforesubmitprompt
 // beforeSubmitPrompt control channel is the JSON continue field; do not use
 // exit 2 for this event.
 func Block(userMessage string) Output {
-	return results{}.Block(userMessage)
+	cont := false
+	return output{cont: &cont, userMessage: userMessage}
+}
+
+// Noop returns an empty response (silent stdout).
+func Noop() Output {
+	return output{}
 }

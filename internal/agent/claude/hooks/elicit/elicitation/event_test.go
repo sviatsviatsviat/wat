@@ -4,13 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_Elicitation(t *testing.T) {
 	ev := mustDecode[Event](t, `{
@@ -53,7 +48,7 @@ func TestDecode_Elicitation(t *testing.T) {
 		t.Fatalf("URL = %q", urlEv.URL)
 	}
 
-	out, code, err := results{}.Accept().WithContent(map[string]any{"answer": "yes"}).Encode()
+	out, code, err := Accept().WithContent(map[string]any{"answer": "yes"}).Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,19 +74,15 @@ func TestDecode_Elicitation(t *testing.T) {
 		t.Fatalf("content = %v", hso["content"])
 	}
 
-	// Results has no Noop(); empty output is the zero-state contract.
+	// The package has no Noop builder; empty output is the zero-state contract.
 	if !(output{}).IsZero() {
 		t.Fatal("empty elicitation output should be zero")
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

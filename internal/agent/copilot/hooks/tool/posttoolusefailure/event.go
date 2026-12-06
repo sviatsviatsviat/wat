@@ -51,8 +51,3 @@ func decode(raw []byte) (hookkit.Event, error) {
 		return e.BindToolInput(payload)
 	})
 }
-
-// register registers this hook event decoder on c.
-func register(c *hookkit.Codec) {
-	c.Register(event.PostToolUseFailure, decode)
-}

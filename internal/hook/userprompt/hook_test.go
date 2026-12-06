@@ -2,13 +2,11 @@ package userprompt_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	claudeprompt "github.com/sviatsviatsviat/wat/internal/agent/claude/hooks/prompt/userpromptsubmit"
 	copilotprompt "github.com/sviatsviatsviat/wat/internal/agent/copilot/hooks/prompt/userpromptsubmitted"
 	cursorprompt "github.com/sviatsviatsviat/wat/internal/agent/cursor/hooks/prompt/beforesubmitprompt"
-	"github.com/sviatsviatsviat/wat/internal/hook"
 	"github.com/sviatsviatsviat/wat/internal/hook/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/hook/userprompt"
 	"github.com/sviatsviatsviat/wat/internal/module"
@@ -21,8 +19,7 @@ var cases = []hooktest.Case{
 }
 
 func TestHook_Targets(t *testing.T) {
-	old := hook.UseHooks().OnUserPrompt(func(context.Context, hook.UserPromptEvent) error { return nil })
-	hooktest.MatchTargets(t, userprompt.Hook{Name: "h"}, old)
+	hooktest.RequireTargets(t, userprompt.Hook{Name: "h"}, "claude/UserPromptSubmit", "copilot/UserPromptSubmit", "cursor/beforeSubmitPrompt")
 }
 
 func TestHook_Contract(t *testing.T) {
@@ -36,24 +33,21 @@ func TestHook_Contract(t *testing.T) {
 	})
 }
 
-func TestHook_RunSeesTheEventOfTheRegistrationPath(t *testing.T) {
+func TestHook_RunEvent(t *testing.T) {
+	// The JSON of the Event that Run receives, by "agent/event".
+	wantEvents := map[string]string{
+		"claude/UserPromptSubmit":   `{"Agent":"claude","Name":"UserPromptSubmit","Session":"s1","Cwd":"","TranscriptPath":"","Prompt":"hi"}`,
+		"copilot/UserPromptSubmit":  `{"Agent":"copilot","Name":"UserPromptSubmit","Session":"s1","Cwd":"","TranscriptPath":"","Prompt":"hi"}`,
+		"cursor/beforeSubmitPrompt": `{"Agent":"cursor","Name":"beforeSubmitPrompt","Session":"c1","Cwd":"","TranscriptPath":"","Prompt":"hi"}`,
+	}
 	for _, c := range cases {
 		t.Run(c.Name(), func(t *testing.T) {
-			var want, got userprompt.Event
-			hooktest.Dispatch(t, c, hook.UseHooks().OnUserPrompt(func(_ context.Context, e hook.UserPromptEvent) error {
-				want = e
-				return nil
-			}))
+			var got userprompt.Event
 			hooktest.Invoke(t, userprompt.Hook{Name: "h", Run: func(_ context.Context, _ module.Env, e userprompt.Event) error {
 				got = e
 				return nil
 			}}, c)
-			if want.Agent == "" {
-				t.Fatal("the registration path did not run")
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("Run saw %+v, the registration path saw %+v", got, want)
-			}
+			hooktest.RequireEvent(t, got, wantEvents[c.Name()])
 		})
 	}
 }

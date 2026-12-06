@@ -43,6 +43,9 @@ var routes = []route.Route[Event, route.None]{
 // HookName returns h.Name.
 func (h Hook) HookName() string { return h.Name }
 
+// HookSummary returns h.Summary.
+func (h Hook) HookSummary() string { return h.Summary }
+
 // Targets returns the native events of every agent that reports context compaction about to run.
 func (Hook) Targets() []hookkit.Target { return route.Targets(routes) }
 

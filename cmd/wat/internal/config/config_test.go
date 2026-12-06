@@ -8,16 +8,32 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hookkit"
 	"github.com/sviatsviatsviat/wat/internal/module"
-	sdkrun "github.com/sviatsviatsviat/wat/internal/run"
 )
 
 func run(context.Context, *module.Repo) error { return nil }
 
+// stubHook is a module.Hook that only has a name.
+type stubHook string
+
+func (h stubHook) HookName() string  { return string(h) }
+func (stubHook) HookSummary() string { return "" }
+func (stubHook) Targets() []hookkit.Target {
+	return []hookkit.Target{{Agent: "claude", Event: "PreToolUse"}}
+}
+func (stubHook) Invoke(context.Context, module.Env, hookkit.Target, hookkit.Event) (hookkit.Output, error) {
+	return nil, nil
+}
+
 func testModules() []module.Module {
 	return []module.Module{
-		{Name: "gh", Checks: []module.Check{{Name: "pr-title", Run: run}, {Name: "labels", Run: run}, {Name: "size", Run: run}}},
-		{Name: "docs", Checks: []module.Check{{Name: "links", Run: run}}},
+		{
+			Name:   "gh",
+			Checks: []module.Check{{Name: "pr-title", Run: run}, {Name: "labels", Run: run}, {Name: "size", Run: run}},
+			Hooks:  []module.Hook{stubHook("guard"), stubHook("notify"), stubHook("audit")},
+		},
+		{Name: "docs", Checks: []module.Check{{Name: "links", Run: run}}, Hooks: []module.Hook{stubHook("guard")}},
 		{Name: "bare"},
 	}
 }
@@ -129,8 +145,8 @@ func TestLoad_errors(t *testing.T) {
 		},
 		{
 			name:  "unknown top-level key",
-			files: map[string]string{"gh.toml": "[hooks.x]\nenabled = true\n"},
-			want:  []string{"gh.toml:", "unknown key hooks"},
+			files: map[string]string{"gh.toml": "[tools.x]\nenabled = true\n"},
+			want:  []string{"gh.toml:", "unknown key tools"},
 		},
 		{
 			name:  "unknown check key",
@@ -161,6 +177,41 @@ func TestLoad_errors(t *testing.T) {
 			name:  "enabled has the wrong type",
 			files: map[string]string{"gh.toml": "[checks.labels]\nenabled = \"yes\"\n"},
 			want:  []string{"gh.toml:", "enabled"},
+		},
+		{
+			name:  "unknown hook",
+			files: map[string]string{"gh.toml": "[hooks.typo]\nenabled = true\n"},
+			want:  []string{"gh.toml:", `module "gh" has no hook "typo"`, "hooks: guard, notify, audit"},
+		},
+		{
+			name:  "unknown hook key",
+			files: map[string]string{"gh.toml": "[hooks.guard]\nenabled = true\nlevel = 2\n"},
+			want:  []string{"gh.toml:", "unknown key hooks.guard.level"},
+		},
+		{
+			name:  "enabled of a hook spelled with a capital",
+			files: map[string]string{"gh.toml": "[hooks.guard]\nEnabled = true\n"},
+			want:  []string{"gh.toml:", "unknown key hooks.guard.Enabled"},
+		},
+		{
+			name:  "hooks table spelled with a capital",
+			files: map[string]string{"gh.toml": "[Hooks.guard]\nenabled = true\n"},
+			want:  []string{"gh.toml:", "unknown key Hooks"},
+		},
+		{
+			name:  "hook table without enabled",
+			files: map[string]string{"gh.toml": "[hooks.guard]\n"},
+			want:  []string{"gh.toml:", "hooks.guard: enabled is required"},
+		},
+		{
+			name:  "hook enabled has the wrong type",
+			files: map[string]string{"gh.toml": "[hooks.guard]\nenabled = 1\n"},
+			want:  []string{"gh.toml:", "enabled"},
+		},
+		{
+			name:  "a module without hooks has no hook to enable",
+			files: map[string]string{"bare.toml": "[hooks.guard]\nenabled = true\n"},
+			want:  []string{"bare.toml:", `module "bare" has no hook "guard"`, "hooks: none"},
 		},
 		{
 			name:  "invalid TOML",
@@ -237,37 +288,67 @@ func TestLoad_doesNotRetainModuleList(t *testing.T) {
 	}
 }
 
-type stubHooks string
+// hookNames returns the names of the enabled hooks of each enabled module,
+// as "module: name name".
+func hookNames(cfg *Config) []string {
+	var out []string
+	for _, m := range cfg.Modules {
+		names := make([]string, len(m.Hooks))
+		for i, h := range m.Hooks {
+			names[i] = h.HookName()
+		}
+		out = append(out, m.Module.Name+": "+strings.Join(names, " "))
+	}
+	return out
+}
 
-func (stubHooks) Contribute(sdkrun.Registry) {}
-
-func TestConfig_Hooks(t *testing.T) {
-	mods := []module.Module{
-		{Name: "gh", Hooks: []sdkrun.Hooks{stubHooks("gh-1"), stubHooks("gh-2")}},
-		{Name: "docs", Hooks: []sdkrun.Hooks{stubHooks("docs-1")}},
-		{Name: "off", Hooks: []sdkrun.Hooks{stubHooks("off-1")}},
-		{Name: "bare"},
+func TestLoad_hooks(t *testing.T) {
+	tests := []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{
+			name:  "enabled hooks come out in module order",
+			files: map[string]string{"gh.toml": "[hooks.audit]\nenabled = true\n[hooks.guard]\nenabled = true\n"},
+			want:  []string{"gh: guard audit"},
+		},
+		{
+			name:  "unlisted and disabled hooks are off",
+			files: map[string]string{"gh.toml": "[hooks.notify]\nenabled = true\n[hooks.guard]\nenabled = false\n"},
+			want:  []string{"gh: notify"},
+		},
+		{
+			name:  "a file without hook tables enables no hook",
+			files: map[string]string{"gh.toml": "[checks.labels]\nenabled = true\n"},
+			want:  []string{"gh: "},
+		},
+		{
+			name: "checks and hooks are configured in the same file",
+			files: map[string]string{
+				"gh.toml": "[checks.labels]\nenabled = true\n[hooks.guard]\nenabled = true\n",
+			},
+			want: []string{"gh: guard"},
+		},
+		{
+			name: "modules follow the module list, not file names",
+			files: map[string]string{
+				"docs.toml": "[hooks.guard]\nenabled = true\n",
+				"gh.toml":   "[hooks.guard]\nenabled = true\n",
+			},
+			want: []string{"gh: guard", "docs: guard"},
+		},
+		{name: "no files", files: map[string]string{}},
 	}
-	// docs is listed before gh in the files, but module order decides.
-	dir := writeFiles(t, map[string]string{"docs.toml": "", "gh.toml": "", "bare.toml": ""})
-	cfg, err := Load(dir, mods, DefaultDeps())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var got []string
-	for _, h := range cfg.Hooks() {
-		got = append(got, string(h.(stubHooks)))
-	}
-	if want := []string{"gh-1", "gh-2", "docs-1"}; !reflect.DeepEqual(got, want) {
-		t.Fatalf("Hooks = %v, want %v", got, want)
-	}
-
-	empty, err := Load(writeFiles(t, nil), mods, DefaultDeps())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if hooks := empty.Hooks(); hooks == nil || len(hooks) != 0 {
-		t.Fatalf("Hooks of an empty config = %#v, want a non-nil empty slice", hooks)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := Load(writeFiles(t, tt.files), testModules(), DefaultDeps())
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if got := hookNames(cfg); !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("hooks = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

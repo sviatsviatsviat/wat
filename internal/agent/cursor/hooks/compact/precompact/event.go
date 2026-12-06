@@ -8,7 +8,7 @@ import (
 
 // Event is the preCompact hook event.
 // Cursor documents this as observational: handlers cannot block or modify
-// compaction, but may return a user_message via Results.UserMessage.
+// compaction, but may return a user_message via [UserMessage].
 type Event struct {
 	event.Envelope
 	// Trigger is the compaction trigger ("auto" or "manual").
@@ -39,8 +39,3 @@ func Target() hookkit.Target {
 // Target returns the package-level Target, which lets the generic Hook name the
 // event it handles.
 func (Event) Target() hookkit.Target { return Target() }
-
-// register registers this hook event decoder on c.
-func register(c *hookkit.Codec) {
-	c.Register(event.PreCompact, Target().Decode)
-}

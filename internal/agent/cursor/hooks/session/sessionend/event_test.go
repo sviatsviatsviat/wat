@@ -2,17 +2,11 @@ package sessionend
 
 import (
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
-	"github.com/sviatsviatsviat/wat/internal/agent/cursor/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func mustDecode[E any](t *testing.T, raw string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,8 +83,4 @@ func TestDecode_SessionEnd_optionalErrorMessage(t *testing.T) {
 	if e.ErrorMessage != "" {
 		t.Errorf("ErrorMessage = %q, want empty", e.ErrorMessage)
 	}
-}
-
-func init() {
-	register(testCodec)
 }

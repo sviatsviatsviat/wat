@@ -9,18 +9,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookkit"
 
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
-
-func init() {
-	register(testCodec)
-}
 
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +30,7 @@ func mustDecode[E any](t *testing.T, raw, wantName string) E {
 func TestEncode_Env(t *testing.T) {
 	envPath := filepath.Join(t.TempDir(), "env.sh")
 	t.Setenv("CLAUDE_ENV_FILE", envPath)
-	out, code, err := results{}.Noop().WithEnv(map[string]string{"FOO": "bar", "BAZ": "qux"}).Encode()
+	out, code, err := Noop().WithEnv(map[string]string{"FOO": "bar", "BAZ": "qux"}).Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,8 +60,8 @@ func TestDecode(t *testing.T) {
 }
 
 func TestMerge_contextJoins(t *testing.T) {
-	a := results{}.Context("one")
-	b := results{}.Context("two")
+	a := Context("one")
+	b := Context("two")
 	merged, warnings, err := a.Merge(b.(hookkit.Output))
 	if err != nil {
 		t.Fatal(err)

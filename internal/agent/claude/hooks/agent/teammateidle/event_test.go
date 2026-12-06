@@ -4,18 +4,13 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_TeammateIdle(t *testing.T) {
 	mustDecode[Event](t, `{"session_id":"s","hook_event_name":"TeammateIdle"}`, event.TeammateIdle)
 
-	out, code, err := results{}.Context("").WithContinue(false).WithStopReason("done").Encode()
+	out, code, err := Context("").WithContinue(false).WithStopReason("done").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +27,7 @@ func TestDecode_TeammateIdle(t *testing.T) {
 }
 
 func TestEncode_TeammateIdleBlock(t *testing.T) {
-	out, code, err := results{}.Block("keep working").Encode()
+	out, code, err := Block("keep working").Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,13 +39,9 @@ func TestEncode_TeammateIdleBlock(t *testing.T) {
 	}
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

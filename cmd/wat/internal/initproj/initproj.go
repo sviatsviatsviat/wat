@@ -29,7 +29,7 @@ func DefaultDeps() Deps {
 }
 
 // Init creates root/.wat/ when it is missing and, for every module in mods, a
-// .wat/<module>.toml that enables every check of the module. A file that
+// .wat/<module>.toml that enables every check and hook of the module. A file that
 // already exists is never read or overwritten, so a repository's edits survive
 // a re-run. Init reports each path it created or kept on out, in module order,
 // and stops at the first error.
@@ -67,21 +67,28 @@ func Init(root string, mods []module.Module, deps Deps, out io.Writer) error {
 }
 
 // Template returns the content of the .wat/<module>.toml that Init writes for
-// m: a header naming the module and, for every check in the module's order,
-// its summary as a comment above a table that enables it.
+// m: a header naming the module and, for every check and then every hook in
+// the module's order, its summary as a comment above a table that enables it.
 func Template(m module.Module) string {
 	var b strings.Builder
 	b.WriteString("# " + m.Name)
 	if m.Summary != "" {
 		b.WriteString(": " + oneLine(m.Summary))
 	}
-	b.WriteString("\n#\n# This file's presence enables the module. A check without a table here is off;\n# set enabled = false to switch one off.\n")
+	b.WriteString("\n#\n# This file's presence enables the module. A check or hook without a table here is\n# off; set enabled = false to switch one off.\n")
 	for _, c := range m.Checks {
 		b.WriteString("\n")
 		if c.Summary != "" {
 			b.WriteString("# " + oneLine(c.Summary) + "\n")
 		}
 		b.WriteString("[checks." + c.Name + "]\nenabled = true\n")
+	}
+	for _, h := range m.Hooks {
+		b.WriteString("\n")
+		if summary := h.HookSummary(); summary != "" {
+			b.WriteString("# " + oneLine(summary) + "\n")
+		}
+		b.WriteString("[hooks." + h.HookName() + "]\nenabled = true\n")
 	}
 	return b.String()
 }

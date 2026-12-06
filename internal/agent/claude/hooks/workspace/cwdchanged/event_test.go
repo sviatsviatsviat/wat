@@ -4,13 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookkit"
-
 	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/agent/claude/internal/runtime"
 )
-
-var testCodec = hookkit.NewCodec(runtime.Dialect, runtime.ErrEmptyPayload, runtime.ErrDecodePayload, runtime.ErrEventNameRequired)
 
 func TestDecode_CwdChanged(t *testing.T) {
 	ev := mustDecode[Event](t, `{"session_id":"s","hook_event_name":"CwdChanged","new_cwd":"/new","old_cwd":"/old"}`, event.CwdChanged)
@@ -21,7 +16,7 @@ func TestDecode_CwdChanged(t *testing.T) {
 
 func TestEncode_WatchPaths(t *testing.T) {
 	t.Run("set", func(t *testing.T) {
-		out, code, err := results{}.WatchPaths([]string{"/a/.envrc"}).Encode()
+		out, code, err := WatchPaths([]string{"/a/.envrc"}).Encode()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -43,7 +38,7 @@ func TestEncode_WatchPaths(t *testing.T) {
 	})
 
 	t.Run("clearNil", func(t *testing.T) {
-		out, code, err := results{}.WatchPaths(nil).Encode()
+		out, code, err := WatchPaths(nil).Encode()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -65,7 +60,7 @@ func TestEncode_WatchPaths(t *testing.T) {
 	})
 
 	t.Run("clearEmpty", func(t *testing.T) {
-		out, code, err := results{}.WatchPaths([]string{}).Encode()
+		out, code, err := WatchPaths([]string{}).Encode()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -87,13 +82,9 @@ func TestEncode_WatchPaths(t *testing.T) {
 	})
 }
 
-func init() {
-	register(testCodec)
-}
-
 func mustDecode[E any](t *testing.T, raw, wantName string) E {
 	t.Helper()
-	ev, err := testCodec.Decode([]byte(raw))
+	ev, err := Target().Decode([]byte(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
