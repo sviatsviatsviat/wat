@@ -32,7 +32,7 @@ func Hooks() []common.Hook {
 // supplies the current text of a file that a call replaces.
 func preToolRun(read consent.ReadFunc) pretool.Run {
 	return func(_ context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
-		s, r, err := ruleOf(env)
+		s, r, err := consent.RuleOf(env, newRule)
 		if err != nil || r.empty() {
 			return nil, err
 		}
@@ -53,7 +53,7 @@ func preToolRun(read consent.ReadFunc) pretool.Run {
 // since it left its base. newRepo opens the git repository at a root.
 func stopRun(newRepo func(root string) consent.Repo) stop.Run {
 	return consent.StopRun(newRepo, func(env common.Env) (*consent.Scan, error) {
-		s, r, err := ruleOf(env)
+		s, r, err := consent.RuleOf(env, newRule)
 		if err != nil || r.empty() {
 			return nil, err
 		}
@@ -65,17 +65,4 @@ func stopRun(newRepo func(root string) consent.Repo) stop.Run {
 			Findings: r.findings,
 		}, nil
 	})
-}
-
-// ruleOf returns the module's settings in env and the rule they compile to.
-func ruleOf(env common.Env) (*settings, *rule, error) {
-	s, ok := env.Settings().(*settings)
-	if !ok {
-		return nil, nil, fmt.Errorf("settings are %T, want *settings", env.Settings())
-	}
-	r, err := newRule(s)
-	if err != nil {
-		return nil, nil, err
-	}
-	return s, r, nil
 }

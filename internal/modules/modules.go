@@ -5,6 +5,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/changelog"
 	"github.com/sviatsviatsviat/wat/internal/modules/cipins"
 	"github.com/sviatsviatsviat/wat/internal/modules/decisions"
+	"github.com/sviatsviatsviat/wat/internal/modules/dependencies"
 	"github.com/sviatsviatsviat/wat/internal/modules/docs"
 	"github.com/sviatsviatsviat/wat/internal/modules/exemptions"
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
@@ -26,5 +27,6 @@ func All() []Module {
 		{Name: "changelog", Summary: "CHANGELOG.md follows Keep a Changelog.", Checks: changelog.Checks()},
 		{Name: "ci-pins", Summary: "The actions that CI runs are pinned to exact versions.", Checks: cipins.Checks()},
 		{Name: "exemptions", Summary: "An agent asks the user before it suppresses or weakens a check.", Hooks: exemptions.Hooks(), Settings: exemptions.NewSettings},
+		{Name: "dependencies", Summary: "An agent asks the user before it adds a dependency.", Hooks: dependencies.Hooks(), Settings: dependencies.NewSettings},
 	}
 }

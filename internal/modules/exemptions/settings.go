@@ -3,7 +3,6 @@ package exemptions
 import (
 	"errors"
 	"fmt"
-	"regexp"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
@@ -91,11 +90,11 @@ func (s *settings) Validate() error {
 	if s.Base == "" {
 		errs = append(errs, errors.New("base must not be empty"))
 	}
-	errs = append(errs, globErrors("code", s.Code)...)
-	errs = append(errs, globErrors("ignore-files", s.IgnoreFiles)...)
-	errs = append(errs, patternErrors("inline", s.Inline)...)
-	errs = append(errs, patternErrors("weakening", s.Weakening)...)
-	errs = append(errs, patternErrors("skip-lists", s.SkipLists)...)
+	errs = append(errs, consent.GlobErrors("code", s.Code)...)
+	errs = append(errs, consent.GlobErrors("ignore-files", s.IgnoreFiles)...)
+	errs = append(errs, consent.PatternErrors("inline", s.Inline)...)
+	errs = append(errs, consent.PatternErrors("weakening", s.Weakening)...)
+	errs = append(errs, consent.PatternErrors("skip-lists", s.SkipLists)...)
 	for i, c := range s.Config {
 		where := fmt.Sprintf("config[%d]", i+1)
 		switch {
@@ -107,7 +106,7 @@ func (s *settings) Validate() error {
 		if c.Compare != "" && c.Compare != compareQuoted && c.Compare != compareLines {
 			errs = append(errs, fmt.Errorf("%s: compare must be %q or %q, not %q", where, compareQuoted, compareLines, c.Compare))
 		}
-		errs = append(errs, patternErrors(where+" protect", nonEmpty(c.Protect))...)
+		errs = append(errs, consent.PatternErrors(where+" protect", nonEmpty(c.Protect))...)
 	}
 	return errors.Join(errs...)
 }
@@ -118,28 +117,4 @@ func nonEmpty(p string) []string {
 		return nil
 	}
 	return []string{p}
-}
-
-// globErrors returns an error for each glob of the setting key that
-// consent.GlobValid rejects.
-func globErrors(key string, globs []string) []error {
-	var errs []error
-	for _, g := range globs {
-		if !consent.GlobValid(g) {
-			errs = append(errs, fmt.Errorf("%s: bad glob %q", key, g))
-		}
-	}
-	return errs
-}
-
-// patternErrors returns an error for each pattern of the setting key that
-// does not compile as RE2.
-func patternErrors(key string, patterns []string) []error {
-	var errs []error
-	for _, p := range patterns {
-		if _, err := regexp.Compile(p); err != nil {
-			errs = append(errs, fmt.Errorf("%s: bad pattern %q: %w", key, p, err))
-		}
-	}
-	return errs
 }
