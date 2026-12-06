@@ -225,13 +225,21 @@ enabled = true
 	}
 }
 
+type templateRule struct {
+	Glob    string `toml:"glob"`
+	Compare string `toml:"compare,omitempty"`
+}
+
 type templateSettings struct {
-	Mode  string   `toml:"mode" doc:"How strict\nto be."`
-	Paths []string `toml:"paths"`
+	Mode  string         `toml:"mode" doc:"How strict\nto be."`
+	Rules []templateRule `toml:"rules" doc:"Files\nto judge."`
+	Paths []string       `toml:"paths"`
 }
 
 func TestTemplate_settings(t *testing.T) {
-	newSettings := func() any { return &templateSettings{Mode: "lax", Paths: []string{"a"}} }
+	newSettings := func() any {
+		return &templateSettings{Mode: "lax", Paths: []string{"a"}, Rules: []templateRule{{Glob: "*.go", Compare: "lines"}, {Glob: "*.md"}}}
+	}
 	m := modules.Module{Name: "x", Checks: []checksapi.Check{{Name: "plain", Run: ok}}, Settings: newSettings}
 
 	cfg := loadTemplate(t, m, `# x
@@ -247,6 +255,14 @@ enabled = true
 # How strict to be.
 mode = "lax"
 paths = ["a"]
+
+# Files to judge.
+[[hooks.rules]]
+glob = "*.go"
+compare = "lines"
+
+[[hooks.rules]]
+glob = "*.md"
 `)
 	if got := cfg.Modules[0].Settings; !reflect.DeepEqual(got, newSettings()) {
 		t.Fatalf("settings loaded from the template = %+v, want the defaults", got)

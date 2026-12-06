@@ -27,6 +27,7 @@ internal/modules
 internal/modules/<module>
   -> internal/checksapi
   -> internal/hookapis/common, internal/hookapis/portable/<event>
+  -> internal/modules/internal/*  (what modules share: git and the guards' consent code)
 
 internal/checksapi
   -> (no hookapis package)

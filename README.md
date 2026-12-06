@@ -7,7 +7,7 @@ locally. Its CLI initializes, installs, runs, checks, and diagnoses a
 repository's modules. wat's Go packages are internal: modules are added to wat
 itself rather than imported from outside.
 
-wat ships these modules, each with checks and no hooks yet:
+wat ships these modules, with checks or hooks:
 
 - `agent-context`: `agents-import` requires `CLAUDE.md` to import `@AGENTS.md`;
   `skills` checks the skills in `.agents/skills` and that `.claude/skills` is a
@@ -25,6 +25,12 @@ wat ships these modules, each with checks and no hooks yet:
   release headings `## [vX.Y.Z] - YYYY-MM-DD`.
 - `ci-pins`: `actions` reports GitHub Actions workflow steps whose `uses:` does
   not pin an exact `@vN.N.N` tag.
+- `exemptions`: hooks that ask the user before an agent suppresses or weakens a
+  check, in an Edit or Write and, before the agent finishes, in anything the
+  branch changed since `base` (default `main`). What counts comes from the
+  `[hooks]` table of `.wat/exemptions.toml`, which wat ships with no language
+  patterns, so a repository lists its own inline exemptions, ignore files and
+  config files; the defaults protect wat's own `.wat/*.toml` and hook entries.
 
 The checks read the repository through git, so run them in a git checkout.
 

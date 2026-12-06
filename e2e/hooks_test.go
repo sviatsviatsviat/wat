@@ -25,7 +25,7 @@ func TestWatInit_createsOnlyTheWatDirectory(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	if stdout != "created .wat/\ncreated .wat/agent-context.toml\ncreated .wat/docs.toml\ncreated .wat/files.toml\ncreated .wat/decisions.toml\ncreated .wat/changelog.toml\ncreated .wat/ci-pins.toml\n" || stderr != "" {
+	if stdout != "created .wat/\ncreated .wat/agent-context.toml\ncreated .wat/docs.toml\ncreated .wat/files.toml\ncreated .wat/decisions.toml\ncreated .wat/changelog.toml\ncreated .wat/ci-pins.toml\ncreated .wat/exemptions.toml\n" || stderr != "" {
 		t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
 	}
 
@@ -44,12 +44,12 @@ func TestWatInit_createsOnlyTheWatDirectory(t *testing.T) {
 	for _, entry := range inner {
 		names = append(names, entry.Name())
 	}
-	if want := []string{"agent-context.toml", changelogTOML, "ci-pins.toml", "decisions.toml", "docs.toml", filesTOML}; !slices.Equal(names, want) {
+	if want := []string{"agent-context.toml", changelogTOML, "ci-pins.toml", "decisions.toml", "docs.toml", "exemptions.toml", filesTOML}; !slices.Equal(names, want) {
 		t.Fatalf(".wat/ holds %v, want %v", names, want)
 	}
 
 	stdout, _, code = runWat(t, binary, dir, "init")
-	if code != 0 || stdout != "kept .wat/\nkept .wat/agent-context.toml\nkept .wat/docs.toml\nkept .wat/files.toml\nkept .wat/decisions.toml\nkept .wat/changelog.toml\nkept .wat/ci-pins.toml\n" {
+	if code != 0 || stdout != "kept .wat/\nkept .wat/agent-context.toml\nkept .wat/docs.toml\nkept .wat/files.toml\nkept .wat/decisions.toml\nkept .wat/changelog.toml\nkept .wat/ci-pins.toml\nkept .wat/exemptions.toml\n" {
 		t.Fatalf("re-run: exit = %d, stdout = %q", code, stdout)
 	}
 }

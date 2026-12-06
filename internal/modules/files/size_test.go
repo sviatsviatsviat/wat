@@ -16,6 +16,11 @@ import (
 const (
 	limit   = defaultMaxKiB * 1024
 	overBin = "over.bin"
+
+	lockFile     = "pnpm-lock.yaml"
+	subLockFile  = "sub/" + lockFile
+	testdataGlob = "testdata/**"
+	lockGlob     = "*.lock"
 )
 
 func sizeRepo(t *testing.T, tree fstest.MapFS, tracked []string, options any) *checksapi.Repo {

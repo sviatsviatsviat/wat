@@ -76,8 +76,10 @@ func Init(root string, mods []modules.Module, deps Deps, out io.Writer) error {
 // its summary as a comment above a table that enables it and sets each option
 // of the check at its default, after the option's description as a comment. A
 // module with Settings then gets a [hooks] table that sets each setting the
-// same way; a module without gets none. The error is non-nil when a check's
-// options or the module's settings cannot be written (config.OptionLines).
+// same way, with each setting that defaults to a non-empty array of tables
+// written last, as one [[hooks.<key>]] block for each element; a module without
+// gets none. The error is non-nil when a check's options or the module's
+// settings cannot be written (config.OptionLines).
 func Template(m modules.Module) (string, error) {
 	var b strings.Builder
 	b.WriteString("# " + m.Name)
@@ -91,14 +93,14 @@ func Template(m modules.Module) (string, error) {
 			b.WriteString("# " + oneLine(c.Summary) + "\n")
 		}
 		b.WriteString("[checks." + c.Name + "]\nenabled = true\n")
-		opts, err := config.OptionLines("check "+c.Name+" Options", c.Options)
+		opts, err := config.OptionLines("check "+c.Name+" Options", "checks."+c.Name, c.Options)
 		if err != nil {
 			return "", err
 		}
 		b.WriteString(opts)
 	}
 	if m.Settings != nil {
-		settings, err := config.OptionLines("module "+m.Name+" Settings", m.Settings)
+		settings, err := config.OptionLines("module "+m.Name+" Settings", "hooks", m.Settings)
 		if err != nil {
 			return "", err
 		}
