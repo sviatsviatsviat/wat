@@ -37,15 +37,19 @@ func newSnapshot(content []byte) snapshot {
 }
 
 // readBase returns, for each of paths in order, the snapshot of the file in
-// the commit at ref, reading them with one git process. Every path is
-// already validated to hold no newline.
+// the commit at ref, reading them with one git process. The paths are
+// relative to Root and already validated to hold no newline.
 func (g Git) readBase(ctx context.Context, ref string, paths []string) ([]snapshot, error) {
 	if len(paths) == 0 {
 		return nil, nil
 	}
+	prefix, err := g.prefix(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var in strings.Builder
 	for _, path := range paths {
-		in.WriteString(ref + ":" + path + "\n")
+		in.WriteString(ref + ":" + prefix + path + "\n")
 	}
 	cmd := exec.CommandContext(ctx, "git", "cat-file", "--batch")
 	out, err := g.run(cmd, in.String())

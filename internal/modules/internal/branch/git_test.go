@@ -57,12 +57,12 @@ func TestGit_Changes_branchSinceBase(t *testing.T) {
 	)
 	root := newRepo(t)
 	commitFiles(t, root, map[string]string{
-		keepFile: keepText, editFile: oneText, revertFile: "before\n", goneFile: "bye\n",
+		keepFile: keepText, editFile: oneText, revertFile: "before\n", goneFile: byeText,
 		localFile: "local\n", ".gitignore": "*.log\n", "empty.txt": "", binFile: "a\x00b",
 	})
 	newBranch(t, root)
 	commitFiles(t, root, map[string]string{
-		editFile: "one\ntwo\n", revertFile: "during\n", addedFile: "added\n", binFile: "a\x00c",
+		editFile: twoText, revertFile: "during\n", addedFile: addedText, binFile: "a\x00c",
 	}, goneFile)
 
 	writeFile(t, root, revertFile, "before\n")
@@ -76,9 +76,9 @@ func TestGit_Changes_branchSinceBase(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []Change{
-		{Path: addedFile, New: "added\n", NewExists: true},
-		{Path: goneFile, Old: "bye\n", OldExists: true},
-		{Path: editFile, Old: oneText, New: "one\ntwo\n", OldExists: true, NewExists: true},
+		{Path: addedFile, New: addedText, NewExists: true},
+		{Path: goneFile, Old: byeText, OldExists: true},
+		{Path: editFile, Old: oneText, New: twoText, OldExists: true, NewExists: true},
 		{Path: localFile, Old: "local\n", New: "local\nedited\n", OldExists: true, NewExists: true},
 		{Path: newFile, New: "new\n", NewExists: true},
 	}
@@ -182,25 +182,33 @@ func TestGit_Changes_unrelatedHistory(t *testing.T) {
 
 func TestGit_ExistsOnBase(t *testing.T) {
 	root := newRepo(t)
-	commitFiles(t, root, map[string]string{"dir/in.txt": xText, "with space.txt": xText})
+	commitFiles(t, root, map[string]string{dirInFile: xText, spaceFile: xText})
 	newBranch(t, root)
-	commitFiles(t, root, map[string]string{"branch-only.txt": xText})
+	commitFiles(t, root, map[string]string{branchOnlyFile: xText})
 	writeFile(t, root, "untracked.txt", xText)
 
-	tests := []struct {
-		path string
-		want bool
-	}{
-		{"dir/in.txt", true},
-		{"with space.txt", true},
+	tests := []existsCase{
+		{dirInFile, true},
+		{spaceFile, true},
 		{"dir", true},
-		{"branch-only.txt", false},
+		{branchOnlyFile, false},
 		{"untracked.txt", false},
 		{"dir/missing.txt", false},
 	}
+	assertExistsOnBase(t, Git{Root: root}, tests)
+}
+
+// existsCase is a path and whether ExistsOnBase must find it on mainBranch.
+type existsCase struct {
+	path string
+	want bool
+}
+
+func assertExistsOnBase(t *testing.T, g Git, tests []existsCase) {
+	t.Helper()
 	for _, tt := range tests {
 		t.Run(tt.path, func(t *testing.T) {
-			got, err := Git{Root: root}.ExistsOnBase(context.Background(), mainBranch, tt.path)
+			got, err := g.ExistsOnBase(context.Background(), mainBranch, tt.path)
 			if err != nil || got != tt.want {
 				t.Errorf("ExistsOnBase(%q) = %v, %v; want %v", tt.path, got, err, tt.want)
 			}
@@ -255,4 +263,68 @@ func TestGit_StateDir_outsideRepository(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "git rev-parse") {
 		t.Errorf("StateDir error = %v, want one that names the git command", err)
 	}
+}
+
+// subRoot is the directory of the repository that holds .wat/ in the tests of
+// a project below the top of the working tree.
+const subRoot = "proj"
+
+const (
+	twoText        = "one\ntwo\n"
+	spaceFile      = "with space.txt"
+	byeText        = "bye\n"
+	addedText      = "added\n"
+	dirInFile      = "dir/in.txt"
+	branchOnlyFile = "branch-only.txt"
+)
+
+func TestGit_Changes_rootBelowTop(t *testing.T) {
+	top := newRepo(t)
+	root := filepath.Join(top, subRoot)
+	commitFiles(t, top, map[string]string{
+		"outside.txt": oneText, "other/outside.txt": oneText,
+		"proj/keep.txt": keepText, "proj/dir/edit.txt": oneText, "proj/gone.txt": byeText,
+	})
+	newBranch(t, top)
+	commitFiles(t, top, map[string]string{
+		"outside.txt": twoText, "proj/dir/edit.txt": twoText, "proj/added.txt": addedText,
+	}, "proj/gone.txt")
+	writeFile(t, top, "proj/keep.txt", "keep\nedited\n")
+	writeFile(t, top, "other/outside.txt", "one\nedited\n")
+	writeFile(t, top, "proj/new/untracked.txt", "new\n")
+	writeFile(t, top, "untracked-outside.txt", "new\n")
+
+	got, err := Git{Root: root}.Changes(context.Background(), mainBranch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Change{
+		{Path: "added.txt", New: addedText, NewExists: true},
+		{Path: "dir/edit.txt", Old: oneText, New: twoText, OldExists: true, NewExists: true},
+		{Path: "gone.txt", Old: byeText, OldExists: true},
+		{Path: keepFile, Old: keepText, New: "keep\nedited\n", OldExists: true, NewExists: true},
+		{Path: "new/untracked.txt", New: "new\n", NewExists: true},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Changes = %+v\nwant %+v", got, want)
+	}
+}
+
+func TestGit_ExistsOnBase_rootBelowTop(t *testing.T) {
+	top := newRepo(t)
+	commitFiles(t, top, map[string]string{
+		"proj/dir/in.txt": xText, "proj/with space.txt": xText, "in-top.txt": xText,
+	})
+	newBranch(t, top)
+	commitFiles(t, top, map[string]string{"proj/branch-only.txt": xText})
+
+	tests := []existsCase{
+		{dirInFile, true},
+		{spaceFile, true},
+		{"dir", true},
+		{"in-top.txt", false},
+		{"proj/dir/in.txt", false},
+		{branchOnlyFile, false},
+	}
+	assertExistsOnBase(t, Git{Root: filepath.Join(top, subRoot)}, tests)
 }
