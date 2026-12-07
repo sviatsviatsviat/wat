@@ -1,9 +1,6 @@
 package common
 
-import (
-	"maps"
-	"testing"
-)
+import "testing"
 
 const (
 	denyDecision  = "deny"
@@ -32,44 +29,6 @@ func TestWarnings(t *testing.T) {
 	got := Warnings("a", "", "b")
 	if len(got) != 2 || got[0] != "a" || got[1] != "b" {
 		t.Fatalf("got=%q, want [a b]", got)
-	}
-}
-
-func TestTakeLastMap(t *testing.T) {
-	dst := map[string]int{"a": 1}
-	src := map[string]int{"b": 2}
-	origDst := maps.Clone(dst)
-	origSrc := maps.Clone(src)
-	got, w := TakeLastMap("env", dst, src)
-	if w == "" || got["b"] != 2 {
-		t.Fatalf("got=%v warn=%q", got, w)
-	}
-	if !maps.Equal(dst, origDst) {
-		t.Fatalf("caller dst mutated: %v", dst)
-	}
-	if !maps.Equal(src, origSrc) {
-		t.Fatalf("caller src mutated: %v", src)
-	}
-	got["b"] = 99
-	if src["b"] != 2 {
-		t.Fatalf("src aliased")
-	}
-}
-
-func TestTakeLastAny(t *testing.T) {
-	dst := map[string]any{"a": 1}
-	src := map[string]any{"b": 2}
-	got, w := TakeLastAny("updatedToolOutput", dst, src)
-	if w == "" {
-		t.Fatal("expected overwrite warning")
-	}
-	m, ok := got.(map[string]any)
-	if !ok || m["b"] != 2 {
-		t.Fatalf("got=%v", got)
-	}
-	m["b"] = 99
-	if src["b"] != 2 {
-		t.Fatal("src aliased")
 	}
 }
 

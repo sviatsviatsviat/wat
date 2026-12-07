@@ -4,12 +4,9 @@
 // and beforeReadFile.
 //
 // Run receives the normalized Event (Envelope and Tool) and may answer with
-// Allow, Deny or Ask, and replace the tool's arguments with
-// Result.WithUpdatedInput. A nil Result means no opinion.
+// Ask. A nil Result means no opinion.
 //
-// Agents do not all honor every part of a Result. Cursor does not enforce Ask
-// on preToolUse and has no ask on beforeReadFile, where Ask is encoded as a
-// denial; Cursor documents updated input for preToolUse only, so beforeReadFile
-// drops it; Copilot cloud agent treats Ask as Deny. Prefer Deny when blocking
-// must hold.
+// Agents do not all honor Ask. Cursor does not enforce it on preToolUse and has
+// no ask on beforeReadFile, where it is encoded as a denial; Copilot cloud
+// agent treats it as a denial.
 package pretool

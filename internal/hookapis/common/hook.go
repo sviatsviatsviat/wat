@@ -19,7 +19,7 @@ type Env interface {
 }
 
 // Hook is an entrypoint of a module that wat invokes for native agent events.
-// ResultHook and ObserveHook implement it for one native event,
+// ResultHook implements it for one native event,
 // which implements this interface by decoding nothing itself: wat decodes the
 // payload with the Decode of the Target it selected and passes the result to
 // Invoke.
@@ -33,26 +33,6 @@ type Hook interface {
 	// including when ev is not the event type of t or the hook has no Run; the
 	// Output is then nil.
 	Invoke(ctx context.Context, env Env, t Target, ev Event) (Output, error)
-}
-
-func targetsOf[E Event]() []Target {
-	var zero E
-	return []Target{zero.Target()}
-}
-
-func invocationEvent[E Event](ev Event, hasRun bool) (E, error) {
-	e, ok := ev.(E)
-	if !ok {
-		var zero E
-		t := zero.Target()
-		return e, fmt.Errorf("%s %s hook: got event %T, want %T", t.Agent, t.Event, ev, zero)
-	}
-	if !hasRun {
-		var zero E
-		t := zero.Target()
-		return e, fmt.Errorf("%s %s hook: Run is nil", t.Agent, t.Event)
-	}
-	return e, nil
 }
 
 // Group is one hook made of the hooks of several native events, such as the

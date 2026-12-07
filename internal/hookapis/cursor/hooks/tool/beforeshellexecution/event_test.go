@@ -6,8 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 )
 
 const cursorShell = `{
@@ -24,7 +22,7 @@ const cursorShell = `{
   "sandbox": false
 }`
 
-func TestDecodeEncode_BeforeShellDeny(t *testing.T) {
+func TestDecode_BeforeShell(t *testing.T) {
 	ev, err := Event{}.Target().Decode([]byte(cursorShell))
 	if err != nil {
 		t.Fatal(err)
@@ -35,12 +33,6 @@ func TestDecodeEncode_BeforeShellDeny(t *testing.T) {
 	}
 	if shell.Command != "git push --force" || shell.ConversationID != "c1" {
 		t.Fatalf("bad event: %+v", shell)
-	}
-
-	out := hooktest.Encode(t, cursor.DenyPermission("force push blocked"), event.PermissionDenyExit)
-	got := hooktest.Object(t, out)
-	if got["permission"] != "deny" || got["agent_message"] != "force push blocked" {
-		t.Fatalf("bad output: %s", out)
 	}
 }
 

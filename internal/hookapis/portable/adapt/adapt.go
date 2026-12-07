@@ -12,31 +12,9 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// None is the result type of a portable event whose hooks only observe.
-type None struct{}
-
 // Run is the handler of a portable hook for the portable event E. A nil *R
 // means the hook has no opinion; a non-nil error means the hook failed.
 type Run[E, R any] func(ctx context.Context, env common.Env, e E) (*R, error)
-
-// Lift returns run as a Run that has no result, or nil for a nil run, so that
-// Emit and the other adapters report the missing Run when the hook is invoked.
-func Lift[E any](run func(ctx context.Context, env common.Env, e E) error) Run[E, None] {
-	if run == nil {
-		return nil
-	}
-	return func(ctx context.Context, env common.Env, e E) (*None, error) {
-		return nil, run(ctx, env, e)
-	}
-}
-
-// Observing binds a portable observe-only handler to a native observe hook.
-// A nil run makes the returned hook fail on invocation.
-func Observing[N common.Event, E any](toEvent func(N) *E) func(func(context.Context, common.Env, E) error) common.Hook {
-	return func(run func(context.Context, common.Env, E) error) common.Hook {
-		return common.ObserveHook[N]{Run: Observe(toEvent, Lift(run))}
-	}
-}
 
 // Emitting binds the event and response mappings for a result hook. The
 // constructor uses the same invocation rules as Emit.
@@ -44,17 +22,6 @@ func Emitting[N common.Event, E, R any, O common.Output](toEvent func(N) *E, toO
 	return func(run Run[E, R]) common.Hook {
 		return common.ResultHook[N, O]{Run: Emit(toEvent, toOutput, run)}
 	}
-}
-
-// ContextResult carries text that a portable hook adds to the model's context.
-type ContextResult struct {
-	// Context is the text to add. Empty adds nothing.
-	Context string
-}
-
-// EmittingContext binds an event mapping and the native builder for model context.
-func EmittingContext[N common.Event, E any, O common.Output](toEvent func(N) *E, build func(string) O) func(Run[E, ContextResult]) common.Hook {
-	return Emitting(toEvent, func(r *ContextResult) (O, error) { return build(r.Context), nil })
 }
 
 // Emit returns the Run of the native hook of N whose agent reads a response.
@@ -78,23 +45,6 @@ func Emit[N common.Event, E, R any, O common.Output](toEvent func(N) *E, toOutpu
 			return zero, err
 		}
 		return toOutput(res)
-	}
-}
-
-// Observe returns the Run of the native hook of N whose agent reads no
-// response: run's result is dropped. A nil run makes the returned function
-// fail.
-func Observe[N common.Event, E, R any](toEvent func(N) *E, run Run[E, R]) func(context.Context, common.Env, N) error {
-	return func(ctx context.Context, env common.Env, n N) error {
-		if run == nil {
-			return errNilRun[N]()
-		}
-		e := toEvent(n)
-		if e == nil {
-			return nil
-		}
-		_, err := run(ctx, env, *e)
-		return err
 	}
 }
 

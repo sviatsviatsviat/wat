@@ -10,13 +10,7 @@ func (permissionOutput) isPermissionOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o permissionOutput) IsZero() bool {
-	return o.Fields.decision == "" && o.Fields.userMessage == "" && o.Fields.agentMessage == "" && o.Fields.updatedInput == nil
-}
-
-// WithUpdatedInput replaces tool arguments on preToolUse when set.
-func (o permissionOutput) WithUpdatedInput(input map[string]any) PermissionOutput {
-	o.Fields.updatedInput = input
-	return o
+	return o.Fields.decision == "" && o.Fields.userMessage == "" && o.Fields.agentMessage == ""
 }
 
 // Stop reports whether remaining handlers should be skipped.

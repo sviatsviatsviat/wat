@@ -35,10 +35,3 @@ func MarshalHookOutput(eventName string, fill func(top, hso map[string]any)) ([]
 	b, err := json.Marshal(top)
 	return b, SuccessExit, err
 }
-
-// ApplyAdditionalContext adds non-empty model context to hookSpecificOutput.
-func ApplyAdditionalContext(hso map[string]any, context string) {
-	if context != "" {
-		hso["additionalContext"] = context
-	}
-}

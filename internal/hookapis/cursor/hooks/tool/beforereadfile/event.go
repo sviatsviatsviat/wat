@@ -11,10 +11,4 @@ const hookEventName = "beforeReadFile"
 type Event struct {
 	common.EventMetadata[cursorBeforeReadFileEvent] `json:"-"`
 	event.Envelope
-	// FilePath is the file path being read.
-	FilePath string `json:"file_path"`
-	// Content is the file content.
-	Content string `json:"content"`
-	// Attachments are additional file attachments.
-	Attachments []event.Attachment `json:"attachments"`
 }

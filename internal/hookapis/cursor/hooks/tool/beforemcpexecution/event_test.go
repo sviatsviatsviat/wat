@@ -6,8 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 )
 
 func TestDecode_BeforeMCPExecution_URLAndCommand(t *testing.T) {
@@ -75,14 +73,6 @@ var decodeBeforeMCPExecutionURLAndCommandCases = []decodeBeforeMCPExecutionURLAn
 		wantTool:    "MCP:list_resources",
 		wantModelID: "gpt-5-high",
 	},
-}
-
-func TestEncode_BeforeMCPExecutionDeny(t *testing.T) {
-	out := hooktest.Encode(t, cursor.DenyPermission("mcp blocked"), event.PermissionDenyExit)
-	got := hooktest.Object(t, out)
-	if got["permission"] != "deny" || got["agent_message"] != "mcp blocked" {
-		t.Fatalf("bad output: %s", out)
-	}
 }
 
 func TestEncode_BeforeMCPAsk_enforcedPermission(t *testing.T) {

@@ -6,16 +6,10 @@
 // has no opinion, which writes nothing. Hook stdout is encoded internally from
 // Output, as JSON.
 //
-// The events are SessionStart, SessionEnd, UserPromptSubmit, PreToolUse,
-// PostToolUse, PostToolUseFailure, SubagentStart, SubagentStop, Stop and
-// PreCompact. wat answers SessionStart, PreToolUse, PostToolUse,
-// PostToolUseFailure, SubagentStop and Stop; its hooks only observe the others.
+// The events are PreToolUse, SubagentStop and Stop.
 //
-// Blocking policy:
-//
-//   - Denies use JSON decision fields (or permissionDecision) with SuccessExit
-//     (0). Claude only applies JSON on exit 0.
-//   - Hook errors exit 1. Claude treats exit 1 as fail-open for these events.
+// Responses exit with SuccessExit (0): Claude only applies JSON on exit 0.
+// Hook errors exit 1, which Claude treats as fail-open for these events.
 //
 // Host behavior: https://code.claude.com/docs/en/hooks.md and
 // https://code.claude.com/docs/en/hooks-guide.

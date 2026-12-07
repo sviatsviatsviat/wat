@@ -6,7 +6,7 @@
 // lives in cmd/wat/internal/hookconfig and the dispatcher that folds hook
 // outputs in cmd/wat/internal/dispatch.
 //
-// A Hook is an entrypoint of a module for native agent events. ResultHook and
-// ObserveHook implement it for one native event, and Group joins the hooks of
-// several events into one.
+// A Hook is an entrypoint of a module for native agent events. ResultHook
+// implements it for one native event, and Group joins the hooks of several
+// events into one.
 package common

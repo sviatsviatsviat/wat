@@ -1,8 +1,6 @@
 package portable
 
 import (
-	"encoding/json"
-
 	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
@@ -40,13 +38,12 @@ func MapBeforeShellExecution(e beforeshellexecution.Event) *portablepretool.Even
 // MapBeforeMCPExecution returns the portable event for the native BeforeMCPExecution event e, never nil.
 func MapBeforeMCPExecution(e beforemcpexecution.Event) *portablepretool.Event {
 	nameNorm, _ := common.NormalizeToolName(e.ToolName)
-	toolInput := tools.NewInput(nameNorm, e.ToolName, e.ToolInput.Raw())
 	return &portablepretool.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool: &model.ToolCall{
 			Name:   nameNorm,
 			Native: e.ToolName,
-			Input:  toolInput,
+			Input:  tools.NewInput(nameNorm, e.ToolInput.Raw()),
 			MCP:    true,
 		},
 	}
@@ -54,34 +51,23 @@ func MapBeforeMCPExecution(e beforemcpexecution.Event) *portablepretool.Event {
 
 // MapBeforeReadFile returns the portable event for the native BeforeReadFile event e, never nil.
 func MapBeforeReadFile(e beforereadfile.Event) *portablepretool.Event {
-	name := e.EventName()
-	ev := &portablepretool.Event{
+	return &portablepretool.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
-		Tool:     &model.ToolCall{Name: tools.ToolRead, Native: name},
+		Tool:     &model.ToolCall{Name: tools.ToolRead, Native: e.EventName()},
 	}
-	input, err := json.Marshal(map[string]any{
-		"file_path":   e.FilePath,
-		"content":     e.Content,
-		"attachments": e.Attachments,
-	})
-	if err != nil {
-		return ev
-	}
-	ev.Tool.Input = tools.NewInput(tools.ToolRead, name, input)
-	return ev
 }
 
 // cursorVerdict maps a portable pre-tool result to the common Cursor permission
 // response. Cursor applies each event's own ask semantics when it reads it.
 func cursorVerdict(r *portablepretool.Result) (sdkcursor.PermissionOutput, error) {
-	return portablepretool.Verdict(sdkcursor.AllowPermission, sdkcursor.DenyPermission, sdkcursor.AskPermission, sdkcursor.PermissionOutput.WithUpdatedInput)(r)
+	return sdkcursor.AskPermission(r.Reason), nil
 }
 
 // BeforeReadFileOutput maps a portable PreTool result to the native
 // beforeReadFile output. beforeReadFile has no ask value, so Ask is encoded as
 // a denial.
 func BeforeReadFileOutput(r *portablepretool.Result) (beforereadfile.Output, error) {
-	return portablepretool.Verdict(sdkcursor.AllowPermission, sdkcursor.DenyPermissionWithUserMessage, sdkcursor.DenyPermissionWithUserMessage, beforereadfile.Output.WithUpdatedInput)(r)
+	return sdkcursor.DenyPermissionWithUserMessage(r.Reason), nil
 }
 
 func preTool(run portablepretool.Run) common.Hook {

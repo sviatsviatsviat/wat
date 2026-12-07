@@ -22,7 +22,7 @@ const demoOn = ""
 
 func testModules() []modules.Module {
 	return []modules.Module{
-		hooktest.SessionEndModule(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
+		hooktest.StopModule(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
 		{Name: "bare"},
 	}
 }

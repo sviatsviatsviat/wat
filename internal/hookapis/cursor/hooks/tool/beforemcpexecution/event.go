@@ -8,7 +8,7 @@ import (
 const hookEventName = "beforeMCPExecution"
 
 // Event is the beforeMCPExecution hook event. Cursor calls it before an MCP
-// tool runs so authors can allow, deny, or ask. The wire payload includes
+// tool runs so a hook can ask the user. The wire payload includes
 // tool_name and tool_input plus either url (remote MCP server) or command
 // (stdio MCP server).
 //

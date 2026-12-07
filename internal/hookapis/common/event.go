@@ -2,7 +2,7 @@ package common
 
 // Event is a decoded native hook event, which names the Target it was decoded
 // for. Every native event package's Event implements it, which is what lets
-// ResultHook and ObserveHook be written once for all of them.
+// ResultHook be written once for all of them.
 type Event interface {
 	// Target returns the native agent, event name and decoder of the event
 	// type. It does not depend on the receiver's value, so the zero Event
@@ -19,7 +19,7 @@ type Output interface {
 	IsZero() bool
 	Encode() (stdout []byte, exit int, err error)
 	// Merge combines other into the receiver. other must be the same concrete type.
-	// warnings lists non-fatal issues (e.g. last-wins overwrite of updatedInput).
+	// warnings lists non-fatal issues (e.g. last-wins overwrite of a message).
 	Merge(other Output) (merged Output, warnings []string, err error)
 	// Stop reports whether the dispatcher skips the remaining hooks of the
 	// event after this output. It is true for an output that settles the

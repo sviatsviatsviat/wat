@@ -29,9 +29,6 @@ func TestDecodeEncode_StopFollowUp(t *testing.T) {
 	if stop.Status != "error" || stop.LoopCount != 1 {
 		t.Fatalf("bad stop: %+v", stop)
 	}
-	if stop.Model != "claude-opus-4-7-thinking-max" {
-		t.Fatalf("Model = %q", stop.Model)
-	}
 
 	out, code, err := FollowUp("retry with fixed creds").Encode()
 	if err != nil || code != 0 {

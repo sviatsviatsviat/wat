@@ -9,20 +9,18 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"slices"
-	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/sessionend"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// SessionEndModule resolves the demo module's no-op SessionEnd hook for the
-// given manifests so tests can set up or validate installed hooks.
-func SessionEndModule(manifests ...common.Manifest) modules.Module {
-	h := sessionend.Hook{Run: func(context.Context, common.Env, sessionend.Event) error { return nil }}
+// StopModule resolves the demo module's no-op Stop hook for the given
+// manifests so tests can set up or validate installed hooks.
+func StopModule(manifests ...common.Manifest) modules.Module {
+	h := stop.Hook{Run: func(context.Context, common.Env, stop.Event) (*stop.Result, error) { return nil, nil }}
 	return modules.Resolve([]modules.Module{{Name: "demo", Hooks: []common.Hook{h}}}, manifests...)[0]
 }
 
@@ -134,17 +132,6 @@ func AssertEncoded(t testing.TB, out common.Output, wantBody string, wantExit in
 	}
 }
 
-// Encode requires out to encode successfully with wantExit and returns the
-// encoded body for further assertions.
-func Encode(t testing.TB, out common.Output, wantExit int) []byte {
-	t.Helper()
-	body, exit, err := out.Encode()
-	if err != nil || exit != wantExit {
-		t.Fatalf("Encode() = (%q, %d, %v), want exit %d and no error", body, exit, err, wantExit)
-	}
-	return body
-}
-
 // Object requires body to decode as a non-null JSON object.
 func Object(t testing.TB, body []byte) map[string]any {
 	t.Helper()
@@ -163,104 +150,6 @@ func FieldObject(t testing.TB, obj map[string]any, key string) map[string]any {
 		t.Fatalf("field %q = %v, want a JSON object", key, obj[key])
 	}
 	return nested
-}
-
-// EncodedObject checks the expected exit code and decodes the JSON response.
-func EncodedObject(t testing.TB, out common.Output, wantExit int) map[string]any {
-	t.Helper()
-	return Object(t, Encode(t, out, wantExit))
-}
-
-// AssertStops checks whether a native response ends the hook chain.
-func AssertStops(t testing.TB, out common.Output, want bool) {
-	t.Helper()
-	if got := out.Stop(); got != want {
-		t.Fatalf("Stop() = %t, want %t", got, want)
-	}
-}
-
-// Merge requires two native responses to merge successfully with the given
-// warnings in order and returns the merged response.
-func Merge(t testing.TB, a, b common.Output, wantWarnings ...string) common.Output {
-	t.Helper()
-	merged, warnings, err := a.Merge(b)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(warnings, wantWarnings) {
-		t.Fatalf("warnings = %v, want %v", warnings, wantWarnings)
-	}
-	return merged
-}
-
-// Reasons and decisions the merge assertions below build their responses from.
-const (
-	firstReason   = "first"
-	secondReason  = "second"
-	sameReason    = "same"
-	joinedReasons = firstReason + "\n\n" + secondReason
-	askDecision   = "ask"
-	denyDecision  = "deny"
-)
-
-// AssertFollowUpsJoin checks that merging two follow-up responses built by
-// followUp joins their reasons in hook order, with a blank line between them,
-// and that two identical reasons stay one. Neither a follow-up nor the merged
-// pair ends the hook chain. field is the encoded JSON key that
-// carries the reason; each of wantAlso must also appear in the encoded body.
-func AssertFollowUpsJoin[O common.Output](t *testing.T, followUp func(string) O, field string, wantAlso ...string) {
-	t.Helper()
-	tests := []struct{ name, first, second, want string }{
-		{"two follow-ups join in hook order", firstReason, secondReason, joinedReasons},
-		{"identical follow-ups are not repeated", sameReason, sameReason, sameReason},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			single := followUp(tt.first)
-			AssertStops(t, single, false)
-			merged := Merge(t, single, followUp(tt.second))
-			AssertStops(t, merged, false)
-			out := Encode(t, merged, 0)
-			want, err := json.Marshal(map[string]string{field: tt.want})
-			if err != nil {
-				t.Fatal(err)
-			}
-			// Strip the braces so the pair matches inside a larger object.
-			wantPair := string(want[1 : len(want)-1])
-			for _, sub := range append([]string{wantPair}, wantAlso...) {
-				if !strings.Contains(string(out), sub) {
-					t.Fatalf("merged output = %s, want it to contain %s", out, sub)
-				}
-			}
-		})
-	}
-}
-
-// AssertEqualRankReasonsJoin checks the permission merge of an agent: two asks
-// or two denies join their reasons in hook order, a deny beats an earlier ask
-// and keeps only its own reason, and identical reasons stay one. decide reads
-// the decision and its reason from a merged response.
-func AssertEqualRankReasonsJoin[O common.Output](t *testing.T, ask, deny func(string) O, decide func(common.Output) (decision, reason string)) {
-	t.Helper()
-	tests := []struct {
-		name         string
-		a, b         O
-		wantDecision string
-		wantReason   string
-	}{
-		{"asks join", ask(firstReason), ask(secondReason), askDecision, joinedReasons},
-		{"denies join", deny(firstReason), deny(secondReason), denyDecision, joinedReasons},
-		{"ask then deny keeps the deny reason", ask(firstReason), deny(secondReason), denyDecision, secondReason},
-		{"identical reasons are not repeated", ask(sameReason), ask(sameReason), askDecision, sameReason},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			decision, reason := decide(Merge(t, tt.a, tt.b))
-			if decision != tt.wantDecision || reason != tt.wantReason {
-				t.Fatalf("decision = %q reason = %q, want %q %q", decision, reason, tt.wantDecision, tt.wantReason)
-			}
-		})
-	}
 }
 
 // AssertTargets checks the target and a minimal decode of each native event

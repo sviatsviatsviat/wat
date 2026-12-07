@@ -40,3 +40,24 @@ func (in Input) Raw() json.RawMessage { return CloneBytes(in.raw) }
 
 // HasRaw reports whether this input carries a JSON payload.
 func (in Input) HasRaw() bool { return len(in.raw) > 0 }
+
+// RawObjectField returns a copy of the JSON object field named key.
+// Missing, empty, and null fields yield nil.
+func RawObjectField(raw json.RawMessage, key string) json.RawMessage {
+	if len(raw) == 0 {
+		return nil
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil {
+		return nil
+	}
+	b, ok := fields[key]
+	if !ok || len(b) == 0 || string(b) == jsonNull {
+		return nil
+	}
+	return CloneBytes(b)
+}
+
+const (
+	jsonNull = "null"
+)

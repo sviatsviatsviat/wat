@@ -103,14 +103,10 @@ func TestPreToolRun(t *testing.T) {
 	}
 }
 
-// askReason returns the reason of an ask result, "" for no opinion and a
-// description of any other result.
+// askReason returns the reason of an ask result and "" for no opinion.
 func askReason(r *pretool.Result) string {
-	switch {
-	case r == nil:
+	if r == nil {
 		return ""
-	case r.Decision != pretool.DecisionAsk:
-		return fmt.Sprintf("a decision other than ask: %+v", r)
 	}
 	return r.Reason
 }

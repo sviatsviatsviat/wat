@@ -1,17 +1,12 @@
 package pretooluse
 
-import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
-)
+import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
 // Output is the response for PreToolUse events.
-// Construct via the builders in this package and WithModifiedArgs. A nil value is a no-op.
+// Construct via Ask. A nil value is a no-op.
 type Output interface {
 	common.Output
 	isOutput()
-	// WithModifiedArgs replaces tool arguments when set.
-	WithModifiedArgs(args map[string]any) Output
 }
 
 type output struct {
@@ -20,18 +15,8 @@ type output struct {
 
 func (output) isOutput() {}
 
-// IsZero reports whether this hook response is empty.
-func (o output) IsZero() bool {
-	return o.Fields.decision == "" && o.Fields.reason == "" && o.Fields.modifiedArgs == nil
-}
+// IsZero is false: every response asks.
+func (output) IsZero() bool { return false }
 
-// WithModifiedArgs replaces tool arguments when set.
-func (o output) WithModifiedArgs(args map[string]any) Output {
-	o.Fields.modifiedArgs = args
-	return o
-}
-
-// Stop reports whether remaining handlers should be skipped.
-func (o output) Stop() bool {
-	return o.Fields.decision == event.DecisionDeny
-}
+// Stop is false: a later hook may add its own reason.
+func (output) Stop() bool { return false }

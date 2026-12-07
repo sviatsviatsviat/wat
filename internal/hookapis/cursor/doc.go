@@ -5,32 +5,19 @@
 // its Output. Shared permission builders live in this package. A hook returns a
 // nil Output when it has no opinion, which writes nothing.
 //
-// The events are SessionStart, SessionEnd, BeforeSubmitPrompt, PreToolUse,
-// PostToolUse, PostToolUseFailure, BeforeShellExecution, BeforeMCPExecution,
-// AfterMCPExecution, BeforeReadFile, AfterFileEdit, SubagentStart,
-// SubagentStop, Stop and PreCompact.
+// The events are PreToolUse, BeforeShellExecution, BeforeMCPExecution,
+// BeforeReadFile, SubagentStop and Stop.
 //
-// Permission-gating events typically return exit code 2 on deny. SubagentStart
-// and BeforeReadFile deny use exit 0 with permission JSON so Cursor applies the
-// schema field. BeforeReadFile uses user_message (no ask or agent_message).
 // BeforeShellExecution and BeforeMCPExecution enforce permission ask (user
-// approval); preToolUse accepts permission ask without enforcing it. Use
-// DenyPermissionWithUserMessage for beforeReadFile. In hooks.json, a
-// BeforeSubmitPrompt matcher is matched against the value UserPromptSubmit.
-// Hook errors exit 1 under Cursor's default fail-open policy; for
-// security-critical BeforeMCPExecution gates, set failClosed: true in
-// hooks.json so crash/timeout/invalid JSON blocks the tool.
-// BeforeMCPExecution is deferred / not available for cloud agents. Hook stdout
-// JSON is encoded internally from Output. Payloads must include
-// hook_event_name on the wire.
-//
-// AfterMCPExecution, AfterFileEdit, and PostToolUseFailure are observe-only
-// (Cursor Hooks docs list no consumed output fields). Rewrite MCP tool output
-// with PostToolUse. Cloud agents do not load MCP hooks.
-//
-// Live subagentStart payloads may use automatic model sentinels
-// ("", "auto", "default", "inherit") and kebab-case subagent_type values;
-// see field godoc on the subagentstart Event.
+// approval); preToolUse accepts permission ask without enforcing it.
+// BeforeReadFile has no ask or agent_message: use
+// DenyPermissionWithUserMessage, which denies with permission JSON and exit 0
+// so Cursor applies the schema field. Hook errors exit 1 under Cursor's default
+// fail-open policy; for security-critical BeforeMCPExecution gates, set
+// failClosed: true in hooks.json so crash/timeout/invalid JSON blocks the tool.
+// BeforeMCPExecution is deferred / not available for cloud agents, which do not
+// load MCP hooks. Hook stdout JSON is encoded internally from Output. Payloads
+// must include hook_event_name on the wire.
 //
 // Host behavior: https://cursor.com/docs/hooks.
 package cursor

@@ -50,12 +50,6 @@ func checkResults(t *testing.T, spec hookSpec, manifest common.Manifest, c nativ
 			t.Fatalf("response to %q = %+v, want %+v", name, got, expected)
 		}
 	}
-	for _, build := range spec.invalid {
-		out, err := resolve(build(), manifest).Invoke(context.Background(), emptyEnv{}, c.Target, decode(t, c))
-		if err == nil || out != nil {
-			t.Fatalf("invalid result: Invoke = (%v, %v), want an error", out, err)
-		}
-	}
 }
 
 func requireTargets(t *testing.T, h common.Hook, want ...string) {

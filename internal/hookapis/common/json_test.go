@@ -39,19 +39,6 @@ func TestRawObjectField(t *testing.T) {
 	}
 }
 
-func TestRawToText(t *testing.T) {
-	t.Parallel()
-	if got := RawToText([]byte(`"hello"`)); got != "hello" {
-		t.Fatalf("string = %q", got)
-	}
-	if got := RawToText([]byte(`{"k":"v"}`)); got != `{"k":"v"}` {
-		t.Fatalf("object = %q", got)
-	}
-	if got := RawToText(nil); got != "" {
-		t.Fatalf("empty = %q", got)
-	}
-}
-
 func TestEncodeStringField(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

@@ -3,15 +3,11 @@ package pretooluse
 import (
 	"bytes"
 	"encoding/json"
-	"maps"
 	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/runtime"
 )
 
@@ -24,7 +20,7 @@ const copilotPreToolUse = `{
   "tool_input": {"command": "rm -rf /"}
 }`
 
-func TestDecodeEncode_PreToolDeny(t *testing.T) {
+func TestDecodeEncode_PreToolAsk(t *testing.T) {
 	ev, err := Event{}.Target().Decode([]byte(copilotPreToolUse))
 	if err != nil {
 		t.Fatal(err)
@@ -37,7 +33,7 @@ func TestDecodeEncode_PreToolDeny(t *testing.T) {
 		t.Fatalf("tool = %q, want bash", pre.NativeToolName())
 	}
 
-	out, code, err := Deny("destructive command").Encode()
+	out, code, err := Ask("destructive command").Encode()
 	if err != nil || code != 0 {
 		t.Fatalf("encode: %v code=%d", err, code)
 	}
@@ -48,7 +44,7 @@ func TestDecodeEncode_PreToolDeny(t *testing.T) {
 	if err := json.Unmarshal(out, &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Decision != "deny" || got.Reason != "destructive command" {
+	if got.Decision != "ask" || got.Reason != "destructive command" {
 		t.Fatalf("bad output: %s", out)
 	}
 }
@@ -91,50 +87,8 @@ func TestDecode_ToolInputNotAliased(t *testing.T) {
 	}
 }
 
-func TestEncode_PreToolAllowModifiedArgs(t *testing.T) {
-	out, code, err := Allow().WithModifiedArgs(map[string]any{"command": "echo safe"}).Encode()
-	if err != nil || code != 0 {
-		t.Fatal(err, code)
-	}
-	if !strings.Contains(string(out), `"permission_decision":"allow"`) || !strings.Contains(string(out), `"modified_args"`) {
-		t.Fatalf("bad output: %s", out)
-	}
-}
-
-func TestMerge_PreTool_denyBeatsAllowAndStops(t *testing.T) {
-	a := Allow()
-	b := Deny("blocked")
-	merged := hooktest.Merge(t, a, b)
-	out := merged.(output)
-	if out.Fields.decision != event.DecisionDeny || out.Fields.reason != "blocked" {
-		t.Fatalf("got decision=%q reason=%q", out.Fields.decision, out.Fields.reason)
-	}
-	if !merged.Stop() {
-		t.Fatal("deny should stop")
-	}
-}
-
-func TestMerge_PreTool_equalRankReasonsJoin(t *testing.T) {
-	hooktest.AssertEqualRankReasonsJoin(t, Ask, Deny, func(o common.Output) (string, string) {
-		f := o.(output).Fields
-		return string(f.decision), f.reason
-	})
-}
-
-func TestMerge_PreTool_modifiedArgsOverwriteWarns(t *testing.T) {
-	first := map[string]any{"cmd": "a"}
-	second := map[string]any{"cmd": "b"}
-	orig := maps.Clone(first)
-	a := Allow().WithModifiedArgs(first)
-	b := Allow().WithModifiedArgs(second)
-	merged := hooktest.Merge(t, a, b, "modified_args: overwritten by later handler")
-	out := merged.(output)
-	if out.Fields.modifiedArgs["cmd"] != "b" {
-		t.Fatalf("modifiedArgs = %v", out.Fields.modifiedArgs)
-	}
-	if !maps.Equal(first, orig) {
-		t.Fatalf("caller map mutated")
-	}
+func TestMerge_PreTool_reasonsJoin(t *testing.T) {
+	hooktest.AssertFollowUpsJoin(t, Ask, "permission_decision_reason")
 }
 
 func TestToolInput_AsBash(t *testing.T) {

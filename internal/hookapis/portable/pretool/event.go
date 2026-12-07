@@ -12,20 +12,6 @@ type Event struct {
 	Tool *model.ToolCall
 }
 
-// Decision is the verdict of a PreTool hook on the tool call. The zero value
-// is not a verdict.
-type Decision string
-
-const (
-	// DecisionAllow lets the tool call run without asking the user.
-	DecisionAllow Decision = "allow"
-	// DecisionDeny blocks the tool call and tells the agent why.
-	DecisionDeny Decision = "deny"
-	// DecisionAsk escalates the tool call to the user where the agent
-	// supports it; see the package documentation for the agents that do not.
-	DecisionAsk Decision = "ask"
-)
-
 // Run handles one Event of the portable pretool event. A nil Result means the
 // hook has no opinion and a non-nil error means it failed.
 type Run = adapt.Run[Event, Result]

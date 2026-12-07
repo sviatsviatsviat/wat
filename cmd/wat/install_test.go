@@ -581,7 +581,7 @@ const (
 	claudeSessionEnd  = "SessionEnd"
 	cursorPreToolUse  = "preToolUse"
 	cursorPostToolUse = "postToolUse"
-	cursorSessionEnd  = "sessionEnd"
+	cursorStop        = "stop"
 )
 
 func claudePreToolHook() common.Hook {

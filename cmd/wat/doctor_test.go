@@ -28,7 +28,7 @@ const (
 
 func doctorTestModules() []modules.Module {
 	return []modules.Module{
-		hooktest.SessionEndModule(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
+		hooktest.StopModule(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
 	}
 }
 
@@ -95,7 +95,7 @@ func TestRunDoctor_missingInstallEntry(t *testing.T) {
 	deps := doctorTestDeps(project, watAbs)
 	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
 	f := readFixtureJSON[hostcursor.File](t, cursorPath)
-	delete(f.Hooks, cursorSessionEnd)
+	delete(f.Hooks, cursorStop)
 	writeFixtureJSON(t, cursorPath, f)
 
 	out := checkedDoctor(t, deps, exitOK)

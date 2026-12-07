@@ -22,7 +22,6 @@ type pingOutput interface {
 var (
 	_ Hook = ResultHook[pingEvent, pingOutput]{}
 	_ Hook = ResultHook[pingEvent, *textOutput]{}
-	_ Hook = ObserveHook[pingEvent]{}
 )
 
 func TestResultHook_Targets(t *testing.T) {
@@ -127,39 +126,6 @@ func TestResultHook_Invoke_pointerOutput(t *testing.T) {
 	out, err = invoke(nil, nil)
 	if err != nil || out != nil {
 		t.Fatalf("a nil pointer must become a nil interface, got %#v, err = %v", out, err)
-	}
-}
-
-func TestObserveHook_Invoke(t *testing.T) {
-	boom := errors.New("boom")
-	var got pingEvent
-	tests := []struct {
-		name    string
-		run     func(context.Context, Env, pingEvent) error
-		event   Event
-		wantErr error
-		anyErr  bool
-	}{
-		{name: "success", run: func(_ context.Context, _ Env, e pingEvent) error { got = e; return nil }, event: pingEvent{N: 7}},
-		{name: "run error is returned", run: func(context.Context, Env, pingEvent) error { return boom }, event: pingEvent{}, wantErr: boom},
-		{name: "nil Run is an error", event: pingEvent{}, anyErr: true},
-		{name: "another event type is an error", run: func(context.Context, Env, pingEvent) error { return nil }, event: otherEvent{}, anyErr: true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			h := ObserveHook[pingEvent]{Run: tt.run}
-			if len(h.Targets()) != 1 || h.Targets()[0].Event != pingEventName {
-				t.Fatalf("Targets = %+v", h.Targets())
-			}
-			out, err := h.Invoke(context.Background(), fakeEnv{}, testTarget, tt.event)
-			checkErr(t, err, tt.wantErr, tt.anyErr)
-			if out != nil {
-				t.Fatalf("output = %#v, want nil", out)
-			}
-		})
-	}
-	if got.N != 7 {
-		t.Fatalf("Run got %+v", got)
 	}
 }
 

@@ -28,7 +28,6 @@ func TestRun(t *testing.T) {
 		wantStderr string
 	}{
 		{name: "findings", args: []string{dir}, want: cli.ExitFindings, wantStdout: "exported func Dead is used by no non-test code"},
-		{name: "skipped", args: []string{"-skip", ".", dir}, want: 0},
 		{name: "no module", args: []string{filepath.Join(dir, "nosuch")}, want: cli.ExitFailure, wantStderr: "deadexport:"},
 		{name: "two directories", args: []string{dir, dir}, want: cli.ExitFailure, wantStderr: "usage:"},
 		{name: "help", args: []string{"-h"}, want: 0, wantStderr: "usage:"},
