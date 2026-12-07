@@ -233,7 +233,8 @@ const (
 
 // AssertFollowUpsJoin checks that merging two follow-up responses built by
 // followUp joins their reasons in hook order, with a blank line between them,
-// and that two identical reasons stay one. field is the encoded JSON key that
+// and that two identical reasons stay one. Neither a follow-up nor the merged
+// pair ends the hook chain. field is the encoded JSON key that
 // carries the reason; each of wantAlso must also appear in the encoded body.
 func AssertFollowUpsJoin[O common.Output](t *testing.T, followUp func(string) O, field string, wantAlso ...string) {
 	t.Helper()
@@ -243,7 +244,11 @@ func AssertFollowUpsJoin[O common.Output](t *testing.T, followUp func(string) O,
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			out := Encode(t, Merge(t, followUp(tt.first), followUp(tt.second)), 0)
+			single := followUp(tt.first)
+			AssertStops(t, single, false)
+			merged := Merge(t, single, followUp(tt.second))
+			AssertStops(t, merged, false)
+			out := Encode(t, merged, 0)
 			want, err := json.Marshal(map[string]string{field: tt.want})
 			if err != nil {
 				t.Fatal(err)

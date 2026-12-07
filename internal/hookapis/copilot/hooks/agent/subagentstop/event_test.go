@@ -115,16 +115,14 @@ func TestMerge_SubagentStopFollowUpsJoin(t *testing.T) {
 	hooktest.AssertFollowUpsJoin(t, FollowUp, "reason", `"decision":"block"`)
 }
 
-func TestMerge_SubagentStopFollowUpStops(t *testing.T) {
+func TestMerge_SubagentStopFollowUpKeepsTheChain(t *testing.T) {
 	a := ModifiedResponse("rewrite")
 	b := FollowUp("continue")
 	merged, _, err := a.Merge(b.(common.Output))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !merged.Stop() {
-		t.Fatal("FollowUp must Stop the chain")
-	}
+	hooktest.AssertStops(t, merged, false)
 	out, _, err := merged.Encode()
 	if err != nil {
 		t.Fatal(err)

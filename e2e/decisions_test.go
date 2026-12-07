@@ -47,16 +47,33 @@ func TestWatHook_decisionsStopBlocksOnce(t *testing.T) {
 	dir := decisionsRepo(t, "")
 	writeTree(t, dir, map[string]string{record: "# Y\n", "docs/decisions/0002-y.md": recordText})
 	stop := func() (string, string, int) {
-		return claudeHook(t, binary, dir, hookStop, map[string]any{"stop_hook_active": false})
+		return claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: false})
 	}
 
 	stdout, stderr, code := stop()
 	decision, reason := blockOf(t, stdout, stderr, code)
 	want := "Decision check: since main, this branch changed accepted decision records:\n- a change to the accepted decision record " + record + "\n"
-	if decision != "block" || !strings.HasPrefix(reason, want) || strings.Contains(reason, "0002") {
+	if decision != decisionBlock || !strings.HasPrefix(reason, want) || strings.Contains(reason, "0002") {
 		t.Fatalf("decision = %q, reason = %q, want a block that starts with %q and names no draft", decision, reason, want)
 	}
 
 	stdout, stderr, code = stop()
 	silent(t, "second stop", stdout, stderr, code)
+}
+
+func TestWatHook_decisionsAndExemptionsStopJoinTheirReasonsInOneBlock(t *testing.T) {
+	binary := buildWat(t)
+	dir := branchRepo(t, decisionsTOML, "", map[string]string{record: recordText, ".wat/" + exemptionsTOML: jsExemptions})
+	writeTree(t, dir, map[string]string{record: "# Y\n", ".wat/files.toml": weakFiles})
+
+	stdout, stderr, code := claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: false})
+	decision, reason := blockOf(t, stdout, stderr, code)
+	decisionsAt := strings.Index(reason, "Decision check: since main")
+	exemptionsAt := strings.Index(reason, "Exemption check: since main")
+	if decision != decisionBlock || decisionsAt != 0 || exemptionsAt < 0 || !strings.Contains(reason, "\n\nExemption check:") {
+		t.Fatalf("decision = %q, reason = %q, want one block with the decisions message, a blank line, then the exemptions message", decision, reason)
+	}
+	if !strings.Contains(reason, record) || !strings.Contains(reason, "a weakening value in .wat/files.toml") {
+		t.Fatalf("reason = %q, want both findings", reason)
+	}
 }

@@ -10,7 +10,9 @@ func Context(text string) Output {
 }
 
 // FollowUp blocks completion with decision "block" and feeds reason back
-// to Claude. Gate on StopHookActive before returning FollowUp.
+// to Claude. Gate on StopHookActive before returning FollowUp. A FollowUp does
+// not end the hook chain: every Stop hook runs and their reasons are joined in
+// hook order. Only WithContinue(false) ends the chain.
 func FollowUp(reason string) Output {
 	return FollowUpFor(hookEventName, reason)
 }
@@ -24,5 +26,5 @@ func ContextFor(eventName, text string) Output {
 
 // FollowUpFor is FollowUp for the hook event named eventName; see ContextFor.
 func FollowUpFor(eventName, reason string) Output {
-	return event.BlockDecision[Event](eventName, reason)
+	return event.FollowUpDecision[Event](eventName, reason)
 }

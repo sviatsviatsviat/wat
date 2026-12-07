@@ -25,6 +25,10 @@ const (
 	eventKey     = "hook_event_name"
 	hookPreTool  = "PreToolUse"
 	decisionAsk  = "ask"
+	// stopActiveKey and decisionBlock are the Stop payload field and the
+	// decision of the block that answers it.
+	stopActiveKey = "stop_hook_active"
+	decisionBlock = "block"
 )
 
 // exemptionsRepo returns a branchRepo for the exemptions module with a
@@ -146,7 +150,7 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 		".wat/files.toml": weakFiles,
 	})
 	stop := func(active bool) (string, string, int) {
-		return claudeHook(t, binary, dir, hookStop, map[string]any{"stop_hook_active": active})
+		return claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: active})
 	}
 
 	stdout, stderr, code := stop(false)
@@ -156,7 +160,7 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 		"- a weakening value in .wat/files.toml: enabled = false",
 		"- an inline check exemption in src/b.ts",
 	}
-	if decision != "block" || !strings.HasPrefix(reason, strings.Join(wantLines, "\n")+"\n") || !strings.HasSuffix(reason, `(AGENTS.md "Exemptions")`) {
+	if decision != decisionBlock || !strings.HasPrefix(reason, strings.Join(wantLines, "\n")+"\n") || !strings.HasSuffix(reason, `(AGENTS.md "Exemptions")`) {
 		t.Fatalf("decision = %q, reason = %q, want a block listing %q", decision, reason, wantLines)
 	}
 
