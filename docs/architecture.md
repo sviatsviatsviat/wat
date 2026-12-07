@@ -108,6 +108,6 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 - `internal/checksapi` imports no `internal/hookapis` package, so checks run the same in CI.
 - `internal/setting` imports only the standard library and uses no reflection: only a settings struct's `Bind` maps a key to a field, and no struct tag does.
 - Portable APIs expose only behavior all three agents can represent.
-- Outside `internal/hookapis/portable`, an exported name has a use in non-test code, which `deadexport` in `scripts/check.sh` enforces.
+- An exported name has a use in non-test code, which `deadexport` in `scripts/check.sh` enforces.
 - Package initialization has no external side effects.
 - Merge helpers do not mutate caller-owned maps or slices.

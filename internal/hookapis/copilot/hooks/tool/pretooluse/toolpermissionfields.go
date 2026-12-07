@@ -1,14 +1,9 @@
 package pretooluse
 
-import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
-)
+import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
 type toolPermissionFields struct {
-	decision     event.PermissionDecision
-	reason       string
-	modifiedArgs map[string]any
+	reason string
 }
 
 func (f toolPermissionFields) response() output {
@@ -17,34 +12,14 @@ func (f toolPermissionFields) response() output {
 
 // EncodeFields renders this output as Copilot stdout JSON.
 func (f toolPermissionFields) EncodeFields() ([]byte, int, error) {
-	out := map[string]any{}
-	if f.decision != "" {
-		out["permission_decision"] = string(f.decision)
-		if f.reason != "" {
-			out["permission_decision_reason"] = f.reason
-		}
-	}
-	if f.modifiedArgs != nil {
-		out["modified_args"] = f.modifiedArgs
+	out := map[string]any{"permission_decision": "ask"}
+	if f.reason != "" {
+		out["permission_decision_reason"] = f.reason
 	}
 	return common.EncodeObject(out)
 }
 
-// MergeFields folds the response fields for this event.
+// MergeFields joins the reasons of two asks in hook order.
 func (f toolPermissionFields) MergeFields(b toolPermissionFields) (common.Output, []string, error) {
-	decision, reason := common.MergeRankedString(
-		string(f.decision), f.reason,
-		string(b.decision), b.reason,
-		common.PermissionRankString,
-	)
-	modifiedArgs, warn := common.TakeLastMap("modified_args", f.modifiedArgs, b.modifiedArgs)
-	var warnings []string
-	if warn != "" {
-		warnings = append(warnings, warn)
-	}
-	return toolPermissionFields{
-		decision:     event.PermissionDecision(decision),
-		reason:       reason,
-		modifiedArgs: modifiedArgs,
-	}.response(), warnings, nil
+	return toolPermissionFields{reason: common.JoinReasons(f.reason, b.reason)}.response(), nil, nil
 }

@@ -1,9 +1,7 @@
 package deadexport
 
 import (
-	"fmt"
 	"go/token"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -14,10 +12,8 @@ import (
 
 // Find loads every package of the module in dir, without its test files, and
 // returns its findings ordered by file and line. A package that does not type
-// check is an error, because its uses would be missing. Nothing is reported in
-// a skipped directory, relative to dir with "/" separators, or below it; the
-// uses its code makes still count. A skip that matches no package is an error.
-func Find(dir string, skip ...string) ([]Finding, error) {
+// check is an error, because its uses would be missing.
+func Find(dir string) ([]Finding, error) {
 	pkgs, err := load.Module(dir)
 	if err != nil {
 		return nil, err
@@ -37,33 +33,8 @@ func Find(dir string, skip ...string) ([]Finding, error) {
 	}
 	s.interfaceUses(checked)
 	out := append(s.findings(), unimported(s.fset, checked)...)
-	out, err = filter(out, dir, checked, skip)
-	if err != nil {
-		return nil, err
-	}
 	sortFindings(out)
 	return out, nil
-}
-
-// filter drops the findings in the skipped directories. A skip that holds no
-// package is stale, and an exemption must not outlive its reason.
-func filter(findings []Finding, dir string, pkgs []*packages.Package, skip []string) ([]Finding, error) {
-	root, err := filepath.Abs(dir)
-	if err != nil {
-		return nil, err
-	}
-	for _, s := range skip {
-		prefix := filepath.Join(root, filepath.FromSlash(s)) + string(filepath.Separator)
-		if !slices.ContainsFunc(pkgs, func(p *packages.Package) bool {
-			return len(p.GoFiles) > 0 && strings.HasPrefix(p.GoFiles[0], prefix)
-		}) {
-			return nil, fmt.Errorf("skip %s: no package there", s)
-		}
-		findings = slices.DeleteFunc(findings, func(f Finding) bool {
-			return strings.HasPrefix(f.Pos.Filename, prefix)
-		})
-	}
-	return findings, nil
 }
 
 // unimported reports the packages with declarations that no other package

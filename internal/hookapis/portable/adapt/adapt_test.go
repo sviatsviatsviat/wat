@@ -60,17 +60,3 @@ func TestEmit(t *testing.T) {
 		})
 	}
 }
-
-func TestObserveDropsTheResult(t *testing.T) {
-	run := func(context.Context, common.Env, portable) (*result, error) { return &result{}, nil }
-
-	if err := adapt.Observe(toEvent, run)(context.Background(), nil, native{}); err != nil {
-		t.Fatalf("Observe = %v", err)
-	}
-	if err := adapt.Observe[native, portable, result](toEvent, nil)(context.Background(), nil, native{}); err == nil {
-		t.Fatal("Observe with a nil Run = nil error, want an error")
-	}
-	if adapt.Lift[portable](nil) != nil {
-		t.Fatal("Lift(nil) is not nil")
-	}
-}

@@ -2,11 +2,9 @@ package portable
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/subagentstart"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/subagentstop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
-	portablesubagentstart "github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstart"
 )
 
 // MapStop returns the portable event for the native Stop event e, never nil.
@@ -32,9 +30,4 @@ func MapSubagentStop(e subagentstop.Event) *portablestop.Event {
 			LoopCount:      e.LoopCount,
 		},
 	}
-}
-
-// MapSubagentStart returns the portable event for the native SubagentStart event e, never nil.
-func MapSubagentStart(e subagentstart.Event) *portablesubagentstart.Event {
-	return portablesubagentstart.FromSubagent(envelope(e.Envelope, e.EventName()), model.Subagent{ID: e.SubagentID, Type: e.SubagentType, Task: e.Task})
 }

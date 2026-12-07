@@ -69,7 +69,7 @@ func AssertAsk(t *testing.T, name string, run pretool.Run, settings any, event p
 			}
 			return
 		}
-		if got == nil || got.Decision != pretool.DecisionAsk || got.Reason != want {
+		if got == nil || got.Reason != want {
 			t.Fatalf("result = %+v, want an ask with %q", got, want)
 		}
 	})

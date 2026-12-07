@@ -9,10 +9,8 @@ const hookEventName = "beforeShellExecution"
 
 // Event is the beforeShellExecution hook event.
 //
-// Permission responses use allow, deny, or ask. Unlike preToolUse (where ask is
-// accepted by the schema but not enforced) and subagentStart (where ask is
-// treated as deny), Cursor enforces ask on this event and escalates to the user.
-// Deny writes agent_message and exits with PermissionDenyExit (2).
+// Unlike on preToolUse, where ask is accepted by the schema but not enforced,
+// Cursor enforces ask on this event and escalates to the user.
 type Event struct {
 	common.EventMetadata[cursorBeforeShellExecutionEvent] `json:"-"`
 	event.Envelope

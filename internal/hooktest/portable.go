@@ -11,33 +11,15 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/posttool"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/posttoolfailure"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/precompact"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/sessionend"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/sessionstart"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstart"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/userprompt"
-)
-
-const (
-	lsLong = "ls -la"
-)
-
-const (
-	caseContext  = "context"
-	commandInput = "command"
 )
 
 // HookCase is one native event of a portable hook, for the agent whose
 // manifest CheckHooks resolves it with, and what the hook must do with it.
 type HookCase struct {
-	// Hook names the portable event: "precompact", "posttool",
-	// "posttoolfailure", "pretool", "sessionend", "sessionstart", "stop",
-	// "subagentstart", "subagentstop" or "userprompt".
+	// Hook names the portable event: "pretool", "stop" or "subagentstop".
 	Hook string
 	// Native is the name of the native event, as in common.Target.Event.
 	Native string
@@ -47,8 +29,7 @@ type HookCase struct {
 	// Empty skips that check.
 	Event string
 	// Responses holds, by result name, the response of the hook when Run returns
-	// that result. It must name every result of Hook; an event with no results
-	// leaves it nil.
+	// that result. It must name every result of Hook.
 	Responses map[string]Response
 }
 
@@ -66,70 +47,34 @@ type hookSpec struct {
 	observe func(see func(event any) error) common.Hook
 	// results builds, by result name, the hook whose Run returns that Result.
 	results map[string]func() common.Hook
-	// invalid builds hooks whose Run returns a Result that no agent can encode.
-	invalid []func() common.Hook
 }
 
 // hookSpecs describes every portable event. The result names are the keys of
 // HookCase.Responses.
 var hookSpecs = map[string]hookSpec{
-	"precompact":    observeOnly(func(run precompact.Run) common.Hook { return precompact.Hook{Run: run} }),
-	"sessionend":    observeOnly(func(run sessionend.Run) common.Hook { return sessionend.Hook{Run: run} }),
-	"subagentstart": observeOnly(func(run subagentstart.Run) common.Hook { return subagentstart.Hook{Run: run} }),
-	"userprompt":    observeOnly(func(run userprompt.Run) common.Hook { return userprompt.Hook{Run: run} }),
 	"stop": emitting(func(run stop.Run) common.Hook { return stop.Hook{Run: run} },
 		map[string]*stop.Result{"follow up": stop.FollowUp("run the tests")}),
 	"subagentstop": emitting(func(run subagentstop.Run) common.Hook { return subagentstop.Hook{Run: run} },
-		map[string]*subagentstop.Result{"follow up": subagentstop.FollowUp("run the tests")}),
-	"sessionstart": emitting(func(run sessionstart.Run) common.Hook { return sessionstart.Hook{Run: run} },
-		map[string]*sessionstart.Result{caseContext: sessionstart.Context("be careful"), "empty context": sessionstart.Context("")}),
-	"posttoolfailure": emitting(func(run posttoolfailure.Run) common.Hook { return posttoolfailure.Hook{Run: run} },
-		map[string]*posttoolfailure.Result{caseContext: posttoolfailure.Context("retry with -f")}),
-	"posttool": emitting(func(run posttool.Run) common.Hook { return posttool.Hook{Run: run} },
-		map[string]*posttool.Result{
-			caseContext:                   posttool.Context("note"),
-			"context with updated output": posttool.Context("note").WithUpdatedOutput("new"),
-			"updated output only":         posttool.Context("").WithUpdatedOutput("new"),
-		}),
+		map[string]*stop.Result{"follow up": stop.FollowUp("run the tests")}),
 	"pretool": emitting(func(run pretool.Run) common.Hook { return pretool.Hook{Run: run} },
-		map[string]*pretool.Result{
-			"allow":                    pretool.Allow(),
-			"deny":                     pretool.Deny("no"),
-			"ask":                      pretool.Ask("sure?"),
-			"allow with updated input": pretool.Allow().WithUpdatedInput(map[string]any{commandInput: lsLong}),
-			"deny with updated input":  pretool.Deny("no").WithUpdatedInput(map[string]any{commandInput: lsLong}),
-			"ask with updated input":   pretool.Ask("sure?").WithUpdatedInput(map[string]any{commandInput: lsLong}),
-		},
-		&pretool.Result{}, &pretool.Result{Decision: "maybe"}, &pretool.Result{UpdatedInput: map[string]any{"a": 1}}),
+		map[string]*pretool.Result{"ask": pretool.Ask("sure?")}),
 }
 
-func observeOnly[E any](hook func(func(context.Context, common.Env, E) error) common.Hook) hookSpec {
-	return hookSpec{observe: func(see func(any) error) common.Hook {
-		if see == nil {
-			return hook(nil)
-		}
-		return hook(func(_ context.Context, _ common.Env, e E) error { return see(e) })
-	}}
-}
-
-func emitting[E, R any](hook func(adapt.Run[E, R]) common.Hook, results map[string]*R, invalid ...*R) hookSpec {
+func emitting[E, R any](hook func(adapt.Run[E, R]) common.Hook, results map[string]*R) hookSpec {
 	returning := func(res *R) func() common.Hook {
 		return func() common.Hook {
 			return hook(func(context.Context, common.Env, E) (*R, error) { return res, nil })
 		}
 	}
 	spec := hookSpec{results: map[string]func() common.Hook{}}
-	spec.observe = observeOnly(func(run func(context.Context, common.Env, E) error) common.Hook {
-		if run == nil {
+	spec.observe = func(see func(any) error) common.Hook {
+		if see == nil {
 			return hook(nil)
 		}
-		return hook(func(ctx context.Context, env common.Env, e E) (*R, error) { return nil, run(ctx, env, e) })
-	}).observe
+		return hook(func(_ context.Context, _ common.Env, e E) (*R, error) { return nil, see(e) })
+	}
 	for name, res := range results {
 		spec.results[name] = returning(res)
-	}
-	for _, res := range invalid {
-		spec.invalid = append(spec.invalid, returning(res))
 	}
 	return spec
 }
@@ -245,16 +190,9 @@ type unknownPortable struct{ adapt.Unresolved }
 func CheckAgentManifest(t *testing.T, agent string, manifest common.Manifest) {
 	t.Helper()
 	hooks := []common.Hook{
-		sessionstart.Hook{},
-		sessionend.Hook{},
-		userprompt.Hook{},
 		pretool.Hook{},
-		posttool.Hook{},
-		posttoolfailure.Hook{},
-		subagentstart.Hook{},
 		subagentstop.Hook{},
 		stop.Hook{},
-		precompact.Hook{},
 	}
 	for _, h := range hooks {
 		t.Run(fmt.Sprintf("%T", h), func(t *testing.T) {

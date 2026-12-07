@@ -3,11 +3,9 @@
 //
 // Usage:
 //
-//	deadexport [-skip dir]... [dir]
+//	deadexport [dir]
 //
-// dir is the module's root, "." when omitted. -skip names a directory of the
-// module, with "/" separators, in which and below which nothing is reported.
-// The findings go to stdout, and the
-// exit code is 0 without findings, 1 with findings and 2 when the module cannot
-// be loaded or the arguments are wrong.
+// dir is the module's root, "." when omitted. The findings go to stdout, and
+// the exit code is 0 without findings, 1 with findings and 2 when the module
+// cannot be loaded or the arguments are wrong.
 package main

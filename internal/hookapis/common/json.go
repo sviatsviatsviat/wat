@@ -4,10 +4,6 @@ import (
 	"encoding/json"
 )
 
-const (
-	jsonNull = "null"
-)
-
 // EncodeJSON encodes a hook payload and returns the exit code chosen by its
 // native caller. It returns any JSON encoding error with that exit code.
 func EncodeJSON(value any, exit int) ([]byte, int, error) {
@@ -40,33 +36,4 @@ func CloneBytes(raw []byte) json.RawMessage {
 		return nil
 	}
 	return append(json.RawMessage(nil), raw...)
-}
-
-// RawObjectField returns a copy of the JSON object field named key.
-// Missing, empty, and null fields yield nil.
-func RawObjectField(raw json.RawMessage, key string) json.RawMessage {
-	if len(raw) == 0 {
-		return nil
-	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(raw, &fields) != nil {
-		return nil
-	}
-	b, ok := fields[key]
-	if !ok || len(b) == 0 || string(b) == jsonNull {
-		return nil
-	}
-	return CloneBytes(b)
-}
-
-// RawToText extracts a best-effort textual form of a tool_response value.
-func RawToText(raw json.RawMessage) string {
-	if len(raw) == 0 {
-		return ""
-	}
-	var s string
-	if json.Unmarshal(raw, &s) == nil {
-		return s
-	}
-	return string(raw)
 }

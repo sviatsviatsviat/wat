@@ -5,10 +5,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// Event is the normalized view of a subagent finishing, as every agent that reports it
-// supplies it. It is the same type as the Event of a Stop hook.
-type Event = stop.Event
-
 // Run handles one Event of the portable SubagentStop event, the same as the Run
 // of a Stop hook.
 type Run = stop.Run

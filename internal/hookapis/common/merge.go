@@ -2,7 +2,6 @@ package common
 
 import (
 	"fmt"
-	"maps"
 	"strings"
 )
 
@@ -33,49 +32,6 @@ func TakeLastString(field, dst, src string) (val, warning string) {
 		return src, OverwriteWarning(field)
 	}
 	return src, ""
-}
-
-// TakeLastMap keeps a clone of src when non-nil, else dst. When both are
-// non-nil, returns a clone of src and an overwrite warning for field.
-func TakeLastMap[K comparable, V any](field string, dst, src map[K]V) (val map[K]V, warning string) {
-	if src == nil {
-		return dst, ""
-	}
-	cloned := maps.Clone(src)
-	if dst != nil {
-		return cloned, OverwriteWarning(field)
-	}
-	return cloned, ""
-}
-
-// CloneJSONValue returns a shallow clone of map/slice JSON payloads.
-// Other values are returned as-is. Nil stays nil.
-func CloneJSONValue(v any) any {
-	if v == nil {
-		return nil
-	}
-	switch x := v.(type) {
-	case map[string]any:
-		return maps.Clone(x)
-	case []any:
-		return append([]any(nil), x...)
-	default:
-		return v
-	}
-}
-
-// TakeLastAny keeps a clone of src when non-nil, else dst. When both are
-// non-nil, returns a clone of src and an overwrite warning for field.
-// Map and slice payloads are cloned; other values are kept as-is.
-func TakeLastAny(field string, dst, src any) (val any, warning string) {
-	if src == nil {
-		return dst, ""
-	}
-	cloned := CloneJSONValue(src)
-	if dst != nil {
-		return cloned, OverwriteWarning(field)
-	}
-	return cloned, ""
 }
 
 // MergeRankedString merges a ranked string decision and its paired detail.

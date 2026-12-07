@@ -1,6 +1,9 @@
 package common
 
-import "context"
+import (
+	"context"
+	"fmt"
+)
 
 // ResultHook is the hook of a native event whose handler may answer the agent.
 // It is instantiated with a native event package's Event and Output, so every
@@ -39,4 +42,24 @@ func (h ResultHook[E, O]) Invoke(ctx context.Context, env Env, _ Target, ev Even
 		return nil, nil
 	}
 	return out, nil
+}
+
+func targetsOf[E Event]() []Target {
+	var zero E
+	return []Target{zero.Target()}
+}
+
+func invocationEvent[E Event](ev Event, hasRun bool) (E, error) {
+	e, ok := ev.(E)
+	if !ok {
+		var zero E
+		t := zero.Target()
+		return e, fmt.Errorf("%s %s hook: got event %T, want %T", t.Agent, t.Event, ev, zero)
+	}
+	if !hasRun {
+		var zero E
+		t := zero.Target()
+		return e, fmt.Errorf("%s %s hook: Run is nil", t.Agent, t.Event)
+	}
+	return e, nil
 }

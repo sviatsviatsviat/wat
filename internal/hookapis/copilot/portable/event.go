@@ -18,36 +18,19 @@ func envelope(env sdkcopilot.Envelope, name string) model.Envelope {
 // names path, content, old_string and new_string and by the tool name edit,
 // while Copilot's edit tools may send old_str, new_str, file_text or file_path
 // and may be named str_replace_editor or apply_patch. For those tools the call
-// is named edit and its input is the native input with the portable fields
-// added from Copilot's own normalization, so that Raw still carries every
-// native field. A patch (apply_patch) has no portable field and stays only in
-// Raw.
+// is named edit and its input is built from Copilot's own normalization. A
+// patch (apply_patch) has no portable field and is dropped.
 func toolCall(native string, in tools.Input) *model.ToolCall {
-	raw := in.Raw()
+	call := model.NewToolCall(native, in.Raw(), "")
 	edit, ok := in.AsEdit()
 	if !ok || !in.HasRaw() {
-		return model.NewToolCall(native, raw, "")
+		return call
 	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(raw, &fields) != nil {
-		return model.NewToolCall(native, raw, "")
-	}
-	for key, value := range map[string]string{"path": edit.Path, "content": edit.Content, "old_string": edit.OldString, "new_string": edit.NewString} {
-		if value == "" {
-			continue
-		}
-		encoded, err := json.Marshal(value)
-		if err != nil {
-			return model.NewToolCall(native, raw, "")
-		}
-		fields[key] = encoded
-	}
-	portableRaw, err := json.Marshal(fields)
+	raw, err := json.Marshal(portabletools.EditInput{Path: edit.Path, Content: edit.Content, OldString: edit.OldString, NewString: edit.NewString})
 	if err != nil {
-		return model.NewToolCall(native, raw, "")
+		return call
 	}
-	call := model.NewToolCall(native, portableRaw, "")
 	call.Name = portabletools.ToolEdit
-	call.Input = portabletools.NewInput(portabletools.ToolEdit, native, portableRaw)
+	call.Input = portabletools.NewInput(portabletools.ToolEdit, raw)
 	return call
 }

@@ -2,7 +2,6 @@ package deadexport_test
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/tools/lint/deadexport"
@@ -147,27 +146,6 @@ func TestFind(t *testing.T) {
 				t.Fatalf("findings = %q, want %q", got, tt.want)
 			}
 		})
-	}
-}
-
-func TestFind_skip(t *testing.T) {
-	dir := moduletest.Write(t, map[string]string{
-		"main.go":        mainFile,
-		libFile:          "package lib\n\nfunc Run() {}\n\nfunc Dead() {}\n",
-		"api/api.go":     "package api\n\nfunc Dead() {}\n",
-		"api/sub/sub.go": "package sub\n\nfunc Dead() {}\n",
-	})
-
-	found, err := deadexport.Find(dir, "api")
-
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := names(found); !slices.Equal(got, []string{"func Dead"}) {
-		t.Fatalf("findings = %q, want only lib's", got)
-	}
-	if _, err := deadexport.Find(dir, "gone"); err == nil || !strings.Contains(err.Error(), "skip gone: no package there") {
-		t.Fatalf("stale skip error = %v", err)
 	}
 }
 

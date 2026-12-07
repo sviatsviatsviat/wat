@@ -15,7 +15,6 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	claudepre "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 )
 
@@ -71,15 +70,15 @@ func useHookDeps(t *testing.T, root, stdin string, mods []modules.Module) {
 	t.Cleanup(func() { watHookDepsFn = prev })
 }
 
-// hookModule denies a shell command: on Cursor with exit code 2, on Claude
-// Code with a response and exit code 0.
+// hookModule answers a shell command: it blocks on Cursor with exit code 2 and
+// asks on Claude Code with a response and exit code 0.
 func hookModule() []modules.Module {
 	return []modules.Module{{Name: demoModuleName, Hooks: []common.Hook{
 		common.ResultHook[claudepre.Event, claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (claudepre.Output, error) {
-			return claudepre.Deny(denyReason), nil
+			return claudepre.Ask(denyReason), nil
 		}},
-		common.ResultHook[cursorpre.Event, cursorpre.Output]{Run: func(context.Context, common.Env, cursorpre.Event) (cursorpre.Output, error) {
-			return cursor.DenyPermission(denyReason), nil
+		common.ResultHook[cursorpre.Event, common.Output]{Run: func(context.Context, common.Env, cursorpre.Event) (common.Output, error) {
+			return hooktest.BlockOutput(denyReason), nil
 		}},
 	}}}
 }

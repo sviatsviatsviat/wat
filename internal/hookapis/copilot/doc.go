@@ -10,11 +10,9 @@
 // samples and VS Code agent-customization hookSpecificOutput are not this
 // dialect.
 //
-// The events are SessionStart, SessionEnd, UserPromptSubmitted, PreToolUse,
-// PostToolUse, PostToolUseFailure, SubagentStart, SubagentStop, AgentStop and
-// PreCompact. Two Go names differ from the wire: UserPromptSubmitted is
-// "UserPromptSubmit" and AgentStop is "Stop". Use a Target's Event, not the Go
-// name, for config keys and --event values.
+// The events are PreToolUse, SubagentStop and AgentStop. AgentStop is "Stop"
+// on the wire. Use a Target's Event, not the Go name, for config keys and
+// --event values.
 //
 // A wire SubagentStop decodes as SubagentStop, with last_assistant_message. A
 // wire Stop that names an agent (agent_name, agent_display_name) stays an

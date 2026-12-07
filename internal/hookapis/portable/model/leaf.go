@@ -33,26 +33,3 @@ type TurnEnd struct {
 	// LastAssistantMessage is the last assistant message when provided.
 	LastAssistantMessage string
 }
-
-// CompactInfo describes context compaction events shared across agents.
-// Cursor-only compaction metrics stay on internal/hookapis/cursor.PreCompact.
-type CompactInfo struct {
-	// Trigger is the compaction trigger reason.
-	Trigger string
-	// CustomInstructions holds extra compaction instructions when provided.
-	CustomInstructions string
-}
-
-// Lifecycle describes session start and end events.
-type Lifecycle struct {
-	// Source is the session start source when provided.
-	Source string
-	// Reason is the session end reason when provided.
-	Reason string
-	// Model is the model name when provided.
-	Model string
-	// InitialPrompt is the session start prompt when provided.
-	InitialPrompt string
-	// Background is true for background agent sessions when provided.
-	Background bool
-}

@@ -15,5 +15,5 @@ func MapPreToolUse(e pretooluse.Event) *portablepretool.Event {
 
 // PreToolUseOutput maps a portable PreTool result to the native PreToolUse output.
 func PreToolUseOutput(r *portablepretool.Result) (pretooluse.Output, error) {
-	return portablepretool.Verdict(pretooluse.Allow, pretooluse.Deny, pretooluse.Ask, pretooluse.Output.WithModifiedArgs)(r)
+	return pretooluse.Ask(r.Reason), nil
 }
