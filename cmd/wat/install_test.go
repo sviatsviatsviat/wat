@@ -370,6 +370,67 @@ func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
 	}
 }
 
+func TestInstallProject_keepsKeysItDoesNotModel(t *testing.T) {
+	const hooksObject = `"hooks"`
+	tests := []struct {
+		name  string
+		agent installcfg.AgentPlan
+		path  []string
+		seed  string
+		want  []string
+	}{
+		{
+			name:  "claude settings and matcher groups",
+			agent: installcfg.AgentPlan{Claude: true},
+			path:  []string{".claude", "settings.json"},
+			seed: `{"permissions":{"deny":["Read(.env)"],"allow":["Bash(a && b)"]},` +
+				`"hooks":{"PreToolUse":[{"note":"mine","matcher":"Bash","hooks":[{"type":"command","command":"echo mine"}]}]},"env":{"A":"1"}}`,
+			want: []string{`"permissions"`, `"Read(.env)"`, `"Bash(a && b)"`, hooksObject, `"note": "mine"`, `"matcher": "Bash"`, `"env"`},
+		},
+		{
+			name:  "copilot",
+			agent: installcfg.AgentPlan{Copilot: true},
+			path:  []string{".github", "hooks", "wat.json"},
+			seed:  `{"disableAllHooks":true,"version":1,"extra":{"a":1},"hooks":{}}`,
+			want:  []string{`"disableAllHooks": true`, `"version": 1`, `"extra"`, hooksObject},
+		},
+		{
+			name:  "cursor",
+			agent: installcfg.AgentPlan{Cursor: true},
+			path:  []string{".cursor", "hooks.json"},
+			seed:  `{"extra":{"a":1},"hooks":{}}`,
+			want:  []string{`"extra"`, hooksObject, `"version": 1`},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			project, watPath := installTestWorkspace(t)
+			path := filepath.Join(append([]string{project}, tt.path...)...)
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(tt.seed), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			installFixture(t, project, watPath, tt.agent)
+
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rest := string(data)
+			for _, want := range tt.want {
+				_, after, found := strings.Cut(rest, want)
+				if !found {
+					t.Fatalf("missing or out of order: %s in\n%s", want, data)
+				}
+				rest = after
+			}
+		})
+	}
+}
+
 func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
 	cursorPath := writeCursorFixture(t, project, map[string][]json.RawMessage{

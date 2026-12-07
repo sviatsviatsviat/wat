@@ -32,6 +32,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - **Breaking:** the public SDK packages `sdk/agnostic`, `sdk/claude`, `sdk/copilot`, `sdk/cursor` and `sdk/run` are no longer importable. They are internal to wat and used to write its built-in modules; a Go module that imported them must move its hooks into a module compiled into wat.
 - **Breaking:** `wat test` and its `--fixture`, `--expect` and `--verbose` flags are removed, together with the `.wat/testdata` fixtures it used.
 
+### Fixed
+
+- `wat install` keeps every key of an agent config that it does not manage, in its original order. It used to delete them, such as `permissions` and `env` from `.claude/settings.json`.
+
 ## [v0.4.0-alpha] - 2026-08-04
 
 ### Added
