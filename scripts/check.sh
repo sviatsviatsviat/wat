@@ -51,7 +51,7 @@ lint_tools() {
 # deadcode and unused let pass. internal/hookapis/portable is not checked: it is
 # the API that modules are written against, ahead of their use of it.
 check_deadexport() {
-    go -C tools/lint run ./cmd/deadexport -skip internal/hookapis/portable ../..
+    go -C tools/lint run ./cmd/deadexport -skip internal/hookapis/portable ../.. || return "$?"
     go -C tools/lint run ./cmd/deadexport .
 }
 
