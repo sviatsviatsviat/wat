@@ -38,7 +38,7 @@ internal/setting
   -> the standard library       (nothing else in the repository)
 
 internal/hookapis/common
-  -> internal/checksapi         (the Finding type of Env.Checks)
+  -> the standard library
 
 internal/hookapis/portable      (and its event packages)
   -> internal/hookapis/common
@@ -48,7 +48,7 @@ internal/hookapis/{claude,copilot,cursor}
   -> internal/hookapis/portable (an agent's portable subpackage adapts it; the native packages do not)
 ```
 
-`internal/hookapis` holds the packages that define hooks: `common`, the shared base; `portable`, the normalized model; and one package per agent. Every package in it may import `common`. Only `claude`, `copilot` and `cursor` may import `portable`; any other import between two of them is forbidden. `common` imports only `internal/checksapi`.
+`internal/hookapis` holds the packages that define hooks: `common`, the shared base; `portable`, the normalized model; and one package per agent. Every package in it may import `common`. Only `claude`, `copilot` and `cursor` may import `portable`; any other import between two of them is forbidden. `common` imports no other package of the repository.
 
 The only third-party runtime dependency is the TOML parser, imported by `cmd/wat/internal/config` alone. The nested module `tools/lint` requires the two packages its lint plugin needs and ships nothing. The root `cmd/wat` and its packages import only `internal` and the standard library. Portable defines the model and how to adopt it, and imports no agent; each agent owns its adapter in its `portable` subpackage.
 
@@ -68,10 +68,10 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 
 ### Per-agent packages
 
-`internal/hookapis/claude`, `internal/hookapis/copilot`, and `internal/hookapis/cursor` own their complete native wire contracts:
+`internal/hookapis/claude`, `internal/hookapis/copilot`, and `internal/hookapis/cursor` own the native wire contracts of the events wat handles:
 
 - event-name and dialect constants;
-- typed event payloads and embedded native envelopes;
+- typed event payloads, with the fields wat reads, and embedded native envelopes;
 - typed result builders and sealed outputs;
 - output merge, stop, encode, and exit behavior;
 - decode errors that name the agent.
@@ -84,7 +84,7 @@ Portable owns the normalized hook model and how compiled-in modules adopt it. Ea
 
 Canonical tool names and typed portable inputs live in `internal/hookapis/portable/tools`. Native names are always preserved on `ToolCall.Native`; normalization must not discard protocol information.
 
-Portable APIs expose only behavior that all three agents can represent honestly. Agent-specific fields such as Claude session environment or Cursor prompt blocking remain in the native agent packages.
+Portable APIs expose only behavior that all three agents can represent honestly. Agent-specific behavior, such as Cursor's exit code for a denied permission, remains in the native agent packages.
 
 ### `internal/setting`
 
@@ -108,5 +108,6 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 - `internal/checksapi` imports no `internal/hookapis` package, so checks run the same in CI.
 - `internal/setting` imports only the standard library and uses no reflection: only a settings struct's `Bind` maps a key to a field, and no struct tag does.
 - Portable APIs expose only behavior all three agents can represent.
+- Outside `internal/hookapis/portable`, an exported name has a use in non-test code, which `deadexport` in `scripts/check.sh` enforces.
 - Package initialization has no external side effects.
 - Merge helpers do not mutate caller-owned maps or slices.

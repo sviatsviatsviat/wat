@@ -47,6 +47,14 @@ lint_tools() {
     (cd tools/lint && ../../bin/custom-gcl run ./...)
 }
 
+# check_deadexport fails on an exported name that no non-test code uses, which
+# deadcode and unused let pass. internal/hookapis/portable is not checked: it is
+# the API that modules are written against, ahead of their use of it.
+check_deadexport() {
+    go -C tools/lint run ./cmd/deadexport -skip internal/hookapis/portable ../..
+    go -C tools/lint run ./cmd/deadexport .
+}
+
 CDPATH='' cd -- "$(dirname -- "$0")/.."
 run_quietly go mod tidy -diff
 run_quietly go -C tools/lint mod tidy -diff
@@ -59,6 +67,7 @@ run_quietly bin/custom-gcl run ./...
 run_quietly lint_tools
 run_quietly check_deadcode .
 run_quietly check_deadcode tools/lint
+run_quietly check_deadexport
 run_quietly pnpm dlx jscpd@5.4.3 --config .jscpd.json .
 run_quietly ./scripts/build.sh
 run_quietly ./wat check

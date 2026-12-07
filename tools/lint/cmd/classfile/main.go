@@ -1,36 +1,22 @@
 package main
 
 import (
-	"flag"
-	"fmt"
 	"io"
-	"os"
-)
 
-const (
-	exitFindings = 1
-	exitFailure  = 2
+	"github.com/sviatsviatsviat/wat/tools/lint/internal/cli"
 )
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	cli.Main(run)
 }
 
 // run is the command with its arguments and output streams injected; it
 // returns the exit code.
 func run(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("classfile", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	fs.Usage = func() {
-		say(stderr, "usage: classfile [-fix] [dir ...]")
-		fs.PrintDefaults()
-	}
+	fs := cli.Flags("classfile", "[-fix] [dir ...]", stderr)
 	fix := fs.Bool("fix", false, "move each class, method and type to the file the rule names")
-	if err := fs.Parse(args); err != nil {
-		if err == flag.ErrHelp {
-			return 0
-		}
-		return exitFailure
+	if code, done := cli.Parse(fs, args); done {
+		return code
 	}
 	roots := fs.Args()
 	if len(roots) == 0 {
@@ -38,34 +24,29 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	dirs, err := packageDirs(roots)
 	if err != nil {
-		say(stderr, "classfile:", err)
-		return exitFailure
+		cli.Say(stderr, "classfile:", err)
+		return cli.ExitFailure
 	}
 	if *fix {
 		notes, err := fixDirs(dirs)
 		for _, n := range notes {
-			say(stderr, "not fixed:", n)
+			cli.Say(stderr, "not fixed:", n)
 		}
 		if err != nil {
-			say(stderr, "classfile:", err)
-			return exitFailure
+			cli.Say(stderr, "classfile:", err)
+			return cli.ExitFailure
 		}
 	}
 	remaining, err := findAll(dirs)
 	if err != nil {
-		say(stderr, "classfile:", err)
-		return exitFailure
+		cli.Say(stderr, "classfile:", err)
+		return cli.ExitFailure
 	}
 	for _, r := range remaining {
-		say(stdout, r)
+		cli.Say(stdout, r)
 	}
 	if len(remaining) > 0 {
-		return exitFindings
+		return cli.ExitFindings
 	}
 	return 0
-}
-
-// say prints a line; a failed write to the terminal has nowhere to be reported.
-func say(w io.Writer, a ...any) {
-	_, _ = fmt.Fprintln(w, a...)
 }
