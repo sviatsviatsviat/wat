@@ -12,11 +12,7 @@ func (f stopFields) response() output {
 
 // EncodeFields renders this output as Cursor stdout JSON.
 func (f stopFields) EncodeFields() ([]byte, int, error) {
-	if f.followUpMessage == "" {
-		return nil, 0, nil
-	}
-	out := map[string]any{"followup_message": f.followUpMessage}
-	return common.EncodeJSON(out, 0)
+	return common.EncodeStringField("followup_message", f.followUpMessage)
 }
 
 // MergeFields folds the response fields for this event.

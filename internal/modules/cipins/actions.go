@@ -27,11 +27,9 @@ var (
 
 // Checks returns the checks of the ci-pins module, in the order they run.
 func Checks() []checksapi.Check {
-	return []checksapi.Check{{
-		Name:    "actions",
-		Summary: "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.",
-		Run:     checkActions,
-	}}
+	return []checksapi.Check{
+		checksapi.Plain("actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", checkActions),
+	}
 }
 
 // checkActions reports each "uses:" of the workflows in .github/workflows

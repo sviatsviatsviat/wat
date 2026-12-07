@@ -14,11 +14,5 @@ func envelope(env sdkcursor.Envelope, name string) model.Envelope {
 	if env.TranscriptPath != nil {
 		transcript = *env.TranscriptPath
 	}
-	return model.Envelope{
-		Agent:          sdkcursor.Dialect,
-		Name:           name,
-		Session:        session,
-		Cwd:            env.Cwd,
-		TranscriptPath: transcript,
-	}
+	return model.NewEnvelope(sdkcursor.Dialect, name, session, env.Cwd, transcript)
 }

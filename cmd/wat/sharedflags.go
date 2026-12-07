@@ -1,29 +1,10 @@
 package main
 
-// sharedFlags holds CLI flags reused across subcommands.
+// sharedFlags holds CLI flags reused across subcommands. Each field holds the
+// parsed value of its flag, or the flag's default when the command line does
+// not set it or the subcommand does not register it.
 type sharedFlags struct {
-	agent      *string
-	event      *string
-	failClosed *bool
-}
-
-func (f *sharedFlags) agentValue() string {
-	if f == nil || f.agent == nil {
-		return ""
-	}
-	return *f.agent
-}
-
-func (f *sharedFlags) eventValue() string {
-	if f == nil || f.event == nil {
-		return ""
-	}
-	return *f.event
-}
-
-func (f *sharedFlags) failClosedValue() bool {
-	if f == nil || f.failClosed == nil {
-		return false
-	}
-	return *f.failClosed
+	agent      string
+	event      string
+	failClosed bool
 }

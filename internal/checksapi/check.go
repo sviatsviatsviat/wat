@@ -16,11 +16,12 @@ type Check struct {
 	Name string
 	// Summary is a one-line description of what the check verifies.
 	Summary string
-	// Run verifies the repository of a check without settings. It reports each
-	// violation with Repo.Fail and returns nil, even when it found violations.
-	// A non-nil error means the check could not be performed, for example an
-	// unreadable file; wat check treats it differently from a finding. It is
-	// nil for a check made by New, which wat runs through Instance.
+	// Run verifies the repository of a check without settings, as Plain sets
+	// it. It reports each violation with Repo.Fail and returns nil, even when
+	// it found violations. A non-nil error means the check could not be
+	// performed, for example an unreadable file; wat check treats it
+	// differently from a finding. It is nil for a check made by New, which wat
+	// runs through Instance.
 	Run func(ctx context.Context, repo *Repo) error
 
 	// instantiate creates the settings of a check made by New together with

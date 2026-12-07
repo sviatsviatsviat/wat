@@ -17,16 +17,8 @@ const (
 // Checks returns the checks of the agent-context module, in the order they run.
 func Checks() []checksapi.Check {
 	return []checksapi.Check{
-		{
-			Name:    "agents-import",
-			Summary: "CLAUDE.md at the repository root has a line that is exactly " + agentsImport + ".",
-			Run:     checkAgentsImport,
-		},
-		{
-			Name:    "skills",
-			Summary: "The skills in .agents/skills have a matching name and a description, and .claude/skills links to them.",
-			Run:     checkSkills,
-		},
+		checksapi.Plain("agents-import", "CLAUDE.md at the repository root has a line that is exactly "+agentsImport+".", checkAgentsImport),
+		checksapi.Plain("skills", "The skills in .agents/skills have a matching name and a description, and .claude/skills links to them.", checkSkills),
 	}
 }
 

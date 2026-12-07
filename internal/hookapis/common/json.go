@@ -25,6 +25,16 @@ func EncodeObject(fields map[string]any) ([]byte, int, error) {
 	return EncodeJSON(fields, 0)
 }
 
+// EncodeStringField encodes the JSON hook response {key: value} at exit 0. An
+// empty value leaves stdout silent, so a response that sets no field writes
+// nothing.
+func EncodeStringField(key, value string) ([]byte, int, error) {
+	if value == "" {
+		return nil, 0, nil
+	}
+	return EncodeJSON(map[string]any{key: value}, 0)
+}
+
 // CloneBytes copies raw bytes into an independent json.RawMessage.
 func CloneBytes(raw []byte) json.RawMessage {
 	if len(raw) == 0 {

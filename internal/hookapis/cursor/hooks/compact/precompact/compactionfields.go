@@ -12,19 +12,11 @@ func (f compactionFields) response() output {
 
 // EncodeFields renders this output as Cursor stdout JSON.
 func (f compactionFields) EncodeFields() ([]byte, int, error) {
-	if f.userMessage == "" {
-		return nil, 0, nil
-	}
-	out := map[string]any{"user_message": f.userMessage}
-	return common.EncodeJSON(out, 0)
+	return common.EncodeStringField("user_message", f.userMessage)
 }
 
 // MergeFields folds the response fields for this event.
 func (f compactionFields) MergeFields(b compactionFields) (common.Output, []string, error) {
-	var warnings []string
 	userMessage, w := common.TakeLastString("userMessage", f.userMessage, b.userMessage)
-	if w != "" {
-		warnings = append(warnings, w)
-	}
-	return compactionFields{userMessage: userMessage}.response(), warnings, nil
+	return compactionFields{userMessage: userMessage}.response(), common.Warnings(w), nil
 }

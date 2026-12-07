@@ -22,22 +22,12 @@ func (f subagentStopFields) EncodeFields() ([]byte, int, error) {
 		}
 		return common.EncodeJSON(out, 0)
 	}
-	if f.modifiedResponse == "" {
-		return nil, 0, nil
-	}
-	out := map[string]any{
-		"modifiedResponse": f.modifiedResponse,
-	}
-	return common.EncodeJSON(out, 0)
+	return common.EncodeStringField("modifiedResponse", f.modifiedResponse)
 }
 
 // MergeFields folds the response fields for this event.
 func (f subagentStopFields) MergeFields(b subagentStopFields) (common.Output, []string, error) {
 	reason := common.JoinReasons(f.reason, b.reason)
 	modified, warnMod := common.TakeLastString("modifiedResponse", f.modifiedResponse, b.modifiedResponse)
-	var warnings []string
-	if warnMod != "" {
-		warnings = append(warnings, warnMod)
-	}
-	return subagentStopFields{reason: reason, modifiedResponse: modified}.response(), warnings, nil
+	return subagentStopFields{reason: reason, modifiedResponse: modified}.response(), common.Warnings(warnMod), nil
 }

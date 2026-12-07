@@ -1,6 +1,7 @@
 {
   "format": ["go"],
   "mode": "weak",
+  "similarity": 0.9,
   "exitCode": 1,
   "failOnEmpty": true,
   "noColors": true,

@@ -38,6 +38,16 @@ func TestTakeLastString(t *testing.T) {
 	}
 }
 
+func TestWarnings(t *testing.T) {
+	if got := Warnings("", ""); got != nil {
+		t.Fatalf("no warnings: got=%q, want nil", got)
+	}
+	got := Warnings("a", "", "b")
+	if len(got) != 2 || got[0] != "a" || got[1] != "b" {
+		t.Fatalf("got=%q, want [a b]", got)
+	}
+}
+
 func TestTakeLastMap(t *testing.T) {
 	dst := map[string]int{"a": 1}
 	src := map[string]int{"b": 2}

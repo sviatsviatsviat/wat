@@ -27,11 +27,9 @@ var (
 
 // Checks returns the checks of the docs module, in the order they run.
 func Checks() []checksapi.Check {
-	return []checksapi.Check{{
-		Name:    "links",
-		Summary: "Relative links in Markdown files point to files of the repository.",
-		Run:     checkLinks,
-	}}
+	return []checksapi.Check{
+		checksapi.Plain("links", "Relative links in Markdown files point to files of the repository.", checkLinks),
+	}
 }
 
 // checkLinks reads every Markdown file (".md") that git tracks or would track

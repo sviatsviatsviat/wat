@@ -53,8 +53,8 @@ func newHookCmd() *subcommandRunner {
 				_, _ = fmt.Fprintln(stderr, "wat hook: unexpected positional arguments")
 				return exitUsage
 			}
-			agent := dialect.Parse(shared.agentValue())
-			event := strings.TrimSpace(shared.eventValue())
+			agent := dialect.Parse(shared.agent)
+			event := strings.TrimSpace(shared.event)
 			if agent == "" || event == "" {
 				_, _ = fmt.Fprintln(stderr, "wat hook: --agent and --event are required")
 				return exitUsage
@@ -62,7 +62,7 @@ func newHookCmd() *subcommandRunner {
 			return hookcmd.Run(context.Background(), hookcmd.Config{
 				Agent:      agent,
 				Event:      event,
-				FailClosed: shared.failClosedValue(),
+				FailClosed: shared.failClosed,
 			}, watHookDepsFn())
 		},
 	}
