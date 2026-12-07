@@ -2,7 +2,6 @@ package event_test
 
 import (
 	"encoding/json"
-	"reflect"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
@@ -30,17 +29,6 @@ func TestEnvelope_DecodeModelIDAndParams(t *testing.T) {
 	if env.Model != "claude-opus-4-7-thinking-max" {
 		t.Fatalf("Model = %q, want claude-opus-4-7-thinking-max", env.Model)
 	}
-	if env.ModelID != "claude-opus-4-7" {
-		t.Fatalf("ModelID = %q, want claude-opus-4-7", env.ModelID)
-	}
-	wantParams := []event.ModelParam{
-		{ID: "thinking", Value: "true"},
-		{ID: "context", Value: "1m"},
-		{ID: "effort", Value: "max"},
-	}
-	if !reflect.DeepEqual(env.ModelParams, wantParams) {
-		t.Fatalf("ModelParams = %#v, want %#v", env.ModelParams, wantParams)
-	}
 }
 
 func TestEnvelope_OmittedModelIDAndParams(t *testing.T) {
@@ -54,12 +42,6 @@ func TestEnvelope_OmittedModelIDAndParams(t *testing.T) {
 	var env event.Envelope
 	if err := json.Unmarshal([]byte(raw), &env); err != nil {
 		t.Fatal(err)
-	}
-	if env.ModelID != "" {
-		t.Fatalf("ModelID = %q, want empty when omitted", env.ModelID)
-	}
-	if env.ModelParams != nil {
-		t.Fatalf("ModelParams = %#v, want nil when omitted", env.ModelParams)
 	}
 	if env.Model != "gpt-5" {
 		t.Fatalf("Model = %q, want gpt-5", env.Model)

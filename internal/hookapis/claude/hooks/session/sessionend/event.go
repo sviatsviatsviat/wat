@@ -14,7 +14,3 @@ type Event struct {
 	// Reason is the session end reason.
 	Reason string `json:"reason"`
 }
-
-// Target returns the Claude Code SessionEnd hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return claudeSessionEndEvent{}.Target() }

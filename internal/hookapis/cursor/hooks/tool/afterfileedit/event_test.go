@@ -17,7 +17,7 @@ const cursorAfterFileEdit = `{
 }`
 
 func TestDecode_AfterFileEdit(t *testing.T) {
-	ev, err := Target().Decode([]byte(cursorAfterFileEdit))
+	ev, err := Event{}.Target().Decode([]byte(cursorAfterFileEdit))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -3,15 +3,15 @@ package common
 import "context"
 
 // ResultHook is the hook of a native event whose handler may answer the agent.
-// Native event packages instantiate it as `type Hook = common.ResultHook[Event,
-// Output]`, so every such hook has the same fields and the same behavior.
+// It is instantiated with a native event package's Event and Output, so every
+// such hook has the same fields and the same behavior.
 //
 // O must be an interface type or a pointer type: Invoke detects "no opinion"
 // by comparing the result with the zero value of O, which would panic on a
 // non-comparable struct.
-type ResultHook[E TargetEvent, O Output] struct {
+type ResultHook[E Event, O Output] struct {
 	// Run handles one decoded event. env gives access to the repository and
-	// the checks of the hook's module. The zero value of O (nil) means the
+	// the settings of the hook's module. The zero value of O (nil) means the
 	// hook has no opinion; a non-nil error means the hook failed and its
 	// output is ignored. Run must be non-nil.
 	Run func(ctx context.Context, env Env, e E) (O, error)

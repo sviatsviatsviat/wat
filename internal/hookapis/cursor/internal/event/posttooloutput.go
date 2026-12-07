@@ -20,12 +20,6 @@ func (o postToolOutput) WithUpdatedMCPOutput(output any) PostToolOutput {
 	return o
 }
 
-// WithAdditionalContext injects model context.
-func (o postToolOutput) WithAdditionalContext(text string) PostToolOutput {
-	o.Fields.additionalContext = text
-	return o
-}
-
 // Stop reports whether remaining handlers should be skipped.
 func (o postToolOutput) Stop() bool {
 	return false

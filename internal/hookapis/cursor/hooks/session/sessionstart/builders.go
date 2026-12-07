@@ -1,11 +1,17 @@
 package sessionstart
 
-// Context returns a context-injection-only SessionStart result.
+import (
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+)
+
+// Output is the response for SessionStart events. A nil value is a no-op.
+type Output = *common.ContextOutput
+
+// Context returns a sessionStart result that adds text to the model's context.
 func Context(text string) Output {
-	return sessionStartFields{additionalContext: text}.response()
+	return common.NewContextOutput(text, encodeContext)
 }
 
-// Noop returns an empty response (silent stdout).
-func Noop() Output {
-	return output{}
+func encodeContext(text string) ([]byte, int, error) {
+	return common.EncodeStringField("additional_context", text)
 }

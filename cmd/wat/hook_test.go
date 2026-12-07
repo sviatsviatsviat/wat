@@ -9,18 +9,22 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
-
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/agent/teammateidle"
+	claudepre "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 )
 
 const (
-	teammateIdleEvent = "TeammateIdle"
+	agentCursor      = "cursor"
+	cursorShellEvent = "preToolUse"
+	cursorShellInput = `{"hook_event_name":"preToolUse","tool_name":"Shell","tool_input":{"command":"ls"}}`
+	claudeShellInput = `{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}`
+	denyReason       = "keep out"
 )
 
 const (
@@ -67,10 +71,15 @@ func useHookDeps(t *testing.T, root, stdin string, mods []modules.Module) {
 	t.Cleanup(func() { watHookDepsFn = prev })
 }
 
+// hookModule denies a shell command: on Cursor with exit code 2, on Claude
+// Code with a response and exit code 0.
 func hookModule() []modules.Module {
 	return []modules.Module{{Name: demoModuleName, Hooks: []common.Hook{
-		teammateidle.Hook{Run: func(context.Context, common.Env, teammateidle.Event) (teammateidle.Output, error) {
-			return claude.BlockExit(teammateidle.Target(), "keep working"), nil
+		common.ResultHook[claudepre.Event, claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (claudepre.Output, error) {
+			return claudepre.Deny(denyReason), nil
+		}},
+		common.ResultHook[cursorpre.Event, cursorpre.Output]{Run: func(context.Context, common.Env, cursorpre.Event) (cursorpre.Output, error) {
+			return cursor.DenyPermission(denyReason), nil
 		}},
 	}}}
 }
@@ -78,7 +87,6 @@ func hookModule() []modules.Module {
 // The dispatch behavior is covered in the hookcmd package; these tests cover
 // what the command layer adds: flag parsing, help and the exit-code mapping.
 func TestRunHook_exitCodes(t *testing.T) {
-	const payload = `{"hook_event_name":"TeammateIdle"}`
 	for _, tt := range runHookExitCodesCases {
 		t.Run(tt.name, func(t *testing.T) {
 			files := map[string]string{}
@@ -89,7 +97,7 @@ func TestRunHook_exitCodes(t *testing.T) {
 			outBuf, errBuf := captureStreams(t)
 			stdin := tt.stdin
 			if stdin == "" {
-				stdin = payload
+				stdin = cursorShellInput
 			}
 			useHookDeps(t, root, stdin, hookModule())
 
@@ -98,8 +106,11 @@ func TestRunHook_exitCodes(t *testing.T) {
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, outBuf.String(), errBuf.String())
 			}
-			if outBuf.Len() != 0 {
+			if tt.wantStdout == "" && outBuf.Len() != 0 {
 				t.Errorf("stdout = %q, want empty", outBuf.String())
+			}
+			if !strings.Contains(outBuf.String(), tt.wantStdout) {
+				t.Errorf("stdout = %q, want it to contain %q", outBuf.String(), tt.wantStdout)
 			}
 			if !strings.Contains(errBuf.String(), tt.wantStderr) {
 				t.Errorf("stderr = %q, want it to contain %q", errBuf.String(), tt.wantStderr)
@@ -112,22 +123,23 @@ type runHookExitCodesCase struct {
 	name       string
 	enabled    bool
 	args       []string
-	stdin      string // payload; empty means the TeammateIdle payload
+	stdin      string // payload; empty means the Cursor shell payload
 	wantCode   int
 	wantStderr string
+	wantStdout string // empty means stdout must be empty
 }
 
 var runHookExitCodesCases = []runHookExitCodesCase{
 	{
 		name:       "hook block passes through",
 		enabled:    true,
-		args:       []string{flagAgent, agentClaude, flagEvent, teammateIdleEvent},
+		args:       []string{flagAgent, agentCursor, flagEvent, cursorShellEvent},
 		wantCode:   2,
-		wantStderr: "keep working",
+		wantStdout: denyReason,
 	},
 	{
 		name:     "disabled module does nothing",
-		args:     []string{flagAgent, agentClaude, flagEvent, teammateIdleEvent},
+		args:     []string{flagAgent, agentCursor, flagEvent, cursorShellEvent},
 		wantCode: exitOK,
 	},
 	{
@@ -172,7 +184,7 @@ var runHookExitCodesCases = []runHookExitCodesCase{
 	{
 		name:       "hook failure fail-closed",
 		enabled:    true,
-		args:       []string{flagAgent, agentClaude, flagEvent, teammateIdleEvent, flagFailClosed},
+		args:       []string{flagAgent, agentCursor, flagEvent, cursorShellEvent, flagFailClosed},
 		stdin:      "not json",
 		wantCode:   2,
 		wantStderr: "decode",
@@ -180,16 +192,18 @@ var runHookExitCodesCases = []runHookExitCodesCase{
 	{
 		name:       "hook failure fail-open",
 		enabled:    true,
-		args:       []string{flagAgent, agentClaude, flagEvent, teammateIdleEvent},
+		args:       []string{flagAgent, agentCursor, flagEvent, cursorShellEvent},
 		stdin:      "not json",
 		wantCode:   exitUsage,
 		wantStderr: "decode",
 	},
 	{
-		name:     "agent alias",
-		enabled:  true,
-		args:     []string{flagAgent, "claude-code", flagEvent, teammateIdleEvent},
-		wantCode: 2,
+		name:       "agent alias",
+		enabled:    true,
+		args:       []string{flagAgent, "claude-code", flagEvent, "PreToolUse"},
+		stdin:      claudeShellInput,
+		wantCode:   exitOK,
+		wantStdout: denyReason,
 	},
 }
 
@@ -201,7 +215,7 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 	}{
 		{name: "open", args: []string{flagAgent, agentClaude, flagEvent, stopEvent}, wantCode: exitUsage},
 		{name: "closed", args: []string{flagAgent, agentClaude, flagEvent, stopEvent, flagFailClosed}, wantCode: 2},
-		{name: "closed cursor", args: []string{flagAgent, "cursor", flagEvent, "stop", flagFailClosed}, wantCode: 2},
+		{name: "closed cursor", args: []string{flagAgent, agentCursor, flagEvent, "stop", flagFailClosed}, wantCode: 2},
 		// Copilot blocks on exit 1 and takes exit 2 for a warning.
 		{name: "closed copilot", args: []string{flagAgent, "copilot", flagEvent, stopEvent, flagFailClosed}, wantCode: exitUsage},
 	}

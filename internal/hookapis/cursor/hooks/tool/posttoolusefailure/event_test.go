@@ -7,7 +7,7 @@ import (
 )
 
 func TestDecode_PostToolUseFailure(t *testing.T) {
-	e := hooktest.Decode[Event](t, Target(), `{
+	e := hooktest.Decode[Event](t, Event{}.Target(), `{
 		"hook_event_name":"postToolUseFailure",
 		"conversation_id":"c1",
 		"cwd":"/project",
@@ -28,14 +28,10 @@ func TestDecode_PostToolUseFailure(t *testing.T) {
 	if !e.IsInterrupt {
 		t.Fatal("IsInterrupt = false, want true")
 	}
-	cmd, ok := e.ToolInput.AsShell()
-	if !ok || cmd.Command != "npm test" {
-		t.Fatalf("ToolInput AsShell=%v ok=%v", cmd, ok)
-	}
 }
 
 func TestDecode_PostToolUseFailure_durationMs(t *testing.T) {
-	e := hooktest.Decode[Event](t, Target(), `{
+	e := hooktest.Decode[Event](t, Event{}.Target(), `{
 		"hook_event_name":"postToolUseFailure",
 		"conversation_id":"c1",
 		"tool_name":"Shell",

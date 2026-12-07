@@ -23,18 +23,6 @@ func Warnings(ws ...string) []string {
 	return out
 }
 
-// TakeLastPtr keeps src when non-nil, else dst. When both are non-nil, returns
-// src and an overwrite warning for field.
-func TakeLastPtr[T any](field string, dst, src *T) (val *T, warning string) {
-	if src == nil {
-		return dst, ""
-	}
-	if dst != nil {
-		return src, OverwriteWarning(field)
-	}
-	return src, ""
-}
-
 // TakeLastString keeps src when non-empty, else dst. When both are non-empty,
 // returns src and an overwrite warning for field.
 func TakeLastString(field, dst, src string) (val, warning string) {
@@ -54,19 +42,6 @@ func TakeLastMap[K comparable, V any](field string, dst, src map[K]V) (val map[K
 		return dst, ""
 	}
 	cloned := maps.Clone(src)
-	if dst != nil {
-		return cloned, OverwriteWarning(field)
-	}
-	return cloned, ""
-}
-
-// TakeLastSlice keeps a clone of src when non-nil, else dst. When both are
-// non-nil, returns a clone of src and an overwrite warning for field.
-func TakeLastSlice[T any](field string, dst, src []T) (val []T, warning string) {
-	if src == nil {
-		return dst, ""
-	}
-	cloned := append([]T(nil), src...)
 	if dst != nil {
 		return cloned, OverwriteWarning(field)
 	}
@@ -145,26 +120,6 @@ func PermissionRankString(s string) int {
 	case "ask":
 		return 2
 	case "allow":
-		return 1
-	default:
-		return 0
-	}
-}
-
-// BlockDecisionRankString returns 1 for block decisions, else 0.
-func BlockDecisionRankString(s string) int {
-	if strings.EqualFold(s, "block") {
-		return 1
-	}
-	return 0
-}
-
-// ElicitationActionRankString returns decline/cancel > accept > unknown.
-func ElicitationActionRankString(s string) int {
-	switch strings.ToLower(s) {
-	case "decline", "cancel":
-		return 2
-	case "accept":
 		return 1
 	default:
 		return 0

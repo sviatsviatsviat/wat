@@ -18,7 +18,7 @@ func TestEncode_SessionStartContext(t *testing.T) {
 }
 
 func TestDecode_SessionStart(t *testing.T) {
-	ev, err := Target().Decode([]byte(`{"hook_event_name":"SessionStart","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","source":"new","initial_prompt":"go"}`))
+	ev, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"SessionStart","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","source":"new","initial_prompt":"go"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

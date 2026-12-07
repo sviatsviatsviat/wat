@@ -61,13 +61,9 @@ func TestEmit(t *testing.T) {
 	}
 }
 
-func TestSilentAndObserveDropTheResult(t *testing.T) {
+func TestObserveDropsTheResult(t *testing.T) {
 	run := func(context.Context, common.Env, portable) (*result, error) { return &result{}, nil }
 
-	out, err := adapt.Silent[*output](toEvent, run)(context.Background(), nil, native{})
-	if err != nil || out != nil {
-		t.Fatalf("Silent = (%v, %v), want (nil, nil)", out, err)
-	}
 	if err := adapt.Observe(toEvent, run)(context.Background(), nil, native{}); err != nil {
 		t.Fatalf("Observe = %v", err)
 	}

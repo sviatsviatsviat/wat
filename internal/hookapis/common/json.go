@@ -2,7 +2,6 @@ package common
 
 import (
 	"encoding/json"
-	"strings"
 )
 
 const (
@@ -41,15 +40,6 @@ func CloneBytes(raw []byte) json.RawMessage {
 		return nil
 	}
 	return append(json.RawMessage(nil), raw...)
-}
-
-// NullToNil returns nil when raw is empty or JSON null; otherwise raw unchanged.
-// Surrounding JSON whitespace around null is ignored.
-func NullToNil(raw json.RawMessage) json.RawMessage {
-	if len(raw) == 0 || strings.TrimSpace(string(raw)) == jsonNull {
-		return nil
-	}
-	return raw
 }
 
 // RawObjectField returns a copy of the JSON object field named key.

@@ -15,7 +15,3 @@ type Event struct {
 	// ToolOutput is the tool output text.
 	ToolOutput string `json:"tool_output"`
 }
-
-// Target returns the Cursor postToolUse hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return cursorPostToolUseEvent{}.Target() }

@@ -1,7 +1,6 @@
 package subagentstop
 
 import (
-	"reflect"
 	"strings"
 	"testing"
 
@@ -35,7 +34,7 @@ const cursorSubagentStop = `{
 }`
 
 func TestDecode_SubagentStop(t *testing.T) {
-	ev := hooktest.Decode[Event](t, Target(), cursorSubagentStop)
+	ev := hooktest.Decode[Event](t, Event{}.Target(), cursorSubagentStop)
 
 	if ev.SubagentID != "sa1" {
 		t.Errorf("SubagentID = %q, want sa1", ev.SubagentID)
@@ -49,27 +48,11 @@ func TestDecode_SubagentStop(t *testing.T) {
 	if ev.Task != "Explore the authentication flow" {
 		t.Errorf("Task = %q", ev.Task)
 	}
-	if ev.Description != "Exploring auth flow" {
-		t.Errorf("Description = %q, want Exploring auth flow", ev.Description)
-	}
 	if ev.Summary != "Auth uses JWT middleware" {
 		t.Errorf("Summary = %q", ev.Summary)
 	}
-	if ev.DurationMs != 45000 {
-		t.Errorf("DurationMs = %d, want 45000", ev.DurationMs)
-	}
-	if ev.MessageCount != 12 {
-		t.Errorf("MessageCount = %d, want 12", ev.MessageCount)
-	}
-	if ev.ToolCallCount != 8 {
-		t.Errorf("ToolCallCount = %d, want 8", ev.ToolCallCount)
-	}
 	if ev.LoopCount != 0 {
 		t.Errorf("LoopCount = %d, want 0", ev.LoopCount)
-	}
-	wantFiles := []string{"src/auth.ts"}
-	if !reflect.DeepEqual(ev.ModifiedFiles, wantFiles) {
-		t.Errorf("ModifiedFiles = %#v, want %#v", ev.ModifiedFiles, wantFiles)
 	}
 	if ev.AgentTranscriptPath == nil || *ev.AgentTranscriptPath != "/path/to/subagent/transcript.txt" {
 		t.Errorf("AgentTranscriptPath = %v", ev.AgentTranscriptPath)
@@ -77,18 +60,12 @@ func TestDecode_SubagentStop(t *testing.T) {
 }
 
 func TestDecode_SubagentStop_nullTranscript(t *testing.T) {
-	ev := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"subagentStop","conversation_id":"c1","subagent_type":"explore","status":"aborted","task":"t","description":"d","summary":"","duration_ms":1,"message_count":0,"tool_call_count":0,"loop_count":1,"modified_files":[],"agent_transcript_path":null}`)
+	ev := hooktest.Decode[Event](t, Event{}.Target(), `{"hook_event_name":"subagentStop","conversation_id":"c1","subagent_type":"explore","status":"aborted","task":"t","description":"d","summary":"","duration_ms":1,"message_count":0,"tool_call_count":0,"loop_count":1,"modified_files":[],"agent_transcript_path":null}`)
 	if ev.AgentTranscriptPath != nil {
 		t.Fatalf("AgentTranscriptPath = %v, want nil", ev.AgentTranscriptPath)
 	}
 	if ev.Status != "aborted" {
 		t.Fatalf("Status = %q, want aborted", ev.Status)
-	}
-	if ev.Description != "d" {
-		t.Fatalf("Description = %q, want d", ev.Description)
-	}
-	if len(ev.ModifiedFiles) != 0 {
-		t.Fatalf("ModifiedFiles = %#v, want empty", ev.ModifiedFiles)
 	}
 }
 

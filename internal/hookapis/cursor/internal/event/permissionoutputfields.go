@@ -16,12 +16,9 @@ type permissionOutputFields struct {
 	// where Cursor applies the JSON permission field and treats exit 2 as a
 	// raw-stdout deny message.
 	denyExitZero bool
-	// permissionOnly, when true, encodes only the permission field. Used for
-	// events such as beforeTabFileRead whose Cursor schema is allow|deny only.
-	permissionOnly bool
 	// userMessageOnly, when true, encodes permission and user_message only.
 	// Used for events such as beforeReadFile and subagentStart whose Cursor
-	// schemas reject agent_message / updated_input even if chained via With*.
+	// schemas reject agent_message / updated_input even if set with WithUpdatedInput.
 	userMessageOnly bool
 }
 
@@ -35,9 +32,7 @@ func (f permissionOutputFields) EncodeFields() ([]byte, int, error) {
 	if f.decision != "" {
 		out["permission"] = string(f.decision)
 	}
-	if !f.permissionOnly {
-		f.encodeMessages(out)
-	}
+	f.encodeMessages(out)
 	if len(out) == 0 {
 		return nil, 0, nil
 	}
@@ -91,7 +86,6 @@ func (f permissionOutputFields) MergeFields(b permissionOutputFields) (common.Ou
 		agentMessage:    agentMessage,
 		updatedInput:    updatedInput,
 		denyExitZero:    f.denyExitZero || b.denyExitZero,
-		permissionOnly:  f.permissionOnly || b.permissionOnly,
 		userMessageOnly: f.userMessageOnly || b.userMessageOnly,
 	}.response(), warnings, nil
 }

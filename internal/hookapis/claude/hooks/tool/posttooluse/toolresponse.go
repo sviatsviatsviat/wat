@@ -6,36 +6,31 @@ import (
 )
 
 type toolResponse struct {
-	event.DecisionFields
+	eventName         string
+	context           string
 	updatedToolOutput any
 }
 
-func (f toolResponse) encodeInto(top, hso map[string]any) {
-	f.Apply(top, hso)
-	if f.updatedToolOutput != nil {
-		hso["updatedToolOutput"] = f.updatedToolOutput
-	}
+func (f toolResponse) response() output {
+	return output{common.ResponseState[output, toolResponse]{Fields: f}}
 }
 
-// EncodeCommon renders this output as Claude Code stdout JSON.
-func (f toolResponse) EncodeCommon(common event.Common) ([]byte, int, error) {
-	return event.MarshalCommonOutput(f.EventName, common, f.encodeInto)
-}
-
-// WithCommon rebuilds the response with replacement common fields.
-func (f toolResponse) WithCommon(common event.Common) Output {
-	return event.NewResponse[output](common, f)
+// EncodeFields renders this output as Claude Code stdout JSON.
+func (f toolResponse) EncodeFields() ([]byte, int, error) {
+	return event.MarshalHookOutput(f.eventName, func(_, hso map[string]any) {
+		event.ApplyAdditionalContext(hso, f.context)
+		if f.updatedToolOutput != nil {
+			hso["updatedToolOutput"] = f.updatedToolOutput
+		}
+	})
 }
 
 // MergeFields folds the response fields for this event.
-func (f toolResponse) MergeFields(b toolResponse, mergedCommon event.Common, warnings []string) (common.Output, []string, error) {
+func (f toolResponse) MergeFields(b toolResponse) (common.Output, []string, error) {
 	updatedToolOutput, w := common.TakeLastAny("updatedToolOutput", f.updatedToolOutput, b.updatedToolOutput)
-	if w != "" {
-		warnings = append(warnings, w)
-	}
-	merged := toolResponse{
-		DecisionFields:    f.Merge(b.DecisionFields),
+	return toolResponse{
+		eventName:         f.eventName,
+		context:           common.JoinContextStrings(f.context, b.context),
 		updatedToolOutput: updatedToolOutput,
-	}
-	return merged.WithCommon(mergedCommon), warnings, nil
+	}.response(), common.Warnings(w), nil
 }

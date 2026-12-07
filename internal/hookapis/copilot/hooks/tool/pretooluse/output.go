@@ -6,7 +6,7 @@ import (
 )
 
 // Output is the response for PreToolUse events.
-// Construct via the builders in this package and With* methods. A nil value is a no-op.
+// Construct via the builders in this package and WithModifiedArgs. A nil value is a no-op.
 type Output interface {
 	common.Output
 	isOutput()

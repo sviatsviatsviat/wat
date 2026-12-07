@@ -37,7 +37,3 @@ func (e Event) IsSubagent() bool {
 func (e Event) Reason() string {
 	return e.StopReason
 }
-
-// Target returns the GitHub Copilot Stop hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return copilotStopEvent{}.Target() }

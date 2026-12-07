@@ -5,7 +5,7 @@ import (
 )
 
 // Output is the response for SubagentStop events.
-// Construct via the builders in this package and With* methods. A nil value is a no-op.
+// Construct via the builders in this package. A nil value is a no-op.
 //
 // Copilot host rules for this event:
 //   - decision "block" with reason forces another subagent turn;
@@ -17,9 +17,6 @@ import (
 type Output interface {
 	common.Output
 	isOutput()
-	// WithModifiedResponse replaces the response returned to the parent when
-	// the subagent is allowed to complete.
-	WithModifiedResponse(text string) Output
 }
 
 type output struct {
@@ -30,20 +27,13 @@ func (output) isOutput() {}
 
 // IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
-	return o.Fields.reason == "" && o.Fields.modifiedResponse == ""
-}
-
-// WithModifiedResponse replaces the response returned to the parent when the
-// subagent is allowed to complete.
-func (o output) WithModifiedResponse(text string) Output {
-	o.Fields.modifiedResponse = text
-	return o
+	return o.Fields.reason == ""
 }
 
 // Stop reports whether remaining handlers should be skipped. It is always
 // false: a FollowUp keeps the subagent working rather than denying an action,
 // so every handler runs and their reasons are joined in hook order, and a
-// response rewrite does not end the chain either.
+// follow-up does not end the chain either.
 func (o output) Stop() bool {
 	return false
 }

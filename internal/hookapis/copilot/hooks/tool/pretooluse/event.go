@@ -12,7 +12,3 @@ type Event struct {
 	common.EventMetadata[copilotPreToolUseEvent] `json:"-"`
 	event.ToolInvocation
 }
-
-// Target returns the GitHub Copilot PreToolUse hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return copilotPreToolUseEvent{}.Target() }

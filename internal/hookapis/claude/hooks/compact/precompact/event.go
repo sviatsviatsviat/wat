@@ -16,7 +16,3 @@ type Event struct {
 	// CustomInstructions are user-provided compaction instructions.
 	CustomInstructions string `json:"custom_instructions"`
 }
-
-// Target returns the Claude Code PreCompact hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return claudePreCompactEvent{}.Target() }

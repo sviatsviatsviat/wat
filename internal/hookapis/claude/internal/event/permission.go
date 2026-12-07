@@ -10,6 +10,4 @@ const (
 	DecisionDeny PermissionDecision = "deny"
 	// DecisionAsk escalates to the user.
 	DecisionAsk PermissionDecision = "ask"
-	// DecisionDefer defers the permission decision.
-	DecisionDefer PermissionDecision = "defer"
 )

@@ -20,12 +20,4 @@ type Event struct {
 	common.EventMetadata[cursorBeforeMCPExecutionEvent] `json:"-"`
 	event.Envelope
 	event.ToolFields
-	// URL is the remote MCP server URL when present on the wire.
-	URL string `json:"url"`
-	// Command is the stdio MCP server command when present on the wire.
-	Command string `json:"command"`
 }
-
-// Target returns the Cursor beforeMCPExecution hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return cursorBeforeMCPExecutionEvent{}.Target() }

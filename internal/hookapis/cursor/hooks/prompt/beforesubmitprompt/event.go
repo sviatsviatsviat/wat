@@ -16,10 +16,4 @@ type Event struct {
 	event.Envelope
 	// Prompt is the user prompt about to be submitted.
 	Prompt string `json:"prompt"`
-	// Attachments are context attachments associated with the prompt.
-	Attachments []event.Attachment `json:"attachments"`
 }
-
-// Target returns the Cursor beforeSubmitPrompt hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return cursorBeforeSubmitPromptEvent{}.Target() }

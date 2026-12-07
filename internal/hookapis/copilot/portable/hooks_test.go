@@ -60,7 +60,7 @@ func TestMapPreToolUse_EditFields(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			native := hooktest.Decode[pretooluse.Event](t, pretooluse.Target(), tt.payload)
+			native := hooktest.Decode[pretooluse.Event](t, pretooluse.Event{}.Target(), tt.payload)
 			ev := copilotportable.MapPreToolUse(native)
 			if ev.Tool.Name != tools.ToolEdit || ev.Tool.Native != tt.native {
 				t.Fatalf("Tool name = %q, native = %q", ev.Tool.Name, ev.Tool.Native)

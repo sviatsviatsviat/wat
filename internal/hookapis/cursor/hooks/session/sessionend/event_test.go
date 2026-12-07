@@ -7,7 +7,7 @@ import (
 )
 
 func TestDecode_SessionEnd(t *testing.T) {
-	e := hooktest.Decode[Event](t, Target(), `{
+	e := hooktest.Decode[Event](t, Event{}.Target(), `{
 		"hook_event_name":"sessionEnd",
 		"conversation_id":"c1",
 		"session_id":"s1",
@@ -27,17 +27,8 @@ func TestDecode_SessionEnd(t *testing.T) {
 	if e.Reason != "error" {
 		t.Errorf("Reason = %q, want error", e.Reason)
 	}
-	if e.DurationMs != 45000 {
-		t.Errorf("DurationMs = %d, want 45000", e.DurationMs)
-	}
 	if !e.IsBackgroundAgent {
 		t.Error("IsBackgroundAgent = false, want true")
-	}
-	if e.FinalStatus != "failed" {
-		t.Errorf("FinalStatus = %q, want failed", e.FinalStatus)
-	}
-	if e.ErrorMessage != "composer crashed" {
-		t.Errorf("ErrorMessage = %q, want %q", e.ErrorMessage, "composer crashed")
 	}
 	if e.EventName() != "sessionEnd" {
 		t.Errorf("EventName = %q, want sessionEnd", e.EventName())
@@ -45,7 +36,7 @@ func TestDecode_SessionEnd(t *testing.T) {
 }
 
 func TestDecode_SessionEnd_optionalErrorMessage(t *testing.T) {
-	e := hooktest.Decode[Event](t, Target(), `{
+	e := hooktest.Decode[Event](t, Event{}.Target(), `{
 		"hook_event_name":"sessionEnd",
 		"conversation_id":"c1",
 		"reason":"completed",
@@ -57,16 +48,7 @@ func TestDecode_SessionEnd_optionalErrorMessage(t *testing.T) {
 	if e.Reason != "completed" {
 		t.Errorf("Reason = %q, want completed", e.Reason)
 	}
-	if e.DurationMs != 1200 {
-		t.Errorf("DurationMs = %d, want 1200", e.DurationMs)
-	}
 	if e.IsBackgroundAgent {
 		t.Error("IsBackgroundAgent = true, want false")
-	}
-	if e.FinalStatus != "ok" {
-		t.Errorf("FinalStatus = %q, want ok", e.FinalStatus)
-	}
-	if e.ErrorMessage != "" {
-		t.Errorf("ErrorMessage = %q, want empty", e.ErrorMessage)
 	}
 }

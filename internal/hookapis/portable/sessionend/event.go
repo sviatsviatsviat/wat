@@ -19,7 +19,7 @@ type Event struct {
 
 // NativeHook binds the event envelope, reason, and background mapping to a
 // portable session-end handler.
-func NativeHook[N common.TargetEvent](details func(N) (model.Envelope, string, bool)) func(Run) common.Hook {
+func NativeHook[N common.Event](details func(N) (model.Envelope, string, bool)) func(Run) common.Hook {
 	return adapt.Observing(func(native N) *Event {
 		env, reason, background := details(native)
 		return &Event{Envelope: env, Life: &model.Lifecycle{Reason: reason, Background: background}}

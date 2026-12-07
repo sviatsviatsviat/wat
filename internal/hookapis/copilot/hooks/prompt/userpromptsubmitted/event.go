@@ -14,7 +14,3 @@ type Event struct {
 	// Prompt is the submitted user prompt text.
 	Prompt string `json:"prompt"`
 }
-
-// Target returns the GitHub Copilot UserPromptSubmit hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return copilotUserPromptSubmitEvent{}.Target() }

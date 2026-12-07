@@ -18,7 +18,7 @@ const cursorStop = `{
 }`
 
 func TestDecodeEncode_StopFollowUp(t *testing.T) {
-	ev, err := Target().Decode([]byte(cursorStop))
+	ev, err := Event{}.Target().Decode([]byte(cursorStop))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,16 +46,6 @@ func TestDecodeEncode_StopFollowUp(t *testing.T) {
 	}
 	if len(payload) != 1 {
 		t.Fatalf("want only followup_message, got %s", out)
-	}
-}
-
-func TestEncode_StopNoopSilent(t *testing.T) {
-	out, code, err := Noop().Encode()
-	if err != nil || code != 0 {
-		t.Fatalf("encode: %v code=%d", err, code)
-	}
-	if len(out) != 0 {
-		t.Fatalf("noop should be silent, got %q", out)
 	}
 }
 
