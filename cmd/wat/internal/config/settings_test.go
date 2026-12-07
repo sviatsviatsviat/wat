@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
@@ -126,6 +127,8 @@ func TestLoad_settingsErrors(t *testing.T) {
 		{name: "key misspelled", mods: settingsModules(), file: hooksHeader + "mod = \"x\"\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.mod"}},
 		{name: "key misspelled in case", mods: settingsModules(), file: hooksHeader + "Mode = \"x\"\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.Mode"}},
 		{name: "hooks table spelled with a capital", mods: settingsModules(), file: "[Hooks]\nmode = \"x\"\n", want: []string{ghTOMLErrPrefix, "unknown key Hooks"}},
+		{name: "key misspelled in an array of tables", mods: settingsModules(), file: "[[hooks.rules]]\nname = \"a\"\nmx = 2\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.rules.mx"}},
+		{name: "key misspelled in a later array element", mods: settingsModules(), file: "[[hooks.rules]]\nname = \"a\"\n[[hooks.rules]]\nNAME = \"b\"\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.rules.NAME"}},
 		{name: "wrong type", mods: settingsModules(), file: hooksHeader + "mode = 3\n", want: []string{ghTOMLErrPrefix, settingsError, "mode"}},
 		{name: "rejected by Validate", mods: settingsModules(), file: hooksHeader + "mode = \"bogus\"\n", want: []string{ghTOMLErrPrefix, errModeBogus}},
 		{name: "defaults rejected by Validate", mods: badDefaults, file: "", want: []string{ghTOMLErrPrefix, errModeBogus}},
@@ -158,5 +161,58 @@ func TestLoad_hooksTableWithoutSettings(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), unknownHooks) {
 			t.Fatalf("Load(%q) error = %v, want %q", file, err, unknownHooks)
 		}
+	}
+}
+
+// nestedOptions are the options of the nested check of nestedModules: a table
+// and an array of tables, which a check must default to empty.
+type nestedOptions struct {
+	Limits  nestedLimit   `toml:"limits"`
+	Rules   []nestedLimit `toml:"rules"`
+	Extra   map[string]any
+	Pointer *nestedLimit `toml:"pointer"`
+}
+
+type nestedLimit struct {
+	Glob    string `toml:"glob"`
+	Compare string `toml:"compare"`
+}
+
+func nestedModules() []modules.Module {
+	mods := testModules()
+	mods[0].Checks = append(mods[0].Checks, checksapi.Check{Name: "nested", Run: run, Options: func() any { return &nestedOptions{} }})
+	return mods
+}
+
+func TestLoad_nestedOptionKeys(t *testing.T) {
+	const head = "[checks.nested]\nenabled = true\n"
+	valid := []string{
+		head,
+		head + "[checks.nested.limits]\nglob = \"a\"\ncompare = \"lines\"\n",
+		head + "[[checks.nested.rules]]\nglob = \"a\"\ncompare = \"lines\"\n[[checks.nested.rules]]\nglob = \"b\"\n",
+		head + "[checks.nested.pointer]\nglob = \"a\"\n",
+		head + "[checks.nested.Extra]\nanything = 1\n[checks.nested.Extra.deeper]\nx = 1\n",
+	}
+	for _, file := range valid {
+		if _, err := loadSettings(t, nestedModules(), map[string]string{ghTOML: file}); err != nil {
+			t.Errorf("Load(%q): %v", file, err)
+		}
+	}
+	tests := []struct {
+		name, file, want string
+	}{
+		{"typo in an array of tables", head + "[[checks.nested.rules]]\nglob = \"a\"\ncompar = \"lines\"\n", "unknown key checks.nested.rules.compar"},
+		{"typo in a table", head + "[checks.nested.limits]\nglb = \"a\"\n", "unknown key checks.nested.limits.glb"},
+		{"typo in a table behind a pointer", head + "[checks.nested.pointer]\nCompare = \"a\"\n", "unknown key checks.nested.pointer.Compare"},
+		{"typo in an inline table", head + "limits = { glob = \"a\", compar = \"lines\" }\n", "unknown key checks.nested.limits.compar"},
+		{"typo in a disabled check", "[checks.nested]\nenabled = false\n[[checks.nested.rules]]\ncompar = \"lines\"\n", "unknown key checks.nested.rules.compar"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := loadSettings(t, nestedModules(), map[string]string{ghTOML: tt.file})
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("Load error = %v, want %q", err, tt.want)
+			}
+		})
 	}
 }
