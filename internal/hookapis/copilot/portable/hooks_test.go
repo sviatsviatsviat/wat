@@ -1,9 +1,12 @@
 package portable_test
 
 import (
+	"encoding/json"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/pretooluse"
 	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
@@ -14,6 +17,11 @@ const (
 const (
 	contextHook    = "context"
 	followUpPrompt = "follow up"
+)
+
+const (
+	editOldNewPayload   = `{"hook_event_name":"PreToolUse","timestamp":"2026-01-02T03:04:05Z","session_id":"s1","tool_name":"edit","tool_input":{"path":"a.go","old_str":"x","new_str":"y"}}`
+	editFileTextPayload = `{"hook_event_name":"PreToolUse","timestamp":"2026-01-02T03:04:05Z","session_id":"s1","tool_name":"str_replace_editor","tool_input":{"file_path":"a.go","file_text":"package a"}}`
 )
 
 func TestPortableHooks(t *testing.T) {
@@ -38,4 +46,44 @@ func TestPortableHooks_IgnoresCopilotStopScopedToASubagent(t *testing.T) {
 
 func TestPortableHooks_IgnoresCopilotStopOfTheMainAgent(t *testing.T) {
 	hooktest.CheckIgnored(t, copilotportable.Manifest(), "subagentstop", "Stop", `{"hook_event_name":"Stop","timestamp":"2026-01-02T03:04:05Z","session_id":"s1","stop_reason":"end_turn"}`)
+}
+
+func TestMapPreToolUse_EditFields(t *testing.T) {
+	tests := []struct {
+		name    string
+		payload string
+		want    tools.EditInput
+		native  string
+	}{
+		{name: "old_str and new_str", payload: editOldNewPayload, native: "edit", want: tools.EditInput{Path: "a.go", OldString: "x", NewString: "y"}},
+		{name: "file_text", payload: editFileTextPayload, native: "str_replace_editor", want: tools.EditInput{Path: "a.go", Content: "package a"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			native := hooktest.Decode[pretooluse.Event](t, pretooluse.Target(), tt.payload)
+			ev := copilotportable.MapPreToolUse(native)
+			if ev.Tool.Name != tools.ToolEdit || ev.Tool.Native != tt.native {
+				t.Fatalf("Tool name = %q, native = %q", ev.Tool.Name, ev.Tool.Native)
+			}
+			got, ok := ev.Tool.Input.AsEdit()
+			if !ok || got != tt.want {
+				t.Fatalf("AsEdit() = %+v, %v, want %+v", got, ok, tt.want)
+			}
+			raw := mustFields(t, ev.Tool.Input.Raw())
+			for key, value := range mustFields(t, native.Input().Raw()) {
+				if string(raw[key]) != string(value) {
+					t.Fatalf("native field %s = %s, portable input %s", key, value, ev.Tool.Input.Raw())
+				}
+			}
+		})
+	}
+}
+
+func mustFields(t *testing.T, raw json.RawMessage) map[string]json.RawMessage {
+	t.Helper()
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		t.Fatal(err)
+	}
+	return fields
 }

@@ -2,7 +2,6 @@ package portable
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	portablepretool "github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 )
 
@@ -10,7 +9,7 @@ import (
 func MapPreToolUse(e pretooluse.Event) *portablepretool.Event {
 	return &portablepretool.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
-		Tool:     model.NewToolCall(e.NativeToolName(), e.Input().Raw(), ""),
+		Tool:     toolCall(e.NativeToolName(), e.Input()),
 	}
 }
 
