@@ -5,8 +5,6 @@ import (
 	"go/token"
 )
 
-const packageKind = "package"
-
 // Finding is one exported name that no non-test code uses, or one package that
 // no non-test code imports.
 type Finding struct {

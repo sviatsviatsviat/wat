@@ -55,6 +55,14 @@ check_deadexport() {
     go -C tools/lint run ./cmd/deadexport .
 }
 
+# check_cohesion fails on a cohesive unit that is not in a file of its own. The
+# two flags are the limits from which a unit needs that file.
+check_cohesion() {
+    local limits=(-min-helpers 2 -min-lines 40)
+    go -C tools/lint run ./cmd/cohesion "${limits[@]}" ../.. || return "$?"
+    go -C tools/lint run ./cmd/cohesion "${limits[@]}" .
+}
+
 CDPATH='' cd -- "$(dirname -- "$0")/.."
 run_quietly go mod tidy -diff
 run_quietly go -C tools/lint mod tidy -diff
@@ -68,6 +76,7 @@ run_quietly lint_tools
 run_quietly check_deadcode .
 run_quietly check_deadcode tools/lint
 run_quietly check_deadexport
+run_quietly check_cohesion
 run_quietly pnpm dlx jscpd@5.4.3 --config .jscpd.json .
 run_quietly ./scripts/build.sh
 run_quietly ./wat check

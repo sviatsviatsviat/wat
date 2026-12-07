@@ -7,43 +7,6 @@ import (
 	"strings"
 )
 
-// source is a parsed file with the facts the rules need about it.
-type source struct {
-	file *ast.File
-	base string
-	test bool
-}
-
-// typeDecl is a package-level type.
-type typeDecl struct {
-	spec     *ast.TypeSpec
-	gen      *ast.GenDecl
-	src      *source
-	isStruct bool
-}
-
-// methodDecl is a method, whatever its receiver names.
-type methodDecl struct {
-	decl *ast.FuncDecl
-	src  *source
-}
-
-// class is a struct type with at least one method.
-type class struct {
-	typeDecl
-	methods []*methodDecl
-}
-
-const testSuffix = "_test.go"
-
-// fileName is the file that holds the class or type called name.
-func fileName(name string, test bool) string {
-	if test {
-		return strings.ToLower(name) + testSuffix
-	}
-	return strings.ToLower(name) + ".go"
-}
-
 func newIndex(fset *token.FileSet, files []*ast.File) *pkgIndex {
 	idx := &pkgIndex{}
 	methods := map[string][]*methodDecl{}

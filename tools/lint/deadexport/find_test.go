@@ -1,29 +1,13 @@
 package deadexport_test
 
 import (
-	"os"
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/tools/lint/deadexport"
+	"github.com/sviatsviatsviat/wat/tools/lint/internal/moduletest"
 )
-
-// module writes files, by slash-separated path, as a module named m.
-func module(t *testing.T, files map[string]string) string {
-	t.Helper()
-	dir := t.TempDir()
-	files["go.mod"] = "module m\n\ngo 1.27\n"
-	fsys := fstest.MapFS{}
-	for name, content := range files {
-		fsys[name] = &fstest.MapFile{Data: []byte(content)}
-	}
-	if err := os.CopyFS(dir, fsys); err != nil {
-		t.Fatal(err)
-	}
-	return dir
-}
 
 // names renders the findings as "kind name".
 func names(findings []deadexport.Finding) []string {
@@ -154,7 +138,7 @@ func TestFind(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.files["main.go"] = mainFile
 
-			found, err := deadexport.Find(module(t, tt.files))
+			found, err := deadexport.Find(moduletest.Write(t, tt.files))
 
 			if err != nil {
 				t.Fatal(err)
@@ -167,7 +151,7 @@ func TestFind(t *testing.T) {
 }
 
 func TestFind_skip(t *testing.T) {
-	dir := module(t, map[string]string{
+	dir := moduletest.Write(t, map[string]string{
 		"main.go":        mainFile,
 		libFile:          "package lib\n\nfunc Run() {}\n\nfunc Dead() {}\n",
 		"api/api.go":     "package api\n\nfunc Dead() {}\n",
@@ -188,7 +172,7 @@ func TestFind_skip(t *testing.T) {
 }
 
 func TestFind_typeErrorFails(t *testing.T) {
-	dir := module(t, map[string]string{"main.go": "package main\n\nfunc main() { missing() }\n"})
+	dir := moduletest.Write(t, map[string]string{"main.go": "package main\n\nfunc main() { missing() }\n"})
 
 	if _, err := deadexport.Find(dir); err == nil {
 		t.Fatal("Find = nil error, want the type error")
