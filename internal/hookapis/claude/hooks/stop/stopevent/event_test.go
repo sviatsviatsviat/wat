@@ -46,9 +46,16 @@ func TestMerge_StopFollowUpWinsOverContext(t *testing.T) {
 	if !strings.Contains(s, `"additionalContext":"ctx"`) {
 		t.Fatalf("want preserved context: %s", body)
 	}
-	if !merged.Stop() {
-		t.Fatal("FollowUp should stop later handlers")
-	}
+	hooktest.AssertStops(t, merged, false)
+}
+
+func TestStop_FollowUpKeepsTheChainOnlyContinueFalseEndsIt(t *testing.T) {
+	hooktest.AssertStops(t, FollowUp("more"), false)
+	hooktest.AssertStops(t, FollowUp("more").WithContinue(false), true)
+	hooktest.AssertStops(t, Context("ctx").WithContinue(false), true)
+
+	merged := hooktest.Merge(t, FollowUp("more"), Context("x").WithContinue(false))
+	hooktest.AssertStops(t, merged, true)
 }
 
 func TestMerge_StopFollowUpsJoin(t *testing.T) {

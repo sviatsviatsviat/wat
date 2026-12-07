@@ -80,9 +80,10 @@ func (f subagentStopFields) MergeFields(b subagentStopFields) (common.Output, []
 	return subagentStopFields{reason: reason, modifiedResponse: modified}.response(), warnings, nil
 }
 
-// Stop reports whether remaining handlers should be skipped.
-// A FollowUp (block) stops the chain; a response rewrite alone does not, so
-// later handlers can still supply the winning modifiedResponse.
+// Stop reports whether remaining handlers should be skipped. It is always
+// false: a FollowUp keeps the subagent working rather than denying an action,
+// so every handler runs and their reasons are joined in hook order, and a
+// response rewrite does not end the chain either.
 func (o output) Stop() bool {
-	return o.Fields.reason != ""
+	return false
 }

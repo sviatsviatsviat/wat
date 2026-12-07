@@ -110,6 +110,9 @@ func selectHooks(req Request) []selected {
 	return out
 }
 
+// invokeAll runs the hooks in order and folds their outputs into one. It
+// skips the remaining hooks only after an error, which fails the event, or
+// once the folded output reports Stop.
 func invokeAll(ctx context.Context, agent string, hooks []selected, ev common.Event, errw io.Writer) (common.Output, int) {
 	var acc common.Output
 	for _, h := range hooks {

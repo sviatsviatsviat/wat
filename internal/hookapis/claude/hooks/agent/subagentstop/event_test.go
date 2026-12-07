@@ -84,3 +84,8 @@ func TestEncode_Context(t *testing.T) {
 func TestMerge_SubagentStopFollowUpsJoin(t *testing.T) {
 	hooktest.AssertFollowUpsJoin(t, FollowUp, "reason", `"decision":"block"`)
 }
+
+func TestStop_FollowUpKeepsTheChainOnlyContinueFalseEndsIt(t *testing.T) {
+	hooktest.AssertStops(t, FollowUp("more"), false)
+	hooktest.AssertStops(t, FollowUp("more").WithContinue(false), true)
+}

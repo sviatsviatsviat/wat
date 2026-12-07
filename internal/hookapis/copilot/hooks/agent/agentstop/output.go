@@ -49,7 +49,9 @@ func (f agentStopFields) MergeFields(b agentStopFields) (common.Output, []string
 	return agentStopFields{reason: reason}.response(), nil, nil
 }
 
-// Stop reports whether remaining handlers should be skipped.
+// Stop reports whether remaining handlers should be skipped. It is always
+// false: a FollowUp keeps the agent working rather than denying an action, so
+// every handler runs and their reasons are joined in hook order.
 func (o output) Stop() bool {
-	return o.Fields.reason != ""
+	return false
 }

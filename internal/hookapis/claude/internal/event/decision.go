@@ -86,6 +86,9 @@ type decisionOutput[E any] struct {
 
 type decisionOutputFields[E any] struct {
 	DecisionFields
+	// blockContinues is set by FollowUpDecision: the block keeps the agent
+	// working, so it does not end the hook chain.
+	blockContinues bool
 }
 
 // ContextDecision returns a DecisionOutput[E] with optional additional context.
@@ -98,14 +101,28 @@ func BlockDecision[E any](eventName, reason string) DecisionOutput[E] {
 	return decisionOutputFields[E]{DecisionFields: DecisionFields{EventName: eventName, Block: true, Reason: reason}}.WithCommon(Common{})
 }
 
+// FollowUpDecision returns a DecisionOutput[E] with decision:"block" and
+// reason for an event, such as Stop, where a block keeps the agent working
+// instead of denying an action. Unlike BlockDecision, its Stop is false, so
+// later hooks still run and their reasons are joined into the same block;
+// only continue:false ends the chain.
+func FollowUpDecision[E any](eventName, reason string) DecisionOutput[E] {
+	return decisionOutputFields[E]{
+		DecisionFields: DecisionFields{EventName: eventName, Block: true, Reason: reason},
+		blockContinues: true,
+	}.WithCommon(Common{})
+}
+
 // IsZero reports whether this hook response is empty.
 func (o decisionOutput[E]) IsZero() bool {
 	return o.Common.IsZero() && o.Fields.IsZero()
 }
 
-// Stop reports whether remaining handlers should be skipped.
+// Stop reports whether remaining handlers should be skipped: continue:false
+// always ends the chain, and a block does too unless it came from
+// FollowUpDecision, whose block only keeps the agent working.
 func (o decisionOutput[E]) Stop() bool {
-	return o.Common.Stop() || o.Fields.Block
+	return o.Common.Stop() || (o.Fields.Block && !o.Fields.blockContinues)
 }
 
 // WithAdditionalContext injects model context.
@@ -132,6 +149,7 @@ func (f decisionOutputFields[E]) WithCommon(common Common) DecisionOutput[E] {
 func (f decisionOutputFields[E]) MergeFields(b decisionOutputFields[E], mergedCommon Common, warnings []string) (common.Output, []string, error) {
 	merged := decisionOutputFields[E]{
 		DecisionFields: f.Merge(b.DecisionFields),
+		blockContinues: f.blockContinues || b.blockContinues,
 	}
 	return merged.WithCommon(mergedCommon), warnings, nil
 }

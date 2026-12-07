@@ -12,6 +12,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/stop/stopevent"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -292,6 +293,25 @@ func TestRun_stopSkipsLaterHooks(t *testing.T) {
 	got := run(t, c, `{}`)
 	if got != (result{stdout: "deny"}) || later.Load() != 0 {
 		t.Fatalf("result = %+v, later calls = %d", got, later.Load())
+	}
+}
+
+func TestRun_stopFollowUpsAllRunAndJoinTheirReasons(t *testing.T) {
+	var calls atomic.Int32
+	followUp := func(reason string) fakeHook {
+		return hook(reason, func(context.Context, common.Env, common.Event) (common.Output, error) {
+			calls.Add(1)
+			return stopevent.FollowUp(reason).(common.Output), nil
+		})
+	}
+	c := cfg(
+		enabled("a", followUp("first reason")),
+		enabled("b", followUp("second reason")),
+	)
+	got := run(t, c, `{}`)
+	const want = `{"decision":"block","reason":"first reason\n\nsecond reason"}`
+	if calls.Load() != 2 || got.code != 0 || got.stderr != "" || strings.TrimSpace(got.stdout) != want {
+		t.Fatalf("hook calls = %d, result = %+v, want both to run and the output %s", calls.Load(), got, want)
 	}
 }
 

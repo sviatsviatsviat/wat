@@ -16,7 +16,11 @@ type Output interface {
 	// Merge combines other into the receiver. other must be the same concrete type.
 	// warnings lists non-fatal issues (e.g. last-wins overwrite of updatedInput).
 	Merge(other Output) (merged Output, warnings []string, err error)
-	// Stop reports whether remaining hooks should be skipped.
+	// Stop reports whether the dispatcher skips the remaining hooks of the
+	// event after this output. It is true for an output that settles the
+	// event: a denied action, or an agent told to stop entirely. It is false for an output that keeps the agent
+	// working, such as a Stop or SubagentStop follow-up, so that every hook
+	// runs and their reasons are merged into one response.
 	Stop() bool
 }
 
