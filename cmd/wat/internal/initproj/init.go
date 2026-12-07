@@ -49,7 +49,7 @@ func Init(root string, mods []modules.Module, deps Deps, out io.Writer) error {
 				return fmt.Errorf("write %s: %w", path, err)
 			}
 		}
-		report(out, !exists, project.DirName+"/"+name)
+		report(out, !exists, fmt.Sprintf("%s/%s", project.DirName, name))
 	}
 	return nil
 }

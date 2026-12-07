@@ -110,7 +110,7 @@ func (g Git) ExistsOnBase(ctx context.Context, base, path string) (bool, error) 
 		return false, err
 	}
 	cmd := exec.CommandContext(ctx, "git", "cat-file", "--batch-check")
-	out, err := g.run(cmd, baseSHA+":"+prefix+path+"\n")
+	out, err := g.run(cmd, fmt.Sprintf("%s:%s%s\n", baseSHA, prefix, path))
 	if err != nil {
 		return false, err
 	}
@@ -205,7 +205,7 @@ func validatePath(path string) error {
 // the ones that another boundary commit descends from are redundant.
 func (g Git) mergeBase(ctx context.Context, head, base string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", "rev-list", "--stdin", "--boundary")
-	out, err := g.run(cmd, head+"\n^"+base+"\n")
+	out, err := g.run(cmd, fmt.Sprintf("%s\n^%s\n", head, base))
 	if err != nil {
 		return "", err
 	}
@@ -245,7 +245,7 @@ func (g Git) reachableFromAny(ctx context.Context, commit string, others []strin
 	in.WriteString(commit + "\n")
 	for _, other := range others {
 		if other != commit {
-			in.WriteString("^" + other + "\n")
+			fmt.Fprintf(&in, "^%s\n", other)
 		}
 	}
 	cmd := exec.CommandContext(ctx, "git", "rev-list", "--stdin", "--count")
@@ -265,7 +265,7 @@ func (g Git) reachableFromAny(ctx context.Context, commit string, others []strin
 func (g Git) changedPaths(ctx context.Context, mergeBase, head string) ([]string, error) {
 	committed, err := g.run(
 		exec.CommandContext(ctx, "git", "diff-tree", "--stdin", "-r", "--no-renames", "--relative", "--name-only", "-z"),
-		mergeBase+" "+head+"\n")
+		fmt.Sprintf("%s %s\n", mergeBase, head))
 	if err != nil {
 		return nil, err
 	}
@@ -309,7 +309,7 @@ func (g Git) readBase(ctx context.Context, ref string, paths []string) ([]snapsh
 	}
 	var in strings.Builder
 	for _, path := range paths {
-		in.WriteString(ref + ":" + prefix + path + "\n")
+		fmt.Fprintf(&in, "%s:%s%s\n", ref, prefix, path)
 	}
 	cmd := exec.CommandContext(ctx, "git", "cat-file", "--batch")
 	out, err := g.run(cmd, in.String())

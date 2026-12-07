@@ -1,0 +1,8 @@
+package a
+
+import format "fmt"
+
+func renamed(a string) string {
+	format.Println()
+	return format.Sprintf("<%s>", a) // want `string concatenation`
+}

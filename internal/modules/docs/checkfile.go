@@ -62,7 +62,7 @@ func resolve(fsys fs.FS, file, target string) (string, error) {
 		p = path.Join(path.Dir(file), p)
 	}
 	if p == ".." || strings.HasPrefix(p, "../") {
-		return "link " + target + " leaves the repository", nil
+		return fmt.Sprintf("link %s leaves the repository", target), nil
 	}
 	// Lstat: a link to a symlink is fine even when the symlink is broken.
 	_, err = fs.Lstat(fsys, p)

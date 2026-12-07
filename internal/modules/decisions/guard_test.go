@@ -3,6 +3,7 @@ package decisions
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -29,7 +30,7 @@ const (
 )
 
 func writeEvent(path string) pretool.Event {
-	return consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(consenttest.RepoRoot + "/" + path), "content": "x"})
+	return consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(fmt.Sprintf("%s/%s", consenttest.RepoRoot, path)), "content": "x"})
 }
 
 // holds returns an existsFunc for a base that holds exactly the files.
@@ -121,9 +122,9 @@ func TestStopRun_blocksOnceThenStaysQuiet(t *testing.T) {
 	s.Cite = citeText
 	// The Stop and SubagentStop hooks run the same function.
 	run := subagentstop.Run(stopRun(func(string) consent.Repo { return repo }))
-	want := "Decision check: since main, this branch changed accepted decision records:\n" +
-		"- a change to the accepted decision record " + accepted + "\n" +
-		"Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report. " + citeText
+	want := `Decision check: since main, this branch changed accepted decision records:
+- a change to the accepted decision record ` + accepted + `
+Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report. ` + citeText
 	consenttest.AssertBlocksOnce(t, run, consenttest.Env{Value: s}, stop.Event{Turn: &model.TurnEnd{}}, repo, moduleName, want, "a change to the accepted decision record "+accepted+"\n")
 }
 

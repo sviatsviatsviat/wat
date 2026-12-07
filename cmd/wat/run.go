@@ -72,16 +72,20 @@ func rootUsage() string {
 	}
 	_ = tw.Flush()
 	fmt.Fprint(&b, "\nUse \"wat <command> -h\" for more information about a command.\n\n")
-	fmt.Fprint(&b, "Commands that need a project search upward from the current directory for a .wat/\n"+
-		"directory, which holds one <module>.toml file per enabled module. WAT_PROJECT_DIR names the\n"+
-		"directory that contains .wat/ and skips the search.\n\n")
-	fmt.Fprint(&b, "Exit codes:\n\n"+
-		"\t0\tsuccess, or a wat check with no findings\n"+
-		"\t1\tinvalid usage, a hook runtime or protocol error, a wat hook that cannot load .wat/,\n"+
-		"\t\tor a wat check with findings\n"+
-		"\t2\ta wat hook --fail-closed failure for Claude Code or Cursor, or a host denial that uses exit 2\n"+
-		"\t3\truntime failure: no project, failed install, missing version build info,\n"+
-		"\t\tinvalid .wat/ configuration, or a wat check whose check returned an error\n"+
-		"\t4\tat least one wat doctor check failed\n")
+	fmt.Fprint(&b, `Commands that need a project search upward from the current directory for a .wat/
+directory, which holds one <module>.toml file per enabled module. WAT_PROJECT_DIR names the
+directory that contains .wat/ and skips the search.
+
+`)
+	fmt.Fprint(&b, `Exit codes:
+
+	0	success, or a wat check with no findings
+	1	invalid usage, a hook runtime or protocol error, a wat hook that cannot load .wat/,
+		or a wat check with findings
+	2	a wat hook --fail-closed failure for Claude Code or Cursor, or a host denial that uses exit 2
+	3	runtime failure: no project, failed install, missing version build info,
+		invalid .wat/ configuration, or a wat check whose check returned an error
+	4	at least one wat doctor check failed
+`)
 	return b.String()
 }

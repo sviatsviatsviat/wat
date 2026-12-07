@@ -3,6 +3,7 @@ package docs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"reflect"
 	"testing"
@@ -19,7 +20,7 @@ const (
 
 // finding is a finding of the links check in docFile at line.
 func finding(line, message string) checksapi.Finding {
-	return checksapi.Finding{Module: moduleName, Check: checkName, Where: docFile + ":" + line, Message: message}
+	return checksapi.Finding{Module: moduleName, Check: checkName, Where: fmt.Sprintf("%s:%s", docFile, line), Message: message}
 }
 
 // linkRepo is a Repo whose git lists the Markdown file doc.md in a tree that
@@ -49,8 +50,9 @@ func TestCheckLinks(t *testing.T) {
 	}{
 		{
 			name: "links that resolve",
-			markdown: "[g](guide.md) [g](./guide.md#intro) [t](guide.md \"Title\") ![l](img/logo.png)\n" +
-				"[r](../README.md) [root](/README.md) [s](my%20file.md) [d](dangling) [dir](img/)\n",
+			markdown: `[g](guide.md) [g](./guide.md#intro) [t](guide.md "Title") ![l](img/logo.png)
+[r](../README.md) [root](/README.md) [s](my%20file.md) [d](dangling) [dir](img/)
+`,
 		},
 		{
 			name:     "links that leave the file or the repository by URL",

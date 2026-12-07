@@ -27,7 +27,7 @@ check_deadcode() {
 }
 
 # build_custom_gcl builds bin/custom-gcl, the golangci-lint that includes the
-# classfile plugin of tools/lint, unless the build of the same inputs is there.
+# plugins of tools/lint, unless the build of the same inputs is there.
 # Building clones golangci-lint at the version in .custom-gcl.yml.
 build_custom_gcl() {
     local want

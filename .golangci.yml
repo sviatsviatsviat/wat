@@ -3,6 +3,12 @@ version: "2"
 run:
   timeout: 5m
 
+# Report every finding: by default only three with the same text are shown, so
+# --fix and a reader would see a rule's findings a few at a time.
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
 linters:
   enable:
     - govet
@@ -24,11 +30,15 @@ linters:
     - revive
     - misspell
     - classfile
+    - noconcat
   settings:
     custom:
       classfile:
         type: module
         description: a class (a struct type with methods) lives with its methods in a file named after it, and no other type shares that file
+      noconcat:
+        type: module
+        description: a string is formatted, built with strings.Builder or written as a raw literal, not concatenated
     gosec:
       severity: medium
       confidence: medium

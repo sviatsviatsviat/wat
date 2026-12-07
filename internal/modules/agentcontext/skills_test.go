@@ -2,6 +2,7 @@ package agentcontext
 
 import (
 	"cmp"
+	"fmt"
 	"io/fs"
 	"reflect"
 	"strings"
@@ -19,7 +20,7 @@ const (
 
 // skillText is a SKILL.md with the given frontmatter lines.
 func skillText(lines ...string) *fstest.MapFile {
-	return &fstest.MapFile{Data: []byte("---\n" + strings.Join(lines, "\n") + "\n---\nBody.\n")}
+	return &fstest.MapFile{Data: []byte(fmt.Sprintf("---\n%s\n---\nBody.\n", strings.Join(lines, "\n")))}
 }
 
 // symlink is a MapFS symlink to target.
@@ -105,7 +106,7 @@ func TestCheckSkills_skillFile(t *testing.T) {
 			dir := cmp.Or(tt.dir, "adr")
 			var want []checksapi.Finding
 			for _, msg := range tt.want {
-				want = append(want, skillFinding(skillsDir+"/"+dir+"/SKILL.md", msg))
+				want = append(want, skillFinding(fmt.Sprintf("%s/%s/SKILL.md", skillsDir, dir), msg))
 			}
 			if got := runCheck(t, "skills", checkSkills, tree); !reflect.DeepEqual(got, want) {
 				t.Fatalf("findings = %v, want %v", got, want)

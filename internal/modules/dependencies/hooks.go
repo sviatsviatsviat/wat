@@ -2,6 +2,7 @@ package dependencies
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
@@ -36,5 +37,5 @@ func ask(env common.Env, judge func(*rule) (string, error)) (*pretool.Result, er
 	if why == "" || err != nil {
 		return nil, err
 	}
-	return pretool.Ask(consent.Reason("Dependency guard: "+why+". A new dependency needs the user's approval.", s.Cite)), nil
+	return pretool.Ask(consent.Reason(fmt.Sprintf("Dependency guard: %s. A new dependency needs the user's approval.", why), s.Cite)), nil
 }

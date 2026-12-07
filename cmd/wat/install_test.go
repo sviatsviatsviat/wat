@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -216,7 +217,7 @@ func TestUpsertClaudeGroups_preservesUnrelatedRemovesWatManaged(t *testing.T) {
 		},
 		{
 			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: watAbs + " hook --agent claude --event " + event}),
+				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: fmt.Sprintf("%s hook --agent claude --event %s", watAbs, event)}),
 				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: echoKeepMe}),
 			},
 		},
@@ -250,7 +251,7 @@ func TestUpsertClaudeGroups_dropsEmptyGroups(t *testing.T) {
 	cmd := installcfg.WatHookCommand(watAbs, agentClaude, event)
 
 	groups := []hostclaude.MatcherGroup{
-		claudeCommandGroup(t, watAbs+" hook --agent claude --event "+event),
+		claudeCommandGroup(t, fmt.Sprintf("%s hook --agent claude --event %s", watAbs, event)),
 		{
 			Matcher: "Write",
 			Hooks: []json.RawMessage{
@@ -345,7 +346,7 @@ func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
 			event: {
 				{
 					Hooks: []json.RawMessage{
-						mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: watAbs + " hook --agent claude --event " + event}),
+						mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: fmt.Sprintf("%s hook --agent claude --event %s", watAbs, event)}),
 					},
 				},
 			},

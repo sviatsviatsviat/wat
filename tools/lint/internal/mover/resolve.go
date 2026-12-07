@@ -1,8 +1,10 @@
 package mover
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
+	"strings"
 )
 
 // resolve turns the pending moves into the spans to cut and the text to add.
@@ -47,11 +49,12 @@ func resolveGroup(p *Plan, gen *ast.GenDecl, moved []pending) {
 		} else {
 			p.cut(pd, doc, spec.Pos(), end)
 		}
-		decl := gen.Tok.String() + " " + p.text(pd, nil, spec.Pos(), end)
+		var decl strings.Builder
 		if doc != nil {
-			decl = p.text(pd, nil, doc.Pos(), doc.End()) + "\n" + decl
+			fmt.Fprintf(&decl, "%s\n", p.text(pd, nil, doc.Pos(), doc.End()))
 		}
-		p.paste(pd, decl)
+		fmt.Fprintf(&decl, "%s %s", gen.Tok.String(), p.text(pd, nil, spec.Pos(), end))
+		p.paste(pd, decl.String())
 	}
 }
 

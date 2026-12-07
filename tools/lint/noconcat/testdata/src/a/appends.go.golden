@@ -1,0 +1,59 @@
+package a
+
+import (
+	"fmt"
+	"os"
+	"strings"
+)
+
+type holder struct{ s string }
+
+func plus(items []string) string {
+	var s strings.Builder
+	for _, i := range items {
+		s.WriteString(i) // want `string appends to itself`
+	}
+	if len(s.String()) == 0 {
+		return s.String()
+	}
+	return strings.ToUpper(s.String())
+}
+
+func selfChain(a, b string) {
+	var s strings.Builder
+	s.WriteString("x")
+	s.WriteString(a + b) // want `string appends to itself`
+	s.WriteString(s2()) // want `string appends to itself`
+	fmt.Println(s.String())
+}
+
+func typedVar(a string) string {
+	var s strings.Builder
+	switch a {
+	case "":
+		s.WriteString("<" + a + ">") // want `string appends to itself`
+	}
+	return s.String()
+}
+
+func s2() string { return os.Args[0] }
+
+func unfixed(a string, h *holder, m map[string]string) (result string) {
+	result += a // want `string appends to itself`
+	a += "x"    // want `string appends to itself`
+	h.s += a    // want `string appends to itself`
+	m[a] += a   // want `string appends to itself`
+	prepended := ""
+	prepended = a + prepended // want `string appends to itself`
+	formatted := ""
+	formatted = fmt.Sprintf("%s%s", formatted, a) // want `string appends to itself`
+	reset := ""
+	reset += a // want `string appends to itself`
+	reset = ""
+	addressed := ""
+	addressed += a // want `string appends to itself`
+	fmt.Println(&addressed, prepended, formatted, reset)
+	for loop := ""; len(loop) < 3; loop += "x" { // want `string appends to itself`
+	}
+	return result
+}

@@ -3,6 +3,7 @@ package decisions
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
@@ -64,7 +65,7 @@ func preToolRun(exists existsFunc, present onDiskFunc) pretool.Run {
 		if err != nil || !accepted {
 			return nil, err
 		}
-		return pretool.Ask(consent.Reason("Decision guard: "+call.Path+" is an accepted decision record. Changing it needs the user's consent.", s.Cite)), nil
+		return pretool.Ask(consent.Reason(fmt.Sprintf("Decision guard: %s is an accepted decision record. Changing it needs the user's consent.", call.Path), s.Cite)), nil
 	}
 }
 

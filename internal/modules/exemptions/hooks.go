@@ -41,7 +41,7 @@ func preToolRun(read consent.ReadFunc) pretool.Run {
 		if why == "" {
 			return nil, nil
 		}
-		return pretool.Ask(consent.Reason("Exemption guard: "+why+". Suppressing or weakening a check needs the user's consent.", s.Cite)), nil
+		return pretool.Ask(consent.Reason(fmt.Sprintf("Exemption guard: %s. Suppressing or weakening a check needs the user's consent.", why), s.Cite)), nil
 	}
 }
 

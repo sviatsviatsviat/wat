@@ -18,13 +18,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if code, done := cli.Parse(fs, args); done {
 		return code
 	}
-	if fs.NArg() > 1 {
-		fs.Usage()
+	dir, ok := cli.Dir(fs)
+	if !ok {
 		return cli.ExitFailure
-	}
-	dir := "."
-	if fs.NArg() == 1 {
-		dir = fs.Arg(0)
 	}
 	findings, err := deadexport.Find(dir)
 	if err != nil {

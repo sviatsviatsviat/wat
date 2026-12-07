@@ -1,0 +1,10 @@
+package a
+
+import (
+	"fmt"
+	"strings"
+)
+
+func merged(a string) string {
+	return fmt.Sprintf("<%s>", strings.ToUpper(a)) // want `string concatenation`
+}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -86,7 +87,7 @@ func TestInit_generatedFilesLoadWithEveryCheckAndHookEnabled(t *testing.T) {
 	var enabled []string
 	for _, m := range cfg.Modules {
 		for _, c := range m.Checks {
-			enabled = append(enabled, m.Module.Name+"/"+c.Name)
+			enabled = append(enabled, fmt.Sprintf("%s/%s", m.Module.Name, c.Name))
 		}
 	}
 	if want := []string{"gh/pr-title", "gh/labels"}; !reflect.DeepEqual(enabled, want) {

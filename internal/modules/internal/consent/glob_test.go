@@ -1,6 +1,9 @@
 package consent
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // Patterns and names that several test tables share.
 const (
@@ -45,7 +48,7 @@ func TestGlob(t *testing.T) {
 		{pattern: "a/**/[", name: "a/b", valid: false},
 	}
 	for _, tt := range tests {
-		t.Run(tt.pattern+" "+tt.name, func(t *testing.T) {
+		t.Run(fmt.Sprintf("%s %s", tt.pattern, tt.name), func(t *testing.T) {
 			if got := GlobValid(tt.pattern); got != tt.valid {
 				t.Errorf("GlobValid(%q) = %v, want %v", tt.pattern, got, tt.valid)
 			}

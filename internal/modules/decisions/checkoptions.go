@@ -1,6 +1,7 @@
 package decisions
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -31,13 +32,13 @@ func checkOptions(repo *checksapi.Repo, r record) {
 	for _, option := range options {
 		i := slices.IndexFunc(parts, func(p subsection) bool { return p.title == option })
 		if i == -1 {
-			repo.Fail(r.path, "missing "+quote("### "+option)+" under "+quote(headingProsCons))
+			repo.Fail(r.path, fmt.Sprintf("missing %s under %s", quote("### "+option), quote(headingProsCons)))
 			continue
 		}
 		items := listItems(parts[i].body)
 		for _, side := range []string{"Good", "Bad"} {
 			if !slices.ContainsFunc(items, func(item string) bool { return strings.HasPrefix(item, side+", because ") }) {
-				repo.Fail(r.path, "option "+quote(option)+" needs a "+quote(side+", because")+" argument")
+				repo.Fail(r.path, fmt.Sprintf("option %s needs a %s argument", quote(option), quote(side+", because")))
 			}
 		}
 	}
