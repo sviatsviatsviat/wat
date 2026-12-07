@@ -14,8 +14,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 	sdkcopilot "github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
@@ -23,9 +21,7 @@ import (
 )
 
 const (
-	handlerTypeCommand = "command"
-	hooksKey           = "hooks"
-	versionKey         = "version"
+	hooksKey = "hooks"
 )
 
 // AgentPlan selects which agent configs to install.
@@ -146,144 +142,6 @@ func resolveWatPath(flagValue string, deps Deps) (string, error) {
 	return p, nil
 }
 
-func installClaude(root, watAbs string, events []string, deps Deps) error {
-	path := paths.ConfigPath(sdkclaude.Dialect, root)
-	file, skip, err := readConfig(path, events, deps)
-	if err != nil || skip {
-		return err
-	}
-	var hooks map[string][]claude.MatcherGroup
-	if err := file.Get(hooksKey, &hooks); err != nil {
-		return fmt.Errorf("parse %s: %w", path, err)
-	}
-	if hooks == nil {
-		hooks = map[string][]claude.MatcherGroup{}
-	}
-
-	for event, groups := range hooks {
-		groups = removeClaudeManagedGroups(groups, sdkclaude.Dialect, watAbs)
-		if len(groups) == 0 {
-			delete(hooks, event)
-			continue
-		}
-		hooks[event] = groups
-	}
-	for _, event := range events {
-		cmd := WatHookCommand(watAbs, sdkclaude.Dialect, event)
-		hooks[event] = UpsertClaudeGroups(hooks[event], cmd, sdkclaude.Dialect, event, watAbs)
-	}
-
-	return writeHooks(path, file, hooks, deps)
-}
-
-func removeClaudeManagedGroups(groups []claude.MatcherGroup, agent, watAbs string) []claude.MatcherGroup {
-	var out []claude.MatcherGroup
-	for _, group := range groups {
-		var kept []json.RawMessage
-		for _, raw := range group.Hooks {
-			handler, err := hookconfig.ParseHandler[claude.Handler](raw)
-			if err != nil || (handler.Type != "" && handler.Type != handlerTypeCommand) ||
-				!IsWatManagedAgentCommand(handler.Command, agent, watAbs) {
-				kept = append(kept, raw)
-			}
-		}
-		if len(kept) == 0 {
-			continue
-		}
-		group.Hooks = kept
-		out = append(out, group)
-	}
-	return out
-}
-
-// UpsertClaudeGroups removes wat-managed handlers and adds cmd to a default matcher group.
-func UpsertClaudeGroups(groups []claude.MatcherGroup, cmd, agent, event, watAbs string) []claude.MatcherGroup {
-	var out []claude.MatcherGroup
-	for _, g := range groups {
-		var kept []json.RawMessage
-		for _, raw := range g.Hooks {
-			h, err := hookconfig.ParseHandler[claude.Handler](raw)
-			if err != nil {
-				kept = append(kept, raw)
-				continue
-			}
-			if h.Type == "" || h.Type == handlerTypeCommand {
-				if IsWatManagedCommand(h.Command, agent, event, watAbs) {
-					continue
-				}
-			}
-			kept = append(kept, raw)
-		}
-		if len(kept) == 0 {
-			continue
-		}
-		g.Hooks = kept
-		out = append(out, g)
-	}
-
-	added := false
-	for i := range out {
-		if out[i].Matcher == "" && len(out[i].If) == 0 {
-			raw, _ := hookconfig.MarshalHandler(claude.Handler{Type: handlerTypeCommand, Command: cmd})
-			out[i].Hooks = append(out[i].Hooks, raw)
-			added = true
-			break
-		}
-	}
-	if !added {
-		raw, _ := hookconfig.MarshalHandler(claude.Handler{Type: handlerTypeCommand, Command: cmd})
-		out = append(out, claude.MatcherGroup{Hooks: []json.RawMessage{raw}})
-	}
-	return out
-}
-
-// installFlat reconciles a Copilot or Cursor hooks.json, whose events map
-// straight to handlers.
-func installFlat(root, agent, watAbs string, events []string, deps Deps) error {
-	path := paths.ConfigPath(agent, root)
-	file, skip, err := readConfig(path, events, deps)
-	if err != nil || skip {
-		return err
-	}
-	var version int
-	var hooks map[string][]json.RawMessage
-	if err := errors.Join(file.Get(versionKey, &version), file.Get(hooksKey, &hooks)); err != nil {
-		return fmt.Errorf("parse %s: %w", path, err)
-	}
-	if version == 0 {
-		if err := file.Set(versionKey, 1); err != nil {
-			return fmt.Errorf("encode %s: %w", path, err)
-		}
-	}
-	if hooks == nil {
-		hooks = map[string][]json.RawMessage{}
-	}
-	reconcileFlatHookEvents(hooks, agent, watAbs, events, hookconfig.ParseFlatCommand, marshalFlatCommand)
-	return writeHooks(path, file, hooks, deps)
-}
-
-func reconcileFlatHookEvents(hooks map[string][]json.RawMessage, agent, watAbs string, events []string, parseCommand func(json.RawMessage) (string, bool), marshalCommand func(string) json.RawMessage) {
-	for event, handlers := range hooks {
-		var kept []json.RawMessage
-		for _, raw := range handlers {
-			command, ok := parseCommand(raw)
-			if ok && IsWatManagedAgentCommand(command, agent, watAbs) {
-				continue
-			}
-			kept = append(kept, raw)
-		}
-		if len(kept) == 0 {
-			delete(hooks, event)
-			continue
-		}
-		hooks[event] = kept
-	}
-	for _, event := range events {
-		cmd := WatHookCommand(watAbs, agent, event)
-		hooks[event] = UpsertFlatHandlers(hooks[event], cmd, agent, event, watAbs, parseCommand, marshalCommand)
-	}
-}
-
 // readConfig reads the agent config at path. skip reports that there is neither
 // a config to clean up nor an event to install, so no file is to be created.
 func readConfig(path string, events []string, deps Deps) (file hookconfig.Object, skip bool, err error) {
@@ -334,18 +192,4 @@ func writeHooks(path string, file hookconfig.Object, hooks any, deps Deps) error
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return nil
-}
-
-// UpsertFlatHandlers removes wat-managed handlers and appends a new command handler.
-func UpsertFlatHandlers(existing []json.RawMessage, cmd, agent, event, watAbs string, getCommand func(json.RawMessage) (string, bool), makeHandler func(string) json.RawMessage) []json.RawMessage {
-	var out []json.RawMessage
-	for _, raw := range existing {
-		c, ok := getCommand(raw)
-		if ok && IsWatManagedCommand(c, agent, event, watAbs) {
-			continue
-		}
-		out = append(out, raw)
-	}
-	out = append(out, makeHandler(cmd))
-	return out
 }

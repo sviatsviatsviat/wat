@@ -5,12 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 )
@@ -111,105 +109,6 @@ func statConfigs(deps Deps, configs []paths.AgentConfig) (map[string]os.FileInfo
 		}
 	}
 	return present, results
-}
-
-func agentInstall(deps Deps, agent, path, watAbs string, expected []string) []Result {
-	var results []Result
-
-	commands, err := collectWatCommands(deps, agent, path)
-	if err != nil {
-		return []Result{{
-			Group:   groupInstall,
-			Status:  Fail,
-			Message: fmt.Sprintf("%s: %v", path, err),
-			Fix:     fmt.Sprintf("run wat install --agent %s", agent),
-		}}
-	}
-
-	results = append(results, checkInstalledCommands(agent, watAbs, expected, commands)...)
-	results = append(results, checkExpectedCoverage(agent, watAbs, expected, commands)...)
-
-	if len(results) == 0 && len(expected) > 0 {
-		results = append(results, Result{
-			Group:   groupInstall,
-			Status:  Pass,
-			Message: fmt.Sprintf("%s: %d hook entries present", agent, len(expected)),
-		})
-	}
-	return results
-}
-
-func checkInstalledCommands(agent, watAbs string, expected []string, commands []installedCommand) []Result {
-	var results []Result
-	for _, entry := range commands {
-		if r, ok := validateWatCommand(entry.command); !ok {
-			results = append(results, Result{
-				Group:   groupInstall,
-				Status:  Fail,
-				Message: r,
-				Fix:     "re-run wat install or fix the command in the config file",
-			})
-			continue
-		}
-		parsedAgent, event, _ := installcfg.ParseWatFlags(entry.command)
-		if parsedAgent != agent {
-			results = append(results, Result{
-				Group:   groupInstall,
-				Status:  Warn,
-				Message: fmt.Sprintf("%s: hooks[%q] has --agent %q", agent, entry.configEvent, parsedAgent),
-				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
-			})
-		}
-		if event != entry.configEvent {
-			results = append(results, Result{
-				Group:   groupInstall,
-				Status:  Warn,
-				Message: fmt.Sprintf("%s: hooks[%q] has --event %q", agent, entry.configEvent, event),
-				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
-			})
-		}
-		if installcfg.IsWatManagedAgentCommand(entry.command, agent, watAbs) &&
-			!slices.Contains(expected, event) {
-			results = append(results, Result{
-				Group:   groupInstall,
-				Status:  Fail,
-				Message: fmt.Sprintf("%s: unregistered --event %q is still installed", agent, event),
-				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
-			})
-		}
-	}
-	return results
-}
-
-func checkExpectedCoverage(agent, watAbs string, expected []string, commands []installedCommand) []Result {
-	var results []Result
-	for _, event := range expected {
-		count := 0
-		for _, entry := range commands {
-			if installcfg.IsWatManagedCommand(entry.command, agent, event, watAbs) {
-				count++
-			}
-		}
-		switch count {
-		case 0:
-			results = append(results, Result{
-				Group:   groupInstall,
-				Status:  Warn,
-				Message: fmt.Sprintf("%s: missing hook entry for %s", agent, event),
-				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
-			})
-		case 1:
-			continue
-		default:
-			results = append(results, Result{
-				Group:   groupInstall,
-				Status:  Fail,
-				Message: fmt.Sprintf("%s: duplicate wat-managed entries for %s", agent, event),
-				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
-			})
-		}
-	}
-	return results
 }
 
 func disableAllHooks(deps Deps, path string) []Result {

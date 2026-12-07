@@ -3,9 +3,8 @@ package main
 import (
 	"flag"
 
-	"github.com/sviatsviatsviat/wat/internal/modules"
-
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
+	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 func newDoctorCmd() *subcommandRunner {

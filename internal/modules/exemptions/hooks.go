@@ -12,9 +12,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
-// moduleName names the module, and so the state file of its Stop scan.
-const moduleName = "exemptions"
-
 // Hooks returns the hooks of the exemptions module, in the order wat runs
 // them: the PreTool hook, then the Stop and SubagentStop hooks. They read
 // their rules from the settings of the module (NewSettings).
@@ -66,3 +63,6 @@ func stopRun(newRepo func(root string) consent.Repo) stop.Run {
 		}, nil
 	})
 }
+
+// moduleName names the module, and so the state file of its Stop scan.
+const moduleName = "exemptions"

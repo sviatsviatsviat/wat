@@ -1,10 +1,8 @@
 package installcfg
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
-	"unicode"
 )
 
 // ParseWatFlags extracts --agent and --event from a wat hook shell command.
@@ -58,53 +56,12 @@ func isWatHookCommand(command, watAbs string) bool {
 
 const hookCommand = "hook"
 
-// WatHookCommand builds the shell command wat install writes for an agent event.
-// Paths that contain whitespace or shell metacharacters are double-quoted with
-// escapes so host shells invoke the installed binary literally.
-func WatHookCommand(watAbs, agent, event string) string {
-	return fmt.Sprintf("%s %s --agent %s --event %s", quoteShellArg(watAbs), hookCommand, agent, event)
-}
-
 // MentionsWatCommand reports whether command looks like an entry that wat
 // install writes, "<wat> hook --agent ...". It is a
 // cheap filter for finding candidates; ParseWatFlags and the IsWatManaged
 // functions decide whether a candidate is valid.
 func MentionsWatCommand(command string) bool {
 	return strings.Contains(command, hookCommand+" --agent ")
-}
-
-func quoteShellArg(s string) string {
-	if s == "" {
-		return `""`
-	}
-	if !needsShellQuotes(s) {
-		return s
-	}
-	var b strings.Builder
-	b.Grow(len(s) + 2)
-	b.WriteByte('"')
-	for i := 0; i < len(s); i++ {
-		switch s[i] {
-		case '\\', '"', '$', '`':
-			b.WriteByte('\\')
-		}
-		b.WriteByte(s[i])
-	}
-	b.WriteByte('"')
-	return b.String()
-}
-
-func needsShellQuotes(s string) bool {
-	for _, r := range s {
-		if unicode.IsSpace(r) {
-			return true
-		}
-		switch r {
-		case '"', '\'', '$', '`', '\\', ';', '|', '&', '(', ')', '<', '>', '*', '?', '[', ']', '{', '}', '~', '#', '!':
-			return true
-		}
-	}
-	return false
 }
 
 // commandBaseName returns the final path element, treating both / and \ as

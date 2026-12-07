@@ -1,0 +1,87 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+	"text/tabwriter"
+)
+
+func run(args []string) int {
+	if len(args) == 0 {
+		_, _ = fmt.Fprint(stderr, rootUsage())
+		return exitUsage
+	}
+
+	switch args[0] {
+	case "-h", "--help", "help":
+		if len(args) == 1 {
+			_, _ = fmt.Fprint(stdout, rootUsage())
+			return exitOK
+		}
+		return subcommandHelp(args[1])
+	case "-version", "--version":
+		return runVersion()
+	}
+
+	for i := range subcommands {
+		if subcommands[i].name == args[0] {
+			return subcommands[i].newCmd().execute(args[1:])
+		}
+	}
+
+	_, _ = fmt.Fprintf(stderr, "wat: unknown command %q\n\n", args[0])
+	_, _ = fmt.Fprint(stderr, rootUsage())
+	return exitUsage
+}
+
+var subcommands = []subcommand{
+	{name: "init", summary: "create .wat/ with a config file for every module", newCmd: newInitCmd},
+	{name: "install", summary: "install the enabled modules' hooks into agent configs", newCmd: newInstallCmd},
+	{name: "hook", summary: "run the enabled modules' hooks for one agent event", newCmd: newHookCmd},
+	{name: "check", summary: "run the checks enabled in .wat/", newCmd: newCheckCmd},
+	{name: "doctor", summary: "verify the .wat/ project and the installed hook entries", newCmd: newDoctorCmd},
+	{name: "version", summary: "print the wat module / CLI version", newCmd: newVersionCmd},
+}
+
+type subcommand struct {
+	name    string
+	summary string
+	newCmd  func() *subcommandRunner
+}
+
+func subcommandHelp(name string) int {
+	for i := range subcommands {
+		if subcommands[i].name == name {
+			_, _ = fmt.Fprint(stdout, subcommands[i].newCmd().helpText())
+			return exitOK
+		}
+	}
+	_, _ = fmt.Fprintf(stderr, "wat: unknown command %q\n\n", name)
+	_, _ = fmt.Fprint(stderr, rootUsage())
+	return exitUsage
+}
+
+func rootUsage() string {
+	var b strings.Builder
+	fmt.Fprint(&b, "wat — repository checks and agent hooks for Claude Code, GitHub Copilot and Cursor\n\n")
+	fmt.Fprint(&b, "Usage:\n\n\twat <command> [arguments]\n\n")
+	fmt.Fprint(&b, "The commands are:\n\n")
+	tw := tabwriter.NewWriter(&b, 0, 0, 2, ' ', 0)
+	for i := range subcommands {
+		_, _ = fmt.Fprintf(tw, "\t%s\t%s\n", subcommands[i].name, subcommands[i].summary)
+	}
+	_ = tw.Flush()
+	fmt.Fprint(&b, "\nUse \"wat <command> -h\" for more information about a command.\n\n")
+	fmt.Fprint(&b, "Commands that need a project search upward from the current directory for a .wat/\n"+
+		"directory, which holds one <module>.toml file per enabled module. WAT_PROJECT_DIR names the\n"+
+		"directory that contains .wat/ and skips the search.\n\n")
+	fmt.Fprint(&b, "Exit codes:\n\n"+
+		"\t0\tsuccess, or a wat check with no findings\n"+
+		"\t1\tinvalid usage, a hook runtime or protocol error, a wat hook that cannot load .wat/,\n"+
+		"\t\tor a wat check with findings\n"+
+		"\t2\ta wat hook --fail-closed failure for Claude Code or Cursor, or a host denial that uses exit 2\n"+
+		"\t3\truntime failure: no project, failed install, missing version build info,\n"+
+		"\t\tinvalid .wat/ configuration, or a wat check whose check returned an error\n"+
+		"\t4\tat least one wat doctor check failed\n")
+	return b.String()
+}

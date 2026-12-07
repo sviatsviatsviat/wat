@@ -2,6 +2,7 @@ package tools
 
 import (
 	"encoding/json"
+	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
@@ -42,4 +43,30 @@ func (in Input) AsEdit() (EditInput, bool) {
 		NewString: firstNonEmpty(wire.NewString, wire.NewStr),
 		Patch:     wire.Patch,
 	}, true
+}
+
+// Canonical edit tool names accepted by [Input.AsEdit].
+const (
+	ToolEdit             = "edit"
+	ToolEditClaude       = "Edit"
+	ToolStrReplaceEditor = "str_replace_editor"
+	ToolApplyPatch       = "apply_patch"
+)
+
+func toolNameFold(got string, want ...string) bool {
+	for _, name := range want {
+		if strings.EqualFold(got, name) {
+			return true
+		}
+	}
+	return false
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }

@@ -159,3 +159,18 @@ func (in Input) AsWrite() (WriteInput, bool) {
 	}
 	return WriteInput{}, false
 }
+
+// ToolGlob is the normalized name for glob search tools.
+const ToolGlob = common.ToolGlob
+
+// ToolGrep is the normalized name for grep search tools.
+const ToolGrep = common.ToolGrep
+
+// ToolTask is the normalized name for subagent or task tools.
+const ToolTask = common.ToolTask
+
+// ToolWebFetch is the normalized name for web fetch tools.
+const ToolWebFetch = common.ToolWebFetch
+
+// ToolWebSearch is the normalized name for web search tools.
+const ToolWebSearch = common.ToolWebSearch
