@@ -32,8 +32,8 @@ func TestValidate(t *testing.T) {
 		{
 			name: "valid",
 			mods: []Module{
-				{Name: "gh", Checks: []checksapi.Check{{Name: "pr-title", Run: noop}, {Name: "labels", Run: noop}}},
-				{Name: "docs", Checks: []checksapi.Check{{Name: "pr-title", Run: noop}}},
+				{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("pr-title", "", noop), checksapi.Plain("labels", "", noop)}},
+				{Name: "docs", Checks: []checksapi.Check{checksapi.Plain("pr-title", "", noop)}},
 			},
 		},
 		{name: "empty module name", mods: []Module{{Name: ""}}, wantErr: moduleNameError},
@@ -43,24 +43,21 @@ func TestValidate(t *testing.T) {
 		{name: "duplicate module", mods: []Module{{Name: "gh"}, {Name: "gh"}}, wantErr: `module "gh" is defined more than once`},
 		{
 			name:    "empty check name",
-			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{{Run: noop}}}},
+			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("", "", noop)}}},
 			wantErr: "check name",
 		},
 		{
 			name:    "dot in check name",
-			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{{Name: "a.b", Run: noop}}}},
+			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("a.b", "", noop)}}},
 			wantErr: "check name",
 		},
 		{
 			name:    "duplicate check",
-			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{{Name: "x", Run: noop}, {Name: "x", Run: noop}}}},
+			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("x", "", noop), checksapi.Plain("x", "", noop)}}},
 			wantErr: `check "x" is defined more than once`,
 		},
-		{
-			name:    "nil Run",
-			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{{Name: "x"}}}},
-			wantErr: "no Run function",
-		},
+		{name: "zero check", mods: []Module{{Name: "gh", Checks: []checksapi.Check{{Name: "x"}}}}, wantErr: `check "x" has no run function`},
+		{name: "Plain without run", mods: []Module{{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("x", "", nil)}}}, wantErr: `check "x" has no run function`},
 		{name: "valid hooks", mods: []Module{{Name: "gh", Hooks: []common.Hook{stub(), stub()}}, {Name: "docs", Hooks: []common.Hook{stub()}}}},
 		{
 			name:    "hook without targets",
@@ -87,7 +84,7 @@ func TestValidate(t *testing.T) {
 func TestValidate_checkWithSettings(t *testing.T) {
 	c := checksapi.New("x", "", func(context.Context, *checksapi.Repo, *noKeys) error { return nil })
 	if err := Validate([]Module{{Name: "gh", Checks: []checksapi.Check{c}}}); err != nil {
-		t.Fatalf("Validate = %v, want a check without Run but with settings to be valid", err)
+		t.Fatalf("Validate = %v, want a check made by New to be valid", err)
 	}
 }
 

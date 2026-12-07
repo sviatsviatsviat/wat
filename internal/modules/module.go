@@ -69,8 +69,8 @@ func Validate(mods []Module) error {
 				return fmt.Errorf("module %q: check %q is defined more than once", m.Name, c.Name)
 			}
 			checks[c.Name] = true
-			if _, run := c.Instance(); run == nil {
-				return fmt.Errorf("module %q: check %q has no Run function", m.Name, c.Name)
+			if !c.Valid() {
+				return fmt.Errorf("module %q: check %q has no run function: make it with checksapi.New, or checksapi.Plain with a run function", m.Name, c.Name)
 			}
 		}
 

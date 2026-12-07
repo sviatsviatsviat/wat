@@ -15,15 +15,15 @@ import (
 )
 
 func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
-	failing := checksapi.Check{Name: "broken", Run: func(context.Context, *checksapi.Repo) error { return errors.New("no access") }}
-	finding := checksapi.Check{Name: "style", Run: func(_ context.Context, r *checksapi.Repo) error {
+	failing := checksapi.Plain("broken", "", func(context.Context, *checksapi.Repo) error { return errors.New("no access") })
+	finding := checksapi.Plain("style", "", func(_ context.Context, r *checksapi.Repo) error {
 		r.Fail("a.md:1", badName)
 		return nil
-	}}
-	other := checksapi.Check{Name: otherName, Run: func(_ context.Context, r *checksapi.Repo) error {
+	})
+	other := checksapi.Plain(otherName, "", func(_ context.Context, r *checksapi.Repo) error {
 		r.Fail("", "from the other module")
 		return nil
-	}}
+	})
 
 	var gotRoot string
 	var gotSettings any
@@ -37,8 +37,8 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 	})
 	settings := &modeSettings{Mode: "strict"}
 	c := &config.Config{Modules: []config.Enabled{
-		{Module: modules.Module{Name: otherName}, Checks: []config.EnabledCheck{{Check: other, Run: other.Run}}, Settings: &modeSettings{Mode: "other"}},
-		{Module: modules.Module{Name: "docs", Hooks: []common.Hook{probe}}, Checks: []config.EnabledCheck{{Check: finding, Run: finding.Run}, {Check: failing, Run: failing.Run}}, Settings: settings},
+		{Module: modules.Module{Name: otherName}, Checks: []checksapi.Check{other}, Settings: &modeSettings{Mode: "other"}},
+		{Module: modules.Module{Name: "docs", Hooks: []common.Hook{probe}}, Checks: []checksapi.Check{finding, failing}, Settings: settings},
 	}}
 
 	if got := run(t, c, `{}`); got != (result{}) {
@@ -61,13 +61,13 @@ func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 
 func TestModuleEnv_Checks(t *testing.T) {
 	ran := 0
-	ok := checksapi.Check{Name: "ok", Run: func(context.Context, *checksapi.Repo) error { ran++; return nil }}
-	bad := checksapi.Check{Name: badName, Run: func(_ context.Context, r *checksapi.Repo) error {
+	ok := checksapi.Plain("ok", "", func(context.Context, *checksapi.Repo) error { ran++; return nil })
+	bad := checksapi.Plain(badName, "", func(_ context.Context, r *checksapi.Repo) error {
 		ran++
 		r.Fail("", "partial finding")
 		return errors.New("boom")
-	}}
-	env := moduleEnv{root: "/r", module: "m", checks: []config.EnabledCheck{{Check: bad, Run: bad.Run}, {Check: ok, Run: ok.Run}}}
+	})
+	env := moduleEnv{root: "/r", module: "m", checks: []checksapi.Check{bad, ok}}
 	findings, err := env.Checks(context.Background())
 	if ran != 2 {
 		t.Fatalf("checks run = %d, want both despite the failure", ran)

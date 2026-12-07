@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
@@ -14,7 +13,7 @@ import (
 type moduleEnv struct {
 	root   string
 	module string
-	checks []config.EnabledCheck
+	checks []checksapi.Check
 	// settings is config.Enabled.Settings: nil when the module takes none.
 	settings setting.Settings
 }

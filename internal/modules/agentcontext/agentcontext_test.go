@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 const (
@@ -31,8 +32,8 @@ func TestChecks(t *testing.T) {
 	var names []string
 	for _, c := range Checks() {
 		names = append(names, c.Name)
-		if s, _ := c.Instance(); c.Run == nil || c.Summary == "" || s != nil {
-			t.Errorf("check %q: Run nil = %t, Summary = %q, settings = %v", c.Name, c.Run == nil, c.Summary, s)
+		if doc, err := setting.Write(c); !c.Valid() || c.Summary == "" || err != nil || len(doc.Entries) != 0 || len(doc.Arrays) != 0 {
+			t.Errorf("check %q: valid = %t, Summary = %q, settings doc = %+v, %v, want a summary and no settings", c.Name, c.Valid(), c.Summary, doc, err)
 		}
 	}
 	if want := []string{importCheck, "skills"}; !reflect.DeepEqual(names, want) {

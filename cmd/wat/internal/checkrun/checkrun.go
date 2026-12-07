@@ -90,16 +90,16 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 }
 
 // RunCheck runs the enabled check c of the module named moduleName against the
-// repository at root, with the settings its table configured, and returns the
+// repository at root, with the settings that Load read into c, and returns the
 // findings it reported, in the order it reported them, including those
 // reported before it failed. The error is non-nil when the
 // check returned one, and names the check ("module/check: could not check:
 // ..."). Both wat check and the Env that wat gives a hook run checks through
 // it.
-func RunCheck(ctx context.Context, root, moduleName string, c config.EnabledCheck) ([]checksapi.Finding, error) {
-	repo := checksapi.NewRepo(root, moduleName, c.Check.Name)
+func RunCheck(ctx context.Context, root, moduleName string, c checksapi.Check) ([]checksapi.Finding, error) {
+	repo := checksapi.NewRepo(root, moduleName, c.Name)
 	if err := c.Run(ctx, repo); err != nil {
-		return repo.Findings(), fmt.Errorf("%s/%s: could not check: %w", moduleName, c.Check.Name, err)
+		return repo.Findings(), fmt.Errorf("%s/%s: could not check: %w", moduleName, c.Name, err)
 	}
 	return repo.Findings(), nil
 }
@@ -113,7 +113,7 @@ func formatFinding(f checksapi.Finding) string {
 
 type selection struct {
 	module string
-	check  config.EnabledCheck
+	check  checksapi.Check
 }
 
 // selectChecks resolves args against the enabled checks of cfg. all lists
@@ -150,7 +150,7 @@ func selectChecks(cfg *config.Config, all []modules.Module, args []string) ([]se
 		if !hasCheckNamed(known[modName], checkName) {
 			return nil, fmt.Errorf("module %q has no check %q", modName, checkName)
 		}
-		if !slices.ContainsFunc(e.Checks, func(c config.EnabledCheck) bool { return c.Check.Name == checkName }) {
+		if !slices.ContainsFunc(e.Checks, func(c checksapi.Check) bool { return c.Name == checkName }) {
 			return nil, fmt.Errorf("check %s/%s is not enabled in .wat/%s%s", modName, checkName, modName, config.Ext)
 		}
 		if wantedChecks[modName] == nil {
@@ -162,7 +162,7 @@ func selectChecks(cfg *config.Config, all []modules.Module, args []string) ([]se
 	var out []selection
 	for _, m := range cfg.Modules {
 		for _, c := range m.Checks {
-			if len(args) == 0 || wholeModule[m.Module.Name] || wantedChecks[m.Module.Name][c.Check.Name] {
+			if len(args) == 0 || wholeModule[m.Module.Name] || wantedChecks[m.Module.Name][c.Name] {
 				out = append(out, selection{module: m.Module.Name, check: c})
 			}
 		}

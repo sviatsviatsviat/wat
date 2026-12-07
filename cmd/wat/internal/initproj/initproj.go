@@ -94,8 +94,7 @@ func Template(m modules.Module) (string, error) {
 			b.WriteString("# " + oneLine(c.Summary) + "\n")
 		}
 		b.WriteString("[checks." + c.Name + "]\nenabled = true\n")
-		s, _ := c.Instance()
-		keys, err := render("check "+c.Name, "checks."+c.Name, s)
+		keys, err := render("check "+c.Name, "checks."+c.Name, c)
 		if err != nil {
 			return "", err
 		}
@@ -112,12 +111,9 @@ func Template(m modules.Module) (string, error) {
 }
 
 // render returns the TOML of the settings s, at their defaults, of the table
-// named table. It is empty when s is nil, a check without settings. what names
-// the owner in an error.
+// named table. It is empty when s binds no key, as for a check made by
+// checksapi.Plain. what names the owner in an error.
 func render(what, table string, s setting.Settings) (string, error) {
-	if s == nil {
-		return "", nil
-	}
 	doc, err := setting.Write(s)
 	if err != nil {
 		return "", fmt.Errorf("%s settings: %w", what, err)

@@ -230,10 +230,10 @@ var runCases = []runCase{
 
 func TestRun_passesRootToChecks(t *testing.T) {
 	var gotRoot string
-	mods := []modules.Module{{Name: moduleAlpha, Checks: []checksapi.Check{{Name: "root", Run: func(_ context.Context, repo *checksapi.Repo) error {
+	mods := []modules.Module{{Name: moduleAlpha, Checks: []checksapi.Check{checksapi.Plain("root", "", func(_ context.Context, repo *checksapi.Repo) error {
 		gotRoot = repo.Root
 		return nil
-	}}}}}
+	})}}}
 	deps, _, errOut := setup(t, map[string]string{alphaTOML: "[checks.root]\nenabled = true\n"}, mods)
 	root := deps.Project.Getenv(project.ProjectDirEnv)
 

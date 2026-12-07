@@ -11,6 +11,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
@@ -34,10 +35,10 @@ func runSize(_ context.Context, _ *checksapi.Repo, o *sampleOptions) error {
 }
 
 // optionsOf runs the enabled size check c and returns the settings it ran with.
-func optionsOf(t *testing.T, c EnabledCheck) *sampleOptions {
+func optionsOf(t *testing.T, c checksapi.Check) *sampleOptions {
 	t.Helper()
 	loadedOptions = nil
-	if err := c.Run(context.Background(), checksapi.NewRepo(t.TempDir(), "gh", c.Check.Name)); err != nil {
+	if err := c.Run(context.Background(), checksapi.NewRepo(t.TempDir(), "gh", c.Name)); err != nil {
 		t.Fatal(err)
 	}
 	return loadedOptions
@@ -47,10 +48,10 @@ func testModules() []modules.Module {
 	return []modules.Module{
 		{
 			Name:   "gh",
-			Checks: []checksapi.Check{{Name: "pr-title", Run: run}, {Name: "labels", Run: run}, checksapi.New("size", "", runSize)},
+			Checks: []checksapi.Check{checksapi.Plain("pr-title", "", run), checksapi.Plain("labels", "", run), checksapi.New("size", "", runSize)},
 			Hooks:  []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}},
 		},
-		{Name: "docs", Checks: []checksapi.Check{{Name: "links", Run: run}}, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
+		{Name: "docs", Checks: []checksapi.Check{checksapi.Plain("links", "", run)}, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
 		{Name: "bare"},
 	}
 }
@@ -76,7 +77,7 @@ func summary(cfg *Config) []string {
 	for _, m := range cfg.Modules {
 		names := make([]string, len(m.Checks))
 		for i, c := range m.Checks {
-			names[i] = c.Check.Name
+			names[i] = c.Name
 		}
 		out = append(out, m.Module.Name+": "+strings.Join(names, " "))
 	}
@@ -296,8 +297,8 @@ func TestLoad_options(t *testing.T) {
 				t.Fatalf("Load: %v", err)
 			}
 			got := cfg.Modules[0].Checks[0]
-			if opts := optionsOf(t, got); got.Check.Name != "size" || !reflect.DeepEqual(opts, tt.want) {
-				t.Fatalf("check %s options = %+v, want %+v", got.Check.Name, opts, tt.want)
+			if opts := optionsOf(t, got); got.Name != "size" || !reflect.DeepEqual(opts, tt.want) {
+				t.Fatalf("check %s options = %+v, want %+v", got.Name, opts, tt.want)
 			}
 		})
 	}
@@ -308,8 +309,8 @@ func TestLoad_options(t *testing.T) {
 			t.Fatal(err)
 		}
 		got := cfg.Modules[0].Checks[0]
-		if s, _ := got.Check.Instance(); s != nil || got.Run == nil {
-			t.Fatalf("settings = %v, run nil = %t, want no settings and a run function", s, got.Run == nil)
+		if doc, err := setting.Write(got); err != nil || len(doc.Entries) != 0 || len(doc.Arrays) != 0 || !got.Valid() {
+			t.Fatalf("settings doc = %+v, %v, valid = %t, want no settings and a valid check", doc, err, got.Valid())
 		}
 	})
 	t.Run("a disabled check is not enabled whatever its options", func(t *testing.T) {
