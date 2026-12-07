@@ -88,7 +88,7 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/setting`
 
-`internal/setting` is how a check, or a module for its hooks, owns the mapping between its settings struct and its TOML table. The struct implements `Settings`, whose `Bind` method declares each key in the style of the standard `flag` package: the key, a pointer to the field, the default, a one-line description and the checks that reject a value. wat runs `Bind` in three modes: to set the defaults, to read a `Table` that a TOML parser produced, and to write the `Doc` that `wat init` renders, so reading and writing cannot drift apart and the loader knows no field. The package uses reflection nowhere and imports only the standard library; the TOML parser, which turns file text into a `Table` and renders a `Doc`, stays in `cmd/wat/internal/config`. A rule that module code owns, such as a glob or a regular expression, stays in the module package and reaches the binding as a check function.
+`internal/setting` is the contract between a settings struct and the configuration: a check, or a module for its hooks, owns the mapping of its struct to its TOML table through the struct's `Bind`, so the loader knows no field, and only `cmd/wat/internal/config` converts between TOML text and the package's `Table` and `Doc`. `go doc ./internal/setting` describes the bindings and modes.
 
 ### `internal/modules` and `internal/checksapi`
 

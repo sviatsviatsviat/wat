@@ -82,12 +82,8 @@ func TestNew_setsDefaults(t *testing.T) {
 	}
 }
 
-func TestDefaults_replacesAndDoesNotShare(t *testing.T) {
-	s := sample{Max: 9, Globs: []string{"other"}}
-	setting.Defaults(&s)
-	if want := wantDefaults(); !reflect.DeepEqual(s, want) {
-		t.Errorf("Defaults = %+v, want %+v", s, want)
-	}
+func TestNew_doesNotShareDefaults(t *testing.T) {
+	s := setting.New[sample]()
 	s.Globs[0] = changed
 	if again := setting.New[sample](); again.Globs[0] != "g" {
 		t.Errorf("a default slice is shared: %v", again.Globs)

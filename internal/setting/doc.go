@@ -18,7 +18,7 @@
 //	}
 //
 // Bind runs in three modes that share its bindings, so reading and writing
-// cannot drift apart. New and Defaults set every key to its default. Read
+// cannot drift apart. New sets every key to its default. Read
 // fills the struct from a Table and reports every key that Bind did not bind,
 // every value of the wrong type and every failed check. Write returns the Doc
 // of the struct's current values, which wat init renders as TOML.

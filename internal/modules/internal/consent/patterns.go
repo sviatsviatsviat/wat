@@ -24,8 +24,9 @@ func PatternCheck(pattern string) error {
 }
 
 // CompileAll compiles each pattern, in order. A guard calls it on settings
-// that Validate accepted, so an error means the settings skipped Validate and
-// the guard must fail, not match nothing.
+// that setting.Read loaded, whose Bind checked each pattern with PatternCheck,
+// so an error means the settings were not read through Bind and the guard must
+// fail, not match nothing.
 func CompileAll(patterns []string) ([]*regexp.Regexp, error) {
 	out := make([]*regexp.Regexp, 0, len(patterns))
 	for _, p := range patterns {
