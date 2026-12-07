@@ -35,7 +35,7 @@ func (c *subcommandRunner) execute(args []string) int {
 		return exitUsage
 	}
 
-	if code := validateSharedFlags(c.name, c.shared); code != exitOK {
+	if code := c.shared.validate(c.name); code != exitOK {
 		return code
 	}
 
