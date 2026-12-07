@@ -13,17 +13,34 @@ import (
 )
 
 const (
-	callRoot = "/repo"
 	aFile    = "src/a.ts"
 	oldText  = "old\n"
 	newText  = "new\n"
-	abFile   = "/repo/src/a.ts"
 	editTool = "edit"
 	content  = "content"
 	filePath = "file_path"
 	oldKey   = "old_string"
 	newKey   = "new_string"
 )
+
+// callRoot is the repository root of the tests and abFile the absolute path of
+// aFile below it, both absolute on every platform: a Unix-style /repo has no
+// volume on Windows. consenttest.Abs would do the same, but consenttest imports
+// this package.
+var (
+	callRoot = abs("/repo")
+	abFile   = filepath.Join(callRoot, aFile)
+)
+
+// abs returns the absolute path of the slash-separated path p, which on Windows
+// takes the volume of the working directory.
+func abs(p string) string {
+	a, err := filepath.Abs(filepath.FromSlash(p))
+	if err != nil {
+		panic(err)
+	}
+	return a
+}
 
 // toolEvent returns a PreTool event for the native tool with the JSON input.
 func toolEvent(cwd, native string, input any) pretool.Event {
@@ -40,7 +57,7 @@ func toolEvent(cwd, native string, input any) pretool.Event {
 // files returns the ReadFunc over a map of root-relative paths to text.
 func files(m map[string]string) ReadFunc {
 	return func(root, rel string) (string, error) {
-		if root != filepath.FromSlash(callRoot) {
+		if root != callRoot {
 			return "", errors.New("wrong root " + root)
 		}
 		return m[rel], nil
@@ -61,7 +78,7 @@ func TestCallOf(t *testing.T) {
 		},
 		{
 			name:  "a relative path is resolved against the working directory",
-			event: toolEvent("/repo/src", "Edit", map[string]any{filePath: "a.ts", oldKey: "a", newKey: "b"}),
+			event: toolEvent(filepath.Join(callRoot, "src"), "Edit", map[string]any{filePath: "a.ts", oldKey: "a", newKey: "b"}),
 			want:  &Call{Tool: editTool, Path: aFile, Removed: "a", Added: "b"},
 		},
 		{
@@ -81,7 +98,7 @@ func TestCallOf(t *testing.T) {
 		},
 		{
 			name:  "a Write of a new file removes nothing",
-			event: toolEvent("", "Write", map[string]any{filePath: "/repo/b.ts", content: newText}),
+			event: toolEvent("", "Write", map[string]any{filePath: filepath.Join(callRoot, "b.ts"), content: newText}),
 			want:  &Call{Tool: "write", Path: "b.ts", Added: newText},
 		},
 		{
@@ -89,9 +106,9 @@ func TestCallOf(t *testing.T) {
 			event: toolEvent("", "Bash", map[string]any{"command": "go get x"}),
 			want:  &Call{Tool: "bash", Command: "go get x"},
 		},
-		{name: "a path outside the root", event: toolEvent("", "Write", map[string]any{filePath: "/other/a.ts", content: "x"})},
-		{name: "a path that climbs out of the root", event: toolEvent("/repo", "Write", map[string]any{filePath: "../a.ts", content: "x"})},
-		{name: "the root itself", event: toolEvent("", "Write", map[string]any{filePath: "/repo", content: "x"})},
+		{name: "a path outside the root", event: toolEvent("", "Write", map[string]any{filePath: abs("/other/a.ts"), content: "x"})},
+		{name: "a path that climbs out of the root", event: toolEvent(callRoot, "Write", map[string]any{filePath: "../a.ts", content: "x"})},
+		{name: "the root itself", event: toolEvent("", "Write", map[string]any{filePath: callRoot, content: "x"})},
 		{name: "an edit without a path", event: toolEvent("", "Edit", map[string]any{oldKey: "a", newKey: "b"})},
 		{name: "another tool", event: toolEvent("", "Read", map[string]any{filePath: abFile})},
 		{name: "a bash call without a command", event: toolEvent("", "Bash", map[string]any{})},
@@ -99,7 +116,7 @@ func TestCallOf(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := CallOf(current, filepath.FromSlash(callRoot), tt.event)
+			got, err := CallOf(current, callRoot, tt.event)
 			if err != nil {
 				t.Fatalf("CallOf: %v", err)
 			}
@@ -112,12 +129,12 @@ func TestCallOf(t *testing.T) {
 
 func TestCallOf_readError(t *testing.T) {
 	fail := func(string, string) (string, error) { return "", errors.New("denied") }
-	_, err := CallOf(fail, callRoot, toolEvent("", "Write", map[string]any{filePath: "/repo/a.ts", content: "x"}))
+	_, err := CallOf(fail, callRoot, toolEvent("", "Write", map[string]any{filePath: filepath.Join(callRoot, "a.ts"), content: "x"}))
 	if err == nil {
 		t.Fatal("CallOf = nil error, want the read error")
 	}
 	// An Edit with strings reads nothing, so a failing read does not matter.
-	if _, err := CallOf(fail, callRoot, toolEvent("", "Edit", map[string]any{filePath: "/repo/a.ts", oldKey: "a"})); err != nil {
+	if _, err := CallOf(fail, callRoot, toolEvent("", "Edit", map[string]any{filePath: filepath.Join(callRoot, "a.ts"), oldKey: "a"})); err != nil {
 		t.Fatalf("CallOf for an Edit with strings: %v", err)
 	}
 }

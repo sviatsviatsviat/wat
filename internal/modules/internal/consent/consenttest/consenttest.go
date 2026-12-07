@@ -21,8 +21,21 @@ import (
 )
 
 // RepoRoot is the slash-separated path of the repository root that Env reports
-// and the events of ToolEvent and Edit name.
+// and the events of ToolEvent and Edit name. Pass it through Abs for the path
+// of the platform.
 const RepoRoot = "/repo"
+
+// Abs returns the absolute path of the slash-separated path p in the form of
+// the platform. A path that starts with a slash has no volume on Windows, which
+// takes the one of the working directory, so only Abs makes it a path that the
+// guards treat as absolute. It panics when the working directory is unknown.
+func Abs(p string) string {
+	a, err := filepath.Abs(filepath.FromSlash(p))
+	if err != nil {
+		panic(err)
+	}
+	return a
+}
 
 // ToolEvent returns a PreTool event for the native tool with the input. It
 // panics when the input cannot be encoded as JSON.
@@ -37,7 +50,7 @@ func ToolEvent(native string, input map[string]any) pretool.Event {
 // Edit returns the PreTool event of an Edit of the file at the slash-separated
 // path below RepoRoot that replaces oldText with newText.
 func Edit(path, oldText, newText string) pretool.Event {
-	return ToolEvent("Edit", map[string]any{"file_path": filepath.FromSlash(RepoRoot + "/" + path), "old_string": oldText, "new_string": newText})
+	return ToolEvent("Edit", map[string]any{"file_path": Abs(RepoRoot + "/" + path), "old_string": oldText, "new_string": newText})
 }
 
 // AssertAsk runs the PreTool run for the settings and event as the subtest

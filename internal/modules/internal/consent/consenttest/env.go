@@ -2,7 +2,6 @@ package consenttest
 
 import (
 	"context"
-	"path/filepath"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
@@ -10,8 +9,8 @@ import (
 // Env is a common.Env whose root is RepoRoot and whose settings are Value.
 type Env struct{ Value any }
 
-// Root returns RepoRoot in the path form of the platform.
-func (Env) Root() string { return filepath.FromSlash(RepoRoot) }
+// Root returns RepoRoot as an absolute path of the platform.
+func (Env) Root() string { return Abs(RepoRoot) }
 
 // Settings returns Value.
 func (e Env) Settings() any { return e.Value }

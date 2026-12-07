@@ -3,7 +3,6 @@ package exemptions
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -57,14 +56,14 @@ func TestPreToolRun(t *testing.T) {
 		},
 		{
 			name: "a Write that drops the lines of a module file", settings: NewSettings().(*settings),
-			event: consenttest.ToolEvent("Write", map[string]any{filePath: filepath.FromSlash(repoRoot + "/" + filesTOML), content: ""}),
+			event: consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/" + filesTOML), content: ""}),
 			want:  `Exemption guard: the change removes "[checks.size]", "enabled = true" from .wat/files.toml` + askTail,
 		},
 		{name: "a harmless edit", settings: jsSettings(), event: consenttest.Edit("src/a.ts", "a();", "b();")},
-		{name: "a Write that keeps the lines", settings: NewSettings().(*settings), event: consenttest.ToolEvent("Write", map[string]any{filePath: filepath.FromSlash(repoRoot + "/" + filesTOML), content: "[checks.size]\nenabled = true\nmax-kib = 1\n"})},
+		{name: "a Write that keeps the lines", settings: NewSettings().(*settings), event: consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/" + filesTOML), content: "[checks.size]\nenabled = true\nmax-kib = 1\n"})},
 		{name: "a shell command", settings: jsSettings(), event: consenttest.ToolEvent("Bash", map[string]any{"command": "echo '// eslint-disable' >> src/a.ts"})},
-		{name: "a file outside the repository", settings: jsSettings(), event: consenttest.ToolEvent("Edit", map[string]any{filePath: filepath.FromSlash("/elsewhere/a.ts"), "old_string": "a", "new_string": "// eslint-disable"})},
-		{name: "another tool", settings: jsSettings(), event: consenttest.ToolEvent("Read", map[string]any{filePath: filepath.FromSlash(repoRoot + "/src/a.ts")})},
+		{name: "a file outside the repository", settings: jsSettings(), event: consenttest.ToolEvent("Edit", map[string]any{filePath: consenttest.Abs("/elsewhere/a.ts"), "old_string": "a", "new_string": "// eslint-disable"})},
+		{name: "another tool", settings: jsSettings(), event: consenttest.ToolEvent("Read", map[string]any{filePath: consenttest.Abs(repoRoot + "/src/a.ts")})},
 	}
 	for _, tt := range tests {
 		consenttest.AssertAsk(t, tt.name, preToolRun(current), tt.settings, tt.event, tt.want)
@@ -74,7 +73,7 @@ func TestPreToolRun(t *testing.T) {
 func TestPreToolRun_errors(t *testing.T) {
 	boom := errors.New("boom")
 	failing := func(string, string) (string, error) { return "", boom }
-	write := consenttest.ToolEvent("Write", map[string]any{filePath: filepath.FromSlash(repoRoot + "/a.ts"), content: "x"})
+	write := consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/a.ts"), content: "x"})
 
 	if _, err := preToolRun(failing)(context.Background(), consenttest.Env{Value: jsSettings()}, write); !errors.Is(err, boom) {
 		t.Errorf("a file that cannot be read: error = %v, want %v", err, boom)
