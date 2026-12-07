@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -50,7 +51,7 @@ func ToolEvent(native string, input map[string]any) pretool.Event {
 // Edit returns the PreTool event of an Edit of the file at the slash-separated
 // path below RepoRoot that replaces oldText with newText.
 func Edit(path, oldText, newText string) pretool.Event {
-	return ToolEvent("Edit", map[string]any{"file_path": Abs(RepoRoot + "/" + path), "old_string": oldText, "new_string": newText})
+	return ToolEvent("Edit", map[string]any{"file_path": Abs(fmt.Sprintf("%s/%s", RepoRoot, path)), "old_string": oldText, "new_string": newText})
 }
 
 // AssertAsk runs the PreTool run for the settings and event as the subtest

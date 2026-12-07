@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -19,7 +20,7 @@ func checkHook(t *testing.T, spec hookSpec, manifest common.Manifest, rows []Hoo
 	}
 	var want []string
 	for _, row := range rows {
-		want = append(want, targets[0].Agent+"/"+row.Native)
+		want = append(want, fmt.Sprintf("%s/%s", targets[0].Agent, row.Native))
 	}
 	requireTargets(t, hook(nil), want...)
 	for _, row := range rows {
@@ -56,7 +57,7 @@ func requireTargets(t *testing.T, h common.Hook, want ...string) {
 	t.Helper()
 	var got []string
 	for _, target := range h.Targets() {
-		got = append(got, target.Agent+"/"+target.Event)
+		got = append(got, fmt.Sprintf("%s/%s", target.Agent, target.Event))
 	}
 	slices.Sort(got)
 	want = slices.Sorted(slices.Values(want))

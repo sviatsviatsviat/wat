@@ -24,13 +24,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if code, done := cli.Parse(fs, args); done {
 		return code
 	}
-	if fs.NArg() > 1 || limits.MinHelpers < 1 || limits.MinLines < 1 {
+	if limits.MinHelpers < 1 || limits.MinLines < 1 {
 		fs.Usage()
 		return cli.ExitFailure
 	}
-	dir := "."
-	if fs.NArg() == 1 {
-		dir = fs.Arg(0)
+	dir, ok := cli.Dir(fs)
+	if !ok {
+		return cli.ExitFailure
 	}
 	findings, err := cohesion.Find(dir, limits)
 	if err == nil && *fix {

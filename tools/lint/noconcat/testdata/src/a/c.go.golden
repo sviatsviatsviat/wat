@@ -1,0 +1,7 @@
+package a
+
+import "fmt"
+
+func bare(a string) string {
+	return fmt.Sprintf("<%s>", a) // want `string concatenation`
+}

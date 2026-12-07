@@ -23,7 +23,7 @@ const (
 // release returns a release section with one entry, headed with the version
 // and a date.
 func release(version string) []string {
-	return []string{"## [" + version + "] - 2026-01-02", "", "### Added", "", "- A thing."}
+	return []string{fmt.Sprintf("## [%s] - 2026-01-02", version), "", "### Added", "", "- A thing."}
 }
 
 // lines joins the groups of lines into one changelog, ending in a newline.
@@ -55,7 +55,7 @@ func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
 func findings(repo *checksapi.Repo) []string {
 	var out []string
 	for _, f := range repo.Findings() {
-		out = append(out, f.Where+": "+f.Message)
+		out = append(out, fmt.Sprintf("%s: %s", f.Where, f.Message))
 	}
 	return out
 }

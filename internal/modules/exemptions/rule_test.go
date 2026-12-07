@@ -96,8 +96,10 @@ func TestRule_suppression(t *testing.T) {
 		{name: "a removed ignore line", path: prettierIgnore, removed: "dist\nout", added: "dist"},
 
 		// Config files.
-		{name: "a weakening value that was already there", path: eslintConfig, removed: `rule: "off",`, added: `rule: "off",` + "\nother: 1,"},
-		{name: "a new weakening value", path: "tsconfig.base.json", removed: `"strict": true`, added: `"strict": true` + "\n" + `"noUnused": false`, want: `a weakening value in tsconfig.base.json: "noUnused": false`},
+		{name: "a weakening value that was already there", path: eslintConfig, removed: `rule: "off",`, added: `rule: "off",
+other: 1,`},
+		{name: "a new weakening value", path: "tsconfig.base.json", removed: `"strict": true`, added: `"strict": true
+"noUnused": false`, want: `a weakening value in tsconfig.base.json: "noUnused": false`},
 		{name: "a dropped quoted value", path: eslintConfig, removed: `files: ["src/**", 'lib/**']`, added: `files: ["src/**"]`, want: `the change removes "lib/**" from eslint.config.js`},
 		{name: "a value kept", path: eslintConfig, removed: `files: ["a", "b"]`, added: `files: ["b", "a", "c"]`},
 		{name: "at most three dropped values are named", path: eslintConfig, removed: `"a" "b" "c" "d"`, want: `removes "a", "b", "c" from eslint.config.js`},

@@ -168,9 +168,10 @@ func TestWatCheck_docsAndFilesModules(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	want := "docs/links: README.md:1: broken link docs/plan.md\n" +
-		"docs/links: untracked-new.md:1: broken link gone.md\n" +
-		"files/size: fixture.bin: 513 KiB is over the 512 KiB limit\n"
+	want := `docs/links: README.md:1: broken link docs/plan.md
+docs/links: untracked-new.md:1: broken link gone.md
+files/size: fixture.bin: 513 KiB is over the 512 KiB limit
+`
 	if stdout != want || stderr != "" {
 		t.Fatalf("stdout = %q, stderr = %q, want stdout %q", stdout, stderr, want)
 	}
@@ -186,8 +187,9 @@ func TestWatCheck_changelogFormatOptions(t *testing.T) {
 	gitRepo(t, dir, "init", "--quiet")
 	gitRepo(t, dir, "add", ".")
 
-	wantFindings(t, dir, "changelog/format: CHANGELOG.md:5: release 1.0.0 has no entries\n"+
-		"changelog/format: CHANGELOG.md:7: \"## [0.9.0] - 2026-01-01\" must be \"## [vX.Y.Z] - YYYY-MM-DD\"\n")
+	wantFindings(t, dir, `changelog/format: CHANGELOG.md:5: release 1.0.0 has no entries
+changelog/format: CHANGELOG.md:7: "## [0.9.0] - 2026-01-01" must be "## [vX.Y.Z] - YYYY-MM-DD"
+`)
 }
 
 // wantFindings runs wat check in dir and fails the test unless it exits 1 and

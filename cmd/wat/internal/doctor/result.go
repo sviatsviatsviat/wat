@@ -62,12 +62,17 @@ func PrintResult(w io.Writer, r Result, color bool) {
 	label, ansi := statusLabel(r.Status)
 	prefix := fmt.Sprintf("%-4s", label)
 	if color && ansi != "" {
-		prefix = ansi + prefix + ansiReset
+		prefix = paint(prefix, ansi)
 	}
 	_, _ = fmt.Fprintf(w, "%s  %-9s  %s\n", prefix, r.Group, r.Message)
 	if r.Fix != "" {
 		_, _ = fmt.Fprintf(w, "      fix: %s\n", r.Fix)
 	}
+}
+
+// paint wraps text in the ANSI color and its reset.
+func paint(text, color string) string {
+	return fmt.Sprintf("%s%s%s", color, text, ansiReset)
 }
 
 func statusLabel(s Status) (label, color string) {
@@ -90,7 +95,7 @@ func PrintFailureSummary(w io.Writer, failCount int, color bool) {
 	}
 	msg := fmt.Sprintf("wat doctor: %d check(s) failed", failCount)
 	if color {
-		msg = ansiRed + msg + ansiReset
+		msg = paint(msg, ansiRed)
 	}
 	_, _ = fmt.Fprintf(w, "\n%s\n", msg)
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -272,13 +273,14 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 	for _, tt := range tests {
 		for _, a := range agents {
 			for _, failClosed := range []bool{false, true} {
-				name := tt.name + " " + a.agent
+				var name strings.Builder
+				fmt.Fprintf(&name, "%s %s", tt.name, a.agent)
 				want := ExitError
 				if failClosed {
-					name += " fail-closed"
+					name.WriteString(" fail-closed")
 					want = a.wantClosed
 				}
-				t.Run(name, func(t *testing.T) {
+				t.Run(name.String(), func(t *testing.T) {
 					cfg := Config{Agent: a.agent, Event: a.event, FailClosed: failClosed}
 					got := runHook(t, tt.dir(t), cfg, stopPayload, portableFollowUp("one"))
 					if got.code != want {

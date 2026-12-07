@@ -28,7 +28,7 @@ const (
 // which the file_path is relative to the repository root.
 func toolEvent(native string, input map[string]any) pretool.Event {
 	if p, ok := input[filePath].(string); ok {
-		input[filePath] = consenttest.Abs(repoRoot + "/" + p)
+		input[filePath] = consenttest.Abs(fmt.Sprintf("%s/%s", repoRoot, p))
 	}
 	raw, err := json.Marshal(input)
 	if err != nil {

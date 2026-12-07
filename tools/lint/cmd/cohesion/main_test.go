@@ -93,19 +93,7 @@ func TestRun(t *testing.T) {
 				}
 				args = append(args, moduletest.Write(t, files))
 			}
-			var stdout, stderr strings.Builder
-			code := run(args, &stdout, &stderr)
-			if code != tc.code || !holds(stdout.String(), tc.stdout) || !holds(stderr.String(), tc.stderr) {
-				t.Errorf("run = %d, stdout %q, stderr %q", code, &stdout, &stderr)
-			}
+			moduletest.CheckRun(t, run, args, tc.code, tc.stdout, tc.stderr)
 		})
 	}
-}
-
-// holds reports whether got contains want, or is empty when want is.
-func holds(got, want string) bool {
-	if want == "" {
-		return got == ""
-	}
-	return strings.Contains(got, want)
 }

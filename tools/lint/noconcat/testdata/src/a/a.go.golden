@@ -1,0 +1,65 @@
+package a
+
+import (
+	"fmt"
+	"os"
+	"strings"
+)
+
+const dir = "docs"
+
+const joined = "a/" + dir + "/b"
+
+type name string
+
+func (name) String() string { return "other" }
+
+type id string
+
+type writer struct{}
+
+func (writer) WriteString(string) {}
+
+func allowed(a, b string, n int) {
+	fmt.Println(a+b, dir+"/", "x "+a, n+1+n)
+	fmt.Println("see " + dir + " now")
+	fmt.Println("one " + "two " + a)
+}
+
+func fixed(a, b string, n name, i id) {
+	fmt.Println(fmt.Sprintf("%s: %s", a, b)) // want `string concatenation of 3 or more operands`
+	fmt.Println(fmt.Sprintf("100%% %s%%s", a)) // want `string concatenation`
+	fmt.Println(fmt.Sprintf("'%s/%s", a, b)) // want `string concatenation`
+	fmt.Println(fmt.Sprintf("see %s%s", dir, a)) // want `string concatenation`
+	fmt.Println(fmt.Sprintf(`\d %s %s`, a, b)) // want `string concatenation`
+	fmt.Println("n=" + n + ";") // want `string concatenation`
+	fmt.Println(fmt.Sprintf("n=%s;", string(n))) // want `string concatenation`
+	fmt.Println(fmt.Sprintf("one two %s!", a)) // want `string concatenation`
+	fmt.Println(fmt.Sprintf("<%s>", strings.ToUpper(a))) // want `string concatenation`
+	_ = i
+}
+
+func writers(a string, p *strings.Builder) {
+	var v strings.Builder
+	fmt.Fprintf(&v, "# %s\n", a) // want `string concatenation`
+	fmt.Fprintf(p, "# %s\n", a) // want `string concatenation`
+	fmt.Fprintf(os.Stdout, "# %s\n", a) // want `string concatenation`
+	var w writer
+	w.WriteString(fmt.Sprintf("# %s\n", a)) // want `string concatenation`
+}
+
+func reportedOnly(a string, i id) {
+	var typed id = "<" + i + ">" // want `string concatenation`
+	commented := "<" + // want `string concatenation`
+		a + ">"
+	fmt.Println(typed, commented)
+}
+
+func shadowed(a string) string {
+	fmt := a
+	return "<" + fmt + ">" // want `string concatenation`
+}
+
+func nested(a string) {
+	fmt.Println(fmt.Sprintf("<%s>", strings.ToUpper("["+a+"]"))) // want `string concatenation` `string concatenation`
+}

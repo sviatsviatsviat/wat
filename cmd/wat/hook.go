@@ -33,17 +33,19 @@ func newHookCmd() *subcommandRunner {
 	return &subcommandRunner{
 		name:    "hook",
 		summary: "run the enabled modules' hooks for one agent event",
-		long: "Run the hooks of the modules that the repository's .wat/<module>.toml files enable, for\n" +
-			"one native event that an agent reports, reading the event payload from stdin.\n\n" +
-			"Installed commands pass --agent and --event, and both are required. wat reads the payload once,\n" +
-			"runs every hook that handles the event in module order, merges their responses, writes one\n" +
-			"response to stdout and exits with the agent's code. An event that no hook of an enabled module handles writes\n" +
-			"no response, warns on stderr and exits 0.\n\n" +
-			"A hook, decode, merge or encode error exits 1, which Claude Code and Cursor treat as fail-open, and\n" +
-			"so does a missing .wat/ directory or invalid configuration. With --fail-closed these failures exit\n" +
-			"with the agent's deny code instead: 2 for Claude Code and Cursor. Copilot blocks on exit 1 and\n" +
-			"treats exit 2 as a warning, so for Copilot the flag changes nothing. The codes of a successful run\n" +
-			"are unchanged.",
+		long: `Run the hooks of the modules that the repository's .wat/<module>.toml files enable, for
+one native event that an agent reports, reading the event payload from stdin.
+
+Installed commands pass --agent and --event, and both are required. wat reads the payload once,
+runs every hook that handles the event in module order, merges their responses, writes one
+response to stdout and exits with the agent's code. An event that no hook of an enabled module handles writes
+no response, warns on stderr and exits 0.
+
+A hook, decode, merge or encode error exits 1, which Claude Code and Cursor treat as fail-open, and
+so does a missing .wat/ directory or invalid configuration. With --fail-closed these failures exit
+with the agent's deny code instead: 2 for Claude Code and Cursor. Copilot blocks on exit 1 and
+treats exit 2 as a warning, so for Copilot the flag changes nothing. The codes of a successful run
+are unchanged.`,
 		fs:     fs,
 		shared: shared,
 		run: func() int {

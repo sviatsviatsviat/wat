@@ -138,7 +138,7 @@ func (b *Binder) Enum(key string, p *string, def, doc string, allowed ...string)
 		}
 		list := strings.Join(quoted, ", ")
 		if n := len(quoted); n > 1 {
-			list = strings.Join(quoted[:n-1], ", ") + " or " + quoted[n-1]
+			list = fmt.Sprintf("%s or %s", strings.Join(quoted[:n-1], ", "), quoted[n-1])
 		}
 		return fmt.Errorf("must be %s, not %q", list, v)
 	})
@@ -235,7 +235,7 @@ func (b *Binder) join(key string) string {
 	case key == "":
 		return b.path
 	}
-	return b.path + "." + key
+	return fmt.Sprintf("%s.%s", b.path, key)
 }
 
 // fail records err, which is nil for no error, at the path of key. An error

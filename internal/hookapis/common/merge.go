@@ -90,7 +90,7 @@ func JoinContextStrings(existing, add string) string {
 	case add == "":
 		return existing
 	default:
-		return existing + "\n\n" + add
+		return fmt.Sprintf("%s\n\n%s", existing, add)
 	}
 }
 

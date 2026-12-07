@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -37,11 +38,12 @@ func buildWat(t *testing.T) string {
 			return
 		}
 		watBinaryDir = dir
-		name := "wat"
+		var name strings.Builder
+		name.WriteString("wat")
 		if runtime.GOOS == "windows" {
-			name += ".exe"
+			name.WriteString(".exe")
 		}
-		watBinaryPath = filepath.Join(dir, name)
+		watBinaryPath = filepath.Join(dir, name.String())
 		cmd := exec.Command("go", "build", "-buildvcs=true",
 			"-ldflags", "-X github.com/sviatsviatsviat/wat/cmd/wat/internal/modver.Override=v0.0.0-e2e-000000000000",
 			"-o", watBinaryPath, "./cmd/wat")
@@ -84,7 +86,7 @@ func runWatWithStdin(t *testing.T, binary, dir string, stdin io.Reader, args ...
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(),
 		"WAT_PROJECT_DIR="+dir,
-		"PATH="+filepath.Dir(binary)+string(os.PathListSeparator)+os.Getenv("PATH"),
+		fmt.Sprintf("PATH=%s%s%s", filepath.Dir(binary), string(os.PathListSeparator), os.Getenv("PATH")),
 	)
 	cmd.Stdin = stdin
 

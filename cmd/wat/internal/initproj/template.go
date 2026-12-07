@@ -28,9 +28,9 @@ func Template(m modules.Module) (string, error) {
 	for _, c := range m.Checks {
 		b.WriteString("\n")
 		if c.Summary != "" {
-			b.WriteString("# " + oneLine(c.Summary) + "\n")
+			fmt.Fprintf(&b, "# %s\n", oneLine(c.Summary))
 		}
-		b.WriteString("[checks." + c.Name + "]\nenabled = true\n")
+		fmt.Fprintf(&b, "[checks.%s]\nenabled = true\n", c.Name)
 		keys, err := render("check "+c.Name, "checks."+c.Name, c)
 		if err != nil {
 			return "", err

@@ -47,6 +47,19 @@ func Parse(fs *flag.FlagSet, args []string) (code int, done bool) {
 	return 0, false
 }
 
+// Dir returns the one optional directory argument of fs, "." when omitted. With
+// more arguments it prints the usage and ok is false.
+func Dir(fs *flag.FlagSet) (dir string, ok bool) {
+	switch fs.NArg() {
+	case 0:
+		return ".", true
+	case 1:
+		return fs.Arg(0), true
+	}
+	fs.Usage()
+	return "", false
+}
+
 // Main runs a command with the process's arguments and streams and exits with
 // the code it returns.
 func Main(run func(args []string, stdout, stderr io.Writer) int) {

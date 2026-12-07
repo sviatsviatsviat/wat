@@ -258,7 +258,7 @@ func checkSections(repo *checksapi.Repo, r record) {
 		case at == -1:
 			repo.Fail(r.path, "missing "+quote(section))
 		case previous != "" && at < previousAt:
-			repo.Fail(r.path, quote(section)+" must come after "+quote(previous))
+			repo.Fail(r.path, fmt.Sprintf("%s must come after %s", quote(section), quote(previous)))
 		default:
 			previous, previousAt = section, at
 		}
@@ -283,7 +283,7 @@ func checkOutcome(repo *checksapi.Repo, r record) {
 	}
 	section, _ := sectionOf(r.text, headingOptions)
 	if !slices.Contains(listItems(section), match[1]) {
-		repo.Fail(r.path, "chosen option "+quote(match[1])+" is not one of the considered options")
+		repo.Fail(r.path, fmt.Sprintf("chosen option %s is not one of the considered options", quote(match[1])))
 	}
 }
 
@@ -311,5 +311,5 @@ func checkReferences(repo *checksapi.Repo, r record, numbers map[string]string) 
 // quote returns text in double quotes, without escaping the quotes inside
 // it: option titles hold quotes, and a finding shows them as written.
 func quote(text string) string {
-	return `"` + text + `"`
+	return fmt.Sprintf(`"%s"`, text)
 }

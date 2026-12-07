@@ -101,7 +101,7 @@ const (
 func recordTree(records map[string]string) fstest.MapFS {
 	tree := fstest.MapFS{}
 	for name, text := range records {
-		tree[decisionsDir+"/"+name] = &fstest.MapFile{Data: []byte(text)}
+		tree[fmt.Sprintf("%s/%s", decisionsDir, name)] = &fstest.MapFile{Data: []byte(text)}
 	}
 	return tree
 }
@@ -126,13 +126,13 @@ func problems(t *testing.T, tree fstest.MapFS, opts *recordsSettings) []string {
 	}
 	var got []string
 	for _, f := range repo.Findings() {
-		got = append(got, f.Where+": "+f.Message)
+		got = append(got, fmt.Sprintf("%s: %s", f.Where, f.Message))
 	}
 	return got
 }
 
 // at is a finding in the file name of the decision directory.
-func at(name, message string) string { return decisionsDir + "/" + name + ": " + message }
+func at(name, message string) string { return fmt.Sprintf("%s/%s: %s", decisionsDir, name, message) }
 
 func recordProblems(t *testing.T, records map[string]string) []string {
 	t.Helper()
@@ -270,7 +270,7 @@ func TestCheckRecords_names(t *testing.T) {
 func TestCheckRecords_numbering(t *testing.T) {
 	want := []string{"0001", "0003", "0004"}
 	for i, number := range want {
-		want[i] = decisionsDir + ": number " + number + " is missing"
+		want[i] = fmt.Sprintf("%s: number %s is missing", decisionsDir, number)
 	}
 	wantProblems(t, recordProblems(t, map[string]string{"0002-a.md": valid, "0005-b.md": valid}), want)
 }

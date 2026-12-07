@@ -1,6 +1,9 @@
 package cohesion
 
-import "go/token"
+import (
+	"fmt"
+	"go/token"
+)
 
 // Finding is one declaration that is not with its unit.
 type Finding struct {
@@ -15,4 +18,4 @@ type Finding struct {
 }
 
 // String renders the finding as file:line:column: message.
-func (f Finding) String() string { return f.Pos.String() + ": " + f.Message }
+func (f Finding) String() string { return fmt.Sprintf("%s: %s", f.Pos.String(), f.Message) }

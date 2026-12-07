@@ -2,6 +2,7 @@ package modules
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -99,7 +100,7 @@ func TestResolve(t *testing.T) {
 	}
 	var stop []string
 	for _, target := range hooks[1].Targets() {
-		stop = append(stop, target.Agent+"/"+target.Event)
+		stop = append(stop, fmt.Sprintf("%s/%s", target.Agent, target.Event))
 	}
 	if len(stop) != 2 || stop[0] != "claude/Stop" || stop[1] != "cursor/Stop" {
 		t.Fatalf("resolved Stop targets = %v, want claude then cursor", stop)

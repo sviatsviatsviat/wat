@@ -27,7 +27,7 @@ func Render(table string, d setting.Doc) (string, error) {
 			if i == 0 {
 				writeDoc(&b, a.Doc)
 			}
-			b.WriteString("[[" + table + "." + a.Key + "]]\n")
+			fmt.Fprintf(&b, "[[%s.%s]]\n", table, a.Key)
 			if err := writeEntries(&b, elem.Entries); err != nil {
 				return "", fmt.Errorf("%s.%s element %d: %w", table, a.Key, i+1, err)
 			}
@@ -55,6 +55,6 @@ func writeEntries(b *strings.Builder, entries []setting.Entry) error {
 func writeDoc(b *strings.Builder, doc string) {
 	if doc != "" {
 		// A newline would end the comment and leave text that is not TOML.
-		b.WriteString("# " + strings.Join(strings.Fields(doc), " ") + "\n")
+		fmt.Fprintf(b, "# %s\n", strings.Join(strings.Fields(doc), " "))
 	}
 }

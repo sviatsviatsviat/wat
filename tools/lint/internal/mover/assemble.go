@@ -65,7 +65,7 @@ func withImports(buf []byte, existing *parsedFile, chunks []chunk) []byte {
 	if len(add) == 0 {
 		return buf
 	}
-	block := "\n\nimport " + strings.Join(add, "\nimport ") + "\n"
+	block := fmt.Sprintf("\n\nimport %s\n", strings.Join(add, "\nimport "))
 	at := bytes.IndexByte(buf, '\n')
 	if existing != nil {
 		at = existing.pkgEnd
@@ -75,7 +75,7 @@ func withImports(buf []byte, existing *parsedFile, chunks []chunk) []byte {
 
 func importLine(s *ast.ImportSpec) string {
 	if s.Name != nil {
-		return s.Name.Name + " " + s.Path.Value
+		return fmt.Sprintf("%s %s", s.Name.Name, s.Path.Value)
 	}
 	return s.Path.Value
 }

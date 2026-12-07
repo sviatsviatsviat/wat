@@ -111,9 +111,9 @@ func TestStopRun_blocksOnceThenStaysQuiet(t *testing.T) {
 	run := subagentstop.Run(stopRun(newRepo))
 	event := stop.Event{Turn: &model.TurnEnd{}}
 
-	want := "Exemption check: since main, this branch has changes that need the user's consent:\n" +
-		"- a weakening value in .wat/files.toml: enabled = false\n" +
-		"Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report. " + cite
+	want := `Exemption check: since main, this branch has changes that need the user's consent:
+- a weakening value in .wat/files.toml: enabled = false
+Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report. ` + cite
 	consenttest.AssertBlocksOnce(t, run, env, event, repo, moduleName, want, "a weakening value in .wat/files.toml: enabled = false\n")
 
 	repo.Result = append(repo.Result, branch.Change{Path: ".wat/docs.toml", Old: "x = 1\n", OldExists: true})

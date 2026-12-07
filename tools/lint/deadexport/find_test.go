@@ -1,6 +1,7 @@
 package deadexport_test
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -12,7 +13,7 @@ import (
 func names(findings []deadexport.Finding) []string {
 	out := make([]string, 0, len(findings))
 	for _, f := range findings {
-		out = append(out, f.Kind+" "+f.Name)
+		out = append(out, fmt.Sprintf("%s %s", f.Kind, f.Name))
 	}
 	slices.Sort(out)
 	return out

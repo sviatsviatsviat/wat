@@ -16,9 +16,10 @@ func newVersionCmd() *subcommandRunner {
 	return &subcommandRunner{
 		name:    "version",
 		summary: "print the wat module / CLI version",
-		long: "Print the module version of this wat build.\n\n" +
-			"Tagged installs print the release tag (for example v0.4.0-alpha). Local builds with VCS\n" +
-			"stamping print a pseudo-version. Builds without module or VCS version information fail.",
+		long: `Print the module version of this wat build.
+
+Tagged installs print the release tag (for example v0.4.0-alpha). Local builds with VCS
+stamping print a pseudo-version. Builds without module or VCS version information fail.`,
 		fs:  fs,
 		run: runVersion,
 	}

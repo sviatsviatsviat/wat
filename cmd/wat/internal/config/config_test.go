@@ -2,6 +2,7 @@ package config
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -79,7 +80,7 @@ func summary(cfg *Config) []string {
 		for i, c := range m.Checks {
 			names[i] = c.Name
 		}
-		out = append(out, m.Module.Name+": "+strings.Join(names, " "))
+		out = append(out, fmt.Sprintf("%s: %s", m.Module.Name, strings.Join(names, " ")))
 	}
 	return out
 }
@@ -397,7 +398,7 @@ func TestConfig_Targets(t *testing.T) {
 			}
 			var got []string
 			for _, target := range cfg.Targets() {
-				got = append(got, target.Agent+"/"+target.Event)
+				got = append(got, fmt.Sprintf("%s/%s", target.Agent, target.Event))
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("Targets = %q, want %q", got, tt.want)

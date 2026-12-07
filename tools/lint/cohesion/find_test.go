@@ -1,6 +1,7 @@
 package cohesion_test
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -40,7 +41,7 @@ func moves(t *testing.T, findings []cohesion.Finding) []string {
 		if i < 0 {
 			t.Fatalf("%s: the finding has no move of its own", f)
 		}
-		out = append(out, filepath.Base(f.Pos.Filename)+":"+word(f.Message)+">"+f.Moves[i].Target)
+		out = append(out, fmt.Sprintf("%s:%s>%s", filepath.Base(f.Pos.Filename), word(f.Message), f.Moves[i].Target))
 	}
 	slices.Sort(out)
 	return out
@@ -158,8 +159,18 @@ func Other() { _ = shared }
 	{
 		name: "a func handed over as a value is part of no unit",
 		files: map[string]string{
-			libGo: "package lib\n\nvar table = []func(){first}\n\nfunc Run() { _ = table; take(second) }\n\n" +
-				"func take(func()) {}\n\nfunc first() {}\n\nfunc second() {}\n",
+			libGo: `package lib
+
+var table = []func(){first}
+
+func Run() { _ = table; take(second) }
+
+func take(func()) {}
+
+func first() {}
+
+func second() {}
+`,
 			mainGo: use,
 		},
 	},

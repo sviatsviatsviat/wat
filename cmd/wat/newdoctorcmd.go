@@ -12,13 +12,14 @@ func newDoctorCmd() *subcommandRunner {
 	return &subcommandRunner{
 		name:    "doctor",
 		summary: "verify the .wat/ project and the installed hook entries",
-		long: "Check that a .wat/ directory is found, that its module configuration is valid, and that the\n" +
-			"installed hook entries match the events the enabled modules register (presence, stale entries,\n" +
-			"duplicates, and command validity).\n\n" +
-			"Missing install wiring, a disabled Claude Code hook setting and wat-on-PATH gaps are warnings (hooks\n" +
-			"simply will not run). Exits 0 when all checks pass (warnings are allowed). Exits 4 when any check\n" +
-			"fails, printing a suggested fix where one is known. Status labels are colored on a terminal;\n" +
-			"NO_COLOR disables and FORCE_COLOR forces color.",
+		long: `Check that a .wat/ directory is found, that its module configuration is valid, and that the
+installed hook entries match the events the enabled modules register (presence, stale entries,
+duplicates, and command validity).
+
+Missing install wiring, a disabled Claude Code hook setting and wat-on-PATH gaps are warnings (hooks
+simply will not run). Exits 0 when all checks pass (warnings are allowed). Exits 4 when any check
+fails, printing a suggested fix where one is known. Status labels are colored on a terminal;
+NO_COLOR disables and FORCE_COLOR forces color.`,
 		fs: fs,
 		run: func() int {
 			return runDoctor(defaultDoctorDeps())
