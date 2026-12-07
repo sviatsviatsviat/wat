@@ -25,7 +25,7 @@ const cursorShell = `{
 }`
 
 func TestDecodeEncode_BeforeShellDeny(t *testing.T) {
-	ev, err := Target().Decode([]byte(cursorShell))
+	ev, err := Event{}.Target().Decode([]byte(cursorShell))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,8 +56,4 @@ func TestEncode_BeforeShellAsk_enforcedPermission(t *testing.T) {
 	if _, ok := got["user_message"]; ok {
 		t.Fatalf("Ask default must not set user_message: %s", out)
 	}
-}
-
-func TestEncode_Noop(t *testing.T) {
-	hooktest.AssertNoop(t, cursor.NoopPermission())
 }

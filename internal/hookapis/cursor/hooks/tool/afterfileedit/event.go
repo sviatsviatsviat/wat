@@ -19,7 +19,3 @@ type Event struct {
 	// Edits are the applied edits.
 	Edits []event.Edit `json:"edits"`
 }
-
-// Target returns the Cursor afterFileEdit hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return cursorAfterFileEditEvent{}.Target() }

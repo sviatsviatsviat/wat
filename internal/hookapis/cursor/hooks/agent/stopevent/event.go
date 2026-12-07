@@ -13,7 +13,7 @@ const hookEventName = "stop"
 // hook has already triggered an automatic follow-up for the conversation
 // (starts at 0). Cursor caps auto follow-ups per script with the hooks.json
 // loop_limit option (default 5; null means unlimited); that option is not an
-// SDK field. The same loop_limit applies to subagentStop follow-ups. Authors
+// wat setting. The same loop_limit applies to subagentStop follow-ups. Authors
 // that return FollowUp should consult LoopCount against that budget.
 type Event struct {
 	common.EventMetadata[cursorStopEvent] `json:"-"`
@@ -25,7 +25,3 @@ type Event struct {
 	// the hooks.json loop_limit interaction.
 	LoopCount int `json:"loop_count"`
 }
-
-// Target returns the Cursor stop hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return cursorStopEvent{}.Target() }

@@ -16,7 +16,7 @@ func TestEncode_PostToolFailureContext(t *testing.T) {
 }
 
 func TestDecode_PostToolUseFailure(t *testing.T) {
-	ev, err := Target().Decode([]byte(`{"hook_event_name":"PostToolUseFailure","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","tool_name":"bash","tool_input":{},"error":"timeout"}`))
+	ev, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"PostToolUseFailure","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","tool_name":"bash","tool_input":{},"error":"timeout"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

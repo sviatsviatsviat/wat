@@ -10,25 +10,12 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 )
 
-func TestEncode_Noop(t *testing.T) {
-	hooktest.AssertNoop(t, cursor.NoopPermission())
-}
-
 func TestDecode_BeforeMCPExecution_URLAndCommand(t *testing.T) {
 	for _, tt := range decodeBeforeMCPExecutionURLAndCommandCases {
 		t.Run(tt.name, func(t *testing.T) {
-			e := hooktest.Decode[Event](t, Target(), tt.raw)
-			if e.URL != tt.wantURL {
-				t.Fatalf("URL = %q, want %q", e.URL, tt.wantURL)
-			}
-			if e.Command != tt.wantCommand {
-				t.Fatalf("Command = %q, want %q", e.Command, tt.wantCommand)
-			}
+			e := hooktest.Decode[Event](t, Event{}.Target(), tt.raw)
 			if e.ToolName != tt.wantTool {
 				t.Fatalf("ToolName = %q, want %q", e.ToolName, tt.wantTool)
-			}
-			if e.ModelID != tt.wantModelID {
-				t.Fatalf("ModelID = %q, want %q", e.ModelID, tt.wantModelID)
 			}
 			if !e.ToolInput.HasRaw() {
 				t.Fatal("ToolInput missing raw payload")

@@ -21,7 +21,3 @@ type Event struct {
 func (e Event) InitialPrompt() string {
 	return e.InitialPromptValue
 }
-
-// Target returns the GitHub Copilot SessionStart hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return copilotSessionStartEvent{}.Target() }

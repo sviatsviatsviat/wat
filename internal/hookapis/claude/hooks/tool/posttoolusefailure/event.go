@@ -19,7 +19,3 @@ type Event struct {
 	// DurationMs is the tool execution duration in milliseconds.
 	DurationMs int64 `json:"duration_ms"`
 }
-
-// Target returns the Claude Code PostToolUseFailure hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return claudePostToolUseFailureEvent{}.Target() }

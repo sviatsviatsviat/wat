@@ -18,7 +18,3 @@ type Event struct {
 	// Attachments are additional file attachments.
 	Attachments []event.Attachment `json:"attachments"`
 }
-
-// Target returns the Cursor beforeReadFile hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return cursorBeforeReadFileEvent{}.Target() }

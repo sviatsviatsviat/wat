@@ -17,7 +17,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
 	hostclaude "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
-	hostcopilot "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/copilot"
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
@@ -28,7 +27,8 @@ import (
 )
 
 const (
-	cmdInstall = "install"
+	handlerCommand = "command"
+	cmdInstall     = "install"
 )
 
 const (
@@ -89,7 +89,7 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 
 	// Copilot hooks file flat shape.
 	copilotPath := filepath.Join(project, ".github", "hooks", "wat.json")
-	copilotFile := readFixtureJSON[hostcopilot.File](t, copilotPath)
+	copilotFile := readFixtureJSON[flatHooksFile](t, copilotPath)
 	if copilotFile.Version != 1 {
 		t.Fatalf("copilot version = %d, want 1", copilotFile.Version)
 	}
@@ -99,7 +99,7 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 
 	// Cursor hooks file flat shape.
 	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
-	cursorFile := readFixtureJSON[hostcursor.File](t, cursorPath)
+	cursorFile := readFixtureJSON[flatHooksFile](t, cursorPath)
 	if cursorFile.Version != 1 {
 		t.Fatalf("cursor version = %d, want 1", cursorFile.Version)
 	}
@@ -114,10 +114,9 @@ func TestInstallProject_mergePreservesUnrelated(t *testing.T) {
 
 	// Seed Cursor config with an unrelated hook entry.
 	unrelated := hostcursor.File{
-		Version: 1,
 		Hooks: map[string][]json.RawMessage{
 			"sessionStart": {
-				mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: echoUnrelated}),
+				mustHandlerRaw(t, hookconfig.FlatCommandHandler{Type: handlerCommand, Command: echoUnrelated}),
 			},
 		},
 	}
@@ -129,7 +128,7 @@ func TestInstallProject_mergePreservesUnrelated(t *testing.T) {
 
 	got := readFixtureJSON[hostcursor.File](t, cursorPath)
 	raw := got.Hooks["sessionStart"][0]
-	h := parseHandler[hostcursor.Handler](t, raw)
+	h := parseHandler[hookconfig.FlatCommandHandler](t, raw)
 	if h.Command != echoUnrelated {
 		t.Fatalf("unrelated command changed: %q", h.Command)
 	}
@@ -139,12 +138,12 @@ func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
 	cursorPath := writeCursorFixture(t, project, map[string][]json.RawMessage{
 		"preToolUse": {
-			mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " hook --agent cursor --event preToolUse"}),
-			mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: echoKeepMe}),
+			mustHandlerRaw(t, hookconfig.FlatCommandHandler{Type: handlerCommand, Command: watAbs + " hook --agent cursor --event preToolUse"}),
+			mustHandlerRaw(t, hookconfig.FlatCommandHandler{Type: handlerCommand, Command: echoKeepMe}),
 		},
 		// An event no enabled hook handles: its wat entry is stale.
 		"stop": {
-			mustHandlerRaw(t, hostcursor.Handler{Type: hostcursor.HandlerTypeCommand, Command: watAbs + " hook --agent cursor --event stop"}),
+			mustHandlerRaw(t, hookconfig.FlatCommandHandler{Type: handlerCommand, Command: watAbs + " hook --agent cursor --event stop"}),
 		},
 	})
 
@@ -156,7 +155,7 @@ func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
 	}
 	var commands []string
 	for _, raw := range got.Hooks["preToolUse"] {
-		commands = append(commands, parseHandler[hostcursor.Handler](t, raw).Command)
+		commands = append(commands, parseHandler[hookconfig.FlatCommandHandler](t, raw).Command)
 	}
 	want := []string{echoKeepMe, installcfg.WatHookCommand(watAbs, "cursor", "preToolUse")}
 	if !reflect.DeepEqual(commands, want) {
@@ -435,12 +434,12 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
 	cursorPath := writeCursorFixture(t, project, map[string][]json.RawMessage{
 		cursorPostToolUse: {
-			mustHandlerRaw(t, hostcursor.Handler{
-				Type:    hostcursor.HandlerTypeCommand,
+			mustHandlerRaw(t, hookconfig.FlatCommandHandler{
+				Type:    handlerCommand,
 				Command: installcfg.WatHookCommand(filepath.Join(project, "old", watBinary), cursor.Dialect, cursorPostToolUse),
 			}),
-			mustHandlerRaw(t, hostcursor.Handler{
-				Type:    hostcursor.HandlerTypeCommand,
+			mustHandlerRaw(t, hookconfig.FlatCommandHandler{
+				Type:    handlerCommand,
 				Command: echoKeepMe,
 			}),
 		},
@@ -470,7 +469,7 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 	if len(staleHandlers) != 1 {
 		t.Fatalf("postToolUse handlers = %d, want unrelated handler only", len(staleHandlers))
 	}
-	if handler := parseHandler[hostcursor.Handler](t, staleHandlers[0]); handler.Command != echoKeepMe {
+	if handler := parseHandler[hookconfig.FlatCommandHandler](t, staleHandlers[0]); handler.Command != echoKeepMe {
 		t.Fatalf("preserved command = %q, want echo keep-me", handler.Command)
 	}
 }
@@ -586,13 +585,13 @@ const (
 )
 
 func claudePreToolHook() common.Hook {
-	return claudepre.Hook{Run: func(context.Context, common.Env, claudepre.Event) (claudepre.Output, error) {
+	return common.ResultHook[claudepre.Event, claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (claudepre.Output, error) {
 		return nil, nil
 	}}
 }
 
 func copilotPreToolHook() common.Hook {
-	return copilotpre.Hook{Run: func(context.Context, common.Env, copilotpre.Event) (copilotpre.Output, error) {
+	return common.ResultHook[copilotpre.Event, copilotpre.Output]{Run: func(context.Context, common.Env, copilotpre.Event) (copilotpre.Output, error) {
 		return nil, nil
 	}}
 }
@@ -797,10 +796,17 @@ func readFixtureJSON[T any](t *testing.T, path string) T {
 	return value
 }
 
+// flatHooksFile is a Copilot or Cursor hooks.json with the schema version, which
+// wat sets and never reads back.
+type flatHooksFile struct {
+	Version int                          `json:"version"`
+	Hooks   map[string][]json.RawMessage `json:"hooks"`
+}
+
 func writeCursorFixture(t *testing.T, project string, hooks map[string][]json.RawMessage) string {
 	t.Helper()
 	path := filepath.Join(project, ".cursor", "hooks.json")
-	writeFixtureJSON(t, path, hostcursor.File{Version: 1, Hooks: hooks})
+	writeFixtureJSON(t, path, hostcursor.File{Hooks: hooks})
 	return path
 }
 

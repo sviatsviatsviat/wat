@@ -2,10 +2,7 @@ package portable
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/subagentstart"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/compact/precompact"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/prompt/beforesubmitprompt"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/session/sessionstart"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
@@ -17,13 +14,13 @@ import (
 func Manifest() portable.Adapter {
 	return portable.Adapter{
 		SessionStart:    adapt.EmittingContext(MapSessionStart, sessionstart.Context),
-		UserPrompt:      adapt.SilentlyObserving[beforesubmitprompt.Output](MapBeforeSubmitPrompt),
-		PreCompact:      adapt.SilentlyObserving[precompact.Output](MapPreCompact),
+		UserPrompt:      adapt.Observing(MapBeforeSubmitPrompt),
+		PreCompact:      adapt.Observing(MapPreCompact),
 		SessionEnd:      portablesessionend.NativeHook(mapSessionEnd),
 		PreTool:         preTool,
 		PostTool:        postTool,
 		PostToolFailure: postToolFailure,
-		SubagentStart:   adapt.SilentlyObserving[subagentstart.Output](MapSubagentStart),
+		SubagentStart:   adapt.Observing(MapSubagentStart),
 		SubagentStop:    portablestop.NativeHook(MapSubagentStop, subagentstop.FollowUp),
 		Stop:            portablestop.NativeHook(MapStop, stopevent.FollowUp),
 	}

@@ -3,11 +3,10 @@ package common
 import "context"
 
 // ObserveHook is the hook of a native event whose agent reads no response, so
-// the hook only observes. Native event packages instantiate it as
-// `type Hook = module.ObserveHook[Event]`.
-type ObserveHook[E TargetEvent] struct {
+// the hook only observes, or whose response wat leaves empty.
+type ObserveHook[E Event] struct {
 	// Run handles one decoded event. env gives access to the repository and
-	// the checks of the hook's module. A non-nil error means the hook failed.
+	// the settings of the hook's module. A non-nil error means the hook failed.
 	// Run must be non-nil.
 	Run func(ctx context.Context, env Env, e E) error
 }

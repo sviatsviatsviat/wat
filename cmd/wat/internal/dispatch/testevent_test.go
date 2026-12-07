@@ -1,5 +1,7 @@
 package dispatch
 
+import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
+
 type testEvent struct{ raw string }
 
-func (testEvent) EventName() string { return testEventName }
+func (testEvent) Target() common.Target { return common.Target{Event: testEventName} }

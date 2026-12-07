@@ -11,7 +11,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -21,13 +21,14 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	claudeidle "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/agent/teammateidle"
 	claudestart "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/session/sessionstart"
+	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 	portablestart "github.com/sviatsviatsviat/wat/internal/hookapis/portable/sessionstart"
 )
 
 const (
 	agentClaude = "claude"
+	agentCursor = "cursor"
 )
 
 const (
@@ -50,17 +51,17 @@ func portableContext(text string) modules.Module {
 // "ctx".
 func nativeContext(name, text string) modules.Module {
 	return modules.Module{Name: name, Hooks: []common.Hook{
-		claudestart.Hook{Run: func(context.Context, common.Env, claudestart.Event) (claudestart.Output, error) {
+		common.ResultHook[claudestart.Event, claudestart.Output]{Run: func(context.Context, common.Env, claudestart.Event) (claudestart.Output, error) {
 			return claudestart.Context(text), nil
 		}},
 	}}
 }
 
-// idleBlocker blocks an idle teammate through a Claude hook named "ctx".
-func idleBlocker(name string) modules.Module {
+// shellDenier denies a shell command through a Cursor hook, which exits 2.
+func shellDenier(name string) modules.Module {
 	return modules.Module{Name: name, Hooks: []common.Hook{
-		claudeidle.Hook{Run: func(context.Context, common.Env, claudeidle.Event) (claudeidle.Output, error) {
-			return claude.BlockExit(claudeidle.Target(), "keep working"), nil
+		common.ResultHook[cursorpre.Event, cursorpre.Output]{Run: func(context.Context, common.Env, cursorpre.Event) (cursorpre.Output, error) {
+			return cursor.DenyPermission("keep out"), nil
 		}},
 	}}
 }
@@ -107,6 +108,10 @@ func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...modules
 	})
 	return result{code: code, stdout: stdout.String(), stderr: stderr.String()}
 }
+
+const shellPayload = `{"hook_event_name":"preToolUse","tool_name":"Shell","tool_input":{"command":"ls"}}`
+
+var shellCommand = Config{Agent: agentCursor, Event: "preToolUse"}
 
 var sessionStart = Config{Agent: agentClaude, Event: sessionStartEvent}
 
@@ -185,9 +190,9 @@ func TestRun_passesThroughHookExitCodes(t *testing.T) {
 	dir := newProject(t, hooksOn("alpha"))
 
 	t.Run("block", func(t *testing.T) {
-		got := runHook(t, dir, Config{Agent: agentClaude, Event: "TeammateIdle"}, `{"hook_event_name":"TeammateIdle"}`, idleBlocker("alpha"))
-		if got.code != 2 || !strings.Contains(got.stderr, "keep working") {
-			t.Fatalf("exit = %d, stderr = %q, want the hook's block", got.code, got.stderr)
+		got := runHook(t, dir, shellCommand, shellPayload, shellDenier("alpha"))
+		if got.code != 2 || !strings.Contains(got.stdout, "keep out") {
+			t.Fatalf("exit = %d, stdout = %q, want the hook's block", got.code, got.stdout)
 		}
 	})
 
@@ -206,7 +211,7 @@ func TestRun_passesThroughHookExitCodes(t *testing.T) {
 		wantClosed   int
 	}{
 		{agent: agentClaude, event: sessionStartEvent, wantOpen: 1, wantClosed: 2},
-		{agent: "cursor", event: "sessionStart", wantOpen: 1, wantClosed: 2},
+		{agent: agentCursor, event: "sessionStart", wantOpen: 1, wantClosed: 2},
 		{agent: "copilot", event: sessionStartEvent, wantOpen: 1, wantClosed: 1},
 	} {
 		t.Run("fail-closed hook failure "+tt.agent, func(t *testing.T) {
@@ -225,10 +230,11 @@ func TestRun_passesThroughHookExitCodes(t *testing.T) {
 	}
 
 	t.Run("fail-closed passes through successful codes", func(t *testing.T) {
-		cfg := Config{Agent: agentClaude, Event: "TeammateIdle", FailClosed: true}
-		got := runHook(t, dir, cfg, `{"hook_event_name":"TeammateIdle"}`, idleBlocker("alpha"))
-		if got.code != 2 || !strings.Contains(got.stderr, "keep working") {
-			t.Fatalf("exit = %d, stderr = %q, want the hook's block", got.code, got.stderr)
+		cfg := shellCommand
+		cfg.FailClosed = true
+		got := runHook(t, dir, cfg, shellPayload, shellDenier("alpha"))
+		if got.code != 2 || !strings.Contains(got.stdout, "keep out") {
+			t.Fatalf("exit = %d, stdout = %q, want the hook's block", got.code, got.stdout)
 		}
 		cfg = sessionStart
 		cfg.FailClosed = true
@@ -263,7 +269,7 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 		wantClosed   int
 	}{
 		{agent: agentClaude, event: sessionStartEvent, wantClosed: 2},
-		{agent: "cursor", event: "sessionStart", wantClosed: 2},
+		{agent: agentCursor, event: "sessionStart", wantClosed: 2},
 		{agent: "copilot", event: sessionStartEvent, wantClosed: 1},
 	}
 	for _, tt := range tests {

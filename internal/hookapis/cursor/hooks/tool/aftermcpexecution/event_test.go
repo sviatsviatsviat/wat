@@ -7,7 +7,7 @@ import (
 )
 
 func TestDecode_AfterMCPExecution(t *testing.T) {
-	e := hooktest.Decode[Event](t, Target(), `{"hook_event_name":"afterMCPExecution","conversation_id":"c1","tool_name":"MCP:browser_navigate","tool_input":{"url":"https://example.com"},"result_json":"{\"ok\":true}","duration":42}`)
+	e := hooktest.Decode[Event](t, Event{}.Target(), `{"hook_event_name":"afterMCPExecution","conversation_id":"c1","tool_name":"MCP:browser_navigate","tool_input":{"url":"https://example.com"},"result_json":"{\"ok\":true}","duration":42}`)
 	if e.ToolName != "MCP:browser_navigate" {
 		t.Fatalf("ToolName = %q", e.ToolName)
 	}
@@ -23,7 +23,7 @@ func TestDecode_AfterMCPExecution(t *testing.T) {
 }
 
 func TestDecode_AfterMCPExecution_durationMs(t *testing.T) {
-	e := hooktest.Decode[Event](t, Target(), `{
+	e := hooktest.Decode[Event](t, Event{}.Target(), `{
 		"hook_event_name":"afterMCPExecution",
 		"conversation_id":"c1",
 		"tool_name":"MCP:x",

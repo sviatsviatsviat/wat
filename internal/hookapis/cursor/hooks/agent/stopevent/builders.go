@@ -8,9 +8,3 @@ package stopevent
 func FollowUp(text string) Output {
 	return stopFields{followUpMessage: text}.response()
 }
-
-// Noop returns an empty response (silent stdout). Prefer returning nil from a
-// hook unless chaining.
-func Noop() Output {
-	return output{}
-}

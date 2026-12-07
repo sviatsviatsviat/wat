@@ -3,12 +3,10 @@ package common
 import (
 	"context"
 	"fmt"
-
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// Env is what wat gives a hook while it runs: the repository it guards, the
-// settings of its own module and the checks of its own module.
+// Env is what wat gives a hook while it runs: the repository it guards and the
+// settings of its own module.
 type Env interface {
 	// Root is the absolute path of the directory that contains .wat/.
 	Root() string
@@ -18,14 +16,10 @@ type Env interface {
 	// of the module's hooks share the value, so a hook must not modify it. A hook
 	// reads it with SettingsOf, which names the type.
 	Settings() any
-	// Checks runs the enabled checks of the hook's module and returns their
-	// findings, which is empty when the repository is clean. A non-nil error
-	// means a check could not be performed, not that it found violations.
-	Checks(ctx context.Context) ([]checksapi.Finding, error)
 }
 
 // Hook is an entrypoint of a module that wat invokes for native agent events.
-// Each native event package aliases ResultHook or ObserveHook as its Hook type,
+// ResultHook and ObserveHook implement it for one native event,
 // which implements this interface by decoding nothing itself: wat decodes the
 // payload with the Decode of the Target it selected and passes the result to
 // Invoke.
@@ -41,23 +35,12 @@ type Hook interface {
 	Invoke(ctx context.Context, env Env, t Target, ev Event) (Output, error)
 }
 
-// TargetEvent is a decoded native event that names the Target it was decoded
-// for. Every native event package's Event implements it, which is what lets
-// ResultHook and ObserveHook be written once for all of them.
-type TargetEvent interface {
-	Event
-	// Target returns the native agent, event name and decoder of the event
-	// type. It does not depend on the receiver's value, so the zero Event
-	// answers it.
-	Target() Target
-}
-
-func targetsOf[E TargetEvent]() []Target {
+func targetsOf[E Event]() []Target {
 	var zero E
 	return []Target{zero.Target()}
 }
 
-func invocationEvent[E TargetEvent](ev Event, hasRun bool) (E, error) {
+func invocationEvent[E Event](ev Event, hasRun bool) (E, error) {
 	e, ok := ev.(E)
 	if !ok {
 		var zero E

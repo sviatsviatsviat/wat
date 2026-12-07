@@ -12,7 +12,3 @@ type Event struct {
 	common.EventMetadata[claudeSubagentStartEvent] `json:"-"`
 	event.Envelope
 }
-
-// Target returns the Claude Code SubagentStart hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return claudeSubagentStartEvent{}.Target() }

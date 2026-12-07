@@ -5,16 +5,8 @@ import (
 )
 
 // Output is the response a subagentstop Hook returns, a stopevent.Output.
-// Build it with the functions in this package and refine it with its With*
-// methods; nil means the hook has no opinion.
+// Build it with the functions in this package.
 type Output = stopevent.Output
-
-// Context injects additionalContext that continues the Claude turn
-// (same stop_hook_active loop protection as FollowUp). Gate on
-// StopHookActive before returning Context.
-func Context(text string) Output {
-	return stopevent.ContextFor(hookEventName, text)
-}
 
 // FollowUp blocks completion with decision "block" and feeds reason back
 // to Claude. Gate on StopHookActive before returning FollowUp.

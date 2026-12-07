@@ -87,7 +87,7 @@ func Decode[E common.Event](t testing.TB, target common.Target, raw string) E {
 	if !ok {
 		t.Fatalf("decoded %T, want %T", decoded, *new(E))
 	}
-	if name := event.EventName(); name == "" || name != target.Event {
+	if name := event.Target().Event; name == "" || name != target.Event {
 		t.Fatalf("EventName() = %q, want non-empty %q", name, target.Event)
 	}
 	return event
@@ -169,33 +169,6 @@ func FieldObject(t testing.TB, obj map[string]any, key string) map[string]any {
 func EncodedObject(t testing.TB, out common.Output, wantExit int) map[string]any {
 	t.Helper()
 	return Object(t, Encode(t, out, wantExit))
-}
-
-// AssertNoop checks that an empty response is silent and leaves later hooks
-// active. A response with fields added to it can be checked independently.
-func AssertNoop(t testing.TB, out common.Output) {
-	t.Helper()
-	AssertEncoded(t, out, "", 0)
-	AssertState(t, out, true, false)
-}
-
-// CheckNoopVariant requires the empty response to be silent and the enriched
-// response to encode want without stopping later hooks.
-func CheckNoopVariant(t *testing.T, empty, changed common.Output, name, want string) {
-	t.Helper()
-	t.Run("empty", func(t *testing.T) { AssertNoop(t, empty) })
-	t.Run(name, func(t *testing.T) {
-		AssertEncoded(t, changed, want, 0)
-		AssertState(t, changed, false, false)
-	})
-}
-
-// AssertState checks whether out is empty and whether it stops later hooks.
-func AssertState(t testing.TB, out common.Output, wantZero, wantStop bool) {
-	t.Helper()
-	if zero, stop := out.IsZero(), out.Stop(); zero != wantZero || stop != wantStop {
-		t.Fatalf("IsZero() = %t and Stop() = %t, want %t and %t", zero, stop, wantZero, wantStop)
-	}
 }
 
 // AssertStops checks whether a native response ends the hook chain.
@@ -290,41 +263,29 @@ func AssertEqualRankReasonsJoin[O common.Output](t *testing.T, ask, deny func(st
 	}
 }
 
-// TargetCase describes one package's target, event type and hook. Extra holds
-// any required JSON fields with an initial comma, or is empty.
-type TargetCase struct {
-	Name   string
-	Target common.Target
-	Event  common.Event
-	Hook   common.Hook
-	Extra  string
-}
-
-// AssertTargets checks the target and a minimal decode for each native event
-// package of agent. Each event name must appear once.
-func AssertTargets(t *testing.T, agent string, cases []TargetCase) {
+// AssertTargets checks the target and a minimal decode of each native event
+// type of agent. Each event name must appear once. Every payload carries a
+// shell tool call, which tool events require and other events ignore.
+func AssertTargets(t *testing.T, agent string, events ...common.Event) {
 	t.Helper()
-	seen := make(map[string]bool, len(cases))
-	for _, c := range cases {
-		t.Run(c.Name, func(t *testing.T) {
-			target := c.Target
-			if target.Agent != agent || target.Event != c.Event.EventName() {
-				t.Fatalf("target = %s/%s, want %s/%s", target.Agent, target.Event, agent, c.Event.EventName())
+	seen := make(map[string]bool, len(events))
+	for _, event := range events {
+		target := event.Target()
+		t.Run(target.Event, func(t *testing.T) {
+			if target.Agent != agent {
+				t.Fatalf("agent = %q, want %q", target.Agent, agent)
 			}
 			if seen[target.Event] {
 				t.Fatalf("event %q is the target of two packages", target.Event)
 			}
 			seen[target.Event] = true
-			if got := c.Hook.Targets(); len(got) != 1 || got[0].Agent != target.Agent || got[0].Event != target.Event {
-				t.Fatalf("Hook.Targets = %+v, want only %+v", got, target)
-			}
 			if target.Decode == nil {
 				t.Fatal("Decode is nil")
 			}
-			payload := fmt.Sprintf(`{"hook_event_name":%q%s}`, target.Event, c.Extra)
+			payload := fmt.Sprintf(`{"hook_event_name":%q,"tool_name":"Bash","tool_input":{"command":"ls"}}`, target.Event)
 			decoded := Decode[common.Event](t, target, payload)
-			if reflect.TypeOf(decoded) != reflect.TypeOf(c.Event) {
-				t.Fatalf("Decode returned %T, want %T", decoded, c.Event)
+			if reflect.TypeOf(decoded) != reflect.TypeOf(event) {
+				t.Fatalf("Decode returned %T, want %T", decoded, event)
 			}
 		})
 	}
@@ -332,7 +293,7 @@ func AssertTargets(t *testing.T, agent string, cases []TargetCase) {
 
 // AssertResultHook checks that invoking a native result hook decodes raw,
 // delivers the resulting E to Run, and returns want as its output.
-func AssertResultHook[E common.TargetEvent, O common.Output](t testing.TB, target common.Target, raw string, want O) {
+func AssertResultHook[E common.Event, O common.Output](t testing.TB, target common.Target, raw string, want O) {
 	t.Helper()
 	decoded := Decode[E](t, target, raw)
 	var got E

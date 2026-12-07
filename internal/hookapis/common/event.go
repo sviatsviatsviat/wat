@@ -1,8 +1,13 @@
 package common
 
-// Event is implemented by every decoded per-agent hook event.
+// Event is a decoded native hook event, which names the Target it was decoded
+// for. Every native event package's Event implements it, which is what lets
+// ResultHook and ObserveHook be written once for all of them.
 type Event interface {
-	EventName() string
+	// Target returns the native agent, event name and decoder of the event
+	// type. It does not depend on the receiver's value, so the zero Event
+	// answers it.
+	Target() Target
 }
 
 // Decoder parses raw JSON into a decoded event value.

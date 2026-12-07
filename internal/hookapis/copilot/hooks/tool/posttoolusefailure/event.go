@@ -33,7 +33,3 @@ func (e Event) ErrorMessage() string {
 	}
 	return string(e.Error)
 }
-
-// Target returns the GitHub Copilot PostToolUseFailure hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return copilotPostToolUseFailureEvent{}.Target() }

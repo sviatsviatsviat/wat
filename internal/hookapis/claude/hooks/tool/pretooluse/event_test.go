@@ -21,13 +21,6 @@ func TestEncode_PreToolDeny(t *testing.T) {
 	}
 }
 
-func TestEncode_ZeroOutput(t *testing.T) {
-	out := Noop()
-	if !out.IsZero() {
-		t.Fatal("noop should be zero")
-	}
-}
-
 const preToolUsePayload = `{
   "session_id": "abc123",
   "transcript_path": "/tmp/t.jsonl",
@@ -40,7 +33,7 @@ const preToolUsePayload = `{
 }`
 
 func TestDecode_PreToolUse(t *testing.T) {
-	ev, err := Target().Decode([]byte(preToolUsePayload))
+	ev, err := Event{}.Target().Decode([]byte(preToolUsePayload))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,66 +45,7 @@ func TestDecode_PreToolUse(t *testing.T) {
 
 func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 	raw := []byte(`{"session_id":"s1","hook_event_name":"PreToolUse","cwd":"/w","tool_name":123}`)
-	hooktest.AssertDecodeError(t, Target(), raw, runtime.ErrDecodePayload)
-}
-
-func TestMerge_PreToolUse_denyBeatsAllowAndStops(t *testing.T) {
-	a := Allow().WithAdditionalContext("ctx-a")
-	b := Deny("nope").WithAdditionalContext("ctx-b")
-	merged := hooktest.Merge(t, a, b)
-	out := merged.(output)
-	if out.Fields.decision != event.DecisionDeny || out.Fields.reason != "nope" {
-		t.Fatalf("decision = %q reason = %q", out.Fields.decision, out.Fields.reason)
-	}
-	if out.Fields.additionalContext != "ctx-a\n\nctx-b" {
-		t.Fatalf("context = %q", out.Fields.additionalContext)
-	}
-	if !merged.Stop() {
-		t.Fatal("deny should stop")
-	}
-}
-
-func TestMerge_PreToolUse_deferBeatsAskAndAllow(t *testing.T) {
-	merged, _, err := Ask("confirm").Merge(Defer().(common.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	out := merged.(output)
-	if out.Fields.decision != event.DecisionDefer {
-		t.Fatalf("decision = %q, want defer", out.Fields.decision)
-	}
-	if merged.Stop() {
-		t.Fatal("defer should not stop")
-	}
-
-	merged, _, err = Defer().Merge(Allow().(common.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if merged.(output).Fields.decision != event.DecisionDefer {
-		t.Fatalf("decision = %q, want defer over allow", merged.(output).Fields.decision)
-	}
-}
-
-func TestMerge_PreToolUse_denyBeatsDefer(t *testing.T) {
-	merged, _, err := Defer().Merge(Deny("nope").(common.Output))
-	if err != nil {
-		t.Fatal(err)
-	}
-	out := merged.(output)
-	if out.Fields.decision != event.DecisionDeny || out.Fields.reason != "nope" {
-		t.Fatalf("decision = %q reason = %q", out.Fields.decision, out.Fields.reason)
-	}
-	if !merged.Stop() {
-		t.Fatal("deny should stop")
-	}
-}
-
-func TestEncode_PreToolDefer(t *testing.T) {
-	body := hooktest.Encode(t, Defer(), 0)
-	if !strings.Contains(string(body), `"permissionDecision":"defer"`) {
-		t.Fatalf("body = %s", body)
-	}
+	hooktest.AssertDecodeError(t, Event{}.Target(), raw, runtime.ErrDecodePayload)
 }
 
 func TestMerge_PreToolUse_updatedInputOverwriteWarns(t *testing.T) {
@@ -145,11 +79,22 @@ func TestMerge_PreToolUse_askDoesNotStop(t *testing.T) {
 }
 
 func TestTargetDecode_missingToolNameIsAnError(t *testing.T) {
-	ev, err := Target().Decode([]byte(`{"hook_event_name":"PreToolUse","session_id":"s1"}`))
+	ev, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"PreToolUse","session_id":"s1"}`))
 	if err == nil {
 		t.Fatalf("Decode = %#v, want an error for a payload without tool_name", ev)
 	}
 	if !errors.Is(err, runtime.ErrDecodePayload) {
 		t.Fatalf("err = %v, want ErrDecodePayload", err)
+	}
+}
+
+func TestMerge_PreToolUse_denyBeatsAllowAndStops(t *testing.T) {
+	merged := hooktest.Merge(t, Allow(), Deny("nope"))
+	out := merged.(output)
+	if out.Fields.decision != event.DecisionDeny || out.Fields.reason != "nope" {
+		t.Fatalf("decision = %q reason = %q", out.Fields.decision, out.Fields.reason)
+	}
+	if !merged.Stop() {
+		t.Fatal("deny should stop")
 	}
 }

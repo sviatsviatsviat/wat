@@ -30,7 +30,3 @@ func (e Event) ResultRaw() json.RawMessage {
 	}
 	return nil
 }
-
-// Target returns the GitHub Copilot PostToolUse hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return copilotPostToolUseEvent{}.Target() }

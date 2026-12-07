@@ -8,15 +8,8 @@ import (
 // SuccessExit is exit code 0 for successful encode and no-op responses.
 const SuccessExit = 0
 
-// HandlerErrorExit is exit code 1 for mux processing failures (read/decode/handler/encode/write errors).
-// Claude Code treats exit 1 as a non-blocking error (fail-open) for most events;
-// WorktreeCreate is the documented exception where any non-zero exit fails creation.
-const HandlerErrorExit = 1
-
 // BlockExit is exit code 2 for Claude command-hook blocking. Claude ignores stdout
-// JSON on this exit and feeds stderr to the model; use only for events that cannot
-// express the same deny via JSON decision fields (TeammateIdle, TaskCreated,
-// TaskCompleted). Prefer exit 0 with decision:"block" elsewhere.
+// JSON on this exit and feeds stderr to the model.
 const BlockExit = 2
 
 // FailClosedExit is the exit code a runner uses to make Claude deny when the
@@ -48,22 +41,4 @@ func ApplyAdditionalContext(hso map[string]any, context string) {
 	if context != "" {
 		hso["additionalContext"] = context
 	}
-}
-
-// MarshalCommonOutput fills the response's shared fields before applying its
-// field-specific encoder.
-func MarshalCommonOutput(name string, common Common, fill func(top, hso map[string]any)) ([]byte, int, error) {
-	return MarshalHookOutput(name, func(top, hso map[string]any) {
-		ApplyCommon(top, common)
-		fill(top, hso)
-	})
-}
-
-// MarshalEnvOutput persists session variables before encoding the output. A
-// write error returns no body and uses SuccessExit as the response status.
-func MarshalEnvOutput(name string, common Common, fill func(top, hso map[string]any), env map[string]string, write func(map[string]string) error) ([]byte, int, error) {
-	if err := write(env); err != nil {
-		return nil, SuccessExit, err
-	}
-	return MarshalCommonOutput(name, common, fill)
 }

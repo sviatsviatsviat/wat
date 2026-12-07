@@ -32,23 +32,15 @@ func Lift[E any](run func(ctx context.Context, env common.Env, e E) error) Run[E
 
 // Observing binds a portable observe-only handler to a native observe hook.
 // A nil run makes the returned hook fail on invocation.
-func Observing[N common.TargetEvent, E any](toEvent func(N) *E) func(func(context.Context, common.Env, E) error) common.Hook {
+func Observing[N common.Event, E any](toEvent func(N) *E) func(func(context.Context, common.Env, E) error) common.Hook {
 	return func(run func(context.Context, common.Env, E) error) common.Hook {
 		return common.ObserveHook[N]{Run: Observe(toEvent, Lift(run))}
 	}
 }
 
-// SilentlyObserving binds a portable observe-only handler to a native hook that
-// can return a response. The hook always returns a zero response.
-func SilentlyObserving[O common.Output, N common.TargetEvent, E any](toEvent func(N) *E) func(func(context.Context, common.Env, E) error) common.Hook {
-	return func(run func(context.Context, common.Env, E) error) common.Hook {
-		return common.ResultHook[N, O]{Run: Silent[O](toEvent, Lift(run))}
-	}
-}
-
 // Emitting binds the event and response mappings for a result hook. The
 // constructor uses the same invocation rules as Emit.
-func Emitting[N common.TargetEvent, E, R any, O common.Output](toEvent func(N) *E, toOutput func(*R) (O, error)) func(Run[E, R]) common.Hook {
+func Emitting[N common.Event, E, R any, O common.Output](toEvent func(N) *E, toOutput func(*R) (O, error)) func(Run[E, R]) common.Hook {
 	return func(run Run[E, R]) common.Hook {
 		return common.ResultHook[N, O]{Run: Emit(toEvent, toOutput, run)}
 	}
@@ -61,7 +53,7 @@ type ContextResult struct {
 }
 
 // EmittingContext binds an event mapping and the native builder for model context.
-func EmittingContext[N common.TargetEvent, E any, O common.Output](toEvent func(N) *E, build func(string) O) func(Run[E, ContextResult]) common.Hook {
+func EmittingContext[N common.Event, E any, O common.Output](toEvent func(N) *E, build func(string) O) func(Run[E, ContextResult]) common.Hook {
 	return Emitting(toEvent, func(r *ContextResult) (O, error) { return build(r.Context), nil })
 }
 
@@ -71,7 +63,7 @@ func EmittingContext[N common.TargetEvent, E any, O common.Output](toEvent func(
 // run is not called. toOutput maps a non-nil portable result to N's native
 // output, or fails when the result cannot be represented. A nil run makes the
 // returned function fail.
-func Emit[N common.TargetEvent, E, R any, O common.Output](toEvent func(N) *E, toOutput func(*R) (O, error), run Run[E, R]) func(context.Context, common.Env, N) (O, error) {
+func Emit[N common.Event, E, R any, O common.Output](toEvent func(N) *E, toOutput func(*R) (O, error), run Run[E, R]) func(context.Context, common.Env, N) (O, error) {
 	return func(ctx context.Context, env common.Env, n N) (O, error) {
 		var zero O
 		if run == nil {
@@ -89,20 +81,10 @@ func Emit[N common.TargetEvent, E, R any, O common.Output](toEvent func(N) *E, t
 	}
 }
 
-// Silent returns the Run of the native hook of N whose agent reads a response
-// that the portable result cannot influence: run's result is dropped and the
-// output is always the zero O, which means no opinion.
-func Silent[O common.Output, N common.TargetEvent, E, R any](toEvent func(N) *E, run Run[E, R]) func(context.Context, common.Env, N) (O, error) {
-	return Emit(toEvent, func(*R) (O, error) {
-		var zero O
-		return zero, nil
-	}, run)
-}
-
 // Observe returns the Run of the native hook of N whose agent reads no
 // response: run's result is dropped. A nil run makes the returned function
 // fail.
-func Observe[N common.TargetEvent, E, R any](toEvent func(N) *E, run Run[E, R]) func(context.Context, common.Env, N) error {
+func Observe[N common.Event, E, R any](toEvent func(N) *E, run Run[E, R]) func(context.Context, common.Env, N) error {
 	return func(ctx context.Context, env common.Env, n N) error {
 		if run == nil {
 			return errNilRun[N]()
@@ -116,7 +98,7 @@ func Observe[N common.TargetEvent, E, R any](toEvent func(N) *E, run Run[E, R]) 
 	}
 }
 
-func errNilRun[N common.TargetEvent]() error {
+func errNilRun[N common.Event]() error {
 	var zero N
 	t := zero.Target()
 	return fmt.Errorf("%s %s: Run is nil", t.Agent, t.Event)

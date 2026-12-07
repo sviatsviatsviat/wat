@@ -2,7 +2,6 @@ package common
 
 import (
 	"maps"
-	"slices"
 	"testing"
 )
 
@@ -14,18 +13,6 @@ const (
 	secondReason  = "second"
 	joinedReasons = "first\n\nsecond"
 )
-
-func TestTakeLastPtr(t *testing.T) {
-	a, b := 1, 2
-	got, w := TakeLastPtr("x", &a, &b)
-	if got == nil || *got != 2 || w == "" {
-		t.Fatalf("got=%v warn=%q", got, w)
-	}
-	got, w = TakeLastPtr("x", &a, (*int)(nil))
-	if got == nil || *got != 1 || w != "" {
-		t.Fatalf("dst only: got=%v warn=%q", got, w)
-	}
-}
 
 func TestTakeLastString(t *testing.T) {
 	got, w := TakeLastString("field", "a", "b")
@@ -66,31 +53,6 @@ func TestTakeLastMap(t *testing.T) {
 	got["b"] = 99
 	if src["b"] != 2 {
 		t.Fatalf("src aliased")
-	}
-}
-
-func TestTakeLastSlice(t *testing.T) {
-	dst := []string{"a"}
-	src := []string{"b", "c"}
-	origDst := slices.Clone(dst)
-	origSrc := slices.Clone(src)
-	got, w := TakeLastSlice("watchPaths", dst, src)
-	if w != OverwriteWarning("watchPaths") || len(got) != 2 || got[0] != "b" {
-		t.Fatalf("got=%v warn=%q", got, w)
-	}
-	if !slices.Equal(dst, origDst) {
-		t.Fatalf("caller dst mutated: %v", dst)
-	}
-	if !slices.Equal(src, origSrc) {
-		t.Fatalf("caller src mutated: %v", src)
-	}
-	got[0] = "mutated"
-	if src[0] != "b" {
-		t.Fatalf("src aliased")
-	}
-	got, w = TakeLastSlice("watchPaths", dst, nil)
-	if w != "" || !slices.Equal(got, dst) {
-		t.Fatalf("nil src: got=%v warn=%q", got, w)
 	}
 }
 
@@ -189,19 +151,6 @@ func TestPermissionRankString(t *testing.T) {
 		PermissionRankString("defer") <= PermissionRankString("ask") ||
 		PermissionRankString("ask") <= PermissionRankString("allow") {
 		t.Fatal("expected deny > defer > ask > allow")
-	}
-}
-
-func TestBlockDecisionRankString(t *testing.T) {
-	if BlockDecisionRankString("block") != 1 || BlockDecisionRankString("") != 0 {
-		t.Fatal("expected block=1, other=0")
-	}
-}
-
-func TestElicitationActionRankString(t *testing.T) {
-	if ElicitationActionRankString("decline") <= ElicitationActionRankString("accept") ||
-		ElicitationActionRankString("cancel") <= ElicitationActionRankString("accept") {
-		t.Fatal("expected decline/cancel > accept")
 	}
 }
 

@@ -35,7 +35,7 @@ func NativeFollowUp[O common.Output](build func(string) O) func(*Result) (O, err
 }
 
 // NativeHook binds the event mapping and the agent's native follow-up builder.
-func NativeHook[N common.TargetEvent, O common.Output](toEvent func(N) *Event, build func(string) O) func(Run) common.Hook {
+func NativeHook[N common.Event, O common.Output](toEvent func(N) *Event, build func(string) O) func(Run) common.Hook {
 	return adapt.Emitting(toEvent, NativeFollowUp(build))
 }
 

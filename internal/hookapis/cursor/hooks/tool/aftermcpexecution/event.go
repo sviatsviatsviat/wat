@@ -19,7 +19,3 @@ type Event struct {
 	// ResultJSON is the MCP result JSON text.
 	ResultJSON string `json:"result_json"`
 }
-
-// Target returns the Cursor afterMCPExecution hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return cursorAfterMCPExecutionEvent{}.Target() }

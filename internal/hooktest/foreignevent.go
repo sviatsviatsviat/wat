@@ -1,6 +1,8 @@
 package hooktest
 
+import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
+
 type foreignEvent struct{}
 
-// EventName returns a name no agent uses.
-func (foreignEvent) EventName() string { return "Foreign" }
+// Target returns a target no agent has.
+func (foreignEvent) Target() common.Target { return common.Target{Event: "Foreign"} }

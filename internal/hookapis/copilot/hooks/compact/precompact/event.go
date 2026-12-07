@@ -21,7 +21,3 @@ type Event struct {
 func (e Event) Instructions() string {
 	return e.CustomInstructions
 }
-
-// Target returns the GitHub Copilot PreCompact hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return copilotPreCompactEvent{}.Target() }

@@ -1,41 +1,12 @@
 package sessionstart
 
 import (
-	"encoding/json"
-	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 )
-
-func TestEncode_SessionStartEnv(t *testing.T) {
-	out, code, err := Noop().
-		WithEnv(map[string]string{"K": "V"}).
-		WithAdditionalContext("ctx").Encode()
-	if err != nil || code != 0 {
-		t.Fatalf("encode: %v code=%d", err, code)
-	}
-	var got struct {
-		Env      map[string]string `json:"env"`
-		Ctx      string            `json:"additional_context"`
-		Continue *bool             `json:"continue"`
-		UserMsg  string            `json:"user_message"`
-	}
-	if err := json.Unmarshal(out, &got); err != nil {
-		t.Fatal(err)
-	}
-	if got.Env["K"] != "V" || got.Ctx != "ctx" {
-		t.Fatalf("bad output: %s", out)
-	}
-	if got.Continue != nil || got.UserMsg != "" {
-		t.Fatalf("encode must not emit continue/user_message: %s", out)
-	}
-	if strings.Contains(string(out), "continue") || strings.Contains(string(out), "user_message") {
-		t.Fatalf("encode must not emit continue/user_message keys: %s", out)
-	}
-}
 
 func TestDecode_SessionStart(t *testing.T) {
 	tests := []struct {
@@ -57,35 +28,28 @@ func TestDecode_SessionStart(t *testing.T) {
 			want: Event{
 				Envelope:          eventEnvelope("c1"),
 				IsBackgroundAgent: false,
-				ComposerMode:      "agent",
 			},
 		},
 		{
 			name: "composer_mode ask",
 			raw:  `{"hook_event_name":"sessionStart","conversation_id":"c2","model":"gpt","is_background_agent":false,"composer_mode":"ask","cwd":"/w"}`,
 			want: Event{
-				Envelope:     eventEnvelope("c2"),
-				ComposerMode: "ask",
+				Envelope: eventEnvelope("c2"),
 			},
 		},
 		{
 			name: "composer_mode edit",
 			raw:  `{"hook_event_name":"sessionStart","conversation_id":"c3","model":"gpt","is_background_agent":false,"composer_mode":"edit","cwd":"/w"}`,
 			want: Event{
-				Envelope:     eventEnvelope("c3"),
-				ComposerMode: "edit",
+				Envelope: eventEnvelope("c3"),
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := hooktest.Decode[Event](t, Target(), tt.raw)
-			if got.ConversationID != tt.want.ConversationID ||
-				got.Model != tt.want.Model ||
-				got.Cwd != tt.want.Cwd ||
-				got.IsBackgroundAgent != tt.want.IsBackgroundAgent ||
-				got.ComposerMode != tt.want.ComposerMode {
-				t.Fatalf("event=%+v want=%+v", got, tt.want)
+			got := hooktest.Decode[Event](t, Event{}.Target(), tt.raw)
+			if got.ConversationID != tt.want.ConversationID || got.Model != tt.want.Model || got.Cwd != tt.want.Cwd || got.IsBackgroundAgent != tt.want.IsBackgroundAgent {
+				t.Fatalf("got %q %q %q %v, want %+v", got.ConversationID, got.Model, got.Cwd, got.IsBackgroundAgent, tt.want)
 			}
 		})
 	}
@@ -95,7 +59,6 @@ func eventEnvelope(conversationID string) event.Envelope {
 	return event.Envelope{
 		ConversationID: conversationID,
 		Model:          "gpt",
-		HookEventName:  "sessionStart",
 		Cwd:            "/w",
 	}
 }

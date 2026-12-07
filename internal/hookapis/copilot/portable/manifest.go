@@ -2,7 +2,6 @@ package portable
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/agentstop"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/subagentstart"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/session/sessionstart"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/posttooluse"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/posttoolusefailure"
@@ -23,7 +22,7 @@ func Manifest() portable.Adapter {
 		PreTool:         adapt.Emitting(MapPreToolUse, PreToolUseOutput),
 		PostTool:        adapt.Emitting(MapPostToolUse, portableposttool.NativeOutput(posttooluse.Context, posttooluse.Output.WithModifiedResult)),
 		PostToolFailure: adapt.EmittingContext(MapPostToolUseFailure, posttoolusefailure.Context),
-		SubagentStart:   adapt.SilentlyObserving[subagentstart.Output](MapSubagentStart),
+		SubagentStart:   adapt.Observing(MapSubagentStart),
 		SubagentStop:    subagentStop,
 		Stop:            portablestop.NativeHook(MapAgentStop, agentstop.FollowUp),
 	}

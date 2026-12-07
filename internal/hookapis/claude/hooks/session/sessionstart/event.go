@@ -15,10 +15,4 @@ type Event struct {
 	Source string `json:"source"`
 	// Model is the model name when provided.
 	Model string `json:"model,omitempty"`
-	// SessionTitle is the session title when provided.
-	SessionTitle string `json:"session_title,omitempty"`
 }
-
-// Target returns the Claude Code SessionStart hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return claudeSessionStartEvent{}.Target() }

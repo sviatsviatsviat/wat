@@ -13,7 +13,3 @@ type Event struct {
 	event.Envelope
 	event.ToolFields
 }
-
-// Target returns the Claude Code PreToolUse hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return claudePreToolUseEvent{}.Target() }

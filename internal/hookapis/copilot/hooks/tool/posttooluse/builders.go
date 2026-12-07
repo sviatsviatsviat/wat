@@ -4,8 +4,3 @@ package posttooluse
 func Context(text string) Output {
 	return toolResultFields{additionalContext: text}.response()
 }
-
-// Noop returns an empty response (silent stdout).
-func Noop() Output {
-	return output{}
-}

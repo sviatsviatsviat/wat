@@ -13,7 +13,3 @@ type Event struct {
 	event.Envelope
 	event.StopActiveFields
 }
-
-// Target returns the Claude Code Stop hook target: its agent, its native
-// event name and the decoder of its payload.
-func Target() common.Target { return claudeStopEvent{}.Target() }

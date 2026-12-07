@@ -19,8 +19,3 @@ func Deny(reason string) Output {
 func Ask(reason string) Output {
 	return toolPermissionFields{decision: event.DecisionAsk, reason: reason}.response()
 }
-
-// Noop returns an empty response (silent stdout).
-func Noop() Output {
-	return output{}
-}
