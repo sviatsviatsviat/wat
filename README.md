@@ -21,8 +21,9 @@ wat ships these modules, with checks or hooks:
   cons, are numbered without gaps and name no source code. Its hooks ask the
   user before an agent edits an accepted record, one that `base` (default
   `main`) already holds, and before the agent finishes report a record the
-  branch modified or deleted since `base`. The `[hooks]` table of
-  `.wat/decisions.toml` sets `base`, `records` (globs, default
+  branch modified or deleted since `base`. On Cursor, which does not enforce an
+  ask, the first hook only informs and the second still reports. The `[hooks]`
+  table of `.wat/decisions.toml` sets `base`, `records` (globs, default
   `docs/decisions/*.md`; empty switches the guard off) and `cite`.
 - `changelog`: `format` reports where `CHANGELOG.md` departs from Keep a
   Changelog 1.1.0. `version-source` (default `none`) also compares the releases
@@ -36,11 +37,14 @@ wat ships these modules, with checks or hooks:
   `[hooks]` table of `.wat/exemptions.toml`, which wat ships with no language
   patterns, so a repository lists its own inline exemptions, ignore files and
   config files; the defaults protect wat's own `.wat/*.toml` and hook entries.
+  On Cursor the PreTool guard only informs, since Cursor does not enforce an
+  ask; the Stop scan still reports the change.
 - `dependencies`: a hook that asks the user before an agent adds a dependency,
   with a shell command that matches one of `commands` or with an Edit or Write
   that adds a name to a `[[hooks.manifest]]` file. Both lists are in the
   `[hooks]` table of `.wat/dependencies.toml`, which wat ships empty, so the
-  hook does nothing until a repository names its commands and manifests.
+  hook does nothing until a repository names its commands and manifests. On
+  Cursor, which does not enforce an ask, it only informs.
 
 The checks read the repository through git, so run them in a git checkout.
 

@@ -8,6 +8,7 @@
 // Before a tool call runs, the PreTool hook judges a Bash command against the
 // commands patterns, after it removes the redirections that create no file,
 // and an Edit or Write of a manifest file by comparing the dependency names
-// of the file before and after the change. There is no Stop scan. modules.All
+// of the file before and after the change. Cursor does not enforce an ask, so
+// there the hook only informs. There is no Stop scan. modules.All
 // lists the module with Hooks and NewSettings.
 package dependencies
