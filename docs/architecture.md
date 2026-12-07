@@ -10,6 +10,9 @@ cmd/wat
   -> internal/**                (nothing in internal imports cmd)
   -> the standard library       (and the TOML parser, in cmd/wat/internal/config only)
 
+cmd/wat/internal/config, cmd/wat/internal/initproj
+  -> internal/setting             (config parses into a setting.Table and renders a setting.Doc)
+
 cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
   -> cmd/wat/internal/config
   -> internal/modules, internal/hookapis/common
@@ -17,16 +20,22 @@ cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
 internal/modules
   -> internal/modules/<module>  (the checks and hooks of one module)
   -> internal/checksapi
+  -> internal/setting
   -> internal/hookapis/common
   -> internal/hookapis/portable/<event>
 
 internal/modules/<module>
   -> internal/checksapi
+  -> internal/setting             (the settings a check or the module's hooks bind)
   -> internal/hookapis/common, internal/hookapis/portable/<event>
   -> internal/modules/internal/*  (what modules share: git and the guards' consent code)
 
 internal/checksapi
+  -> internal/setting
   -> (no hookapis package)
+
+internal/setting
+  -> the standard library       (nothing else in the repository)
 
 internal/hookapis/common
   -> internal/checksapi         (the Finding type of Env.Checks)
@@ -77,9 +86,13 @@ Canonical tool names and typed portable inputs live in `internal/hookapis/portab
 
 Portable APIs expose only behavior that all three agents can represent honestly. Agent-specific fields such as Claude session environment or Cursor prompt blocking remain in the native agent packages.
 
+### `internal/setting`
+
+`internal/setting` is how a check, or a module for its hooks, owns the mapping between its settings struct and its TOML table. The struct implements `Settings`, whose `Bind` method declares each key in the style of the standard `flag` package: the key, a pointer to the field, the default, a one-line description and the checks that reject a value. wat runs `Bind` in three modes: to set the defaults, to read a `Table` that a TOML parser produced, and to write the `Doc` that `wat init` renders, so reading and writing cannot drift apart and the loader knows no field. The package uses reflection nowhere and imports only the standard library; the TOML parser, which turns file text into a `Table` and renders a `Doc`, stays in `cmd/wat/internal/config`. A rule that module code owns, such as a glob or a regular expression, stays in the module package and reaches the binding as a check function.
+
 ### `internal/modules` and `internal/checksapi`
 
-`internal/modules` defines a module, validates the module list, lists the modules compiled into wat and resolves their portable hooks. Each module's checks and hooks live in its own package, `internal/modules/<module>`, which `modules.All` lists with the module's name and summary; a module package does not import `internal/modules`, so the list can import every module. Project configuration selects the enabled modules and checks. `internal/checksapi` defines checks, findings and the `Repo` a check inspects. A check can report violations while completing successfully. An execution error means the check could not finish.
+`internal/modules` defines a module, validates the module list, lists the modules compiled into wat and resolves their portable hooks. Each module's checks and hooks live in its own package, `internal/modules/<module>`, which `modules.All` lists with the module's name and summary; a module package does not import `internal/modules`, so the list can import every module. Project configuration selects the enabled modules and checks. `internal/checksapi` defines checks, findings and the `Repo` a check inspects; a check with settings is made by `checksapi.New` with its settings type, so the check's code receives typed settings without a cast, and a module's hooks read theirs with `common.SettingsOf`, the one cast of hook settings. A check can report violations while completing successfully. An execution error means the check could not finish.
 
 ### `internal/hookapis/common`
 
@@ -93,6 +106,7 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 - `wat install` and `wat doctor` derive native events from the `Targets` of the enabled modules' hooks; the CLI keeps no event table of its own.
 - The TOML parser is the only third-party runtime dependency and only `cmd/wat/internal/config` imports it.
 - `internal/checksapi` imports no `internal/hookapis` package, so checks run the same in CI.
+- `internal/setting` imports only the standard library and uses no reflection: only a settings struct's `Bind` maps a key to a field, and no struct tag does.
 - Portable APIs expose only behavior all three agents can represent.
 - Package initialization has no external side effects.
 - Merge helpers do not mutate caller-owned maps or slices.

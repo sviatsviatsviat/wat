@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -259,36 +259,34 @@ func TestRun_passesRootToChecks(t *testing.T) {
 	}
 }
 
-func TestRun_passesOptionsToChecks(t *testing.T) {
-	type limit struct {
-		KiB int64 `toml:"kib"`
-	}
-	var got []any
-	record := func(options func() any) checksapi.Check {
-		return checksapi.Check{Name: "opt", Options: options, Run: func(_ context.Context, repo *checksapi.Repo) error {
-			got = append(got, repo.Options)
-			return nil
-		}}
-	}
+// limit is the settings of the check that TestRun_passesSettingsToChecks runs.
+type limit struct{ KiB int64 }
+
+func (l *limit) Bind(b *setting.Binder) { b.Int("kib", &l.KiB, 5, "") }
+
+func TestRun_passesSettingsToChecks(t *testing.T) {
+	var got []limit
+	record := checksapi.New("opt", "", func(_ context.Context, _ *checksapi.Repo, l *limit) error {
+		got = append(got, *l)
+		return nil
+	})
 	tests := []struct {
-		name  string
-		check checksapi.Check
-		toml  string
-		want  any
+		name string
+		toml string
+		want limit
 	}{
-		{name: "configured", check: record(func() any { return &limit{KiB: 5} }), toml: "[checks.opt]\nenabled = true\nkib = 9\n", want: &limit{KiB: 9}},
-		{name: "defaults", check: record(func() any { return &limit{KiB: 5} }), toml: "[checks.opt]\nenabled = true\n", want: &limit{KiB: 5}},
-		{name: "none", check: record(nil), toml: "[checks.opt]\nenabled = true\n", want: nil},
+		{name: "configured", toml: "[checks.opt]\nenabled = true\nkib = 9\n", want: limit{KiB: 9}},
+		{name: "defaults", toml: "[checks.opt]\nenabled = true\n", want: limit{KiB: 5}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got = nil
-			deps, _, errOut := setup(t, map[string]string{alphaTOML: tt.toml}, []modules.Module{{Name: moduleAlpha, Checks: []checksapi.Check{tt.check}}})
+			deps, _, errOut := setup(t, map[string]string{alphaTOML: tt.toml}, []modules.Module{{Name: moduleAlpha, Checks: []checksapi.Check{record}}})
 			if code := Run(context.Background(), nil, deps); code != ExitOK {
 				t.Fatalf("exit = %d, stderr %q", code, errOut)
 			}
-			if len(got) != 1 || !reflect.DeepEqual(got[0], tt.want) {
-				t.Fatalf("Repo.Options = %#v, want [%#v]", got, tt.want)
+			if len(got) != 1 || got[0] != tt.want {
+				t.Fatalf("settings = %#v, want [%#v]", got, tt.want)
 			}
 		})
 	}

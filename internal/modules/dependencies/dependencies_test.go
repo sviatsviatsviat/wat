@@ -146,9 +146,6 @@ func newSettings(t *testing.T) *settings {
 		Commands: []string{npmAdd, pkgSet, goGet},
 		Manifest: []manifestEntry{{Glob: packageJSON, JSONKeys: jsKeys}, {Glob: goModFile, Line: goModLine}},
 	}
-	if err := s.Validate(); err != nil {
-		t.Fatalf("Validate: %v", err)
-	}
 	return s
 }
 

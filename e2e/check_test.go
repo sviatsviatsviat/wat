@@ -130,9 +130,9 @@ func TestWatCheck_invalidCheckOptions(t *testing.T) {
 		wantErr string
 	}{
 		{name: "unknown key", table: "enabled = true\nmaxkib = 2\n", wantErr: "unknown key checks.size.maxkib"},
-		{name: "wrong type", table: "enabled = true\nmax-kib = \"big\"\n", wantErr: "checks.size:"},
-		{name: "rejected value", table: "enabled = false\nmax-kib = 0\n", wantErr: "checks.size: max-kib must be at least 1"},
-		{name: "bad glob", table: "enabled = true\nexempt = [\"a/[b\"]\n", wantErr: `exempt: bad pattern "a/[b"`},
+		{name: "wrong type", table: "enabled = true\nmax-kib = \"big\"\n", wantErr: "checks.size.max-kib: want an integer, got a string"},
+		{name: "rejected value", table: "enabled = false\nmax-kib = 0\n", wantErr: "checks.size.max-kib: must be at least 1"},
+		{name: "bad glob", table: "enabled = true\nexempt = [\"a/[b\"]\n", wantErr: `checks.size.exempt: bad glob "a/[b"`},
 	}
 	binary := buildWat(t)
 	for _, tt := range tests {

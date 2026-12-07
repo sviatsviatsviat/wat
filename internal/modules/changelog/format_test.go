@@ -10,9 +10,12 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
+	keyVersionSource  = "version-source"
 	unreleasedHeading = "## [Unreleased]"
 	firstSectionError = `CHANGELOG.md: the first section must be "## [Unreleased]"`
 )
@@ -34,7 +37,7 @@ func lines(groups ...[]string) string {
 
 // formatRepo returns the repository the format check reads: the changelog, if
 // it is not empty, and package.json with the content pkg, if it is not empty.
-func formatRepo(changelog, pkg string, tags []string, opts any) *checksapi.Repo {
+func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
 	tree := fstest.MapFS{}
 	if changelog != "" {
 		tree[changelogFile] = &fstest.MapFile{Data: []byte(changelog)}
@@ -45,7 +48,6 @@ func formatRepo(changelog, pkg string, tags []string, opts any) *checksapi.Repo 
 	repo := checksapi.NewRepo("/r", "changelog", "format")
 	repo.FS = tree
 	repo.Tags = func(context.Context) ([]string, error) { return tags, nil }
-	repo.Options = opts
 	return repo
 }
 
@@ -58,12 +60,12 @@ func findings(repo *checksapi.Repo) []string {
 	return out
 }
 
-// Options of the format check that formatCases use.
+// Settings of the format check that formatCases use.
 var (
-	bare        = &formatOptions{VersionSource: sourceNone}
-	prefixed    = &formatOptions{VersionSource: sourceNone, VPrefix: true}
-	packageJSON = &formatOptions{VersionSource: sourcePackageJSON}
-	gitTags     = &formatOptions{VersionSource: sourceGitTags, VPrefix: true}
+	bare        = &formatSettings{VersionSource: sourceNone}
+	prefixed    = &formatSettings{VersionSource: sourceNone, VPrefix: true}
+	packageJSON = &formatSettings{VersionSource: sourcePackageJSON}
+	gitTags     = &formatSettings{VersionSource: sourceGitTags, VPrefix: true}
 )
 
 const pattern = `must be "## [X.Y.Z] - YYYY-MM-DD"`
@@ -72,7 +74,7 @@ const pattern = `must be "## [X.Y.Z] - YYYY-MM-DD"`
 var formatCases = []struct {
 	name           string
 	changelog      string
-	opts           *formatOptions
+	opts           *formatSettings
 	packageVersion string
 	tags           []string
 	want           []string
@@ -180,7 +182,7 @@ var formatCases = []struct {
 	{
 		name:           "the package version is compared without a prefix",
 		changelog:      lines([]string{unreleasedHeading}, release("v1.0.0")),
-		opts:           &formatOptions{VersionSource: sourcePackageJSON, VPrefix: true},
+		opts:           &formatSettings{VersionSource: sourcePackageJSON, VPrefix: true},
 		packageVersion: "v1.0.0",
 		want:           []string{"package.json: version v1.0.0 must equal the newest release 1.0.0 of CHANGELOG.md"},
 	},
@@ -207,8 +209,8 @@ func TestCheckFormat(t *testing.T) {
 			if tt.packageVersion != "" {
 				pkg = fmt.Sprintf(`{"version": %q}`, tt.packageVersion)
 			}
-			repo := formatRepo(tt.changelog, pkg, tt.tags, tt.opts)
-			if err := checkFormat(context.Background(), repo); err != nil {
+			repo := formatRepo(tt.changelog, pkg, tt.tags)
+			if err := checkFormat(context.Background(), repo, tt.opts); err != nil {
 				t.Fatal(err)
 			}
 			if got := findings(repo); !reflect.DeepEqual(got, tt.want) {
@@ -223,23 +225,21 @@ func TestCheckFormat_cannotCompare(t *testing.T) {
 	changelog := lines([]string{unreleasedHeading}, release("1.0.0"))
 	tests := []struct {
 		name        string
-		opts        any
+		opts        *formatSettings
 		pkg         string
 		wantErr     string
 		wantFinding string
 	}{
-		{name: "package.json is missing", opts: &formatOptions{VersionSource: sourcePackageJSON}, wantErr: "package.json"},
-		{name: "package.json is not JSON", opts: &formatOptions{VersionSource: sourcePackageJSON}, pkg: "{", wantErr: "package.json:"},
-		{name: "package.json has no version", opts: &formatOptions{VersionSource: sourcePackageJSON}, pkg: "{}", wantFinding: `package.json: has no "version"`},
-		{name: "git fails", opts: &formatOptions{VersionSource: sourceGitTags}, wantErr: errGit.Error()},
-		{name: "options are nil", opts: nil, wantErr: "options are <nil>"},
-		{name: "options by value", opts: formatOptions{}, wantErr: "options are changelog.formatOptions"},
+		{name: "package.json is missing", opts: &formatSettings{VersionSource: sourcePackageJSON}, wantErr: "package.json"},
+		{name: "package.json is not JSON", opts: &formatSettings{VersionSource: sourcePackageJSON}, pkg: "{", wantErr: "package.json:"},
+		{name: "package.json has no version", opts: &formatSettings{VersionSource: sourcePackageJSON}, pkg: "{}", wantFinding: `package.json: has no "version"`},
+		{name: "git fails", opts: &formatSettings{VersionSource: sourceGitTags}, wantErr: errGit.Error()},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			repo := formatRepo(changelog, tt.pkg, nil, tt.opts)
+			repo := formatRepo(changelog, tt.pkg, nil)
 			repo.Tags = func(context.Context) ([]string, error) { return nil, errGit }
-			err := checkFormat(context.Background(), repo)
+			err := checkFormat(context.Background(), repo, tt.opts)
 			if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
 				t.Fatalf("err = %v, want one containing %q", err, tt.wantErr)
 			}
@@ -253,26 +253,29 @@ func TestCheckFormat_cannotCompare(t *testing.T) {
 	}
 }
 
-func TestFormatOptions_Validate(t *testing.T) {
+func TestFormatSettings_Read(t *testing.T) {
 	tests := []struct {
-		name string
-		opts formatOptions
-		want string
+		name  string
+		table setting.Table
+		want  formatSettings
+		err   string
 	}{
-		{name: "defaults", opts: *newFormatOptions().(*formatOptions)},
-		{name: "package-json", opts: formatOptions{VersionSource: sourcePackageJSON, VPrefix: true}},
-		{name: "git-tags", opts: formatOptions{VersionSource: sourceGitTags}},
-		{name: "empty", opts: formatOptions{}, want: `version-source must be "none", "package-json" or "git-tags", not ""`},
-		{name: "unknown", opts: formatOptions{VersionSource: "npm"}, want: `version-source must be "none", "package-json" or "git-tags", not "npm"`},
+		{name: "defaults", want: formatSettings{VersionSource: sourceNone}},
+		{name: "package-json", table: setting.Table{keyVersionSource: sourcePackageJSON, "v-prefix": true}, want: formatSettings{VersionSource: sourcePackageJSON, VPrefix: true}},
+		{name: "git-tags", table: setting.Table{keyVersionSource: sourceGitTags}, want: formatSettings{VersionSource: sourceGitTags}},
+		{name: "empty", table: setting.Table{keyVersionSource: ""}, err: `checks.format.version-source: must be "none", "package-json" or "git-tags", not ""`},
+		{name: "unknown", table: setting.Table{keyVersionSource: "npm"}, err: `checks.format.version-source: must be "none", "package-json" or "git-tags", not "npm"`},
+		{name: "a typo", table: setting.Table{"vprefix": true}, err: "unknown key checks.format.vprefix"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := ""
-			if err := tt.opts.Validate(); err != nil {
-				got = err.Error()
-			}
-			if got != tt.want {
-				t.Fatalf("Validate = %q, want %q", got, tt.want)
+			var got formatSettings
+			err := settingtest.Read(&got, "checks.format", tt.table)
+			switch {
+			case tt.err == "" && (err != nil || got != tt.want):
+				t.Fatalf("Read = %+v, %v, want %+v", got, err, tt.want)
+			case tt.err != "" && (err == nil || err.Error() != tt.err):
+				t.Fatalf("Read error = %v, want %q", err, tt.err)
 			}
 		})
 	}

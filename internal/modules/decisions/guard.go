@@ -59,7 +59,7 @@ func noRead(string, string) (string, error) { return "", nil }
 // a root.
 func stopRun(newRepo func(root string) consent.Repo) stop.Run {
 	return consent.StopRun(newRepo, func(env common.Env) (*consent.Scan, error) {
-		s, err := settingsOf(env)
+		s, err := common.SettingsOf[guardSettings](env)
 		if err != nil || len(s.Records) == 0 {
 			return nil, err
 		}
@@ -101,7 +101,7 @@ func (s *guardSettings) findings(changes []branch.Change) []string {
 // assumes. Any other git error is the hook's.
 func preToolRun(exists existsFunc, present onDiskFunc) pretool.Run {
 	return func(ctx context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
-		s, err := settingsOf(env)
+		s, err := common.SettingsOf[guardSettings](env)
 		if err != nil || len(s.Records) == 0 {
 			return nil, err
 		}

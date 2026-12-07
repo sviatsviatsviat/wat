@@ -1,14 +1,18 @@
 package config
 
-import "github.com/sviatsviatsviat/wat/internal/checksapi"
+import (
+	"context"
 
-// EnabledCheck is a check the repository turned on, with the options its
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+)
+
+// EnabledCheck is a check the repository turned on, bound to the settings its
 // table configures.
 type EnabledCheck struct {
 	// Check is the enabled check.
 	Check checksapi.Check
-	// Options is the value Check.Options returned with the keys of the check's
-	// table decoded into it, for the runner to give to the check as
-	// Repo.Options. It is nil when Check takes no options.
-	Options any
+	// Run runs Check with the settings that its table configures: the
+	// function that Check.Instance returned. It is never nil for a check that
+	// Load returned.
+	Run func(ctx context.Context, repo *checksapi.Repo) error
 }

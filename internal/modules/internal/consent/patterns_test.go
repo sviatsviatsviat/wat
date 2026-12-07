@@ -5,19 +5,20 @@ import (
 	"testing"
 )
 
-func TestSettingErrors(t *testing.T) {
-	if errs := GlobErrors("code", []string{"*.go", "a/**/b"}); len(errs) != 0 {
-		t.Errorf("GlobErrors on valid globs = %v, want none", errs)
+func TestSettingChecks(t *testing.T) {
+	for _, glob := range []string{"*.go", "a/**/b"} {
+		if err := GlobCheck(glob); err != nil {
+			t.Errorf("GlobCheck(%q) = %v, want nil", glob, err)
+		}
 	}
-	errs := GlobErrors("code", []string{"[", "*.go"})
-	if len(errs) != 1 || !strings.Contains(errs[0].Error(), `code: bad glob "["`) {
-		t.Errorf("GlobErrors = %v, want one error for %q", errs, "[")
+	if err := GlobCheck("["); err == nil || !strings.Contains(err.Error(), `bad glob "["`) {
+		t.Errorf("GlobCheck(%q) = %v, want a bad glob error", "[", err)
 	}
-	if errs := PatternErrors("inline", []string{`a(?=b)`, `ok`}); len(errs) != 1 || !strings.Contains(errs[0].Error(), `inline: bad pattern "a(?=b)"`) {
-		t.Errorf("PatternErrors = %v, want one error for the lookahead", errs)
+	if err := PatternCheck(`a(?=b)`); err == nil || !strings.Contains(err.Error(), `bad pattern "a(?=b)"`) {
+		t.Errorf("PatternCheck = %v, want an error for the lookahead", err)
 	}
-	if errs := PatternErrors("inline", nil); len(errs) != 0 {
-		t.Errorf("PatternErrors on none = %v, want none", errs)
+	if err := PatternCheck(`ok`); err != nil {
+		t.Errorf("PatternCheck on a valid pattern = %v, want nil", err)
 	}
 	res, err := CompileAll([]string{`a`, `b+`})
 	if err != nil || len(res) != 2 || !res[1].MatchString("bb") {

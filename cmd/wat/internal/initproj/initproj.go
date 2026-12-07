@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
@@ -73,13 +74,13 @@ func Init(root string, mods []modules.Module, deps Deps, out io.Writer) error {
 
 // Template returns the content of the .wat/<module>.toml that Init writes for
 // m: a header naming the module and, for every check in the module's order,
-// its summary as a comment above a table that enables it and sets each option
-// of the check at its default, after the option's description as a comment. A
+// its summary as a comment above a table that enables it and sets each setting
+// of the check at its default, after the setting's description as a comment. A
 // module with Settings then gets a [hooks] table that sets each setting the
 // same way, with each setting that defaults to a non-empty array of tables
 // written last, as one [[hooks.<key>]] block for each element; a module without
-// gets none. The error is non-nil when a check's options or the module's
-// settings cannot be written (config.OptionLines).
+// gets none. The error is non-nil when a check's settings or the module's
+// settings cannot be written (setting.Write, config.Render).
 func Template(m modules.Module) (string, error) {
 	var b strings.Builder
 	b.WriteString("# " + m.Name)
@@ -93,20 +94,39 @@ func Template(m modules.Module) (string, error) {
 			b.WriteString("# " + oneLine(c.Summary) + "\n")
 		}
 		b.WriteString("[checks." + c.Name + "]\nenabled = true\n")
-		opts, err := config.OptionLines("check "+c.Name+" Options", "checks."+c.Name, c.Options)
+		s, _ := c.Instance()
+		keys, err := render("check "+c.Name, "checks."+c.Name, s)
 		if err != nil {
 			return "", err
 		}
-		b.WriteString(opts)
+		b.WriteString(keys)
 	}
 	if m.Settings != nil {
-		settings, err := config.OptionLines("module "+m.Name+" Settings", "hooks", m.Settings)
+		keys, err := render("module "+m.Name, "hooks", m.Settings())
 		if err != nil {
 			return "", err
 		}
-		b.WriteString("\n# Settings that all of the module's hooks share.\n[hooks]\n" + settings)
+		b.WriteString("\n# Settings that all of the module's hooks share.\n[hooks]\n" + keys)
 	}
 	return b.String(), nil
+}
+
+// render returns the TOML of the settings s, at their defaults, of the table
+// named table. It is empty when s is nil, a check without settings. what names
+// the owner in an error.
+func render(what, table string, s setting.Settings) (string, error) {
+	if s == nil {
+		return "", nil
+	}
+	doc, err := setting.Write(s)
+	if err != nil {
+		return "", fmt.Errorf("%s settings: %w", what, err)
+	}
+	out, err := config.Render(table, doc)
+	if err != nil {
+		return "", fmt.Errorf("%s settings: %w", what, err)
+	}
+	return out, nil
 }
 
 // oneLine keeps a summary on one comment line, so that it cannot end the

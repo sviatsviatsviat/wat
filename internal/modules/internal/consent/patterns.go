@@ -5,28 +5,22 @@ import (
 	"regexp"
 )
 
-// GlobErrors returns an error for each glob of the setting key that GlobValid
-// rejects. It returns none when every glob is valid.
-func GlobErrors(key string, globs []string) []error {
-	var errs []error
-	for _, g := range globs {
-		if !GlobValid(g) {
-			errs = append(errs, fmt.Errorf("%s: bad glob %q", key, g))
-		}
+// GlobCheck is the check of a setting that lists globs: it rejects a glob that
+// GlobValid rejects.
+func GlobCheck(glob string) error {
+	if !GlobValid(glob) {
+		return fmt.Errorf("bad glob %q", glob)
 	}
-	return errs
+	return nil
 }
 
-// PatternErrors returns an error for each pattern of the setting key that does
-// not compile as RE2. It returns none when every pattern compiles.
-func PatternErrors(key string, patterns []string) []error {
-	var errs []error
-	for _, p := range patterns {
-		if _, err := regexp.Compile(p); err != nil {
-			errs = append(errs, fmt.Errorf("%s: bad pattern %q: %w", key, p, err))
-		}
+// PatternCheck is the check of a setting that lists regular expressions: it
+// rejects a pattern that does not compile as RE2.
+func PatternCheck(pattern string) error {
+	if _, err := regexp.Compile(pattern); err != nil {
+		return fmt.Errorf("bad pattern %q: %w", pattern, err)
 	}
-	return errs
+	return nil
 }
 
 // CompileAll compiles each pattern, in order. A guard calls it on settings

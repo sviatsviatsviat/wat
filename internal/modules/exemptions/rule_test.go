@@ -44,9 +44,6 @@ func jsSettings() *settings {
 
 func mustRule(t *testing.T, s *settings) *rule {
 	t.Helper()
-	if err := s.Validate(); err != nil {
-		t.Fatalf("Validate: %v", err)
-	}
 	r, err := newRule(s)
 	if err != nil {
 		t.Fatalf("newRule: %v", err)

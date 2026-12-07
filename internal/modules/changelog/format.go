@@ -27,22 +27,15 @@ var tagName = regexp.MustCompile(`^v(` + versionPattern + `)$`)
 
 // Checks returns the checks of the changelog module, in the order they run.
 func Checks() []checksapi.Check {
-	return []checksapi.Check{{
-		Name:    "format",
-		Summary: "CHANGELOG.md follows Keep a Changelog 1.1.0: [Unreleased] first, then releases newest first, each with an entry.",
-		Run:     checkFormat,
-		Options: newFormatOptions,
-	}}
+	return []checksapi.Check{
+		checksapi.New("format", "CHANGELOG.md follows Keep a Changelog 1.1.0: [Unreleased] first, then releases newest first, each with an entry.", checkFormat),
+	}
 }
 
 // checkFormat reports where CHANGELOG.md departs from Keep a Changelog 1.1.0
 // and, as version-source asks, where it disagrees with package.json or the git
 // tags. A missing CHANGELOG.md is a finding, not an error.
-func checkFormat(ctx context.Context, repo *checksapi.Repo) error {
-	opts, ok := repo.Options.(*formatOptions)
-	if !ok {
-		return fmt.Errorf("options are %T, want *formatOptions", repo.Options)
-	}
+func checkFormat(ctx context.Context, repo *checksapi.Repo, opts *formatSettings) error {
 	data, err := fs.ReadFile(repo.FS, changelogFile)
 	if errors.Is(err, fs.ErrNotExist) {
 		repo.Fail(changelogFile, "is missing")
@@ -71,7 +64,7 @@ func checkFormat(ctx context.Context, repo *checksapi.Repo) error {
 
 // checkSections reports the problems of each section and returns the versions
 // of the release sections, in the order written.
-func checkSections(repo *checksapi.Repo, opts *formatOptions, sections []section) []string {
+func checkSections(repo *checksapi.Repo, opts *formatSettings, sections []section) []string {
 	var releases []string
 	for i, s := range sections {
 		where := fmt.Sprintf("%s:%d", changelogFile, s.line)

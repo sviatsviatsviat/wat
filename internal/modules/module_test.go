@@ -8,6 +8,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 const (
@@ -17,6 +18,11 @@ const (
 )
 
 func noop(context.Context, *checksapi.Repo) error { return nil }
+
+// noKeys are the settings of a check that has no key.
+type noKeys struct{}
+
+func (*noKeys) Bind(*setting.Binder) {}
 
 // stubHook is a Hook with a fixed name and targets.
 type stubHook struct {
@@ -92,6 +98,13 @@ func TestValidate(t *testing.T) {
 				t.Fatalf("Validate = %v, want error containing %q", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestValidate_checkWithSettings(t *testing.T) {
+	c := checksapi.New("x", "", func(context.Context, *checksapi.Repo, *noKeys) error { return nil })
+	if err := Validate([]Module{{Name: "gh", Checks: []checksapi.Check{c}}}); err != nil {
+		t.Fatalf("Validate = %v, want a check without Run but with settings to be valid", err)
 	}
 }
 

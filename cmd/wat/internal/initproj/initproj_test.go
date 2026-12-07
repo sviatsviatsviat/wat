@@ -13,6 +13,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -194,14 +196,21 @@ func TestInit_errors(t *testing.T) {
 }
 
 type templateOptions struct {
-	Limit int64    `toml:"limit" doc:"The limit,\nin KiB."`
-	Skip  []string `toml:"skip" doc:"Globs to skip."`
+	Limit int64
+	Skip  []string
 }
 
-func TestTemplate_options(t *testing.T) {
-	sized := checksapi.Check{Name: "sized", Summary: "Sizes", Run: ok, Options: func() any {
-		return &templateOptions{Limit: 512, Skip: []string{}}
-	}}
+func (o *templateOptions) Bind(b *setting.Binder) {
+	b.Int("limit", &o.Limit, 512, "The limit,\nin KiB.")
+	b.Strings("skip", &o.Skip, []string{}, "Globs to skip.")
+}
+
+func TestTemplate_checkSettings(t *testing.T) {
+	var got *templateOptions
+	sized := checksapi.New("sized", "Sizes", func(_ context.Context, _ *checksapi.Repo, s *templateOptions) error {
+		got = s
+		return nil
+	})
 	m := modules.Module{Name: "x", Checks: []checksapi.Check{sized, {Name: "plain", Run: ok}}}
 
 	cfg := loadTemplate(t, m, `# x
@@ -220,26 +229,38 @@ skip = []
 [checks.plain]
 enabled = true
 `)
-	if opts := cfg.Modules[0].Checks[0].Options; !reflect.DeepEqual(opts, &templateOptions{Limit: 512, Skip: []string{}}) {
-		t.Fatalf("options loaded from the template = %+v, want the defaults", opts)
+	if err := cfg.Modules[0].Checks[0].Run(context.Background(), checksapi.NewRepo(t.TempDir(), "x", "sized")); err != nil {
+		t.Fatal(err)
+	}
+	if want := (&templateOptions{Limit: 512, Skip: []string{}}); !reflect.DeepEqual(got, want) {
+		t.Fatalf("settings loaded from the template = %+v, want the defaults", got)
 	}
 }
 
 type templateRule struct {
-	Glob    string `toml:"glob"`
-	Compare string `toml:"compare,omitempty"`
+	Glob    string
+	Compare string
+}
+
+func bindTemplateRule(b *setting.Binder, r *templateRule) {
+	b.String("glob", &r.Glob, "", "")
+	b.String("compare", &r.Compare, "", "")
 }
 
 type templateSettings struct {
-	Mode  string         `toml:"mode" doc:"How strict\nto be."`
-	Rules []templateRule `toml:"rules" doc:"Files\nto judge."`
-	Paths []string       `toml:"paths"`
+	Mode  string
+	Rules []templateRule
+	Paths []string
 }
 
-func TestTemplate_settings(t *testing.T) {
-	newSettings := func() any {
-		return &templateSettings{Mode: "lax", Paths: []string{"a"}, Rules: []templateRule{{Glob: "*.go", Compare: "lines"}, {Glob: "*.md"}}}
-	}
+func (s *templateSettings) Bind(b *setting.Binder) {
+	b.String("mode", &s.Mode, "lax", "How strict\nto be.")
+	setting.Tables(b, "rules", &s.Rules, []templateRule{{Glob: "*.go", Compare: "lines"}, {Glob: "*.md"}}, "Files\nto judge.", bindTemplateRule)
+	b.Strings("paths", &s.Paths, []string{"a"}, "")
+}
+
+func TestTemplate_hookSettings(t *testing.T) {
+	newSettings := func() setting.Settings { return setting.New[templateSettings]() }
 	m := modules.Module{Name: "x", Checks: []checksapi.Check{{Name: "plain", Run: ok}}, Settings: newSettings}
 
 	cfg := loadTemplate(t, m, `# x
@@ -273,16 +294,18 @@ glob = "*.md"
 		t.Fatalf("template without settings = %q, %v, want no [hooks] table", without, err)
 	}
 
-	bad := modules.Module{Name: "z", Settings: func() any { return 3 }}
-	if _, err := Template(bad); err == nil || !strings.Contains(err.Error(), "module z Settings") {
-		t.Fatalf("Template with bad settings: err = %v, want the settings named", err)
+	bad := modules.Module{Name: "z", Settings: func() setting.Settings { return setting.New[settingtest.Unwritable]() }}
+	if _, err := Template(bad); err == nil || !strings.Contains(err.Error(), "module z settings") {
+		t.Fatalf("Template with unwritable settings: err = %v, want the settings named", err)
 	}
 }
 
-func TestTemplate_badOptions(t *testing.T) {
-	m := modules.Module{Name: "x", Checks: []checksapi.Check{{Name: "c", Run: ok, Options: func() any { return 3 }}}}
-	if _, err := Template(m); err == nil {
-		t.Fatal("Template = nil error, want the options error")
+func TestTemplate_unwritableCheckSettings(t *testing.T) {
+	m := modules.Module{Name: "x", Checks: []checksapi.Check{
+		checksapi.New("c", "", func(context.Context, *checksapi.Repo, *settingtest.Unwritable) error { return nil }),
+	}}
+	if _, err := Template(m); err == nil || !strings.Contains(err.Error(), "check c settings") {
+		t.Fatalf("Template err = %v, want the check's settings named", err)
 	}
 	if err := Init(t.TempDir(), []modules.Module{m}, DefaultDeps(), &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "module x") {
 		t.Fatalf("Init err = %v, want the module named", err)

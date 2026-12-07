@@ -4,20 +4,25 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"sort"
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/BurntSushi/toml"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
+
+// enabledKey is the key of a check's table that the loader owns: it switches
+// the check on or off, and is not one of the check's settings.
+const enabledKey = "enabled"
 
 // Ext is the suffix of a module's config file.
 const Ext = ".toml"
@@ -51,9 +56,9 @@ type Enabled struct {
 	// none.
 	Checks []EnabledCheck
 	// Settings is the value Module.Settings returned with the keys of the
-	// file's [hooks] table decoded into it, for the module's hooks to read
+	// file's [hooks] table read into it, for the module's hooks to read
 	// through common.Env.Settings. It is nil when the module takes none.
-	Settings any
+	Settings setting.Settings
 }
 
 // Targets returns the native events that the hooks of the enabled modules
@@ -93,24 +98,12 @@ func (c *Config) Events(agent string) []string {
 	return out
 }
 
-// file is the TOML schema of a module's config file. The tables stay
-// undecoded because their keys depend on the check or the module.
-type file struct {
-	Checks map[string]toml.Primitive `toml:"checks"`
-	// Hooks is nil when the file has no [hooks] table.
-	Hooks *toml.Primitive `toml:"hooks"`
-}
-
-// entry is the part of a check's table that every check shares.
-type entry struct {
-	Enabled *bool `toml:"enabled"`
-}
-
 // Load reads the .wat/*.toml files in watDir and validates them against mods.
 // It returns an error describing every invalid file, in file name order: a
 // file that names no module in mods, an unknown check or key, a check table
-// without enabled, or invalid TOML. A watDir with no config files yields a
-// Config with no modules.
+// without enabled, a value of the wrong type or that a check's settings
+// reject, or invalid TOML. A watDir with no config files yields a Config with
+// no modules.
 func Load(watDir string, mods []modules.Module, deps Deps) (*Config, error) {
 	if err := modules.Validate(mods); err != nil {
 		return nil, fmt.Errorf("invalid module list: %w", err)
@@ -164,43 +157,38 @@ func Load(watDir string, mods []modules.Module, deps Deps) (*Config, error) {
 }
 
 func parse(m modules.Module, data []byte) (Enabled, error) {
-	var f file
-	md, err := toml.Decode(string(data), &f)
-	if err != nil {
+	var file map[string]any
+	if _, err := toml.Decode(string(data), &file); err != nil {
 		return Enabled{}, err
-	}
-	keys, err := keysOf(m)
-	if err != nil {
-		return Enabled{}, err
-	}
-	// The decoder matches keys to struct fields case-insensitively and counts
-	// them decoded, so validate the spelling of the keys as written.
-	if unknown := unknownKeys(md.Keys(), keys); len(unknown) > 0 {
-		return Enabled{}, fmt.Errorf("unknown key %s", strings.Join(unknown, ", "))
 	}
 
-	// Every table is decoded and validated, enabled or not, so that a typo
-	// does not wait until the check is switched on.
 	var problems []string
-	decoded := make(map[string]EnabledCheck, len(f.Checks))
-	for name, prim := range f.Checks {
-		c, ok := checkNamed(m, name)
-		if !ok {
-			problems = append(problems, fmt.Sprintf("module %q has no check %q (checks: %s)", m.Name, name, listOrNone(checkNames(m))))
-			continue
-		}
-		options, enabled, err := decodeTable(md, prim, c)
-		if err != nil {
-			problems = append(problems, fmt.Sprintf("checks.%s: %s", name, err))
-			continue
-		}
-		if enabled {
-			decoded[name] = EnabledCheck{Check: c, Options: options}
+	for key := range file {
+		if key != "checks" && key != "hooks" {
+			problems = append(problems, "unknown key "+key)
 		}
 	}
-	settings, err := decodeOptions(md, f.Hooks, m.Settings)
-	if err != nil {
-		problems = append(problems, fmt.Sprintf("hooks: %s", err))
+
+	// Every table is read and validated, enabled or not, so that a typo does
+	// not wait until the check is switched on.
+	decoded := map[string]EnabledCheck{}
+	checks, ok := tableOf(file["checks"])
+	if _, present := file["checks"]; present && !ok {
+		problems = append(problems, "checks: want a table, got "+setting.Describe(file["checks"]))
+	}
+	for name, raw := range checks {
+		ec, enabled, errs := readCheck(m, name, raw)
+		for _, err := range errs {
+			problems = append(problems, err.Error())
+		}
+		if enabled {
+			decoded[name] = ec
+		}
+	}
+
+	settings, errs := readHooks(m, file)
+	for _, err := range errs {
+		problems = append(problems, err.Error())
 	}
 	if len(problems) > 0 {
 		sort.Strings(problems)
@@ -216,46 +204,65 @@ func parse(m modules.Module, data []byte) (Enabled, error) {
 	return out, nil
 }
 
-// decodeTable decodes the table prim of check c: enabled, which is required,
-// and the options (decodeOptions of c.Options). options is nil when c takes
-// none. The error is a decode failure, a missing enabled or the error of the
-// options' Validate method.
-func decodeTable(md toml.MetaData, prim toml.Primitive, c checksapi.Check) (options any, enabled bool, err error) {
-	var e entry
-	if err := md.PrimitiveDecode(prim, &e); err != nil {
-		return nil, false, err
+// readCheck reads the table raw of the check named name of m: enabled, which
+// is required, and the rest into the check's settings. It returns the check
+// with the function that runs it, whether the table enables it and every
+// problem of the table.
+func readCheck(m modules.Module, name string, raw any) (ec EnabledCheck, enabled bool, errs []error) {
+	path := "checks." + name
+	c, ok := checkNamed(m, name)
+	if !ok {
+		return ec, false, []error{fmt.Errorf("module %q has no check %q (checks: %s)", m.Name, name, listOrNone(checkNames(m)))}
 	}
-	if e.Enabled == nil {
-		return nil, false, errors.New("enabled is required")
+	table, ok := tableOf(raw)
+	if !ok {
+		return ec, false, []error{fmt.Errorf("%s: want a table, got %s", path, setting.Describe(raw))}
 	}
-	options, err = decodeOptions(md, &prim, c.Options)
-	if err != nil {
-		return nil, false, err
+	rest := maps.Clone(table)
+	delete(rest, enabledKey)
+	switch v, present := table[enabledKey]; {
+	case !present:
+		errs = append(errs, fmt.Errorf("%s: %s is required", path, enabledKey))
+	default:
+		if enabled, ok = v.(bool); !ok {
+			errs = append(errs, fmt.Errorf("%s.%s: want a boolean, got %s", path, enabledKey, setting.Describe(v)))
+		}
 	}
-	return options, *e.Enabled, nil
+	s, run := c.Instance()
+	if s == nil {
+		for _, key := range slices.Sorted(maps.Keys(rest)) {
+			errs = append(errs, fmt.Errorf("unknown key %s.%s", path, key))
+		}
+	} else {
+		errs = append(errs, setting.Read(s, path, rest)...)
+	}
+	return EnabledCheck{Check: c, Run: run}, enabled, errs
 }
 
-// decodeOptions returns the value that defaults returns with the keys of the
-// table prim decoded into it, so that a key the table omits keeps its default.
-// A nil prim is a table the file omits, which leaves the defaults. It returns
-// nil when defaults is nil. The error is a decode failure or the error of the
-// value's Validate method, which also runs on the defaults.
-func decodeOptions(md toml.MetaData, prim *toml.Primitive, defaults func() any) (any, error) {
-	if defaults == nil {
+// readHooks reads the [hooks] table of file into the settings of m. The
+// settings are nil when m takes none, and then a [hooks] table is an unknown
+// key. A file without the table gets the defaults.
+func readHooks(m modules.Module, file map[string]any) (setting.Settings, []error) {
+	raw, present := file["hooks"]
+	if m.Settings == nil {
+		if present {
+			return nil, []error{errors.New("unknown key hooks")}
+		}
 		return nil, nil
 	}
-	options := defaults()
-	if prim != nil {
-		if err := md.PrimitiveDecode(*prim, options); err != nil {
-			return nil, err
-		}
+	table, ok := tableOf(raw)
+	if present && !ok {
+		return nil, []error{fmt.Errorf("hooks: want a table, got %s", setting.Describe(raw))}
 	}
-	if v, ok := options.(interface{ Validate() error }); ok {
-		if err := v.Validate(); err != nil {
-			return nil, err
-		}
-	}
-	return options, nil
+	s := m.Settings()
+	return s, setting.Read(s, "hooks", table)
+}
+
+// tableOf returns the table that a TOML decoder yields for raw, and false when
+// raw is not one. It is nil for a nil raw.
+func tableOf(raw any) (map[string]any, bool) {
+	t, ok := raw.(map[string]any)
+	return t, ok
 }
 
 func checkNamed(m modules.Module, name string) (checksapi.Check, bool) {
@@ -273,88 +280,6 @@ func checkNames(m modules.Module) []string {
 		names[i] = c.Name
 	}
 	return names
-}
-
-// keySet lists the keys a module's file may hold below its tables.
-type keySet struct {
-	// options holds the type of each option key of each check by name.
-	options map[string]map[string]reflect.Type
-	// settings holds the type of each key of the [hooks] table.
-	settings map[string]reflect.Type
-	// hasSettings is whether the module takes settings, so that a [hooks] table
-	// is allowed even when it has no keys.
-	hasSettings bool
-}
-
-// keysOf collects the option keys of m's checks and the settings keys of m. It
-// fails when a check's Options or the module's Settings is not a pointer to a
-// struct.
-func keysOf(m modules.Module) (keySet, error) {
-	ks := keySet{options: make(map[string]map[string]reflect.Type, len(m.Checks)), hasSettings: m.Settings != nil}
-	for _, c := range m.Checks {
-		opts, err := optionsOf("check "+c.Name+" Options", c.Options)
-		if err != nil {
-			return keySet{}, err
-		}
-		ks.options[c.Name] = typesOf(opts)
-	}
-	settings, err := optionsOf("module "+m.Name+" Settings", m.Settings)
-	if err != nil {
-		return keySet{}, err
-	}
-	ks.settings = typesOf(settings)
-	return ks, nil
-}
-
-func typesOf(opts []option) map[string]reflect.Type {
-	types := make(map[string]reflect.Type, len(opts))
-	for _, o := range opts {
-		types[o.key] = o.typ
-	}
-	return types
-}
-
-// unknownKeys returns the keys that are not checks, checks.<name>,
-// checks.<name>.enabled, checks.<name>.<option>, hooks or hooks.<setting> (or a
-// key below an option or setting that names a field of its table or array of
-// tables), skipping keys below one already reported.
-func unknownKeys(keys []toml.Key, ks keySet) []string {
-	var unknown []string
-	var rejected []toml.Key
-next:
-	for _, k := range keys {
-		for _, r := range rejected {
-			if len(k) > len(r) && slices.Equal(k[:len(r)], r) {
-				continue next
-			}
-		}
-		if !ks.valid(k) {
-			rejected = append(rejected, k)
-			unknown = append(unknown, k.String())
-		}
-	}
-	return unknown
-}
-
-func (ks keySet) valid(k toml.Key) bool {
-	switch {
-	case len(k) < 1:
-		return false
-	case k[0] == "hooks":
-		if len(k) == 1 {
-			return ks.hasSettings
-		}
-		t, ok := ks.settings[k[1]]
-		return ok && hasKeyPath(t, k[2:])
-	case k[0] != "checks":
-		return false
-	case len(k) <= 2:
-		return true
-	case len(k) == 3 && k[2] == "enabled":
-		return true
-	}
-	t, ok := ks.options[k[1]][k[2]]
-	return ok && hasKeyPath(t, k[3:])
 }
 
 func knownModules(mods []modules.Module) string {

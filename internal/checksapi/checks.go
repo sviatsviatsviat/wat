@@ -1,9 +1,14 @@
 package checksapi
 
-import "context"
+import (
+	"context"
+
+	"github.com/sviatsviatsviat/wat/internal/setting"
+)
 
 // Check is one verification of a repository, run by wat check in CI and
-// locally.
+// locally. A check without settings is a literal that sets Name, Summary and
+// Run; a check with settings is created by New.
 type Check struct {
 	// Name identifies the check within its module and is the key of its
 	// [checks.<Name>] table in the module's config. It must satisfy modules.ValidName
@@ -11,21 +16,47 @@ type Check struct {
 	Name string
 	// Summary is a one-line description of what the check verifies.
 	Summary string
-	// Run verifies the repository. It reports each violation with
-	// Repo.Fail and returns nil, even when it found violations. A non-nil
-	// error means the check could not be performed, for example an
-	// unreadable file; wat check treats it differently from a finding.
-	// Run must be non-nil.
+	// Run verifies the repository of a check without settings. It reports each
+	// violation with Repo.Fail and returns nil, even when it found violations.
+	// A non-nil error means the check could not be performed, for example an
+	// unreadable file; wat check treats it differently from a finding. It is
+	// nil for a check made by New, which wat runs through Instance.
 	Run func(ctx context.Context, repo *Repo) error
-	// Options returns a new value holding the check's options at their
-	// defaults: a pointer to a struct whose exported fields carry toml tags
-	// naming the keys, and a doc tag with a one-line description that wat init
-	// writes as a comment. wat decodes the keys of the check's table other
-	// than enabled into it and gives it to Run as Repo.Options. When the value
-	// has a Validate() error method, a non-nil error makes the configuration
-	// invalid. Nil means the check takes no options, and any key besides
-	// enabled is an error.
-	Options func() any
+
+	// instantiate creates the settings of a check made by New together with
+	// the run function that reads them. It is nil for a check without
+	// settings.
+	instantiate func() (setting.Settings, func(ctx context.Context, repo *Repo) error)
+}
+
+// New returns the check name with the settings type S, whose pointer P
+// implements setting.Settings: the keys of its [checks.<name>] table other than
+// enabled are the keys that S.Bind declares. run receives the settings the
+// repository configured, never nil, and must not modify them.
+func New[S any, P interface {
+	*S
+	setting.Settings
+}](name, summary string, run func(ctx context.Context, repo *Repo, s P) error) Check {
+	return Check{
+		Name:    name,
+		Summary: summary,
+		instantiate: func() (setting.Settings, func(context.Context, *Repo) error) {
+			s := setting.New[S, P]()
+			return s, func(ctx context.Context, repo *Repo) error { return run(ctx, repo, s) }
+		},
+	}
+}
+
+// Instance returns a new instance of the check: its settings at their
+// defaults, which the caller reads the repository's table into, and the
+// function that runs the check with those settings. The settings are nil for a
+// check without settings. The function is nil when the check has no Run and
+// was not made by New.
+func (c Check) Instance() (setting.Settings, func(ctx context.Context, repo *Repo) error) {
+	if c.instantiate != nil {
+		return c.instantiate()
+	}
+	return nil, c.Run
 }
 
 // Finding is one violation reported by a check.
