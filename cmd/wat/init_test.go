@@ -31,7 +31,7 @@ func useInitModules(t *testing.T, mods []modules.Module) {
 // initDemoModules is the one module whose check config init writes in these tests.
 func initDemoModules() []modules.Module {
 	return []modules.Module{{Name: demoModuleName, Summary: "a demo", Checks: []checksapi.Check{
-		{Name: "one", Summary: "first", Run: func(context.Context, *checksapi.Repo) error { return nil }},
+		checksapi.Plain("one", "first", func(context.Context, *checksapi.Repo) error { return nil }),
 	}}}
 }
 

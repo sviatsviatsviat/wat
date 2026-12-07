@@ -149,18 +149,18 @@ func parse(m modules.Module, data []byte) (Enabled, error) {
 
 	// Every table is read and validated, enabled or not, so that a typo does
 	// not wait until the check is switched on.
-	decoded := map[string]EnabledCheck{}
+	decoded := map[string]checksapi.Check{}
 	checks, ok := tableOf(file["checks"])
 	if _, present := file["checks"]; present && !ok {
 		problems = append(problems, "checks: want a table, got "+setting.Describe(file["checks"]))
 	}
 	for name, raw := range checks {
-		ec, enabled, errs := readCheck(m, name, raw)
+		c, enabled, errs := readCheck(m, name, raw)
 		for _, err := range errs {
 			problems = append(problems, err.Error())
 		}
 		if enabled {
-			decoded[name] = ec
+			decoded[name] = c
 		}
 	}
 
@@ -183,18 +183,17 @@ func parse(m modules.Module, data []byte) (Enabled, error) {
 }
 
 // readCheck reads the table raw of the check named name of m: enabled, which
-// is required, and the rest into the check's settings. It returns the check
-// with the function that runs it, whether the table enables it and every
-// problem of the table.
-func readCheck(m modules.Module, name string, raw any) (ec EnabledCheck, enabled bool, errs []error) {
+// is required, and the rest into the check's settings. It returns the check,
+// whether the table enables it and every problem of the table.
+func readCheck(m modules.Module, name string, raw any) (c checksapi.Check, enabled bool, errs []error) {
 	path := "checks." + name
 	c, ok := checkNamed(m, name)
 	if !ok {
-		return ec, false, []error{fmt.Errorf("module %q has no check %q (checks: %s)", m.Name, name, listOrNone(checkNames(m)))}
+		return c, false, []error{fmt.Errorf("module %q has no check %q (checks: %s)", m.Name, name, listOrNone(checkNames(m)))}
 	}
 	table, ok := tableOf(raw)
 	if !ok {
-		return ec, false, []error{fmt.Errorf("%s: want a table, got %s", path, setting.Describe(raw))}
+		return c, false, []error{fmt.Errorf("%s: want a table, got %s", path, setting.Describe(raw))}
 	}
 	rest := maps.Clone(table)
 	delete(rest, enabledKey)
@@ -206,15 +205,8 @@ func readCheck(m modules.Module, name string, raw any) (ec EnabledCheck, enabled
 			errs = append(errs, fmt.Errorf("%s.%s: want a boolean, got %s", path, enabledKey, setting.Describe(v)))
 		}
 	}
-	s, run := c.Instance()
-	if s == nil {
-		for _, key := range slices.Sorted(maps.Keys(rest)) {
-			errs = append(errs, fmt.Errorf("unknown key %s.%s", path, key))
-		}
-	} else {
-		errs = append(errs, setting.Read(s, path, rest)...)
-	}
-	return EnabledCheck{Check: c, Run: run}, enabled, errs
+	errs = append(errs, setting.Read(c, path, rest)...)
+	return c, enabled, errs
 }
 
 // readHooks reads the [hooks] table of file into the settings of m. The

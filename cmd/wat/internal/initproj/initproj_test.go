@@ -26,8 +26,8 @@ func ok(context.Context, *checksapi.Repo) error { return nil }
 func testModules() []modules.Module {
 	return []modules.Module{
 		{Name: "gh", Summary: "GitHub conventions", Checks: []checksapi.Check{
-			{Name: "pr-title", Summary: "PR titles follow conventional commits", Run: ok},
-			{Name: "labels", Run: ok},
+			checksapi.Plain("pr-title", "PR titles follow conventional commits", ok),
+			checksapi.Plain("labels", "", ok),
 		}, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
 		{Name: "bare"},
 	}
@@ -86,7 +86,7 @@ func TestInit_generatedFilesLoadWithEveryCheckAndHookEnabled(t *testing.T) {
 	var enabled []string
 	for _, m := range cfg.Modules {
 		for _, c := range m.Checks {
-			enabled = append(enabled, m.Module.Name+"/"+c.Check.Name)
+			enabled = append(enabled, m.Module.Name+"/"+c.Name)
 		}
 	}
 	if want := []string{"gh/pr-title", "gh/labels"}; !reflect.DeepEqual(enabled, want) {
@@ -201,7 +201,7 @@ func TestTemplate_checkSettings(t *testing.T) {
 		got = s
 		return nil
 	})
-	m := modules.Module{Name: "x", Checks: []checksapi.Check{sized, {Name: "plain", Run: ok}}}
+	m := modules.Module{Name: "x", Checks: []checksapi.Check{sized, checksapi.Plain("plain", "", ok)}}
 
 	cfg := loadTemplate(t, m, `# x
 #
@@ -239,7 +239,7 @@ func bindTemplateRule(b *setting.Binder, r *templateRule) {
 
 func TestTemplate_hookSettings(t *testing.T) {
 	newSettings := func() setting.Settings { return setting.New[templateSettings]() }
-	m := modules.Module{Name: "x", Checks: []checksapi.Check{{Name: "plain", Run: ok}}, Settings: newSettings}
+	m := modules.Module{Name: "x", Checks: []checksapi.Check{checksapi.Plain("plain", "", ok)}, Settings: newSettings}
 
 	cfg := loadTemplate(t, m, `# x
 #
@@ -292,7 +292,7 @@ func TestTemplate_unwritableCheckSettings(t *testing.T) {
 
 func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
 	m := modules.Module{Name: "x", Summary: "line one\nline two", Checks: []checksapi.Check{
-		{Name: "c", Summary: "first\n[checks.evil]", Run: ok},
+		checksapi.Plain("c", "first\n[checks.evil]", ok),
 	}}
 	cfg, err := config.Load(writeTemplate(t, m), []modules.Module{m}, config.DefaultDeps())
 	if err != nil {

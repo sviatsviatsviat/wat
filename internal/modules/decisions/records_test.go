@@ -156,9 +156,12 @@ func TestChecks(t *testing.T) {
 	if len(checks) != 1 || checks[0].Name != nameRecords {
 		t.Fatalf("checks = %+v, want one check named records", checks)
 	}
-	s, run := checks[0].Instance()
-	if opts, ok := s.(*recordsSettings); !ok || opts.Dir != decisionsDir || run == nil {
-		t.Fatalf("default settings = %+v, run nil = %t, want dir %s", s, run == nil, decisionsDir)
+	if !checks[0].Valid() {
+		t.Fatal("the records check is not valid")
+	}
+	doc, err := setting.Write(checks[0])
+	if err != nil || len(doc.Entries) == 0 || doc.Entries[0].Value != decisionsDir {
+		t.Fatalf("default settings doc = %+v, %v, want dir %s", doc, err, decisionsDir)
 	}
 }
 

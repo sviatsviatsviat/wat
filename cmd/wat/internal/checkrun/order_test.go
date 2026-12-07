@@ -10,11 +10,11 @@ import (
 type order struct{ ran []string }
 
 func (o *order) check(name string, f func(*checksapi.Repo) error) checksapi.Check {
-	return checksapi.Check{Name: name, Run: func(_ context.Context, repo *checksapi.Repo) error {
+	return checksapi.Plain(name, "", func(_ context.Context, repo *checksapi.Repo) error {
 		o.ran = append(o.ran, name)
 		if f == nil {
 			return nil
 		}
 		return f(repo)
-	}}
+	})
 }
