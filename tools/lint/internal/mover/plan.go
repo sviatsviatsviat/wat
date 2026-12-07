@@ -1,17 +1,15 @@
-package main
+package mover
 
 import (
 	"fmt"
 	"go/ast"
 	"go/token"
 	"path/filepath"
-
-	"github.com/sviatsviatsviat/wat/tools/lint/classfile"
 )
 
-// plan collects the moves of one fix pass, over every directory, until they
-// are applied together.
-type plan struct {
+// Plan collects the moves of one fix pass, over every directory, until they are
+// applied together.
+type Plan struct {
 	candidates []candidate
 	pending    []pending
 	targets    map[string]string
@@ -21,8 +19,9 @@ type plan struct {
 	notes      []string
 }
 
-func newPlan() *plan {
-	return &plan{
+// NewPlan returns an empty plan.
+func NewPlan() *Plan {
+	return &Plan{
 		targets:  map[string]string{},
 		removals: map[string][]span{},
 		chunks:   map[string][]chunk{},
@@ -30,22 +29,33 @@ func newPlan() *plan {
 	}
 }
 
-// collect offers the findings of a directory to the plan. A finding is refused,
-// with a note, when any of its moves would change a file that must not change
-// or put a declaration in a file of another package.
-func (p *plan) collect(d *pkgDir, findings []classfile.Finding) {
-	for _, f := range findings {
-		if reason := fileProblem(d, f.Moves); reason != "" {
-			p.note(d, f.Pos, reason)
-			continue
-		}
-		p.candidates = append(p.candidates, candidate{dir: d, pos: f.Pos, moves: f.Moves})
+// Offer adds to the plan the moves in d that resolve the finding at pos. They
+// are made together or not at all: they are refused, with a note, when any of
+// them would change a file that must not change or put a declaration in a file
+// of another package.
+func (p *Plan) Offer(d *Dir, pos token.Pos, moves []Move) {
+	if reason := fileProblem(d, moves); reason != "" {
+		p.note(d, pos, reason)
+		return
 	}
+	p.candidates = append(p.candidates, candidate{dir: d, pos: pos, moves: moves})
+}
+
+// Apply makes the offered moves. changed reports whether there were any, and
+// notes why some were left for a manual change. A failure while computing the
+// new files leaves the tree as it was.
+func (p *Plan) Apply() (notes []string, changed bool, err error) {
+	p.finalize()
+	if len(p.pending) == 0 {
+		return p.notes, false, nil
+	}
+	resolve(p)
+	return p.notes, true, apply(p)
 }
 
 // fileProblem says why the moves cannot be made because of the files they
 // touch, or returns "".
-func fileProblem(d *pkgDir, moves []classfile.Move) string {
+func fileProblem(d *Dir, moves []Move) string {
 	for _, m := range moves {
 		src := d.byAST[m.File]
 		if src.constrained {
@@ -67,7 +77,7 @@ func fileProblem(d *pkgDir, moves []classfile.Move) string {
 
 // finalize settles which candidates go ahead once every directory has been
 // offered, and lists their moves, each declaration once.
-func (p *plan) finalize() {
+func (p *Plan) finalize() {
 	p.refuseIf(emptiedGroups(p.candidates))
 	p.refuseIf(packageClashes())
 	seen := map[ast.Node]bool{}
@@ -87,7 +97,7 @@ func (p *plan) finalize() {
 }
 
 // refuseIf drops the candidates for which reason returns a text, with a note.
-func (p *plan) refuseIf(reason func(candidate) string) {
+func (p *Plan) refuseIf(reason func(candidate) string) {
 	kept := p.candidates[:0]
 	for _, c := range p.candidates {
 		if r := reason(c); r != "" {
@@ -99,17 +109,17 @@ func (p *plan) refuseIf(reason func(candidate) string) {
 	p.candidates = kept
 }
 
-// emptiedGroups refuses the moves out of a type group with a doc comment that
+// emptiedGroups refuses the moves out of a declaration group with a doc comment that
 // they would leave empty, which would lose the comment.
 func emptiedGroups(candidates []candidate) func(candidate) string {
-	moved := map[*ast.GenDecl]map[*ast.TypeSpec]bool{}
+	moved := map[*ast.GenDecl]map[ast.Spec]bool{}
 	for _, c := range candidates {
 		for _, m := range c.moves {
 			if m.Spec == nil {
 				continue
 			}
 			if moved[m.Gen] == nil {
-				moved[m.Gen] = map[*ast.TypeSpec]bool{}
+				moved[m.Gen] = map[ast.Spec]bool{}
 			}
 			moved[m.Gen][m.Spec] = true
 		}
@@ -117,7 +127,7 @@ func emptiedGroups(candidates []candidate) func(candidate) string {
 	return func(c candidate) string {
 		for _, m := range c.moves {
 			if m.Spec != nil && len(m.Gen.Specs) > 1 && m.Gen.Doc != nil && len(moved[m.Gen]) == len(m.Gen.Specs) {
-				return "the type group has a doc comment and would be emptied; move its types by hand"
+				return "the declaration group has a doc comment and would be emptied; move its declarations by hand"
 			}
 		}
 		return ""
@@ -142,39 +152,30 @@ func packageClashes() func(candidate) string {
 	}
 }
 
-func moveNode(m classfile.Move) ast.Node {
-	if m.Spec != nil {
+func moveNode(m Move) ast.Node {
+	switch {
+	case m.Func != nil:
+		return m.Func
+	case m.Spec != nil:
 		return m.Spec
 	}
-	return m.Func
+	return m.Gen
 }
 
-func (p *plan) note(d *pkgDir, pos token.Pos, reason string) {
-	p.notes = append(p.notes, fmt.Sprintf("%s: %s", position(d.fset, pos), reason))
-}
-
-// trailing is the end of a declaration extended over a comment that follows it
-// on its last line.
-func trailing(pd pending, end token.Pos) token.Pos {
-	line := pd.dir.fset.Position(end).Line
-	for _, cg := range pd.src.file.Comments {
-		if cg.Pos() >= end && pd.dir.fset.Position(cg.Pos()).Line == line {
-			return cg.End()
-		}
-	}
-	return end
+func (p *Plan) note(d *Dir, pos token.Pos, reason string) {
+	p.notes = append(p.notes, fmt.Sprintf("%s: %s", d.Position(pos), reason))
 }
 
 // text is the source between two positions of the pending move's source file,
 // from the doc comment when there is one.
-func (p *plan) text(pd pending, doc *ast.CommentGroup, from, to token.Pos) string {
+func (p *Plan) text(pd pending, doc *ast.CommentGroup, from, to token.Pos) string {
 	a, b := pd.dir.fset.Position(start(doc, from)).Offset, pd.dir.fset.Position(to).Offset
 	return string(pd.src.src[a:b])
 }
 
 // cut records the span of a declaration, doc comment included, to delete from
 // its source file.
-func (p *plan) cut(pd pending, doc *ast.CommentGroup, from, to token.Pos) {
+func (p *Plan) cut(pd pending, doc *ast.CommentGroup, from, to token.Pos) {
 	a, b := pd.dir.fset.Position(start(doc, from)).Offset, pd.dir.fset.Position(to).Offset
 	p.removals[pd.src.path] = append(p.removals[pd.src.path], span{a, b})
 	p.files[pd.src.path] = pd.src
@@ -182,9 +183,17 @@ func (p *plan) cut(pd pending, doc *ast.CommentGroup, from, to token.Pos) {
 
 // paste records declaration text for the target file, with the imports of the
 // source it comes from.
-func (p *plan) paste(pd pending, text string) {
+func (p *Plan) paste(pd pending, text string) {
 	p.chunks[pd.target] = append(p.chunks[pd.target], chunk{text: text, imports: pd.src.file.Imports})
 	if existing := pd.dir.byName[filepath.Base(pd.target)]; existing != nil {
 		p.files[pd.target] = existing
 	}
+}
+
+// start is the position a declaration's text begins at, doc comment included.
+func start(doc *ast.CommentGroup, pos token.Pos) token.Pos {
+	if doc != nil {
+		return doc.Pos()
+	}
+	return pos
 }

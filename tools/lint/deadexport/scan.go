@@ -6,6 +6,7 @@ import (
 	"go/types"
 	"reflect"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/go/types/typeutil"
@@ -22,10 +23,6 @@ type scan struct {
 	own map[token.Pos][]span
 	// calls holds the interface methods that are called.
 	calls []*types.Func
-}
-
-func newScan(pkgs []*packages.Package) *scan {
-	return &scan{fset: pkgs[0].Fset, names: map[token.Pos]Finding{}, own: map[token.Pos][]span{}}
 }
 
 func (s *scan) declare(p *packages.Package) {
@@ -192,4 +189,100 @@ func (s *scan) satisfy(typ types.Type, required []requirement) {
 			s.use(method)
 		}
 	}
+}
+
+// origin returns the generic declaration of an instantiated func or field.
+func origin(o types.Object) types.Object {
+	switch v := o.(type) {
+	case *types.Func:
+		return v.Origin()
+	case *types.Var:
+		return v.Origin()
+	}
+	return o
+}
+
+// kind names what o declares, or is empty when o is not a name to report.
+func kind(o types.Object) string {
+	packageLevel := o.Pkg() != nil && o.Parent() == o.Pkg().Scope()
+	switch v := o.(type) {
+	case *types.Func:
+		if v.Signature().Recv() != nil {
+			return "method"
+		}
+		return "func"
+	case *types.TypeName:
+		if _, param := v.Type().(*types.TypeParam); !param {
+			return "type"
+		}
+	case *types.Const:
+		if packageLevel {
+			return "const"
+		}
+	case *types.Var:
+		if v.IsField() && !v.Embedded() {
+			return "field"
+		}
+		if packageLevel {
+			return "var"
+		}
+	}
+	return ""
+}
+
+// within reports whether pos lies in one of the spans.
+func within(spans []span, pos token.Pos) bool {
+	return slices.ContainsFunc(spans, func(s span) bool { return s.from <= pos && pos < s.to })
+}
+
+// implements compares method names and their parameter and result counts, not
+// types: types.Implements cannot judge a generic type or constraint.
+func implements(methods map[string]*types.Func, iface *types.Interface) bool {
+	for want := range iface.Methods() {
+		have := methods[want.Name()]
+		if have == nil ||
+			have.Signature().Params().Len() != want.Signature().Params().Len() ||
+			have.Signature().Results().Len() != want.Signature().Results().Len() {
+			return false
+		}
+	}
+	return true
+}
+
+// outside lists the methods of error and of the exported interfaces of the
+// packages that the module imports from outside itself.
+func outside(pkgs []*packages.Package) []requirement {
+	inModule := map[string]bool{}
+	for _, p := range pkgs {
+		inModule[p.PkgPath] = true
+	}
+	required := methodsOf(types.Universe.Lookup("error").Type())
+	seen := map[string]bool{}
+	for _, p := range pkgs {
+		for path, imported := range p.Imports {
+			if inModule[path] || seen[path] || strings.HasSuffix(imported.Name, "test") {
+				continue
+			}
+			seen[path] = true
+			scope := imported.Types.Scope()
+			for _, name := range scope.Names() {
+				if o, ok := scope.Lookup(name).(*types.TypeName); ok && o.Exported() {
+					required = append(required, methodsOf(o.Type())...)
+				}
+			}
+		}
+	}
+	return required
+}
+
+func methodsOf(typ types.Type) []requirement {
+	iface, ok := typ.Underlying().(*types.Interface)
+	if !ok {
+		return nil
+	}
+	var out []requirement
+	for method := range iface.Methods() {
+		out = append(out, requirement{iface: iface, name: method.Name()})
+	}
+	return out
 }
