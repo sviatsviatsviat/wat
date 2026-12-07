@@ -29,7 +29,7 @@ const (
 )
 
 func writeEvent(path string) pretool.Event {
-	return consenttest.ToolEvent("Write", map[string]any{filePath: filepath.FromSlash(consenttest.RepoRoot + "/" + path), "content": "x"})
+	return consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(consenttest.RepoRoot + "/" + path), "content": "x"})
 }
 
 // holds returns an existsFunc for a base that holds exactly the files.
@@ -65,8 +65,8 @@ func TestPreToolRun(t *testing.T) {
 		{name: "a new record when base resolves to nothing", settings: NewSettings().(*guardSettings), exists: noBase, event: edit("docs/decisions/0003-new.md")},
 		{name: "a file that is not a record", settings: NewSettings().(*guardSettings), exists: holds(readme), event: edit(readme)},
 		{name: "a shell command", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: consenttest.ToolEvent("Bash", map[string]any{"command": "rm " + accepted})},
-		{name: "another tool", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: consenttest.ToolEvent("Read", map[string]any{filePath: filepath.FromSlash(consenttest.RepoRoot + "/" + accepted)})},
-		{name: "a file outside the repository", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: consenttest.ToolEvent("Edit", map[string]any{filePath: filepath.FromSlash("/elsewhere/" + accepted), "old_string": "a", "new_string": "b"})},
+		{name: "another tool", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: consenttest.ToolEvent("Read", map[string]any{filePath: consenttest.Abs(consenttest.RepoRoot + "/" + accepted)})},
+		{name: "a file outside the repository", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: consenttest.ToolEvent("Edit", map[string]any{filePath: consenttest.Abs("/elsewhere/" + accepted), "old_string": "a", "new_string": "b"})},
 	}
 	for _, tt := range tests {
 		consenttest.AssertAsk(t, tt.name, preToolRun(tt.exists, onDisk), tt.settings, tt.event, tt.want)

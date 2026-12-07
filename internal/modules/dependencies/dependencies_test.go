@@ -5,17 +5,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
+	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
 )
 
 const (
-	repoRoot  = "/repo"
+	repoRoot  = consenttest.RepoRoot
 	askTail   = ". A new dependency needs the user's approval."
 	cite      = `(AGENTS.md "Dependencies")`
 	pkgBase   = `{"dependencies":{"a":"1"}}`
@@ -32,14 +32,14 @@ type fakeEnv struct {
 	settings any
 }
 
-func (fakeEnv) Root() string    { return filepath.FromSlash(repoRoot) }
+func (fakeEnv) Root() string    { return consenttest.Abs(repoRoot) }
 func (e fakeEnv) Settings() any { return e.settings }
 
 // toolEvent returns a PreTool event for the native tool with the input, in
 // which the file_path is relative to the repository root.
 func toolEvent(native string, input map[string]any) pretool.Event {
 	if p, ok := input[filePath].(string); ok {
-		input[filePath] = filepath.FromSlash(repoRoot + "/" + p)
+		input[filePath] = consenttest.Abs(repoRoot + "/" + p)
 	}
 	raw, err := json.Marshal(input)
 	if err != nil {
