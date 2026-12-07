@@ -29,9 +29,7 @@ var watHookDepsFn = func() hookcmd.Deps {
 func newHookCmd() *subcommandRunner {
 	fs := flag.NewFlagSet("hook", flag.ContinueOnError)
 	shared := &sharedFlags{}
-	addAgentFlag(fs, shared)
-	addEventFlag(fs, shared)
-	addFailClosedFlag(fs, shared)
+	shared.bind(fs)
 	return &subcommandRunner{
 		name:    "hook",
 		summary: "run the enabled modules' hooks for one agent event",
