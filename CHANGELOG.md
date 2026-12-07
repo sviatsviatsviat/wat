@@ -2,424 +2,145 @@
 
 All notable user-visible changes to wat are documented here.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-The project intends to use [Semantic Versioning](https://semver.org/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project intends to use [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 ### Added
 
-- `install.sh` installs a release binary on Linux and macOS without Go. It picks
-  the newest release, or the tag in `WAT_VERSION`, verifies the archive against
-  the release's `sha256sums.txt` and installs `wat` into `WAT_INSTALL_DIR`
-  (default `~/.local/bin`). Windows users download the `.zip` from the release.
-- `wat hook --agent <agent> --event <event>` runs the hooks of the modules that
-  `.wat/<module>.toml` files enable. A module's hooks are active whenever its
-  file exists and share the settings of its file's `[hooks]` table, which
-  `wat init` writes at their defaults; an unknown key or an invalid value there
-  is a configuration error. Both flags are required. An event that no hook of an enabled module
-  handles writes no response, warns on stderr and exits 0. A
-  missing `.wat/` directory, an invalid configuration, or a hook, decode, merge
-  or encode error exits 1, or with `--fail-closed` the agent's deny code: 2 for
-  Claude Code and Cursor, and 1 for Copilot, which blocks on exit 1 and treats
-  exit 2 as a warning, so the flag changes nothing there. When several hooks
-  answer an event at the same strictness, their reasons reach the agent joined
-  in hook order. A hook that blocks a Stop or SubagentStop on Claude Code or
-  Copilot, or sets a follow-up on Cursor, does not skip the hooks after it:
-  every Stop hook runs and their reasons reach the agent in one answer. Only a
-  hook that stops the agent entirely, or a denied action such as a PreToolUse
-  deny, skips the hooks after it.
-- `wat check [module | module/check ...]` runs the checks that a repository's
-  `.wat/<module>.toml` files enable and prints each finding as
-  `module/check: where: message`. A module's file enables the module and lists
-  its checks as `[checks.<name>]` tables with `enabled = true|false`, which
-  may also hold the options that check declares; checks not listed are
-  disabled, and an unknown module, check or key, or an invalid option value, is
-  an error.
-  Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not
-  run or the configuration is invalid. The command needs only a `.wat/`
-  directory.
-- The `docs` module: its `links` check reports each relative link in a Markdown
-  file that git tracks, or would track, that points to no file of the
-  repository, as `<file>:<line>: broken link <target>`. Links in code fences,
-  web and `mailto:` links and `#anchors` are not checked; a target starting
-  with `/` is relative to the repository root, and one that leaves the
-  repository is reported.
-- The `files` module: its `size` check reports each regular file git tracks
-  that is larger than `max-kib` KiB (default 512), except those matching a glob
-  in `exempt`. A glob without `/` matches a file name at any depth; any other
-  matches the whole path from the repository root, and `**` matches any number
-  of directories. `wat init` writes both options with their defaults.
-- The `agent-context` module: its `agents-import` check reports a `CLAUDE.md`
-  that is missing or has no line that is exactly `@AGENTS.md`. Its `skills`
-  check reads each directory of `.agents/skills`: `SKILL.md` must exist, start
-  with `---` frontmatter whose `name` equals the directory (kebab-case) and
-  whose one-line `description` is at most 1024 characters. `.claude/skills`
-  must be a symlink to `../.agents/skills`, and must not exist without
-  `.agents/skills`. A folded `description: >` is read as `>`, and a checkout
-  without symlink support reports the link as missing.
-- The `decisions` module: its `records` check judges the architecture decision
-  records in `dir` (default `docs/decisions`, an option that must be relative
-  and inside the repository). Records are files named `NNNN-title.md`, numbered
-  from 0001 without a gap or a repeat, with a title and the sections of MADR
-  4.0.0 minimal plus `## Pros and Cons of the Options`, at least two considered
-  options each with a `Good, because` and a `Bad, because` argument, a
-  `Chosen option: "<option>", because <why>` outcome, no unfilled placeholder,
-  no reference to a missing ADR and no reference to source code. A filled-in
-  record kept in another Markdown file is reported. A repository without `dir`
-  passes. The module's hooks guard accepted records, the ones `base` (default
-  `main`) already holds: before an Edit or Write of one, the PreTool hook asks
-  the user, and before an agent or subagent finishes, the Stop hooks block once
-  to have the agent report each such record the branch modified or deleted
-  since `base`. When `base` resolves to no commit, the PreTool hook treats every
-  record on disk as accepted, and the Stop hooks fail. On Cursor, which does
-  not enforce an ask, the PreTool hook only informs; the Stop scan still
-  reports the change. The `[hooks]` table of `.wat/decisions.toml` sets `base`,
-  `records` (globs, default `docs/decisions/*.md`; empty switches the guard
-  off) and `cite`.
-- The `changelog` module: its `format` check reports where `CHANGELOG.md`
-  departs from Keep a Changelog 1.1.0, as `CHANGELOG.md:<line>: <problem>`: a
-  missing file, a first section that is not `## [Unreleased]`, a release
-  heading that is not `## [X.Y.Z] - YYYY-MM-DD`, a release with no entry or
-  not older than the one above it by SemVer 2.0.0 precedence, and a `###`
-  heading that is not one of the six kinds or repeats within a section. The
-  `version-source` option is `none` (default), `package-json`, which requires
-  the `version` of `package.json` to equal the newest release, or `git-tags`,
-  which requires a release section for every `vX.Y.Z[-pre]` tag reachable from
-  HEAD. The `v-prefix` option (default `false`) makes release headings
-  `## [vX.Y.Z] - YYYY-MM-DD`, as this changelog writes them.
-- The `ci-pins` module: its `actions` check reports each `uses:` in
-  `.github/workflows/*.yml` and `*.yaml` that does not end in an exact
-  `@vN.N.N` tag, as `<file>:<line>: <ref> must pin an exact @vN.N.N tag`.
-  Actions in the repository (`./…`) are skipped, `docker://` references are
-  reported, and a repository without workflows passes.
-- The `exemptions` module: hooks that ask the user before an agent suppresses or
-  weakens a check. Before an Edit or Write, its PreTool hook asks when the
-  change adds an inline exemption, widens an ignore file, adds a weakening value
-  to a config file, or removes a configured value from one. Before an agent or
-  subagent finishes, its Stop hooks scan what the branch changed since `base`
-  (committed, uncommitted and untracked) and block once for each new finding,
-  asking the agent to report it to the user; a missing `base` branch is an error.
-  Every pattern is a Go regular expression in the `[hooks]` table of
-  `.wat/exemptions.toml`, with `[[hooks.config]]` tables for the files that
-  configure checks. `wat init` writes defaults that protect wat's own
-  `.wat/*.toml` files and hook entries. On Cursor, which does not enforce an
-  ask, the PreTool hook only informs; the Stop scan still reports the change.
-- The `dependencies` module: a hook that asks the user before an agent adds a
-  dependency. Before a Bash call, its PreTool hook asks when the command, with
-  the redirections that create no file removed, matches a pattern of
-  `commands`. Before an Edit or Write of a `[[hooks.manifest]]` file, it asks
-  when the change adds a dependency name, read as the keys of the file's
-  `json-keys` objects or as the first group of its `line` pattern; a manifest
-  that does not parse gets no opinion. Every pattern is a Go regular expression
-  in the `[hooks]` table of `.wat/dependencies.toml`, which `wat init` writes
-  empty, so the hook does nothing until a repository fills it in. On Cursor,
-  which does not enforce an ask, the hook only informs, and there is no Stop
-  scan to report the change.
+- `install.sh` installs a release binary on Linux and macOS without Go. It picks the newest release, or the tag in `WAT_VERSION`, verifies the archive against the release's `sha256sums.txt` and installs `wat` into `WAT_INSTALL_DIR` (default `~/.local/bin`). Windows users download the `.zip` from the release.
+- `wat hook --agent <agent> --event <event>` runs the hooks of the modules that `.wat/<module>.toml` files enable. A module's hooks are active whenever its file exists and share the settings of its file's `[hooks]` table, which `wat init` writes at their defaults; an unknown key or an invalid value there is a configuration error. Both flags are required. An event that no hook of an enabled module handles writes no response, warns on stderr and exits 0. A missing `.wat/` directory, an invalid configuration, or a hook, decode, merge or encode error exits 1, or with `--fail-closed` the agent's deny code: 2 for Claude Code and Cursor, and 1 for Copilot, which blocks on exit 1 and treats exit 2 as a warning, so the flag changes nothing there. When several hooks answer an event at the same strictness, their reasons reach the agent joined in hook order. A hook that blocks a Stop or SubagentStop on Claude Code or Copilot, or sets a follow-up on Cursor, does not skip the hooks after it: every Stop hook runs and their reasons reach the agent in one answer. Only a hook that stops the agent entirely, or a denied action such as a PreToolUse deny, skips the hooks after it.
+- `wat check [module | module/check ...]` runs the checks that a repository's `.wat/<module>.toml` files enable and prints each finding as `module/check: where: message`. A module's file enables the module and lists its checks as `[checks.<name>]` tables with `enabled = true|false`, which may also hold the options that check declares; checks not listed are disabled, and an unknown module, check or key, or an invalid option value, is an error. Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not run or the configuration is invalid. The command needs only a `.wat/` directory.
+- The `docs` module: its `links` check reports each relative link in a Markdown file that git tracks, or would track, that points to no file of the repository, as `<file>:<line>: broken link <target>`. Links in code fences, web and `mailto:` links and `#anchors` are not checked; a target starting with `/` is relative to the repository root, and one that leaves the repository is reported.
+- The `files` module: its `size` check reports each regular file git tracks that is larger than `max-kib` KiB (default 512), except those matching a glob in `exempt`. A glob without `/` matches a file name at any depth; any other matches the whole path from the repository root, and `**` matches any number of directories. `wat init` writes both options with their defaults.
+- The `agent-context` module: its `agents-import` check reports a `CLAUDE.md` that is missing or has no line that is exactly `@AGENTS.md`. Its `skills` check reads each directory of `.agents/skills`: `SKILL.md` must exist, start with `---` frontmatter whose `name` equals the directory (kebab-case) and whose one-line `description` is at most 1024 characters. `.claude/skills` must be a symlink to `../.agents/skills`, and must not exist without `.agents/skills`. A folded `description: >` is read as `>`, and a checkout without symlink support reports the link as missing.
+- The `decisions` module: its `records` check judges the architecture decision records in `dir` (default `docs/decisions`, an option that must be relative and inside the repository). Records are files named `NNNN-title.md`, numbered from 0001 without a gap or a repeat, with a title and the sections of MADR 4.0.0 minimal plus `## Pros and Cons of the Options`, at least two considered options each with a `Good, because` and a `Bad, because` argument, a `Chosen option: "<option>", because <why>` outcome, no unfilled placeholder, no reference to a missing ADR and no reference to source code. A filled-in record kept in another Markdown file is reported. A repository without `dir` passes. The module's hooks guard accepted records, the ones `base` (default `main`) already holds: before an Edit or Write of one, the PreTool hook asks the user, and before an agent or subagent finishes, the Stop hooks block once to have the agent report each such record the branch modified or deleted since `base`. When `base` resolves to no commit, the PreTool hook treats every record on disk as accepted, and the Stop hooks fail. On Cursor, which does not enforce an ask, the PreTool hook only informs; the Stop scan still reports the change. The `[hooks]` table of `.wat/decisions.toml` sets `base`, `records` (globs, default `docs/decisions/*.md`; empty switches the guard off) and `cite`.
+- The `changelog` module: its `format` check reports where `CHANGELOG.md` departs from Keep a Changelog 1.1.0, as `CHANGELOG.md:<line>: <problem>`: a missing file, a first section that is not `## [Unreleased]`, a release heading that is not `## [X.Y.Z] - YYYY-MM-DD`, a release with no entry or not older than the one above it by SemVer 2.0.0 precedence, and a `###` heading that is not one of the six kinds or repeats within a section. The `version-source` option is `none` (default), `package-json`, which requires the `version` of `package.json` to equal the newest release, or `git-tags`, which requires a release section for every `vX.Y.Z[-pre]` tag reachable from HEAD. The `v-prefix` option (default `false`) makes release headings `## [vX.Y.Z] - YYYY-MM-DD`, as this changelog writes them.
+- The `ci-pins` module: its `actions` check reports each `uses:` in `.github/workflows/*.yml` and `*.yaml` that does not end in an exact `@vN.N.N` tag, as `<file>:<line>: <ref> must pin an exact @vN.N.N tag`. Actions in the repository (`./…`) are skipped, `docker://` references are reported, and a repository without workflows passes.
+- The `exemptions` module: hooks that ask the user before an agent suppresses or weakens a check. Before an Edit or Write, its PreTool hook asks when the change adds an inline exemption, widens an ignore file, adds a weakening value to a config file, or removes a configured value from one. Before an agent or subagent finishes, its Stop hooks scan what the branch changed since `base` (committed, uncommitted and untracked) and block once for each new finding, asking the agent to report it to the user; a missing `base` branch is an error. Every pattern is a Go regular expression in the `[hooks]` table of `.wat/exemptions.toml`, with `[[hooks.config]]` tables for the files that configure checks. `wat init` writes defaults that protect wat's own `.wat/*.toml` files and hook entries. On Cursor, which does not enforce an ask, the PreTool hook only informs; the Stop scan still reports the change.
+- The `dependencies` module: a hook that asks the user before an agent adds a dependency. Before a Bash call, its PreTool hook asks when the command, with the redirections that create no file removed, matches a pattern of `commands`. Before an Edit or Write of a `[[hooks.manifest]]` file, it asks when the change adds a dependency name, read as the keys of the file's `json-keys` objects or as the first group of its `line` pattern; a manifest that does not parse gets no opinion. Every pattern is a Go regular expression in the `[hooks]` table of `.wat/dependencies.toml`, which `wat init` writes empty, so the hook does nothing until a repository fills it in. On Cursor, which does not enforce an ask, the hook only informs, and there is no Stop scan to report the change.
 
 ### Changed
 
-- **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module
-  compiled into wat, enabling all of the module's checks with their summaries as
-  comments and their options at the defaults; its hooks are active whenever the file exists. It
-  never overwrites an existing file, reports each path as created or kept, and
-  its `--force` flag is gone.
-- **Breaking:** `wat install` derives the events to install from the hooks
-  of the enabled modules, without building anything, and writes
-  `wat hook --agent <agent> --event <event>` commands.
-- **Breaking:** `wat doctor` is reduced to the `.wat/` directory, the module
-  configuration, and the installed entries against the expected events
-  (missing, stale, duplicate, invalid commands, wat on
-  `PATH`). It no longer checks the Go toolchain, `go.mod`, compilation or the
-  hook cache. Exit codes are unchanged.
+- **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module compiled into wat, enabling all of the module's checks with their summaries as comments and their options at the defaults; its hooks are active whenever the file exists. It never overwrites an existing file, reports each path as created or kept, and its `--force` flag is gone.
+- **Breaking:** `wat install` derives the events to install from the hooks of the enabled modules, without building anything, and writes `wat hook --agent <agent> --event <event>` commands.
+- **Breaking:** `wat doctor` is reduced to the `.wat/` directory, the module configuration, and the installed entries against the expected events (missing, stale, duplicate, invalid commands, wat on `PATH`). It no longer checks the Go toolchain, `go.mod`, compilation or the hook cache. Exit codes are unchanged.
 
 ### Removed
 
 - **Breaking:** `wat run` is removed; agent configs call `wat hook --agent <agent> --event <event>` (re-run `wat install`).
-- **Breaking:** the public SDK packages `sdk/agnostic`, `sdk/claude`,
-  `sdk/copilot`, `sdk/cursor` and `sdk/run` are no longer importable. They are
-  internal to wat and used to write its built-in modules; a Go module that
-  imported them must move its hooks into a module compiled into wat.
-- **Breaking:** `wat test` and its `--fixture`, `--expect` and `--verbose`
-  flags are removed, together with the `.wat/testdata` fixtures it used.
+- **Breaking:** the public SDK packages `sdk/agnostic`, `sdk/claude`, `sdk/copilot`, `sdk/cursor` and `sdk/run` are no longer importable. They are internal to wat and used to write its built-in modules; a Go module that imported them must move its hooks into a module compiled into wat.
+- **Breaking:** `wat test` and its `--fixture`, `--expect` and `--verbose` flags are removed, together with the `.wat/testdata` fixtures it used.
 
 ## [v0.4.0-alpha] - 2026-08-04
 
 ### Added
 
-- Copilot typed tool inputs for `glob` / `grep` / `web_search` / `task` /
-  `ask_user` / `update_todo` (`AsGlob`, `AsGrep`, `AsWebSearch`, `AsTask`,
-  `AsAskUser`, `AsUpdateTodo`). Existing Copilot accessors also accept
-  Claude-format and documented alias tool names used on PascalCase
-  `PreToolUse` payloads (for example `Edit`, `Read`, `Write`, `rg`), and
-  normalize Claude / text-editor field aliases (`file_path`, `old_string`,
-  `old_str`, `file_text`, `patch`) onto the Copilot input structs.
-- `wat init` writes `.wat/.gitignore` (ignoring `.cache/`) when missing so the
-  hook build cache is not committed by default.
-- `wat install` double-quotes the absolute `wat` path in managed hook commands
-  when it contains whitespace or shell metacharacters (`$`, backticks,
-  backslashes, …), escaping those characters so host shells invoke the binary
-  literally (including Windows installs under paths like `Program Files`).
+- Copilot typed tool inputs for `glob` / `grep` / `web_search` / `task` / `ask_user` / `update_todo` (`AsGlob`, `AsGrep`, `AsWebSearch`, `AsTask`, `AsAskUser`, `AsUpdateTodo`). Existing Copilot accessors also accept Claude-format and documented alias tool names used on PascalCase `PreToolUse` payloads (for example `Edit`, `Read`, `Write`, `rg`), and normalize Claude / text-editor field aliases (`file_path`, `old_string`, `old_str`, `file_text`, `patch`) onto the Copilot input structs.
+- `wat init` writes `.wat/.gitignore` (ignoring `.cache/`) when missing so the hook build cache is not committed by default.
+- `wat install` double-quotes the absolute `wat` path in managed hook commands when it contains whitespace or shell metacharacters (`$`, backticks, backslashes, …), escaping those characters so host shells invoke the binary literally (including Windows installs under paths like `Program Files`).
 
 ### Changed
 
-- `run.Serve` warns on stderr when no handlers are registered for the selected
-  event (still exit 0).
-- **Breaking:** renamed soft-deny builders that were misleadingly named `Ask`
-  to `SoftDeny` (no compatibility alias):
-  `copilot.PermissionRequestResults.SoftDeny`,
-  `cursor.BeforeReadFileResults.SoftDeny`, and
-  `cursor.SubagentStartResults.SoftDeny`. Replace call sites that used `Ask`
-  on those result builders with `SoftDeny`. Real wire-`"ask"` builders
-  (`claude`/`copilot`/`cursor` PreTool / shell / MCP `Ask`, and portable
-  `PreToolResults.Ask`) keep the `Ask` name.
+- `run.Serve` warns on stderr when no handlers are registered for the selected event (still exit 0).
+- **Breaking:** renamed soft-deny builders that were misleadingly named `Ask` to `SoftDeny` (no compatibility alias): `copilot.PermissionRequestResults.SoftDeny`, `cursor.BeforeReadFileResults.SoftDeny`, and `cursor.SubagentStartResults.SoftDeny`. Replace call sites that used `Ask` on those result builders with `SoftDeny`. Real wire-`"ask"` builders (`claude`/`copilot`/`cursor` PreTool / shell / MCP `Ask`, and portable `PreToolResults.Ask`) keep the `Ask` name.
 
 ### Fixed
 
-- Copilot tool events with missing snake_case `tool_name` (for example
-  camelCase-only `toolName` / `toolArgs`) return a decode error instead of
-  panicking in `NewInput`.
-- Claude PreToolUse multi-handler merge ranks `defer` above `ask` / `allow`
-  (`deny` > `defer` > `ask` > `allow`), matching live host precedence.
-- Claude Stop / SubagentStop docs and godoc: `Context` (`additionalContext`)
-  continues the turn; gate it on `StopHookActive` like `FollowUp`.
+- Copilot tool events with missing snake_case `tool_name` (for example camelCase-only `toolName` / `toolArgs`) return a decode error instead of panicking in `NewInput`.
+- Claude PreToolUse multi-handler merge ranks `defer` above `ask` / `allow` (`deny` > `defer` > `ask` > `allow`), matching live host precedence.
+- Claude Stop / SubagentStop docs and godoc: `Context` (`additionalContext`) continues the turn; gate it on `StopHookActive` like `FollowUp`.
 
 ## [v0.3.0-alpha] - 2026-07-31
 
 ### Added
 
-- Claude `UseHooks` registration for previously decode-only events: `Setup`,
-  `InstructionsLoaded` (observe-only), `PostToolBatch`, `TeammateIdle`,
-  `ConfigChange`, `CwdChanged`, `FileChanged`, `WorktreeRemove` (observe-only),
-  `PostCompact` (observe-only), `ElicitationResult`, and `StopFailure`
-  (observe-only). Install/doctor/`run.Inspect` advertise these when handlers
-  are registered.
-- Claude `UserPromptExpansion`, `PreCompact`, `PostToolUseFailure`,
-  `PostToolBatch`, and `ConfigChange` expose event-scoped `Block` builders that
-  encode JSON `decision:"block"` with exit 0 (`DecisionOutput`). `TeammateIdle` /
-  `TaskCreated` / `TaskCompleted` `Block` uses Claude exit 2 with stderr
-  feedback (`continue:false` still stops the teammate). Handler errors remain
-  exit 1 (fail-open for most events). See `docs/agents/claude.md`.
-- Claude `PermissionRequest` decodes optional `permission_suggestions` and can
-  return `updatedPermissions` on allow via `WithUpdatedPermissions` (same entry
-  shape: add/replace/remove rules, setMode, add/removeDirectories). Echoing a
-  suggestion applies that "always allow" option without prompting.
-- Copilot `SubagentStop` decodes `last_assistant_message` (full final subagent
-  response text) and exposes dedicated `SubagentStopResults` /
-  `SubagentStopOutput` with `FollowUp` and `ModifiedResponse` (host field
-  `modifiedResponse`). A block decision wins over a rewrite; rewrites take the
-  last non-empty value across handlers. `AgentStop` remains FollowUp-only.
-  Portable `OnSubagentStop` maps the message onto `Turn.LastAssistantMessage`
-  / `Subagent.Summary` and still exposes only `FollowUp`.
-- Copilot `UserPromptTransformed` is registerable via `UseHooks().UserPromptTransformed`.
-  Handlers decode `prompt` / `transformed_prompt` and may rewrite model-facing
-  content with `modified_transformed_prompt` (mutation-only; cannot block).
-- Claude `Stop` and `SubagentStop` decode `background_tasks` and
-  `session_crons` (Claude Code v2.1.145+) so handlers can distinguish a finished
-  turn from a pause waiting on background work or session crons. Exported as
-  `BackgroundTask` / `SessionCron` on the Claude SDK; portable stop events do
-  not project these Claude-only inputs.
+- Claude `UseHooks` registration for previously decode-only events: `Setup`, `InstructionsLoaded` (observe-only), `PostToolBatch`, `TeammateIdle`, `ConfigChange`, `CwdChanged`, `FileChanged`, `WorktreeRemove` (observe-only), `PostCompact` (observe-only), `ElicitationResult`, and `StopFailure` (observe-only). Install/doctor/`run.Inspect` advertise these when handlers are registered.
+- Claude `UserPromptExpansion`, `PreCompact`, `PostToolUseFailure`, `PostToolBatch`, and `ConfigChange` expose event-scoped `Block` builders that encode JSON `decision:"block"` with exit 0 (`DecisionOutput`). `TeammateIdle` / `TaskCreated` / `TaskCompleted` `Block` uses Claude exit 2 with stderr feedback (`continue:false` still stops the teammate). Handler errors remain exit 1 (fail-open for most events). See `docs/agents/claude.md`.
+- Claude `PermissionRequest` decodes optional `permission_suggestions` and can return `updatedPermissions` on allow via `WithUpdatedPermissions` (same entry shape: add/replace/remove rules, setMode, add/removeDirectories). Echoing a suggestion applies that "always allow" option without prompting.
+- Copilot `SubagentStop` decodes `last_assistant_message` (full final subagent response text) and exposes dedicated `SubagentStopResults` / `SubagentStopOutput` with `FollowUp` and `ModifiedResponse` (host field `modifiedResponse`). A block decision wins over a rewrite; rewrites take the last non-empty value across handlers. `AgentStop` remains FollowUp-only. Portable `OnSubagentStop` maps the message onto `Turn.LastAssistantMessage` / `Subagent.Summary` and still exposes only `FollowUp`.
+- Copilot `UserPromptTransformed` is registerable via `UseHooks().UserPromptTransformed`. Handlers decode `prompt` / `transformed_prompt` and may rewrite model-facing content with `modified_transformed_prompt` (mutation-only; cannot block).
+- Claude `Stop` and `SubagentStop` decode `background_tasks` and `session_crons` (Claude Code v2.1.145+) so handlers can distinguish a finished turn from a pause waiting on background work or session crons. Exported as `BackgroundTask` / `SessionCron` on the Claude SDK; portable stop events do not project these Claude-only inputs.
 
 ### Changed
 
-- Copilot `SubagentStop` handlers must migrate from
-  `(context.Context, SubagentStop, StopResults) (StopOutput, error)` to
-  `(context.Context, SubagentStop, SubagentStopResults) (SubagentStopOutput,
-  error)`. `StopResults` / `StopOutput` remain AgentStop-only.
-- Claude `UserPromptExpansion` and `PreCompact` handlers now return
-  `DecisionOutput` (was `CommonOutput`) so they can use event-scoped `Block`.
-  `TaskCreated` and `TaskCompleted` handlers now return `ExitBlockOutput` (was
-  `CommonOutput`) for exit-2 `Block`.
-- Claude `TaskCreated` / `TaskCompleted` expose flat task fields (`TaskID`,
-  `TaskSubject`, …) instead of a nested `Task` blob. `Elicitation` /
-  `ElicitationResult` use `MCPServerName` (`mcp_server_name`) instead of
-  `ServerName` (`server_name`); `Elicitation` also renames `Schema` to
-  `RequestedSchema`. `StopFailure` uses `Error` / `ErrorDetails` /
-  `LastAssistantMessage` instead of `ErrorType` / `Message`.
-- Claude `WorktreeCreate` `Path` encodes as plain stdout for command hooks (the
-  transport wat installs), not JSON `hookSpecificOutput.worktreePath`.
+- Copilot `SubagentStop` handlers must migrate from `(context.Context, SubagentStop, StopResults) (StopOutput, error)` to `(context.Context, SubagentStop, SubagentStopResults) (SubagentStopOutput, error)`. `StopResults` / `StopOutput` remain AgentStop-only.
+- Claude `UserPromptExpansion` and `PreCompact` handlers now return `DecisionOutput` (was `CommonOutput`) so they can use event-scoped `Block`. `TaskCreated` and `TaskCompleted` handlers now return `ExitBlockOutput` (was `CommonOutput`) for exit-2 `Block`.
+- Claude `TaskCreated` / `TaskCompleted` expose flat task fields (`TaskID`, `TaskSubject`, …) instead of a nested `Task` blob. `Elicitation` / `ElicitationResult` use `MCPServerName` (`mcp_server_name`) instead of `ServerName` (`server_name`); `Elicitation` also renames `Schema` to `RequestedSchema`. `StopFailure` uses `Error` / `ErrorDetails` / `LastAssistantMessage` instead of `ErrorType` / `Message`.
+- Claude `WorktreeCreate` `Path` encodes as plain stdout for command hooks (the transport wat installs), not JSON `hookSpecificOutput.worktreePath`.
 
 ### Fixed
 
-- Copilot `PermissionRequest.Ask` is documented as a soft deny
-  (`behavior:"deny"`, exit 0), not a user-confirmation prompt. Prefer `Deny` to
-  block or `Noop`/nil to fall through to the host permission UI. Cloud agents do
-  not apply `permissionRequest` (use `PreToolUse`); cloud `PreToolUse` ask is
-  treated as deny; command-hook timeouts remain fail-open.
-- Claude `TaskCreated` / `TaskCompleted` decode flat `task_id`, `task_subject`,
-  and related task fields instead of a nested `task` blob. `StopFailure`
-  decodes `error`, `error_details`, and `last_assistant_message`.
-  `Elicitation` / `ElicitationResult` use `mcp_server_name` and optional
-  mode/url/id fields. `WorktreeCreate` decodes `name`. `FileChanged` decodes
-  `event`, `ConfigChange` decodes optional `file_path`, and `PostCompact`
-  decodes `compact_summary`.
-- Copilot `AgentStop` decodes `stop_hook_active` (including subagent-scoped
-  Stop) so FollowUp handlers can detect an already-forced continuation and
-  avoid runaway loops. Portable `OnStop` / `OnSubagentStop` expose the flag on
-  `Turn.StopHookActive`.
-- Claude `WorktreeCreate` encodes `Path` as plain stdout text for command hooks
-  (the transport wat installs). JSON `hookSpecificOutput.worktreePath` was
-  incorrect for that transport and could prevent the host from using the
-  returned directory.
+- Copilot `PermissionRequest.Ask` is documented as a soft deny (`behavior:"deny"`, exit 0), not a user-confirmation prompt. Prefer `Deny` to block or `Noop`/nil to fall through to the host permission UI. Cloud agents do not apply `permissionRequest` (use `PreToolUse`); cloud `PreToolUse` ask is treated as deny; command-hook timeouts remain fail-open.
+- Claude `TaskCreated` / `TaskCompleted` decode flat `task_id`, `task_subject`, and related task fields instead of a nested `task` blob. `StopFailure` decodes `error`, `error_details`, and `last_assistant_message`. `Elicitation` / `ElicitationResult` use `mcp_server_name` and optional mode/url/id fields. `WorktreeCreate` decodes `name`. `FileChanged` decodes `event`, `ConfigChange` decodes optional `file_path`, and `PostCompact` decodes `compact_summary`.
+- Copilot `AgentStop` decodes `stop_hook_active` (including subagent-scoped Stop) so FollowUp handlers can detect an already-forced continuation and avoid runaway loops. Portable `OnStop` / `OnSubagentStop` expose the flag on `Turn.StopHookActive`.
+- Claude `WorktreeCreate` encodes `Path` as plain stdout text for command hooks (the transport wat installs). JSON `hookSpecificOutput.worktreePath` was incorrect for that transport and could prevent the host from using the returned directory.
 
 ## [v0.2.0-alpha] - 2026-07-27
 
 ### Added
 
-- `wat run --agent` / `--event` are forwarded to the hooks binary as dispatch
-  hints: when set, Serve selects dialect/event from the hint (not from
-  detection / `hook_event_name` peek) and may still inspect the payload only to
-  warn on disagreements. Missing `hook_event_name` is allowed when `--event` is
-  present. Mismatches do not fail the run. `wat test` forwards the same flags.
-  `wat doctor` warns when a wat run command’s flags disagree with the native
-  hook config map key or agent file.
-- `wat version` (and root `-version` / `--version`) prints the module version
-  string used for `wat init` pinning and the hook build cache key.
-- Cursor hook `Envelope` decodes optional common-schema fields `model_id` and
-  `model_params`, using the exported `ModelParam` element type.
-- Cursor `afterShellExecution` decodes `sandbox`. Cursor `postToolUseFailure`
-  decodes `is_interrupt`. `afterShellExecution`, `afterMCPExecution`,
-  `postToolUse`, and `postToolUseFailure` prefer documented `duration` via
-  `DurationMillis()` when that field is present (including explicit `0`),
-  falling back to `duration_ms` only when `duration` is absent.
-- Cursor `PreToolUse` decodes optional input `agent_message` (pre-call
-  narrative from the agent).
-- `sdk/cursor`'s `SubagentStop` event decodes the full native `subagentStop`
-  telemetry payload: `description`, `duration_ms`, `message_count`,
-  `tool_call_count`, and `modified_files`, in addition to the existing
-  identity, status, summary, loop, and transcript fields.
-- Cursor `AfterTabFileEdit` decodes Tab-specific edit detail (`range`,
-  `old_line`, `new_line`) via `TabEdit` / `EditRange`, while Agent
-  `AfterFileEdit` continues to use `Edit` with `old_string` / `new_string`.
-- Cursor `WorkspaceOpen` handlers can return `pluginPaths` (absolute plugin
-  directories to load for the workspace). This is a desktop/CLI lifecycle hook
-  and does not run in cloud agents.
-- `sdk/cursor`'s `PreCompact` event decodes the full native `preCompact`
-  compaction metrics: `context_usage_percent`, `context_tokens`,
-  `context_window_size`, `message_count`, `messages_to_compact`, and
-  `is_first_compaction`, in addition to `trigger`. Observational
-  `user_message` output is unchanged. Portable `OnPreCompact` remains
-  observe-only and does not expose Cursor-only metrics or `user_message`.
-- Cursor `AfterAgentThought` decodes optional `duration_ms` for the completed
-  thinking block. The event remains observe-only.
-- Cursor `SessionStart` decodes optional `composer_mode` (`"agent"`, `"ask"`,
-  or `"edit"`). The hook is fire-and-forget (the host does not enforce
-  `continue` / `user_message`) and is not available for cloud agents.
-- `sdk/cursor`'s `SessionEnd` event decodes the full native `sessionEnd`
-  payload: `duration_ms`, `final_status`, and `error_message`, in addition to
-  the existing `reason` and `is_background_agent` fields. The event remains
-  observe-only.
+- `wat run --agent` / `--event` are forwarded to the hooks binary as dispatch hints: when set, Serve selects dialect/event from the hint (not from detection / `hook_event_name` peek) and may still inspect the payload only to warn on disagreements. Missing `hook_event_name` is allowed when `--event` is present. Mismatches do not fail the run. `wat test` forwards the same flags. `wat doctor` warns when a wat run command’s flags disagree with the native hook config map key or agent file.
+- `wat version` (and root `-version` / `--version`) prints the module version string used for `wat init` pinning and the hook build cache key.
+- Cursor hook `Envelope` decodes optional common-schema fields `model_id` and `model_params`, using the exported `ModelParam` element type.
+- Cursor `afterShellExecution` decodes `sandbox`. Cursor `postToolUseFailure` decodes `is_interrupt`. `afterShellExecution`, `afterMCPExecution`, `postToolUse`, and `postToolUseFailure` prefer documented `duration` via `DurationMillis()` when that field is present (including explicit `0`), falling back to `duration_ms` only when `duration` is absent.
+- Cursor `PreToolUse` decodes optional input `agent_message` (pre-call narrative from the agent).
+- `sdk/cursor`'s `SubagentStop` event decodes the full native `subagentStop` telemetry payload: `description`, `duration_ms`, `message_count`, `tool_call_count`, and `modified_files`, in addition to the existing identity, status, summary, loop, and transcript fields.
+- Cursor `AfterTabFileEdit` decodes Tab-specific edit detail (`range`, `old_line`, `new_line`) via `TabEdit` / `EditRange`, while Agent `AfterFileEdit` continues to use `Edit` with `old_string` / `new_string`.
+- Cursor `WorkspaceOpen` handlers can return `pluginPaths` (absolute plugin directories to load for the workspace). This is a desktop/CLI lifecycle hook and does not run in cloud agents.
+- `sdk/cursor`'s `PreCompact` event decodes the full native `preCompact` compaction metrics: `context_usage_percent`, `context_tokens`, `context_window_size`, `message_count`, `messages_to_compact`, and `is_first_compaction`, in addition to `trigger`. Observational `user_message` output is unchanged. Portable `OnPreCompact` remains observe-only and does not expose Cursor-only metrics or `user_message`.
+- Cursor `AfterAgentThought` decodes optional `duration_ms` for the completed thinking block. The event remains observe-only.
+- Cursor `SessionStart` decodes optional `composer_mode` (`"agent"`, `"ask"`, or `"edit"`). The hook is fire-and-forget (the host does not enforce `continue` / `user_message`) and is not available for cloud agents.
+- `sdk/cursor`'s `SessionEnd` event decodes the full native `sessionEnd` payload: `duration_ms`, `final_status`, and `error_message`, in addition to the existing `reason` and `is_background_agent` fields. The event remains observe-only.
 
 ### Changed
 
-- Cursor `AfterFileEdit`, `AfterShellExecution`, `AfterMCPExecution`, and
-  `PostToolUseFailure` handlers are now observe-only. Existing handlers must
-  migrate from `(context.Context, Event, PostToolResults) (PostToolOutput,
-  error)` to `(context.Context, Event) error`. These events no longer emit
-  host-consumed JSON.
-- Cursor `WorkspaceOpen` handlers are now result-producing. Existing
-  `(context.Context, WorkspaceOpen) error` handlers must accept
-  `WorkspaceOpenResults` and return `(WorkspaceOpenOutput, error)`.
-- Portable `OnPostTool` still expands to `afterFileEdit` and
-  `afterMCPExecution` for observation (`Context` / `WithUpdatedOutput` are
-  no-ops there), but no longer expands to `afterShellExecution`; use
-  `sdk/cursor.AfterShellExecution` for native auditing. MCP tool output rewrite
-  stays on `postToolUse` (`updated_mcp_tool_output`). Portable
-  `OnPostToolFailure` context is ignored on Cursor; Claude and Copilot still
-  apply it.
-- Cursor `PreToolUse` handlers now receive `PreToolUseResults`. `Ask` still
-  encodes `"permission":"ask"` for schema compatibility, but Cursor does not
-  enforce ask for `preToolUse` today; prefer `Allow` or `Deny` when gating is
-  required. Cursor does enforce `"ask"` on `beforeShellExecution` and
-  `beforeMCPExecution`.
+- Cursor `AfterFileEdit`, `AfterShellExecution`, `AfterMCPExecution`, and `PostToolUseFailure` handlers are now observe-only. Existing handlers must migrate from `(context.Context, Event, PostToolResults) (PostToolOutput, error)` to `(context.Context, Event) error`. These events no longer emit host-consumed JSON.
+- Cursor `WorkspaceOpen` handlers are now result-producing. Existing `(context.Context, WorkspaceOpen) error` handlers must accept `WorkspaceOpenResults` and return `(WorkspaceOpenOutput, error)`.
+- Portable `OnPostTool` still expands to `afterFileEdit` and `afterMCPExecution` for observation (`Context` / `WithUpdatedOutput` are no-ops there), but no longer expands to `afterShellExecution`; use `sdk/cursor.AfterShellExecution` for native auditing. MCP tool output rewrite stays on `postToolUse` (`updated_mcp_tool_output`). Portable `OnPostToolFailure` context is ignored on Cursor; Claude and Copilot still apply it.
+- Cursor `PreToolUse` handlers now receive `PreToolUseResults`. `Ask` still encodes `"permission":"ask"` for schema compatibility, but Cursor does not enforce ask for `preToolUse` today; prefer `Allow` or `Deny` when gating is required. Cursor does enforce `"ask"` on `beforeShellExecution` and `beforeMCPExecution`.
 
 ### Fixed
 
-- Cursor `BeforeReadFile` `Deny` emits `permission` + `user_message` with exit 0
-  (no `agent_message` / exit 2), matching Cursor's beforeReadFile schema.
-  `Ask` is coerced to the same deny encoding because the host does not support
-  `"ask"` on this event.
-- Cursor `BeforeTabFileRead` `Allow`/`Deny` emit `permission` allow|deny only
-  with exit 0 (no ask, no `user_message` / `agent_message`), matching Cursor's
-  beforeTabFileRead schema.
+- Cursor `BeforeReadFile` `Deny` emits `permission` + `user_message` with exit 0 (no `agent_message` / exit 2), matching Cursor's beforeReadFile schema. `Ask` is coerced to the same deny encoding because the host does not support `"ask"` on this event.
+- Cursor `BeforeTabFileRead` `Allow`/`Deny` emit `permission` allow|deny only with exit 0 (no ask, no `user_message` / `agent_message`), matching Cursor's beforeTabFileRead schema.
 
 ## [v0.1.1-alpha] - 2026-07-25
 
 ### Fixed
 
-- Cursor `SubagentStart` `Deny` emits `permission` + `user_message` with exit 0
-  (no `agent_message` / exit 2), matching Cursor's subagentStart schema so the
-  host does not re-wrap stdout as the user message.
+- Cursor `SubagentStart` `Deny` emits `permission` + `user_message` with exit 0 (no `agent_message` / exit 2), matching Cursor's subagentStart schema so the host does not re-wrap stdout as the user message.
 
 ## [v0.1.0-alpha] - 2026-07-25
 
 ### Added
 
 - A `wat` CLI for the complete hook-project lifecycle:
-  - `wat init [path]` creates an independent `.wat/` Go module with a minimal
-    portable `OnSessionStart` example, starter `.wat/testdata/` fixtures with
-    expect sidecars, and preserves existing files unless `--force` is
-    explicitly used for `hooks.go`.
-  - `wat install` inspects authored registrations and reconciles only the
-    matching wat-managed entries in Claude Code, GitHub Copilot, and Cursor
-    project configuration. Unrelated hooks are preserved and stale wat-managed
-    events are removed.
-  - `wat run` builds a content-addressed hook executable on demand, reuses it on
-    warm invocations, and passes the native hook process streams and exit code
-    through. `--fail-closed` maps build failures to exit 2. Hook module path
-    resolution uses the package's owning module so builds work inside a
-    `go.work` workspace that lists multiple modules. The cache key hashes
-    `.wat/` sources except `.cache/` and `testdata/`.
-  - `wat test` runs a registered native event against a JSON fixture, including
-    stdin fixtures, and reports the dialect, event, stdout, recognized decision,
-    and exit code. Optional `<fixture>.expect.json` sidecars (or `--expect`)
-    assert exit code, decision, and stdout; a matching expect run exits 0.
-  - `wat doctor` checks the Go toolchain, project files, compilation, cache,
-    authored registration manifest, and installed configurations, with
-    actionable fixes and exit 4 when a check fails. Missing install wiring and
-    `wat` not on `PATH` are warnings (hooks will not run until installed).
-    Status labels are colored on a TTY.
+  - `wat init [path]` creates an independent `.wat/` Go module with a minimal portable `OnSessionStart` example, starter `.wat/testdata/` fixtures with expect sidecars, and preserves existing files unless `--force` is explicitly used for `hooks.go`.
+  - `wat install` inspects authored registrations and reconciles only the matching wat-managed entries in Claude Code, GitHub Copilot, and Cursor project configuration. Unrelated hooks are preserved and stale wat-managed events are removed.
+  - `wat run` builds a content-addressed hook executable on demand, reuses it on warm invocations, and passes the native hook process streams and exit code through. `--fail-closed` maps build failures to exit 2. Hook module path resolution uses the package's owning module so builds work inside a `go.work` workspace that lists multiple modules. The cache key hashes `.wat/` sources except `.cache/` and `testdata/`.
+  - `wat test` runs a registered native event against a JSON fixture, including stdin fixtures, and reports the dialect, event, stdout, recognized decision, and exit code. Optional `<fixture>.expect.json` sidecars (or `--expect`) assert exit code, decision, and stdout; a matching expect run exits 0.
+  - `wat doctor` checks the Go toolchain, project files, compilation, cache, authored registration manifest, and installed configurations, with actionable fixes and exit 4 when a check fails. Missing install wiring and `wat` not on `PATH` are warnings (hooks will not run until installed). Status labels are colored on a TTY.
 
-- Upward `.wat/` project discovery for CLI commands, with
-  `WAT_PROJECT_DIR` available to select a workspace root explicitly.
+- Upward `.wat/` project discovery for CLI commands, with `WAT_PROJECT_DIR` available to select a workspace root explicitly.
 
-- A portable `sdk/agnostic` hook API for Claude Code, GitHub Copilot, and
-  Cursor:
-  - typed session start/end, user prompt, pre/post tool, post-tool failure,
-    subagent start/stop, stop, and pre-compact events;
-  - fluent `UseHooks().On*` registration that expands to the correct native
-    events for each agent, including Cursor's dedicated shell, MCP, read, and
-    edit hooks;
-  - hook-scoped result builders for portable allow/deny/ask, context injection,
-    input/output updates, and stop follow-up behavior;
+- A portable `sdk/agnostic` hook API for Claude Code, GitHub Copilot, and Cursor:
+  - typed session start/end, user prompt, pre/post tool, post-tool failure, subagent start/stop, stop, and pre-compact events;
+  - fluent `UseHooks().On*` registration that expands to the correct native events for each agent, including Cursor's dedicated shell, MCP, read, and edit hooks;
+  - hook-scoped result builders for portable allow/deny/ask, context injection, input/output updates, and stop follow-up behavior;
   - observe-only handlers for events that cannot emit a portable response;
-  - normalized event envelopes and tool calls that preserve the native event,
-    native tool name, raw input, call ID, shell command, and MCP identity.
+  - normalized event envelopes and tool calls that preserve the native event, native tool name, raw input, call ID, shell command, and MCP identity.
 
-- Canonical typed tool inputs in `sdk/agnostic/tools` for shell, edit, write,
-  read, glob, grep, task, web fetch, and web search operations.
+- Canonical typed tool inputs in `sdk/agnostic/tools` for shell, edit, write, read, glob, grep, task, web fetch, and web search operations.
 
-- Native typed hook SDKs for Claude Code, GitHub Copilot, and Cursor, including
-  native event constants and payloads, fluent `UseHooks` registration,
-  hook-scoped response builders, advanced fluent output fields, typed tool
-  inputs, stable decode errors, and native output/exit behavior.
+- Native typed hook SDKs for Claude Code, GitHub Copilot, and Cursor, including native event constants and payloads, fluent `UseHooks` registration, hook-scoped response builders, advanced fluent output fields, typed tool inputs, stable decode errors, and native output/exit behavior.
 
-- `sdk/cursor`'s `SubagentStart` event decodes the full native
-  `subagentStart` payload: `parent_conversation_id`, `tool_call_id`,
-  `subagent_model`, `is_parallel_worker`, and `git_branch`, in addition to
-  the existing `subagent_id`, `subagent_type`, and `task`.
+- `sdk/cursor`'s `SubagentStart` event decodes the full native `subagentStart` payload: `parent_conversation_id`, `tool_call_id`, `subagent_model`, `is_parallel_worker`, and `git_branch`, in addition to the existing `subagent_id`, `subagent_type`, and `task`.
 
-- This repository's own `.wat/hooks.go` now includes a real Cursor
-  `subagentStart` hook that denies a subagent spawn pinned to a model other
-  than Cursor's automatic selection.
+- This repository's own `.wat/hooks.go` now includes a real Cursor `subagentStart` hook that denies a subagent spawn pinned to a model other than Cursor's automatic selection.
 
 - `sdk/run` for standalone hook executables and tooling:
-  - `Serve` detects one native dialect, decodes a registered event once, invokes
-    handlers in registration order, merges their typed results, stops on a
-    terminal result, and encodes one native response;
-  - `Inspect` returns the expanded native dialect/event manifest and handler
-    counts without invoking handlers.
+  - `Serve` detects one native dialect, decodes a registered event once, invokes handlers in registration order, merges their typed results, stops on a terminal result, and encodes one native response;
+  - `Inspect` returns the expanded native dialect/event manifest and handler counts without invoking handlers.
 
-- Deterministic multi-handler composition. Additive fields merge, later
-  replacement fields win with a stderr warning, deny/block and
-  `continue: false` stop later handlers, and nil/zero results remain silent.
+- Deterministic multi-handler composition. Additive fields merge, later replacement fields win with a stderr warning, deny/block and `continue: false` stop later handlers, and nil/zero results remain silent.
