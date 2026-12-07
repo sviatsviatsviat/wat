@@ -23,7 +23,12 @@ linters:
     - gosec
     - revive
     - misspell
+    - classfile
   settings:
+    custom:
+      classfile:
+        type: module
+        description: a class (a struct type with methods) lives with its methods in a file named after it, and no other type shares that file
     gosec:
       severity: medium
       confidence: medium
