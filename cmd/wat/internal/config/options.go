@@ -18,6 +18,8 @@ type option struct {
 	doc string
 	// value is the field's default.
 	value any
+	// typ is the field's type, which says what keys may appear below the key.
+	typ reflect.Type
 }
 
 // optionsOf returns the options of the value that defaults returns, in field
@@ -47,7 +49,7 @@ func optionsOf(what string, defaults func() any) ([]option, error) {
 		if key == "" {
 			key = f.Name
 		}
-		out = append(out, option{key: key, doc: f.Tag.Get("doc"), value: v.Field(i).Interface()})
+		out = append(out, option{key: key, doc: f.Tag.Get("doc"), value: v.Field(i).Interface(), typ: f.Type})
 	}
 	return out, nil
 }
@@ -121,4 +123,35 @@ func writeBlocks(b *strings.Builder, name string, o option) error {
 		b.Write(body.Bytes())
 	}
 	return nil
+}
+
+// hasKeyPath reports whether keys, the path below a value of type t that a file
+// spells, can name a field of t: through a pointer or an element of an array or
+// slice, and below a struct by the toml key of its fields. A map, an interface
+// and a type that holds no keys accept any path, so that a decode error
+// reports a value of the wrong shape. An empty path is always valid.
+func hasKeyPath(t reflect.Type, keys []string) bool {
+	if len(keys) == 0 {
+		return true
+	}
+	switch t.Kind() {
+	case reflect.Pointer, reflect.Slice, reflect.Array:
+		return hasKeyPath(t.Elem(), keys)
+	case reflect.Struct:
+		for i := range t.NumField() {
+			f := t.Field(i)
+			key, _, _ := strings.Cut(f.Tag.Get("toml"), ",")
+			switch {
+			case !f.IsExported() || key == "-":
+			case f.Anonymous && key == "":
+				if hasKeyPath(f.Type, keys) {
+					return true
+				}
+			case key == "" && f.Name == keys[0], key == keys[0]:
+				return hasKeyPath(f.Type, keys[1:])
+			}
+		}
+		return false
+	}
+	return true
 }

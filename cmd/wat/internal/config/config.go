@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -276,10 +277,10 @@ func checkNames(m modules.Module) []string {
 
 // keySet lists the keys a module's file may hold below its tables.
 type keySet struct {
-	// options lists the option keys of each check by name.
-	options map[string][]string
-	// settings lists the keys of the [hooks] table, in the module's order.
-	settings []string
+	// options holds the type of each option key of each check by name.
+	options map[string]map[string]reflect.Type
+	// settings holds the type of each key of the [hooks] table.
+	settings map[string]reflect.Type
 	// hasSettings is whether the module takes settings, so that a [hooks] table
 	// is allowed even when it has no keys.
 	hasSettings bool
@@ -289,30 +290,34 @@ type keySet struct {
 // fails when a check's Options or the module's Settings is not a pointer to a
 // struct.
 func keysOf(m modules.Module) (keySet, error) {
-	ks := keySet{options: make(map[string][]string, len(m.Checks)), hasSettings: m.Settings != nil}
+	ks := keySet{options: make(map[string]map[string]reflect.Type, len(m.Checks)), hasSettings: m.Settings != nil}
 	for _, c := range m.Checks {
 		opts, err := optionsOf("check "+c.Name+" Options", c.Options)
 		if err != nil {
 			return keySet{}, err
 		}
-		for _, o := range opts {
-			ks.options[c.Name] = append(ks.options[c.Name], o.key)
-		}
+		ks.options[c.Name] = typesOf(opts)
 	}
 	settings, err := optionsOf("module "+m.Name+" Settings", m.Settings)
 	if err != nil {
 		return keySet{}, err
 	}
-	for _, o := range settings {
-		ks.settings = append(ks.settings, o.key)
-	}
+	ks.settings = typesOf(settings)
 	return ks, nil
+}
+
+func typesOf(opts []option) map[string]reflect.Type {
+	types := make(map[string]reflect.Type, len(opts))
+	for _, o := range opts {
+		types[o.key] = o.typ
+	}
+	return types
 }
 
 // unknownKeys returns the keys that are not checks, checks.<name>,
 // checks.<name>.enabled, checks.<name>.<option>, hooks or hooks.<setting> (or a
-// key below an option or setting, as a table or array value has), skipping keys
-// below one already reported.
+// key below an option or setting that names a field of its table or array of
+// tables), skipping keys below one already reported.
 func unknownKeys(keys []toml.Key, ks keySet) []string {
 	var unknown []string
 	var rejected []toml.Key
@@ -336,13 +341,20 @@ func (ks keySet) valid(k toml.Key) bool {
 	case len(k) < 1:
 		return false
 	case k[0] == "hooks":
-		return ks.hasSettings && (len(k) == 1 || slices.Contains(ks.settings, k[1]))
+		if len(k) == 1 {
+			return ks.hasSettings
+		}
+		t, ok := ks.settings[k[1]]
+		return ok && hasKeyPath(t, k[2:])
 	case k[0] != "checks":
 		return false
 	case len(k) <= 2:
 		return true
+	case len(k) == 3 && k[2] == "enabled":
+		return true
 	}
-	return (len(k) == 3 && k[2] == "enabled") || slices.Contains(ks.options[k[1]], k[2])
+	t, ok := ks.options[k[1]][k[2]]
+	return ok && hasKeyPath(t, k[3:])
 }
 
 func knownModules(mods []modules.Module) string {
