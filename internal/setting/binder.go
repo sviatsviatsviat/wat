@@ -17,7 +17,7 @@ const (
 )
 
 // Binder is what a Settings value's Bind method declares its keys on. It is
-// created by New, Defaults, Read and Write, never directly, and is valid only
+// created by New, Read and Write, never directly, and is valid only
 // during the Bind call it is passed to.
 type Binder struct {
 	mode mode

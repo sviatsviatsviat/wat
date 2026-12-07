@@ -19,14 +19,8 @@ func New[S any, P interface {
 	Settings
 }]() P {
 	p := P(new(S))
-	Defaults(p)
+	p.Bind(&Binder{mode: modeDefaults})
 	return p
-}
-
-// Defaults sets every key that s binds to its default, replacing its current
-// value.
-func Defaults(s Settings) {
-	s.Bind(&Binder{mode: modeDefaults})
 }
 
 // Read fills s from t, the table whose full path in the configuration file is
@@ -44,7 +38,7 @@ func Read(s Settings, path string, t Table) []error {
 }
 
 // Write returns the Doc of the current values of s, which wat init renders as
-// the table the settings belong to. Call Defaults first to write the defaults.
+// the table the settings belong to. A value from New holds the defaults.
 // The error is non-nil when s cannot be written, which is a bug of the
 // settings: an array of tables inside an element of another.
 func Write(s Settings) (Doc, error) {

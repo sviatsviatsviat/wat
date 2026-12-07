@@ -32,9 +32,10 @@ type manifest struct {
 	line *regexp.Regexp
 }
 
-// newRule compiles s, which Validate accepted. It fails for a pattern that is
-// not RE2, so a settings value that skipped Validate is an error, not a rule
-// that quietly matches nothing.
+// newRule compiles s, whose patterns the checks of its Bind accepted when
+// setting.Read loaded it. It fails for a pattern that is not RE2, so settings
+// that were not read through Bind are an error, not a rule that quietly
+// matches nothing.
 func newRule(s *settings) (*rule, error) {
 	commands, err := consent.CompileAll(s.Commands)
 	if err != nil {
