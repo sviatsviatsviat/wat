@@ -7,7 +7,8 @@
 // wat's own configuration.
 //
 // Before an Edit or Write runs, the PreTool hook asks when the call would
-// suppress or weaken a check. Shell writes show no change in their command
+// suppress or weaken a check; Cursor does not enforce an ask, so there it only
+// informs. Shell writes show no change in their command
 // line, so the Stop and SubagentStop hooks scan what the branch changed since
 // it left its base branch before an agent finishes, and block once to have the
 // agent report each finding to the user. modules.All lists the module with

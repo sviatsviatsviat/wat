@@ -68,9 +68,11 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   the user, and before an agent or subagent finishes, the Stop hooks block once
   to have the agent report each such record the branch modified or deleted
   since `base`. When `base` resolves to no commit, the PreTool hook treats every
-  record on disk as accepted, and the Stop hooks fail. The `[hooks]` table of
-  `.wat/decisions.toml` sets `base`, `records` (globs, default
-  `docs/decisions/*.md`; empty switches the guard off) and `cite`.
+  record on disk as accepted, and the Stop hooks fail. On Cursor, which does
+  not enforce an ask, the PreTool hook only informs; the Stop scan still
+  reports the change. The `[hooks]` table of `.wat/decisions.toml` sets `base`,
+  `records` (globs, default `docs/decisions/*.md`; empty switches the guard
+  off) and `cite`.
 - The `changelog` module: its `format` check reports where `CHANGELOG.md`
   departs from Keep a Changelog 1.1.0, as `CHANGELOG.md:<line>: <problem>`: a
   missing file, a first section that is not `## [Unreleased]`, a release
@@ -97,7 +99,8 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   Every pattern is a Go regular expression in the `[hooks]` table of
   `.wat/exemptions.toml`, with `[[hooks.config]]` tables for the files that
   configure checks. `wat init` writes defaults that protect wat's own
-  `.wat/*.toml` files and hook entries.
+  `.wat/*.toml` files and hook entries. On Cursor, which does not enforce an
+  ask, the PreTool hook only informs; the Stop scan still reports the change.
 - The `dependencies` module: a hook that asks the user before an agent adds a
   dependency. Before a Bash call, its PreTool hook asks when the command, with
   the redirections that create no file removed, matches a pattern of
@@ -106,7 +109,9 @@ The project intends to use [Semantic Versioning](https://semver.org/).
   `json-keys` objects or as the first group of its `line` pattern; a manifest
   that does not parse gets no opinion. Every pattern is a Go regular expression
   in the `[hooks]` table of `.wat/dependencies.toml`, which `wat init` writes
-  empty, so the hook does nothing until a repository fills it in.
+  empty, so the hook does nothing until a repository fills it in. On Cursor,
+  which does not enforce an ask, the hook only informs, and there is no Stop
+  scan to report the change.
 
 ### Changed
 
