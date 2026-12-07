@@ -37,3 +37,10 @@ type Finding struct {
 	// Message says what is wrong.
 	Message string
 }
+
+// Plain returns the check name without settings: its [checks.<name>] table
+// holds only enabled, and wat calls run with the repository alone. It is the
+// counterpart of New for a check that has nothing to configure.
+func Plain(name, summary string, run func(ctx context.Context, repo *Repo) error) Check {
+	return Check{Name: name, Summary: summary, Run: run}
+}

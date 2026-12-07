@@ -11,6 +11,18 @@ func OverwriteWarning(field string) string {
 	return field + ": overwritten by later handler"
 }
 
+// Warnings returns the non-empty warnings of ws in order, or nil when there are
+// none, so a merge can pass the warning of each TakeLast call as it is.
+func Warnings(ws ...string) []string {
+	var out []string
+	for _, w := range ws {
+		if w != "" {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
 // TakeLastPtr keeps src when non-nil, else dst. When both are non-nil, returns
 // src and an overwrite warning for field.
 func TakeLastPtr[T any](field string, dst, src *T) (val *T, warning string) {

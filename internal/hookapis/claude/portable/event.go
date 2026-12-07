@@ -6,11 +6,5 @@ import (
 )
 
 func envelope(env sdkclaude.Envelope, name string) model.Envelope {
-	return model.Envelope{
-		Agent:          sdkclaude.Dialect,
-		Name:           name,
-		Session:        env.SessionID,
-		Cwd:            env.Cwd,
-		TranscriptPath: env.TranscriptPath,
-	}
+	return model.NewEnvelope(sdkclaude.Dialect, name, env.SessionID, env.Cwd, env.TranscriptPath)
 }

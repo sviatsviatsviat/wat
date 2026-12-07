@@ -17,13 +17,10 @@ func MapAgentStop(e agentstop.Event) *portablestop.Event {
 	if e.IsSubagent() {
 		return nil
 	}
-	return &portablestop.Event{
-		Envelope: envelope(e.Envelope, e.EventName()),
-		Turn: &model.TurnEnd{
-			Status:         e.Reason(),
-			StopHookActive: e.StopHookActive,
-		},
-	}
+	return portablestop.FromTurn(envelope(e.Envelope, e.EventName()), model.TurnEnd{
+		Status:         e.Reason(),
+		StopHookActive: e.StopHookActive,
+	})
 }
 
 // MapAgentStopAsSubagent returns the portable SubagentStop event for the native

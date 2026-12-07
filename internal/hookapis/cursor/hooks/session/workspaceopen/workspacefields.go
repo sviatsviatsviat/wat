@@ -21,10 +21,6 @@ func (f workspaceFields) EncodeFields() ([]byte, int, error) {
 
 // MergeFields folds the response fields for this event.
 func (f workspaceFields) MergeFields(b workspaceFields) (common.Output, []string, error) {
-	var warnings []string
 	pluginPaths, w := common.TakeLastSlice("pluginPaths", f.pluginPaths, b.pluginPaths)
-	if w != "" {
-		warnings = append(warnings, w)
-	}
-	return workspaceFields{pluginPaths: pluginPaths}.response(), warnings, nil
+	return workspaceFields{pluginPaths: pluginPaths}.response(), common.Warnings(w), nil
 }

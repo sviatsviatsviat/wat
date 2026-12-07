@@ -1,10 +1,6 @@
 package userprompttransformed
 
-import (
-	"encoding/json"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-)
+import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
 type transformedPromptFields struct {
 	modifiedTransformedPrompt string
@@ -16,21 +12,11 @@ func (f transformedPromptFields) response() output {
 
 // EncodeFields renders this output as Copilot stdout JSON.
 func (f transformedPromptFields) EncodeFields() ([]byte, int, error) {
-	if f.modifiedTransformedPrompt == "" {
-		return nil, 0, nil
-	}
-	b, err := json.Marshal(map[string]any{
-		"modified_transformed_prompt": f.modifiedTransformedPrompt,
-	})
-	return b, 0, err
+	return common.EncodeStringField("modified_transformed_prompt", f.modifiedTransformedPrompt)
 }
 
 // MergeFields folds the response fields for this event.
 func (f transformedPromptFields) MergeFields(b transformedPromptFields) (common.Output, []string, error) {
 	modified, warn := common.TakeLastString("modified_transformed_prompt", f.modifiedTransformedPrompt, b.modifiedTransformedPrompt)
-	var warnings []string
-	if warn != "" {
-		warnings = append(warnings, warn)
-	}
-	return transformedPromptFields{modifiedTransformedPrompt: modified}.response(), warnings, nil
+	return transformedPromptFields{modifiedTransformedPrompt: modified}.response(), common.Warnings(warn), nil
 }

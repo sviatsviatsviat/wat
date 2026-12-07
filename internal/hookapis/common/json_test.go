@@ -72,3 +72,25 @@ func TestRawToText(t *testing.T) {
 		t.Fatalf("empty = %q", got)
 	}
 }
+
+func TestEncodeStringField(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, value, want string
+	}{
+		{name: "set", value: "go on", want: `{"user_message":"go on"}`},
+		{name: "empty is silent", value: "", want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			body, exit, err := EncodeStringField("user_message", tt.value)
+			if err != nil || exit != 0 {
+				t.Fatalf("EncodeStringField() exit = %d, err = %v, want 0, nil", exit, err)
+			}
+			if string(body) != tt.want {
+				t.Fatalf("EncodeStringField() = %q, want %q", body, tt.want)
+			}
+		})
+	}
+}

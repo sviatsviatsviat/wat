@@ -10,13 +10,7 @@ import (
 )
 
 func envelope(env sdkcopilot.Envelope, name string) model.Envelope {
-	return model.Envelope{
-		Agent:          sdkcopilot.Dialect,
-		Name:           name,
-		Session:        env.SessionID,
-		Cwd:            env.Cwd,
-		TranscriptPath: env.TranscriptPath,
-	}
+	return model.NewEnvelope(sdkcopilot.Dialect, name, env.SessionID, env.Cwd, env.TranscriptPath)
 }
 
 // toolCall returns the portable tool call for the native tool name and input of

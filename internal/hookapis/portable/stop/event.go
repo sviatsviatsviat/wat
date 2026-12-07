@@ -14,6 +14,12 @@ type Event struct {
 	Subagent *model.Subagent
 }
 
+// FromTurn builds the Stop event of the main agent finishing a turn, with the
+// turn details the agent reports and no subagent.
+func FromTurn(env model.Envelope, turn model.TurnEnd) *Event {
+	return &Event{Envelope: env, Turn: &turn}
+}
+
 // Result is what a Stop or SubagentStop hook tells the agent. A nil *Result
 // means no opinion and writes nothing. Build one with FollowUp.
 type Result struct {

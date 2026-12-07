@@ -52,7 +52,7 @@ func TestNew_runError(t *testing.T) {
 
 func TestCheck_Instance_withoutSettings(t *testing.T) {
 	ran := false
-	c := Check{Name: "plain", Run: func(context.Context, *Repo) error { ran = true; return nil }}
+	c := Plain("plain", "", func(context.Context, *Repo) error { ran = true; return nil })
 	s, run := c.Instance()
 	if s != nil || run == nil {
 		t.Fatalf("Instance = %v, run nil = %t, want no settings and its Run", s, run == nil)
