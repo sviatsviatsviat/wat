@@ -3,8 +3,6 @@ package posttoolusefailure
 import (
 	"encoding/json"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/runtime"
-
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
 )
@@ -39,10 +37,3 @@ func (e Event) ErrorMessage() string {
 // Target returns the GitHub Copilot PostToolUseFailure hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return copilotPostToolUseFailureEvent{}.Target() }
-
-type copilotPostToolUseFailureEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (copilotPostToolUseFailureEvent) Target() common.Target {
-	return common.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindToolInput)
-}

@@ -9,8 +9,3 @@ const ToolBash = common.ToolBash
 type BashInput struct {
 	Command string `json:"command"`
 }
-
-// AsBash returns the bash tool input when this payload is for a shell tool.
-func (in Input) AsBash() (BashInput, bool) {
-	return as[BashInput](in, ToolBash)
-}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -190,4 +191,136 @@ func validatePath(path string) error {
 		return fmt.Errorf("the path %q holds a newline, which git cannot read from a line", path)
 	}
 	return nil
+}
+
+// mergeBase returns the commit where head left base. head and base are commit
+// ids. It is head itself when base already contains it.
+//
+// git rev-list prints the boundary of "head ^base" with a "-" prefix: the
+// commits of base that the branch's commits descend from. One boundary commit
+// is the merge base. Several appear when the branch merged base in, and then
+// the ones that another boundary commit descends from are redundant.
+func (g Git) mergeBase(ctx context.Context, head, base string) (string, error) {
+	cmd := exec.CommandContext(ctx, "git", "rev-list", "--stdin", "--boundary")
+	out, err := g.run(cmd, head+"\n^"+base+"\n")
+	if err != nil {
+		return "", err
+	}
+	var boundary []string
+	commits := 0
+	for line := range strings.SplitSeq(string(out), "\n") {
+		switch {
+		case line == "":
+		case strings.HasPrefix(line, "-"):
+			boundary = append(boundary, line[1:])
+		default:
+			commits++
+		}
+	}
+	if len(boundary) == 0 {
+		if commits > 0 {
+			return "", fmt.Errorf("HEAD and %s share no history", base)
+		}
+		return head, nil
+	}
+	for _, candidate := range boundary {
+		redundant, err := g.reachableFromAny(ctx, candidate, boundary)
+		if err != nil {
+			return "", err
+		}
+		if !redundant {
+			return candidate, nil
+		}
+	}
+	return "", errors.New("no merge base among the boundary commits")
+}
+
+// reachableFromAny reports whether commit is an ancestor of one of the other
+// commits in others. All are commit ids.
+func (g Git) reachableFromAny(ctx context.Context, commit string, others []string) (bool, error) {
+	var in strings.Builder
+	in.WriteString(commit + "\n")
+	for _, other := range others {
+		if other != commit {
+			in.WriteString("^" + other + "\n")
+		}
+	}
+	cmd := exec.CommandContext(ctx, "git", "rev-list", "--stdin", "--count")
+	out, err := g.run(cmd, in.String())
+	if err != nil {
+		return false, err
+	}
+	return strings.TrimSpace(string(out)) == "0", nil
+}
+
+// changedPaths returns the sorted, unique paths that differ between the
+// commit mergeBase and the checkout: committed up to head, uncommitted, and
+// untracked but not ignored. The paths are relative to Root and only files
+// under Root are listed: --relative restricts diff output to the subtree git
+// runs in and strips its prefix, as ls-files does without one. A path that
+// holds a newline is an error.
+func (g Git) changedPaths(ctx context.Context, mergeBase, head string) ([]string, error) {
+	committed, err := g.run(
+		exec.CommandContext(ctx, "git", "diff-tree", "--stdin", "-r", "--no-renames", "--relative", "--name-only", "-z"),
+		mergeBase+" "+head+"\n")
+	if err != nil {
+		return nil, err
+	}
+	uncommitted, err := g.run(
+		exec.CommandContext(ctx, "git", "diff", "--no-renames", "--relative", "--name-only", "-z", "HEAD", "--"), "")
+	if err != nil {
+		return nil, err
+	}
+	untracked, err := g.run(
+		exec.CommandContext(ctx, "git", "ls-files", "--others", "--exclude-standard", "-z"), "")
+	if err != nil {
+		return nil, err
+	}
+
+	// diff-tree echoes the commit id before the paths of each input line.
+	committedPaths := splitNUL(committed)
+	if len(committedPaths) > 0 && committedPaths[0] == head {
+		committedPaths = committedPaths[1:]
+	}
+	all := slices.Concat(committedPaths, splitNUL(uncommitted), splitNUL(untracked))
+	slices.Sort(all)
+	all = slices.Compact(all)
+	for _, path := range all {
+		if err := validatePath(path); err != nil {
+			return nil, err
+		}
+	}
+	return all, nil
+}
+
+// readBase returns, for each of paths in order, the snapshot of the file in
+// the commit at ref, reading them with one git process. The paths are
+// relative to Root and already validated to hold no newline.
+func (g Git) readBase(ctx context.Context, ref string, paths []string) ([]snapshot, error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	prefix, err := g.prefix(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var in strings.Builder
+	for _, path := range paths {
+		in.WriteString(ref + ":" + prefix + path + "\n")
+	}
+	cmd := exec.CommandContext(ctx, "git", "cat-file", "--batch")
+	out, err := g.run(cmd, in.String())
+	if err != nil {
+		return nil, err
+	}
+	snapshots := make([]snapshot, 0, len(paths))
+	for _, path := range paths {
+		var snap snapshot
+		snap, out, err = parseObject(out)
+		if err != nil {
+			return nil, fmt.Errorf("reading %q at %s: %w", path, ref, err)
+		}
+		snapshots = append(snapshots, snap)
+	}
+	return snapshots, nil
 }

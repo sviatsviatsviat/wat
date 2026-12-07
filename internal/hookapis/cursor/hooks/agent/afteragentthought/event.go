@@ -3,7 +3,6 @@ package afteragentthought
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/runtime"
 )
 
 const hookEventName = "afterAgentThought"
@@ -26,10 +25,3 @@ type Event struct {
 // Target returns the Cursor afterAgentThought hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return cursorAfterAgentThoughtEvent{}.Target() }
-
-type cursorAfterAgentThoughtEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (cursorAfterAgentThoughtEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
-}

@@ -2,7 +2,6 @@ package postcompact
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -21,10 +20,3 @@ type Event struct {
 // Target returns the Claude Code PostCompact hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return claudePostCompactEvent{}.Target() }
-
-type claudePostCompactEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (claudePostCompactEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
-}

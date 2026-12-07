@@ -34,12 +34,6 @@ func TestDecodeAsAndThen(t *testing.T) {
 	}
 }
 
-type wireEvent struct {
-	HookEventName string `json:"hook_event_name"`
-}
-
-func (e wireEvent) EventName() string { return e.HookEventName }
-
 func TestEventDecoder(t *testing.T) {
 	t.Parallel()
 	decodeErr := errors.New("decode")

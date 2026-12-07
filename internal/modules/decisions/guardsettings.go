@@ -1,6 +1,9 @@
 package decisions
 
 import (
+	"fmt"
+
+	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
@@ -42,4 +45,27 @@ func (s *guardSettings) isRecord(path string) bool {
 		}
 	}
 	return false
+}
+
+// scan returns the Scan of the settings, which list a record.
+func (s *guardSettings) scan() *consent.Scan {
+	return &consent.Scan{
+		Module:   moduleName,
+		Header:   fmt.Sprintf("Decision check: since %s, this branch changed accepted decision records:", s.Base),
+		Base:     s.Base,
+		Cite:     s.Cite,
+		Findings: s.findings,
+	}
+}
+
+// findings returns a finding for each change to a decision record that the
+// merge base had: a record the branch added is not yet accepted.
+func (s *guardSettings) findings(changes []branch.Change) []string {
+	var out []string
+	for _, c := range changes {
+		if c.OldExists && s.isRecord(c.Path) {
+			out = append(out, "a change to the accepted decision record "+c.Path)
+		}
+	}
+	return out
 }

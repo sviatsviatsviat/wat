@@ -27,14 +27,6 @@ const enabledKey = "enabled"
 // Ext is the suffix of a module's config file.
 const Ext = ".toml"
 
-// Deps holds the file system functions Load uses.
-type Deps struct {
-	// ReadDir lists a directory, as os.ReadDir does.
-	ReadDir func(string) ([]os.DirEntry, error)
-	// ReadFile reads a file, as os.ReadFile does.
-	ReadFile func(string) ([]byte, error)
-}
-
 // DefaultDeps returns production dependencies backed by the OS.
 func DefaultDeps() Deps {
 	return Deps{ReadDir: os.ReadDir, ReadFile: os.ReadFile}
@@ -45,20 +37,6 @@ type Config struct {
 	// Modules holds one entry per module whose config file exists, in the
 	// order of the module list given to Load.
 	Modules []Enabled
-}
-
-// Enabled is a module the repository turned on.
-type Enabled struct {
-	// Module is the enabled module.
-	Module modules.Module
-	// Checks are the module's checks that the config enables, with their
-	// options, in the module's own order. It is empty when the file enables
-	// none.
-	Checks []EnabledCheck
-	// Settings is the value Module.Settings returned with the keys of the
-	// file's [hooks] table read into it, for the module's hooks to read
-	// through common.Env.Settings. It is nil when the module takes none.
-	Settings setting.Settings
 }
 
 // Targets returns the native events that the hooks of the enabled modules

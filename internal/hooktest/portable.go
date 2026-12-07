@@ -230,14 +230,6 @@ func CheckIgnored(t *testing.T, manifest common.Manifest, hook, native, payload 
 	}
 }
 
-// nativeCase is a native event, its Target and a payload that decodes with it.
-type nativeCase struct {
-	Target  common.Target
-	Payload string
-}
-
-func (c nativeCase) name() string { return c.Target.Agent + "/" + c.Target.Event }
-
 func targetNamed(t *testing.T, targets []common.Target, native string) common.Target {
 	t.Helper()
 	for _, target := range targets {
@@ -370,11 +362,6 @@ func contract(t *testing.T, c nativeCase, hook func(see func(any) error) common.
 		t.Fatalf("foreign event: Invoke = (%v, %v), want an error", out, err)
 	}
 }
-
-type foreignEvent struct{}
-
-// EventName returns a name no agent uses.
-func (foreignEvent) EventName() string { return "Foreign" }
 
 // unknownPortable is a portable hook of an event no agent knows.
 type unknownPortable struct{ adapt.Unresolved }

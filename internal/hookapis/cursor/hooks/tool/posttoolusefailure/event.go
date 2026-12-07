@@ -3,7 +3,6 @@ package posttoolusefailure
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/runtime"
 )
 
 const hookEventName = "postToolUseFailure"
@@ -29,10 +28,3 @@ type Event struct {
 // Target returns the Cursor postToolUseFailure hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return cursorPostToolUseFailureEvent{}.Target() }
-
-type cursorPostToolUseFailureEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (cursorPostToolUseFailureEvent) Target() common.Target {
-	return common.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindTimedTool)
-}

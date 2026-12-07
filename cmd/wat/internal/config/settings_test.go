@@ -2,7 +2,6 @@ package config
 
 import (
 	"context"
-	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -31,24 +30,6 @@ func bindSampleRule(b *setting.Binder, r *sampleRule) {
 	b.Int("max", &r.Max, 0, "")
 }
 
-// sampleSettings are the hook settings of the gh module of settingsModules.
-type sampleSettings struct {
-	Mode  string
-	Paths []string
-	Rules []sampleRule
-}
-
-func (s *sampleSettings) Bind(b *setting.Binder) {
-	b.String("mode", &s.Mode, "lax", "How strict\nto be.", func(v string) error {
-		if v == bogusMode {
-			return errors.New("must not be bogus")
-		}
-		return nil
-	})
-	b.Strings("paths", &s.Paths, []string{}, "Paths to skip.")
-	setting.Tables(b, rulesKey, &s.Rules, []sampleRule{}, "", bindSampleRule)
-}
-
 func newSampleSettings() setting.Settings { return setting.New[sampleSettings]() }
 
 // defaultSettings returns the defaults of sampleSettings with each of edit
@@ -59,18 +40,6 @@ func defaultSettings(edit ...func(*sampleSettings)) *sampleSettings {
 		e(s)
 	}
 	return s
-}
-
-// bogusDefaults has a default that its own check rejects.
-type bogusDefaults struct{ Mode string }
-
-func (s *bogusDefaults) Bind(b *setting.Binder) {
-	b.String("mode", &s.Mode, bogusMode, "", func(v string) error {
-		if v == bogusMode {
-			return errors.New("must not be bogus")
-		}
-		return nil
-	})
 }
 
 // settingsModules is testModules with hook settings on gh.
@@ -184,18 +153,7 @@ func TestLoad_hooksTableWithoutSettings(t *testing.T) {
 	}
 }
 
-// nestedOptions are the settings of the nested check of nestedModules: an
-// array of tables.
-type nestedOptions struct{ Rules []nestedLimit }
-
 type nestedLimit struct{ Glob, Compare string }
-
-func (o *nestedOptions) Bind(b *setting.Binder) {
-	setting.Tables(b, rulesKey, &o.Rules, []nestedLimit{}, "", func(b *setting.Binder, l *nestedLimit) {
-		b.String("glob", &l.Glob, "", "")
-		b.String("compare", &l.Compare, "", "")
-	})
-}
 
 func nestedModules() []modules.Module {
 	mods := testModules()

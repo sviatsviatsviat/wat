@@ -3,7 +3,6 @@ package subagentstart
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/runtime"
 )
 
 const hookEventName = "subagentStart"
@@ -32,10 +31,3 @@ type Event struct {
 // Target returns the Cursor subagentStart hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return cursorSubagentStartEvent{}.Target() }
-
-type cursorSubagentStartEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (cursorSubagentStartEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
-}

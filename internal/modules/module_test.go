@@ -2,13 +2,11 @@ package modules
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 const (
@@ -18,21 +16,6 @@ const (
 )
 
 func noop(context.Context, *checksapi.Repo) error { return nil }
-
-// noKeys are the settings of a check that has no key.
-type noKeys struct{}
-
-func (*noKeys) Bind(*setting.Binder) {}
-
-// stubHook is a Hook with a fixed name and targets.
-type stubHook struct {
-	targets []common.Target
-}
-
-func (h stubHook) Targets() []common.Target { return h.targets }
-func (stubHook) Invoke(context.Context, common.Env, common.Target, common.Event) (common.Output, error) {
-	return nil, nil
-}
 
 func stub() stubHook {
 	return stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "PreToolUse"}}}
@@ -106,34 +89,6 @@ func TestValidate_checkWithSettings(t *testing.T) {
 	if err := Validate([]Module{{Name: "gh", Checks: []checksapi.Check{c}}}); err != nil {
 		t.Fatalf("Validate = %v, want a check without Run but with settings to be valid", err)
 	}
-}
-
-// portableStub has the unresolved behavior of a portable event.
-type portableStub struct{ event string }
-
-func (portableStub) Targets() []common.Target { return nil }
-func (portableStub) Invoke(context.Context, common.Env, common.Target, common.Event) (common.Output, error) {
-	return nil, errors.New("unresolved")
-}
-
-// stubManifest adopts the portableStubs of its events as a hook that targets
-// its agent's event of the same name.
-type stubManifest struct {
-	agent  string
-	events []string
-}
-
-func (m stubManifest) Adopt(h common.Hook) (common.Hook, bool) {
-	stub, ok := h.(portableStub)
-	if !ok {
-		return nil, false
-	}
-	for _, e := range m.events {
-		if e == stub.event {
-			return stubHook{targets: []common.Target{{Agent: m.agent, Event: e}}}, true
-		}
-	}
-	return nil, false
 }
 
 func TestResolve(t *testing.T) {

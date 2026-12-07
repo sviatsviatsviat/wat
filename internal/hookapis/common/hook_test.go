@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
 const (
@@ -13,57 +11,12 @@ const (
 	pingEventName  = "Ping"
 )
 
-type fakeEnv struct{}
-
-func (fakeEnv) Root() string                                        { return "/repo" }
-func (fakeEnv) Settings() any                                       { return nil }
-func (fakeEnv) Checks(context.Context) ([]checksapi.Finding, error) { return nil, nil }
-
 var testTarget = Target{Agent: "test", Event: pingEventName}
-
-type pingEvent struct{ N int }
-
-func (pingEvent) EventName() string { return pingEventName }
-func (pingEvent) Target() Target    { return testTarget }
-
-type otherEvent struct{}
-
-func (otherEvent) EventName() string { return otherEventName }
 
 // pingOutput is an interface-typed output, like most native outputs.
 type pingOutput interface {
 	Output
 	isPing()
-}
-
-// stubHook is a Hook with fixed targets.
-type stubHook struct{ targets []Target }
-
-func (h stubHook) Targets() []Target { return h.targets }
-func (stubHook) Invoke(context.Context, Env, Target, Event) (Output, error) {
-	return nil, nil
-}
-
-// textOutput is a pointer-typed output, as the plain result structs will be.
-type textOutput struct{ text string }
-
-func (*textOutput) isPing()                      {}
-func (*textOutput) IsZero() bool                 { return false }
-func (*textOutput) Stop() bool                   { return false }
-func (*textOutput) Encode() ([]byte, int, error) { return []byte("x"), 0, nil }
-func (o *textOutput) Merge(Output) (Output, []string, error) {
-	return o, nil, nil
-}
-
-// mapOutput is an interface-held value whose dynamic type is not comparable.
-type mapOutput struct{ m map[string]string }
-
-func (mapOutput) isPing()                      {}
-func (mapOutput) IsZero() bool                 { return false }
-func (mapOutput) Stop() bool                   { return false }
-func (mapOutput) Encode() ([]byte, int, error) { return nil, 0, nil }
-func (o mapOutput) Merge(Output) (Output, []string, error) {
-	return o, nil, nil
 }
 
 var (

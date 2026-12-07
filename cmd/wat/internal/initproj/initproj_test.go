@@ -195,16 +195,6 @@ func TestInit_errors(t *testing.T) {
 	})
 }
 
-type templateOptions struct {
-	Limit int64
-	Skip  []string
-}
-
-func (o *templateOptions) Bind(b *setting.Binder) {
-	b.Int("limit", &o.Limit, 512, "The limit,\nin KiB.")
-	b.Strings("skip", &o.Skip, []string{}, "Globs to skip.")
-}
-
 func TestTemplate_checkSettings(t *testing.T) {
 	var got *templateOptions
 	sized := checksapi.New("sized", "Sizes", func(_ context.Context, _ *checksapi.Repo, s *templateOptions) error {
@@ -245,18 +235,6 @@ type templateRule struct {
 func bindTemplateRule(b *setting.Binder, r *templateRule) {
 	b.String("glob", &r.Glob, "", "")
 	b.String("compare", &r.Compare, "", "")
-}
-
-type templateSettings struct {
-	Mode  string
-	Rules []templateRule
-	Paths []string
-}
-
-func (s *templateSettings) Bind(b *setting.Binder) {
-	b.String("mode", &s.Mode, "lax", "How strict\nto be.")
-	setting.Tables(b, "rules", &s.Rules, []templateRule{{Glob: "*.go", Compare: "lines"}, {Glob: "*.md"}}, "Files\nto judge.", bindTemplateRule)
-	b.Strings("paths", &s.Paths, []string{"a"}, "")
 }
 
 func TestTemplate_hookSettings(t *testing.T) {

@@ -21,75 +21,6 @@ const (
 	otherName = "other"
 )
 
-type testEvent struct{ raw string }
-
-func (testEvent) EventName() string { return testEventName }
-
-// foldOutput is an output whose body is overwritten by a later one.
-type foldOutput struct {
-	body         string
-	stop         bool
-	encodes      *atomic.Int32
-	exitCode     int
-	bodyOnStderr bool
-}
-
-func (o foldOutput) IsZero() bool { return o.body == "" && !o.stop }
-
-func (o foldOutput) Encode() ([]byte, int, error) {
-	if o.encodes != nil {
-		o.encodes.Add(1)
-	}
-	return []byte(o.body), o.exitCode, nil
-}
-
-func (o foldOutput) BodyOnStderr() bool { return o.bodyOnStderr }
-
-func (o foldOutput) Merge(other common.Output) (common.Output, []string, error) {
-	b, ok := other.(foldOutput)
-	if !ok {
-		return nil, nil, fmt.Errorf("merge type mismatch: want foldOutput, got %T", other)
-	}
-	out := o
-	var warnings []string
-	if o.body != "" && b.body != "" {
-		warnings = append(warnings, "body: overwritten by later handler")
-	}
-	if b.body != "" {
-		out.body = b.body
-	}
-	if b.encodes != nil {
-		out.encodes = b.encodes
-	}
-	out.exitCode = max(out.exitCode, b.exitCode)
-	out.stop = o.stop || b.stop
-	out.bodyOnStderr = o.bodyOnStderr || b.bodyOnStderr
-	return out, warnings, nil
-}
-
-func (o foldOutput) Stop() bool { return o.stop }
-
-type otherOutput struct{ body string }
-
-func (o otherOutput) IsZero() bool                 { return o.body == "" }
-func (o otherOutput) Encode() ([]byte, int, error) { return []byte(o.body), 0, nil }
-func (o otherOutput) Stop() bool                   { return false }
-func (o otherOutput) Merge(common.Output) (common.Output, []string, error) {
-	return nil, nil, fmt.Errorf("merge type mismatch: want otherOutput, got %T", o)
-}
-
-// fakeHook is a common.Hook that targets the given events and calls run.
-type fakeHook struct {
-	name    string
-	targets []common.Target
-	run     func(ctx context.Context, env common.Env, ev common.Event) (common.Output, error)
-}
-
-func (h fakeHook) Targets() []common.Target { return h.targets }
-func (h fakeHook) Invoke(ctx context.Context, env common.Env, _ common.Target, ev common.Event) (common.Output, error) {
-	return h.run(ctx, env, ev)
-}
-
 // decodes counts the calls of the decoder of the target made by target.
 var decodeCalls atomic.Int32
 
@@ -373,7 +304,3 @@ func TestRun_stdoutWriteFailure(t *testing.T) {
 		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())
 	}
 }
-
-type failingWriter struct{}
-
-func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("closed") }

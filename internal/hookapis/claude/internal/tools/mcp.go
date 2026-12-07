@@ -10,15 +10,6 @@ type MCPTool struct {
 	Tool string
 }
 
-// AsMCPTool returns the MCP server and tool parts when this payload is an MCP tool.
-func (in Input) AsMCPTool() (MCPTool, bool) {
-	server, tool, ok := parseMCPName(in.Name())
-	if !ok {
-		return MCPTool{}, false
-	}
-	return MCPTool{Server: server, Tool: tool}, true
-}
-
 func parseMCPName(name string) (server, tool string, ok bool) {
 	const prefix = "mcp__"
 	if !strings.HasPrefix(name, prefix) {

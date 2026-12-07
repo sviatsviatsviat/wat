@@ -2,7 +2,6 @@ package sessionstart
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -23,10 +22,3 @@ type Event struct {
 // Target returns the Claude Code SessionStart hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return claudeSessionStartEvent{}.Target() }
-
-type claudeSessionStartEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (claudeSessionStartEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
-}

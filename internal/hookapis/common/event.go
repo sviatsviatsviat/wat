@@ -24,30 +24,6 @@ type Output interface {
 	Stop() bool
 }
 
-// ResponseState provides encoding and type-checked merge for a native response
-// T. F implements the event's wire and merge rules.
-type ResponseState[T interface{ responseFields() F }, F interface {
-	EncodeFields() ([]byte, int, error)
-	MergeFields(F) (Output, []string, error)
-}] struct {
-	// Fields holds the payload fields of this response.
-	Fields F
-}
-
-func (s ResponseState[T, F]) responseFields() F { return s.Fields }
-
-// Encode delegates to the event's field encoder.
-func (s ResponseState[T, F]) Encode() ([]byte, int, error) { return s.Fields.EncodeFields() }
-
-// Merge checks the concrete native response type before merging its fields.
-func (s ResponseState[T, F]) Merge(other Output) (Output, []string, error) {
-	peer, ok := other.(T)
-	if !ok {
-		return nil, nil, ErrMergeType(peer, other)
-	}
-	return s.Fields.MergeFields(peer.responseFields())
-}
-
 // BodyOnStderr is an optional Output extension. When BodyOnStderr returns true,
 // the dispatcher writes Encode's body to stderr instead of stdout. Native outputs use this
 // when a host ignores stdout for a given exit code and reads the reason from
@@ -73,17 +49,3 @@ type Target struct {
 	// returns a zero event for a payload that did not decode.
 	Decode func(raw []byte) (Event, error)
 }
-
-// EventMetadata gives a native event its EventName and Target methods. The
-// zero value of D supplies that event's target. Embed it with json:"-" because
-// it describes the event type independently of the payload.
-type EventMetadata[D interface{ Target() Target }] struct{}
-
-// Target returns the agent, native event name, and decoder supplied by D.
-func (EventMetadata[D]) Target() Target {
-	var definition D
-	return definition.Target()
-}
-
-// EventName returns the native event name from the target definition.
-func (m EventMetadata[D]) EventName() string { return m.Target().Event }

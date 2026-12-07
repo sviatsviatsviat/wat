@@ -3,7 +3,6 @@ package sessionend
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/runtime"
 )
 
 const hookEventName = "sessionEnd"
@@ -32,10 +31,3 @@ type Event struct {
 // Target returns the Cursor sessionEnd hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return cursorSessionEndEvent{}.Target() }
-
-type cursorSessionEndEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (cursorSessionEndEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
-}

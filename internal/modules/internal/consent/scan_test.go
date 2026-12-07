@@ -16,24 +16,6 @@ const (
 	headerX = "Check: since main:"
 )
 
-// fakeRepo is a Repo that returns canned answers and counts its calls.
-type fakeRepo struct {
-	changes    []branch.Change
-	changesErr error
-	state      string
-	stateErr   error
-	stateCalls int
-}
-
-func (r *fakeRepo) Changes(context.Context, string) ([]branch.Change, error) {
-	return r.changes, r.changesErr
-}
-
-func (r *fakeRepo) StateDir(context.Context) (string, error) {
-	r.stateCalls++
-	return r.state, r.stateErr
-}
-
 // findingsOf returns the Findings function that reports each changed path.
 func findingsOf(changes []branch.Change) []string {
 	var out []string

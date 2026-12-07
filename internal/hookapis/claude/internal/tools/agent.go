@@ -1,7 +1,5 @@
 package tools
 
-import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
-
 // ToolAgent is the agent tool.
 const ToolAgent = "Agent"
 
@@ -11,9 +9,4 @@ type AgentInput struct {
 	Description  string `json:"description,omitempty"`
 	SubagentType string `json:"subagent_type,omitempty"`
 	Model        string `json:"model,omitempty"`
-}
-
-// AsAgent returns the Agent tool input when this payload is for Agent.
-func (in Input) AsAgent() (AgentInput, bool) {
-	return common.As[AgentInput](in.Input, ToolAgent)
 }

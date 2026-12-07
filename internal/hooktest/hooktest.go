@@ -13,7 +13,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
@@ -330,17 +329,6 @@ func AssertTargets(t *testing.T, agent string, cases []TargetCase) {
 		})
 	}
 }
-
-type emptyEnv struct{}
-
-// Root returns a fixed synthetic repository root.
-func (emptyEnv) Root() string { return "/repo" }
-
-// Settings returns nil: the module takes no settings.
-func (emptyEnv) Settings() any { return nil }
-
-// Checks returns no findings or error.
-func (emptyEnv) Checks(context.Context) ([]checksapi.Finding, error) { return nil, nil }
 
 // AssertResultHook checks that invoking a native result hook decodes raw,
 // delivers the resulting E to Run, and returns want as its output.

@@ -47,13 +47,6 @@ func bindToolInputs(e *Event, raw []byte) {
 // event name and the decoder of its payload.
 func Target() common.Target { return claudePostToolBatchEvent{}.Target() }
 
-type claudePostToolBatchEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (claudePostToolBatchEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, decode)
-}
-
 func decode(raw []byte) (common.Event, error) {
 	return common.DecodeEvent(runtime.Codec, raw, bindToolInputs)
 }
