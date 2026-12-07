@@ -6,18 +6,6 @@ import (
 	"unicode/utf8"
 )
 
-// section is one "## " section of a changelog.
-type section struct {
-	// title is the heading text after "## ", trimmed.
-	title string
-	// line is the 1-based line number of the heading.
-	line int
-	// kinds are the trimmed texts of the section's "### " headings, in order.
-	kinds []string
-	// hasEntry reports whether the section lists a "- ", "* " or "+ " item.
-	hasEntry bool
-}
-
 // parseSections returns the sections of a changelog in the order written. A
 // line inside a code fence belongs to its section but is never a heading or
 // an entry, so a changelog may show Markdown in an example. Lines before the

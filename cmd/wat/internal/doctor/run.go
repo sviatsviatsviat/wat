@@ -2,11 +2,11 @@ package doctor
 
 import (
 	"fmt"
-
-	"github.com/sviatsviatsviat/wat/internal/modules"
+	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 // Run executes all doctor checks in order and returns the combined results:
@@ -48,4 +48,27 @@ func Run(deps Deps, mods []modules.Module) []Result {
 		})
 	}
 	return append(results, Install(deps, ctx)...)
+}
+
+// Context carries the project state that the install checks verify.
+type Context struct {
+	// WatDir is the .wat/ directory of the project; it is empty when WatErr
+	// is set.
+	WatDir string
+	// WatErr is why no .wat/ directory was found.
+	WatErr error
+	// Config is the loaded module configuration, whose enabled hooks give
+	// the native events that wat install registers. It is nil when WatErr or
+	// ConfigErr is set.
+	Config *config.Config
+	// ConfigErr is set when the module configuration is invalid, so that
+	// Config cannot be trusted.
+	ConfigErr error
+}
+
+func firstLine(s string) string {
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		return s[:i]
+	}
+	return s
 }

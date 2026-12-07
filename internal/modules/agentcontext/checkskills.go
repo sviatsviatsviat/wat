@@ -14,28 +14,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-const (
-	skillsDir       = ".agents/skills"
-	claudeDir       = ".claude"
-	claudeSkillsDir = ".claude/skills"
-	skillFile       = "SKILL.md"
-	linkWant        = "../.agents/skills"
-	// maxDescription is the longest skill description, in characters, that
-	// Codex, Cline and Claude Code share.
-	maxDescription = 1024
-)
-
-var (
-	// frontmatter is the leading "---" block of a skill file; its first group
-	// is the block's text.
-	frontmatter = regexp.MustCompile(`(?s)^---\n(.*?)\n---\n`)
-	// nameLine and descriptionLine are single-line YAML values; the first
-	// group is the value.
-	nameLine        = regexp.MustCompile(`(?m)^name:\s*(.+)$`)
-	descriptionLine = regexp.MustCompile(`(?m)^description:\s*(.+)$`)
-	kebabCase       = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
-)
-
 // checkSkills judges the skills in .agents/skills and the link from
 // .claude/skills to them. A repository without .agents/skills has no skills of
 // its own and passes, unless a .claude/skills is left behind.
@@ -58,6 +36,20 @@ func checkSkills(_ context.Context, repo *checksapi.Repo) error {
 	}
 	return checkLink(repo)
 }
+
+const skillsDir = ".agents/skills"
+
+const claudeSkillsDir = ".claude/skills"
+
+const skillFile = "SKILL.md"
+
+// maxDescription is the longest skill description, in characters, that
+// Codex, Cline and Claude Code share.
+const maxDescription = 1024
+
+const claudeDir = ".claude"
+
+const linkWant = "../.agents/skills"
 
 // checkNoStrayLink reports a .claude/skills, even a broken link, when there is
 // no .agents/skills for it to point to.
@@ -104,6 +96,18 @@ func checkSkill(repo *checksapi.Repo, dir string) error {
 	}
 	return nil
 }
+
+// frontmatter is the leading "---" block of a skill file; its first group
+// is the block's text.
+var frontmatter = regexp.MustCompile(`(?s)^---\n(.*?)\n---\n`)
+
+// nameLine and descriptionLine are single-line YAML values; the first
+// group is the value.
+var nameLine = regexp.MustCompile(`(?m)^name:\s*(.+)$`)
+
+var descriptionLine = regexp.MustCompile(`(?m)^description:\s*(.+)$`)
+
+var kebabCase = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 // valueOf returns the trimmed first group of the first match of re in text, or
 // "" when there is none.

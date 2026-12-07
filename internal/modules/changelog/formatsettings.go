@@ -6,16 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Values of the version-source option.
-const (
-	sourceNone        = "none"
-	sourcePackageJSON = "package-json"
-	sourceGitTags     = "git-tags"
-)
-
-// versionPattern matches a version "X.Y.Z" or "X.Y.Z-pre" without a prefix.
-const versionPattern = `\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?`
-
 // releaseHeading matches the title of a release section, "[X.Y.Z] - YYYY-MM-DD"
 // with an optional "v" before the version, and captures the "v" and the
 // version.

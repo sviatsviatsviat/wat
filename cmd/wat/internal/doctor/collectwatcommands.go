@@ -4,19 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/dialect"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/copilot"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 )
-
-// installedCommand pairs a native config map key with its wat command.
-type installedCommand struct {
-	configEvent string
-	command     string
-}
 
 func collectWatCommands(deps Deps, agent, path string) ([]installedCommand, error) {
 	switch agent {
@@ -55,16 +48,16 @@ func collectClaudeWatCommands(deps Deps, path string) ([]installedCommand, error
 	return cmds, nil
 }
 
-type flatHooksConfig interface {
-	HooksMap() map[string][]json.RawMessage
-}
-
 func collectFlatWatCommands[F flatHooksConfig](deps Deps, path string) ([]installedCommand, error) {
 	var f F
 	if err := hookconfig.ReadFile(path, &f, deps.ReadFile); err != nil {
 		return nil, err
 	}
 	return flatWatCommands(f.HooksMap(), hookconfig.ParseFlatCommand)
+}
+
+type flatHooksConfig interface {
+	HooksMap() map[string][]json.RawMessage
 }
 
 func flatWatCommands(hooks map[string][]json.RawMessage, getCommand func(json.RawMessage) (string, bool)) ([]installedCommand, error) {
@@ -78,15 +71,4 @@ func flatWatCommands(hooks map[string][]json.RawMessage, getCommand func(json.Ra
 		}
 	}
 	return cmds, nil
-}
-
-func validateWatCommand(command string) (string, bool) {
-	agent, _, ok := installcfg.ParseWatFlags(command)
-	if !ok {
-		return "invalid wat hook command in config: " + firstLine(command), false
-	}
-	if err := dialect.Validate(agent); err != nil {
-		return fmt.Sprintf("invalid --agent %q in config command", agent), false
-	}
-	return "", true
 }
