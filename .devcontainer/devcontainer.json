@@ -42,6 +42,9 @@
       "settings": {
         "go.toolsManagement.autoUpdate": false,
         "go.lintTool": "golangci-lint",
+        "go.alternateTools": {
+          "golangci-lint": "${workspaceFolder}/bin/custom-gcl"
+        },
         "go.useLanguageServer": true
       }
     }

@@ -50,7 +50,7 @@ internal/hookapis/{claude,copilot,cursor}
 
 `internal/hookapis` holds the packages that define hooks: `common`, the shared base; `portable`, the normalized model; and one package per agent. Every package in it may import `common`. Only `claude`, `copilot` and `cursor` may import `portable`; any other import between two of them is forbidden. `common` imports only `internal/checksapi`.
 
-The only third-party runtime dependency is the TOML parser, imported by `cmd/wat/internal/config` alone. The root `cmd/wat` and its packages import only `internal` and the standard library. Portable defines the model and how to adopt it, and imports no agent; each agent owns its adapter in its `portable` subpackage.
+The only third-party runtime dependency is the TOML parser, imported by `cmd/wat/internal/config` alone. The nested module `tools/lint` requires the two packages its lint plugin needs and ships nothing ([ADR-0001](decisions/0001-custom-lint-rules-as-a-golangci-lint-module-plugin.md)). The root `cmd/wat` and its packages import only `internal` and the standard library. Portable defines the model and how to adopt it, and imports no agent; each agent owns its adapter in its `portable` subpackage.
 
 ## Package responsibilities
 
