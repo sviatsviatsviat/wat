@@ -27,15 +27,15 @@ compare = "lines"
 
 [[hooks.config]]
 glob = ".claude/settings.json"
-protect = "wat hook"
+protect = "hook --agent "
 
 [[hooks.config]]
 glob = ".github/hooks/wat.json"
-protect = "wat hook"
+protect = "hook --agent "
 
 [[hooks.config]]
 glob = ".cursor/hooks.json"
-protect = "wat hook"
+protect = "hook --agent "
 
 [[hooks.config]]
 glob = ".golangci.yml"
