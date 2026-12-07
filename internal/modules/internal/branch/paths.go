@@ -9,16 +9,19 @@ import (
 
 // changedPaths returns the sorted, unique paths that differ between the
 // commit mergeBase and the checkout: committed up to head, uncommitted, and
-// untracked but not ignored. A path that holds a newline is an error.
+// untracked but not ignored. The paths are relative to Root and only files
+// under Root are listed: --relative restricts diff output to the subtree git
+// runs in and strips its prefix, as ls-files does without one. A path that
+// holds a newline is an error.
 func (g Git) changedPaths(ctx context.Context, mergeBase, head string) ([]string, error) {
 	committed, err := g.run(
-		exec.CommandContext(ctx, "git", "diff-tree", "--stdin", "-r", "--no-renames", "--name-only", "-z"),
+		exec.CommandContext(ctx, "git", "diff-tree", "--stdin", "-r", "--no-renames", "--relative", "--name-only", "-z"),
 		mergeBase+" "+head+"\n")
 	if err != nil {
 		return nil, err
 	}
 	uncommitted, err := g.run(
-		exec.CommandContext(ctx, "git", "diff", "--no-renames", "--name-only", "-z", "HEAD", "--"), "")
+		exec.CommandContext(ctx, "git", "diff", "--no-renames", "--relative", "--name-only", "-z", "HEAD", "--"), "")
 	if err != nil {
 		return nil, err
 	}

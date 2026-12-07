@@ -20,8 +20,9 @@ var ErrNoBase = errors.New("the base does not name a commit")
 // Git reads one repository through the git on PATH. The zero value is not
 // usable; set Root.
 type Git struct {
-	// Root is the absolute path of the directory git runs in. Paths in the
-	// results are relative to it, so it should be the top of the working tree.
+	// Root is the absolute path of the directory git runs in. It may be the
+	// top of the working tree or a directory below it. Every path the methods
+	// return or accept is relative to it, and files outside it are ignored.
 	Root string
 }
 
@@ -100,8 +101,12 @@ func (g Git) ExistsOnBase(ctx context.Context, base, path string) (bool, error) 
 	if err != nil {
 		return false, err
 	}
+	prefix, err := g.prefix(ctx)
+	if err != nil {
+		return false, err
+	}
 	cmd := exec.CommandContext(ctx, "git", "cat-file", "--batch-check")
-	out, err := g.run(cmd, baseSHA+":"+path+"\n")
+	out, err := g.run(cmd, baseSHA+":"+prefix+path+"\n")
 	if err != nil {
 		return false, err
 	}
@@ -134,6 +139,18 @@ func (g Git) run(cmd *exec.Cmd, stdin string) ([]byte, error) {
 		return nil, fmt.Errorf("%s: %w: %s", strings.Join(cmd.Args, " "), err, strings.TrimSpace(stderr.String()))
 	}
 	return stdout.Bytes(), nil
+}
+
+// prefix returns the slash-separated path from the top of the working tree to
+// Root, with a trailing slash, or "" when Root is the top. A commit names
+// files from the top, so it goes before a Root-relative path in "<rev>:<path>".
+func (g Git) prefix(ctx context.Context) (string, error) {
+	cmd := exec.CommandContext(ctx, "git", "rev-parse", "--show-prefix")
+	out, err := g.run(cmd, "")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimRight(string(out), "\r\n"), nil
 }
 
 // resolveCommit returns the id of the commit that rev names, or an error
