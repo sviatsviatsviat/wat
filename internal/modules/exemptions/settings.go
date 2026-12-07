@@ -14,8 +14,10 @@ const (
 )
 
 // protectWat is the protect pattern of the entries for the hook commands that
-// wat install writes.
-const protectWat = "wat hook"
+// wat install writes. It is the part of "<wat> hook --agent ..." that holds
+// for every spelling of the program, including a quoted Windows path, which
+// the JSON stores escaped.
+const protectWat = "hook --agent "
 
 // settings are the hook settings of the exemptions module: the [hooks] table
 // of .wat/exemptions.toml. Every pattern is a Go RE2 regular expression, so

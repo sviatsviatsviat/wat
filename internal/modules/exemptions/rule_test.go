@@ -121,6 +121,8 @@ func TestRule_suppression_defaults(t *testing.T) {
 	const (
 		walEnabled = "[checks.size]\nenabled = true\nmax-kib = 512\n"
 		hookConfig = `{"hooks":{"Stop":[{"hooks":[{"command":"wat hook --agent claude --event Stop"}]}]}}`
+		// installcfg.WatHookCommand quotes a path with a backslash, and JSON stores the quotes and backslashes escaped.
+		winHookConfig = `{"hooks":{"Stop":[{"hooks":[{"command":"\"C:\\\\bin\\\\wat.exe\" hook --agent claude --event Stop"}]}]}}`
 	)
 	tests := []suppressionCase{
 		{name: "a check switched off", path: filesTOML, removed: walEnabled, added: "[checks.size]\nenabled = false\nmax-kib = 512\n", want: "a weakening value in .wat/files.toml: enabled = false"},
@@ -131,6 +133,7 @@ func TestRule_suppression_defaults(t *testing.T) {
 		{name: "a removed wat hook", path: claudeSettings, removed: hookConfig, added: "{}", want: "removes"},
 		{name: "a removed wat hook in the Copilot file", path: ".github/hooks/wat.json", removed: hookConfig, added: "{}", want: "from .github/hooks/wat.json"},
 		{name: "a removed wat hook in the Cursor file", path: ".cursor/hooks.json", removed: hookConfig, added: "{}", want: "from .cursor/hooks.json"},
+		{name: "a removed quoted Windows wat hook", path: claudeSettings, removed: winHookConfig, added: "{}", want: "wat.exe"},
 		{name: "a settings value that is not a wat hook", path: claudeSettings, removed: `{"model":"x"}`, added: "{}"},
 		{name: "a file that is not configuration", path: "docs/a.md", removed: "enabled = true", added: "enabled = false"},
 	}
