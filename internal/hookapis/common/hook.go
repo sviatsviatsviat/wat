@@ -14,8 +14,9 @@ type Env interface {
 	Root() string
 	// Settings is the module's hook settings as the repository configured them:
 	// the value Module.Settings returned, with the keys of the module file's
-	// [hooks] table decoded into it. It is nil when the module takes none. All
-	// of the module's hooks share the value, so a hook must not modify it.
+	// [hooks] table read into it. It is nil when the module takes none. All
+	// of the module's hooks share the value, so a hook must not modify it. A hook
+	// reads it with SettingsOf, which names the type.
 	Settings() any
 	// Checks runs the enabled checks of the hook's module and returns their
 	// findings, which is empty when the repository is clean. A non-nil error

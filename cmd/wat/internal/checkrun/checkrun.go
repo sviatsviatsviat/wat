@@ -90,15 +90,15 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 }
 
 // RunCheck runs the enabled check c of the module named moduleName against the
-// repository at root, giving it c.Options as Repo.Options, and returns the findings it reported, in the order it reported them,
-// including those reported before it failed. The error is non-nil when the
+// repository at root, with the settings its table configured, and returns the
+// findings it reported, in the order it reported them, including those
+// reported before it failed. The error is non-nil when the
 // check returned one, and names the check ("module/check: could not check:
 // ..."). Both wat check and the Env that wat gives a hook run checks through
 // it.
 func RunCheck(ctx context.Context, root, moduleName string, c config.EnabledCheck) ([]checksapi.Finding, error) {
 	repo := checksapi.NewRepo(root, moduleName, c.Check.Name)
-	repo.Options = c.Options
-	if err := c.Check.Run(ctx, repo); err != nil {
+	if err := c.Run(ctx, repo); err != nil {
 		return repo.Findings(), fmt.Errorf("%s/%s: could not check: %w", moduleName, c.Check.Name, err)
 	}
 	return repo.Findings(), nil

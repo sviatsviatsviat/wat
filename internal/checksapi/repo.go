@@ -42,11 +42,6 @@ type Repo struct {
 	// and then includes git's standard error. NewRepo sets one that runs the
 	// git on PATH; a test may replace it.
 	Tags func(ctx context.Context) ([]string, error)
-	// Options holds the check's options as the repository configured them:
-	// the value Check.Options returned, with the keys of the check's table
-	// decoded into it. It is nil when the check takes no options. NewRepo
-	// leaves it nil; the runner sets it before calling Run.
-	Options any
 
 	module   string
 	check    string

@@ -39,12 +39,9 @@ var (
 
 // Checks returns the checks of the decisions module, in the order they run.
 func Checks() []checksapi.Check {
-	return []checksapi.Check{{
-		Name:    "records",
-		Summary: "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code.",
-		Run:     checkRecords,
-		Options: newRecordsOptions,
-	}}
+	return []checksapi.Check{
+		checksapi.New("records", "Decision records are numbered files in dir (default "+defaultDir+") that follow the MADR minimal template with pros and cons and name no source code.", checkRecords),
+	}
 }
 
 // record is one file in the decisions directory that is named like a record.
@@ -55,16 +52,12 @@ type record struct {
 	source, text string
 }
 
-// checkRecords judges the records in the dir option. A project without the
+// checkRecords judges the records in the dir setting. A project without the
 // directory passes, unless a record is kept elsewhere. Findings come in the
 // order of the rules: location, names, numbering, then each record's own, in
 // file name order.
-func checkRecords(ctx context.Context, repo *checksapi.Repo) error {
-	opts, ok := repo.Options.(*recordsOptions)
-	if !ok {
-		return fmt.Errorf("options are %T, want *recordsOptions", repo.Options)
-	}
-	dir := opts.dir()
+func checkRecords(ctx context.Context, repo *checksapi.Repo, s *recordsSettings) error {
+	dir := s.dir()
 	if err := checkLocation(ctx, repo, dir); err != nil {
 		return err
 	}

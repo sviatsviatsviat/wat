@@ -12,28 +12,21 @@ import (
 
 // Checks returns the checks of the files module, in the order they run.
 func Checks() []checksapi.Check {
-	return []checksapi.Check{{
-		Name:    "size",
-		Summary: fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most max-kib KiB (default %d).", defaultMaxKiB),
-		Run:     checkSize,
-		Options: newSizeOptions,
-	}}
+	return []checksapi.Check{
+		checksapi.New("size", fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most max-kib KiB (default %d).", defaultMaxKiB), checkSize),
+	}
 }
 
 // checkSize reports each regular file git tracks that is larger than the
-// max-kib option and not exempt. Symlinks, submodules and tracked files
+// max-kib setting and not exempt. Symlinks, submodules and tracked files
 // deleted from the checkout are not files of the checkout to measure.
-func checkSize(ctx context.Context, repo *checksapi.Repo) error {
-	opts, ok := repo.Options.(*sizeOptions)
-	if !ok {
-		return fmt.Errorf("options are %T, want *sizeOptions", repo.Options)
-	}
+func checkSize(ctx context.Context, repo *checksapi.Repo, s *sizeSettings) error {
 	paths, err := repo.TrackedFiles(ctx)
 	if err != nil {
 		return err
 	}
 	for _, p := range paths {
-		if opts.exempts(p) {
+		if s.exempts(p) {
 			continue
 		}
 		info, err := fs.Lstat(repo.FS, p)
@@ -43,9 +36,9 @@ func checkSize(ctx context.Context, repo *checksapi.Repo) error {
 		if err != nil {
 			return err
 		}
-		if info.Mode().IsRegular() && info.Size() > opts.MaxKiB*1024 {
+		if info.Mode().IsRegular() && info.Size() > s.MaxKiB*1024 {
 			kib := (info.Size() + 1023) / 1024
-			repo.Fail(p, fmt.Sprintf("%d KiB is over the %d KiB limit", kib, opts.MaxKiB))
+			repo.Fail(p, fmt.Sprintf("%d KiB is over the %d KiB limit", kib, s.MaxKiB))
 		}
 	}
 	return nil

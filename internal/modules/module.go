@@ -6,6 +6,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 // Module is a unit of repository policy compiled into wat. A repository
@@ -26,14 +27,13 @@ type Module struct {
 	// it are their Targets. The zero value is a module without hooks.
 	Hooks []common.Hook
 	// Settings returns a new value holding the settings that all of the
-	// module's hooks share, at their defaults: a pointer to a struct whose
-	// exported fields carry toml tags naming the keys, and a doc tag with a
-	// one-line description that wat init writes as a comment. wat decodes the
-	// keys of the file's [hooks] table into it and gives it to the hooks as
-	// common.Env.Settings. When the value has a Validate() error method, a
-	// non-nil error makes the configuration invalid. Nil means the hooks take
+	// module's hooks share, at their defaults. The keys of the file's [hooks]
+	// table are the keys its Bind declares; wat reads them into it and gives it
+	// to the hooks as common.Env.Settings, which a hook reads with
+	// common.SettingsOf. It is setting.New[S] for the module's settings type S,
+	// wrapped in a function of the module's package. Nil means the hooks take
 	// no settings, and a [hooks] table is an unknown key.
-	Settings func() any
+	Settings func() setting.Settings
 }
 
 var validName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
@@ -69,7 +69,7 @@ func Validate(mods []Module) error {
 				return fmt.Errorf("module %q: check %q is defined more than once", m.Name, c.Name)
 			}
 			checks[c.Name] = true
-			if c.Run == nil {
+			if _, run := c.Instance(); run == nil {
 				return fmt.Errorf("module %q: check %q has no Run function", m.Name, c.Name)
 			}
 		}

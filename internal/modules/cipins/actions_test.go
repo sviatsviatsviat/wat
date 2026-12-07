@@ -22,8 +22,11 @@ func unpinned(where, ref string) checksapi.Finding {
 
 func TestChecks(t *testing.T) {
 	checks := Checks()
-	if len(checks) != 1 || checks[0].Name != "actions" || checks[0].Run == nil || checks[0].Summary == "" || checks[0].Options != nil {
-		t.Fatalf("checks = %+v, want one check named actions without options", checks)
+	if len(checks) != 1 || checks[0].Name != "actions" || checks[0].Run == nil || checks[0].Summary == "" {
+		t.Fatalf("checks = %+v, want one check named actions", checks)
+	}
+	if s, _ := checks[0].Instance(); s != nil {
+		t.Errorf("settings = %v, want none", s)
 	}
 }
 
