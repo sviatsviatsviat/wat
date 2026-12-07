@@ -9,16 +9,10 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
-
-// modeSettings are the hook settings of a module in the tests.
-type modeSettings struct{ Mode string }
-
-func (s *modeSettings) Bind(b *setting.Binder) { b.String("mode", &s.Mode, "", "") }
 
 func TestRun_hooksGetTheEnvOfTheirModule(t *testing.T) {
 	failing := checksapi.Check{Name: "broken", Run: func(context.Context, *checksapi.Repo) error { return errors.New("no access") }}

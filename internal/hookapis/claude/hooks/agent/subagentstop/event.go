@@ -2,7 +2,6 @@ package subagentstop
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -20,10 +19,3 @@ type Event struct {
 // Target returns the Claude Code SubagentStop hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return claudeSubagentStopEvent{}.Target() }
-
-type claudeSubagentStopEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (claudeSubagentStopEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
-}

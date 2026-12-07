@@ -2,12 +2,10 @@ package branch
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -34,38 +32,6 @@ func newSnapshot(content []byte) snapshot {
 		return snapshot{exists: true, skip: true}
 	}
 	return snapshot{text: string(content), exists: true}
-}
-
-// readBase returns, for each of paths in order, the snapshot of the file in
-// the commit at ref, reading them with one git process. The paths are
-// relative to Root and already validated to hold no newline.
-func (g Git) readBase(ctx context.Context, ref string, paths []string) ([]snapshot, error) {
-	if len(paths) == 0 {
-		return nil, nil
-	}
-	prefix, err := g.prefix(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var in strings.Builder
-	for _, path := range paths {
-		in.WriteString(ref + ":" + prefix + path + "\n")
-	}
-	cmd := exec.CommandContext(ctx, "git", "cat-file", "--batch")
-	out, err := g.run(cmd, in.String())
-	if err != nil {
-		return nil, err
-	}
-	snapshots := make([]snapshot, 0, len(paths))
-	for _, path := range paths {
-		var snap snapshot
-		snap, out, err = parseObject(out)
-		if err != nil {
-			return nil, fmt.Errorf("reading %q at %s: %w", path, ref, err)
-		}
-		snapshots = append(snapshots, snap)
-	}
-	return snapshots, nil
 }
 
 // parseObject reads one answer of "git cat-file --batch" from the start of

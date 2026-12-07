@@ -3,8 +3,6 @@ package erroroccurred
 import (
 	"encoding/json"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/runtime"
-
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
 )
@@ -47,10 +45,3 @@ func (e Event) Detail() (event.ErrorDetail, bool) {
 // Target returns the GitHub Copilot ErrorOccurred hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return copilotErrorOccurredEvent{}.Target() }
-
-type copilotErrorOccurredEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (copilotErrorOccurredEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
-}

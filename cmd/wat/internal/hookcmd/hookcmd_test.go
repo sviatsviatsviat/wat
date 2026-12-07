@@ -310,7 +310,3 @@ func TestRun_unreadableConfigDirectory(t *testing.T) {
 		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())
 	}
 }
-
-type dirInfo struct{ os.FileInfo }
-
-func (dirInfo) IsDir() bool { return true }

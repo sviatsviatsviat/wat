@@ -9,26 +9,9 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
 )
 
-type native struct {
-	common.Event // The adapters only use Target on this fixture.
-	skip         bool
-}
-
-func (native) Target() common.Target {
-	return common.Target{Agent: "fake", Event: "Native"}
-}
-
 type portable struct{}
 
 type result struct{}
-
-// output is a pointer type, so its zero value means no opinion.
-type output struct{}
-
-func (*output) IsZero() bool                                         { return false }
-func (*output) Stop() bool                                           { return false }
-func (*output) Merge(common.Output) (common.Output, []string, error) { return nil, nil, nil }
-func (*output) Encode() ([]byte, int, error)                         { return nil, 0, nil }
 
 func toEvent(n native) *portable {
 	if n.skip {

@@ -9,7 +9,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -31,19 +30,6 @@ const (
 	moduleAlpha     = "alpha"
 	moduleGamma     = "gamma"
 )
-
-// order records the checks that ran, in run order.
-type order struct{ ran []string }
-
-func (o *order) check(name string, f func(*checksapi.Repo) error) checksapi.Check {
-	return checksapi.Check{Name: name, Run: func(_ context.Context, repo *checksapi.Repo) error {
-		o.ran = append(o.ran, name)
-		if f == nil {
-			return nil
-		}
-		return f(repo)
-	}}
-}
 
 func fixture(o *order) []modules.Module {
 	failing := func(repo *checksapi.Repo) error {
@@ -258,11 +244,6 @@ func TestRun_passesRootToChecks(t *testing.T) {
 		t.Fatalf("Repo.Root = %q, want %q", gotRoot, root)
 	}
 }
-
-// limit is the settings of the check that TestRun_passesSettingsToChecks runs.
-type limit struct{ KiB int64 }
-
-func (l *limit) Bind(b *setting.Binder) { b.Int("kib", &l.KiB, 5, "") }
 
 func TestRun_passesSettingsToChecks(t *testing.T) {
 	var got []limit

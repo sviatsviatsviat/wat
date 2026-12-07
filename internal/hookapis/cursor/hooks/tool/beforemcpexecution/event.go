@@ -3,7 +3,6 @@ package beforemcpexecution
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/runtime"
 )
 
 const hookEventName = "beforeMCPExecution"
@@ -30,10 +29,3 @@ type Event struct {
 // Target returns the Cursor beforeMCPExecution hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return cursorBeforeMCPExecutionEvent{}.Target() }
-
-type cursorBeforeMCPExecutionEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (cursorBeforeMCPExecutionEvent) Target() common.Target {
-	return common.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindToolInput)
-}

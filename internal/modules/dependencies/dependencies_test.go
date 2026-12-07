@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
@@ -24,16 +23,6 @@ const (
 	// badManifest is a package.json in the repository whose text is not JSON.
 	badManifest = "bad/package.json"
 )
-
-// fakeEnv is a common.Env with a root and the given settings. The guard calls
-// no other method, so the embedded Env stays nil.
-type fakeEnv struct {
-	common.Env
-	settings any
-}
-
-func (fakeEnv) Root() string    { return consenttest.Abs(repoRoot) }
-func (e fakeEnv) Settings() any { return e.settings }
 
 // toolEvent returns a PreTool event for the native tool with the input, in
 // which the file_path is relative to the repository root.

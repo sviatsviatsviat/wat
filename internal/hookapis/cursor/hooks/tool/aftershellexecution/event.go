@@ -29,13 +29,6 @@ type Event struct {
 // event name and the decoder of its payload.
 func Target() common.Target { return cursorAfterShellExecutionEvent{}.Target() }
 
-type cursorAfterShellExecutionEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (cursorAfterShellExecutionEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, decode)
-}
-
 func decode(raw []byte) (common.Event, error) {
 	return common.DecodeEvent(runtime.Codec, raw, func(e *Event, raw []byte) {
 		e.CaptureDurationPresent(raw)

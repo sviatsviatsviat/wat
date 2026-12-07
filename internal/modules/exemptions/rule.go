@@ -25,15 +25,6 @@ type rule struct {
 	config      []configRule
 }
 
-// configRule is a compiled configEntry.
-type configRule struct {
-	glob string
-	// lines compares trimmed lines, not quoted values.
-	lines bool
-	// protect is nil when every removed value counts.
-	protect *regexp.Regexp
-}
-
 // newRule compiles s, whose patterns the checks of its Bind accepted when
 // setting.Read loaded it. It fails for a pattern that is not RE2, so settings
 // that were not read through Bind are an error, not a rule that quietly

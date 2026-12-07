@@ -9,26 +9,6 @@ import (
 // reports it supplies it.
 type Event model.ToolOutcome
 
-// Result is what a PostTool hook tells the agent about a finished tool call.
-// A nil *Result means no opinion and writes nothing. Build one with Context.
-type Result struct {
-	// Context is text injected into the model's context. Empty injects
-	// nothing.
-	Context string
-	// UpdatedOutput, when non-empty, replaces the tool's output as the model
-	// sees it. Cursor honors it only for MCP tools on postToolUse.
-	UpdatedOutput string
-}
-
-// WithUpdatedOutput returns a copy of r that replaces the tool's output with
-// output; r is not modified. An empty output keeps the original. r must not be
-// nil.
-func (r *Result) WithUpdatedOutput(output string) *Result {
-	c := *r
-	c.UpdatedOutput = output
-	return &c
-}
-
 // Run handles one Event of the portable posttool event. A nil Result means the
 // hook has no opinion and a non-nil error means it failed.
 type Run = adapt.Run[Event, Result]

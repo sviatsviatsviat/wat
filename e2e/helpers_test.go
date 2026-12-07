@@ -58,15 +58,6 @@ func buildWat(t *testing.T) string {
 	return watBinaryPath
 }
 
-type buildError struct {
-	err error
-	out []byte
-}
-
-func (e *buildError) Error() string {
-	return e.err.Error() + "\n" + string(e.out)
-}
-
 func moduleRoot(t *testing.T) string {
 	t.Helper()
 	out, err := exec.Command("go", "env", "GOMOD").Output()

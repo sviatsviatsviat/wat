@@ -1,18 +1,9 @@
 package common
 
 import (
-	"context"
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
-
-type settingsEnv struct{ value any }
-
-func (settingsEnv) Root() string                                        { return "/r" }
-func (e settingsEnv) Settings() any                                     { return e.value }
-func (settingsEnv) Checks(context.Context) ([]checksapi.Finding, error) { return nil, nil }
 
 type guardSettings struct{ Base string }
 

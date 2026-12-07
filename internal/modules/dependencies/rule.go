@@ -1,12 +1,12 @@
 package dependencies
 
 import (
-	"encoding/json"
 	"fmt"
 	"regexp"
-	"slices"
 	"strings"
 
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
@@ -20,16 +20,6 @@ var noFileRedirect = regexp.MustCompile(`(^|\s)(\d*|&)(>&\d+|>>?\s*/dev/null)(\s
 type rule struct {
 	commands  []*regexp.Regexp
 	manifests []manifest
-}
-
-// manifest is a compiled manifestEntry.
-type manifest struct {
-	glob string
-	// keys holds the top-level JSON objects whose keys are dependencies; it is
-	// empty when line is set.
-	keys []string
-	// line is nil when keys is set.
-	line *regexp.Regexp
 }
 
 // newRule compiles s, whose patterns the checks of its Bind accepted when
@@ -88,55 +78,45 @@ func (r *rule) manifestFor(path string) (manifest, bool) {
 	return manifest{}, false
 }
 
-// gain returns why replacing the text before of the file at path with after
-// adds a dependency, or "" when it adds none or when either text does not
-// parse, which leaves the guard without an opinion.
-func (m manifest) gain(path, before, after string) string {
-	was, ok := m.names(before)
-	if !ok {
-		return ""
+// addition returns why the tool call e adds a dependency, or "" when it adds
+// none or is not a call the rule judges. A rule that can find nothing reads
+// no file.
+func (r *rule) addition(read consent.ReadFunc, root string, e pretool.Event) (string, error) {
+	if r.empty() {
+		return "", nil
 	}
-	now, ok := m.names(after)
-	if !ok {
-		return ""
+	call, err := consent.CallOf(read, root, e)
+	switch {
+	case err != nil || call == nil:
+		return "", err
+	case call.Tool == tools.ToolBash:
+		return r.command(call.Command), nil
 	}
-	var added []string
-	for _, name := range now {
-		if !slices.Contains(was, name) {
-			added = append(added, name)
-		}
-	}
-	if len(added) == 0 {
-		return ""
-	}
-	return fmt.Sprintf("%s gains %s", path, strings.Join(added, ", "))
+	return r.manifestGain(read, root, call)
 }
 
-// names returns the sorted, distinct dependency names the text of the file
-// declares, and false when the text of a JSON manifest does not parse.
-func (m manifest) names(text string) ([]string, bool) {
-	var found []string
-	if m.line != nil {
-		for line := range strings.SplitSeq(text, "\n") {
-			if g := m.line.FindStringSubmatch(line); len(g) > 1 && g[1] != "" {
-				found = append(found, g[1])
-			}
+// manifestGain returns why the Edit or Write call adds a dependency to a
+// manifest, or "" when the file is not one or the call adds none. It reads the
+// current file to apply an Edit that carries an old and a new string, which
+// replaces the first occurrence of the old string, as an agent's edit tool
+// does.
+func (r *rule) manifestGain(read consent.ReadFunc, root string, call *consent.Call) (string, error) {
+	m, ok := r.manifestFor(call.Path)
+	if !ok {
+		return "", nil
+	}
+	current := call.Removed
+	next := call.Added
+	if call.Tool == tools.ToolEdit {
+		var err error
+		if current, err = read(root, call.Path); err != nil {
+			return "", fmt.Errorf("read %s: %w", call.Path, err)
 		}
-	} else {
-		var top map[string]json.RawMessage
-		if err := json.Unmarshal([]byte(text), &top); err != nil || top == nil {
-			return nil, false
-		}
-		for _, key := range m.keys {
-			// A field that is missing or is not an object declares nothing.
-			var deps map[string]json.RawMessage
-			if json.Unmarshal(top[key], &deps) == nil {
-				for name := range deps {
-					found = append(found, name)
-				}
-			}
+		// An edit that carries the content of the whole file has the current
+		// file as its removed text, and its added text is the new file.
+		if call.Removed != current {
+			next = strings.Replace(current, call.Removed, call.Added, 1)
 		}
 	}
-	slices.Sort(found)
-	return slices.Compact(found), true
+	return m.gain(call.Path, current, next), nil
 }

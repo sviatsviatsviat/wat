@@ -3,7 +3,6 @@ package subagentstop
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/runtime"
 )
 
 const hookEventName = "subagentStop"
@@ -45,10 +44,3 @@ type Event struct {
 // Target returns the Cursor subagentStop hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return cursorSubagentStopEvent{}.Target() }
-
-type cursorSubagentStopEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (cursorSubagentStopEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
-}

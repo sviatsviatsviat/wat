@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -321,14 +320,6 @@ func configForEvents(agent string, events ...string) *config.Config {
 	return &config.Config{Modules: []config.Enabled{{
 		Module: modules.Module{Name: "demo", Hooks: []common.Hook{targetsHook{targets}}},
 	}}}
-}
-
-// targetsHook is a common.Hook with fixed targets.
-type targetsHook struct{ targets []common.Target }
-
-func (h targetsHook) Targets() []common.Target { return h.targets }
-func (targetsHook) Invoke(context.Context, common.Env, common.Target, common.Event) (common.Output, error) {
-	return nil, nil
 }
 
 func statusCount(results []Result, status Status) int {

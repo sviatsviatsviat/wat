@@ -3,7 +3,6 @@ package stopevent
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/runtime"
 )
 
 const hookEventName = "stop"
@@ -30,10 +29,3 @@ type Event struct {
 // Target returns the Cursor stop hook target: its agent, its native
 // event name and the decoder of its payload.
 func Target() common.Target { return cursorStopEvent{}.Target() }
-
-type cursorStopEvent struct{}
-
-// Target describes the native event without inspecting a decoded payload.
-func (cursorStopEvent) Target() common.Target {
-	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
-}

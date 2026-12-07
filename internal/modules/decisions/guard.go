@@ -3,7 +3,6 @@ package decisions
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 
@@ -65,29 +64,6 @@ func stopRun(newRepo func(root string) consent.Repo) stop.Run {
 		}
 		return s.scan(), nil
 	})
-}
-
-// scan returns the Scan of the settings, which list a record.
-func (s *guardSettings) scan() *consent.Scan {
-	return &consent.Scan{
-		Module:   moduleName,
-		Header:   fmt.Sprintf("Decision check: since %s, this branch changed accepted decision records:", s.Base),
-		Base:     s.Base,
-		Cite:     s.Cite,
-		Findings: s.findings,
-	}
-}
-
-// findings returns a finding for each change to a decision record that the
-// merge base had: a record the branch added is not yet accepted.
-func (s *guardSettings) findings(changes []branch.Change) []string {
-	var out []string
-	for _, c := range changes {
-		if c.OldExists && s.isRecord(c.Path) {
-			out = append(out, "a change to the accepted decision record "+c.Path)
-		}
-	}
-	return out
 }
 
 // preToolRun returns the Run of the PreTool hook: it asks the user before an

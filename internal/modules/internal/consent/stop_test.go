@@ -5,18 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
-
-// fakeEnv is a common.Env with a root and no settings.
-type fakeEnv struct{ root string }
-
-func (e fakeEnv) Root() string                                      { return e.root }
-func (fakeEnv) Settings() any                                       { return nil }
-func (fakeEnv) Checks(context.Context) ([]checksapi.Finding, error) { return nil, nil }
 
 func TestStopRun(t *testing.T) {
 	boom := errors.New("boom")

@@ -15,16 +15,6 @@ func (r ToolResult) Text() string {
 	return r.TextResultForLLM
 }
 
-// ErrorDetail is a structured Copilot error object.
-type ErrorDetail struct {
-	// Message is the error message.
-	Message string `json:"message"`
-	// Name is the error category name.
-	Name string `json:"name"`
-	// Stack is the error stack trace when provided.
-	Stack string `json:"stack"`
-}
-
 // MarshalToolResult encodes a ToolResult as JSON for ResultRaw helpers.
 func MarshalToolResult(r ToolResult) json.RawMessage {
 	out := map[string]string{}

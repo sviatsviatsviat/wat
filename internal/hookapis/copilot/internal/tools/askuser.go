@@ -1,7 +1,5 @@
 package tools
 
-import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
-
 // Canonical ask-user tool names accepted by [Input.AsAskUser].
 const (
 	ToolAskUser               = "ask_user"
@@ -26,9 +24,4 @@ type AskUserQuestion struct {
 type AskUserOption struct {
 	Label       string `json:"label"`
 	Description string `json:"description,omitempty"`
-}
-
-// AsAskUser returns the ask_user tool input when this payload is for ask_user or AskUserQuestion.
-func (in Input) AsAskUser() (AskUserInput, bool) {
-	return common.AsFold[AskUserInput](in.Input, ToolAskUser, ToolAskUserQuestionClaude)
 }
