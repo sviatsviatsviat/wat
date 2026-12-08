@@ -13,7 +13,7 @@ const (
 )
 
 const (
-	cmdHelp     = "help"
+	flagHelp    = "--help"
 	cmdHook     = "hook"
 	cmdVersion  = "version"
 	errNoWatDir = "no .wat/ directory found"
@@ -42,18 +42,18 @@ type usageCase struct {
 
 var usageCases = []usageCase{
 	{
-		name:       cmdHelp,
-		args:       []string{cmdHelp},
-		wantOutput: "The commands are:",
+		name:       "help",
+		args:       []string{flagHelp},
+		wantOutput: "Commands:",
 	},
 	{
 		name:       "help_lists_commands",
-		args:       []string{cmdHelp},
+		args:       []string{flagHelp},
 		wantOutput: "doctor",
 	},
 	{
 		name:       "help_lists_version",
-		args:       []string{cmdHelp},
+		args:       []string{"-h"},
 		wantOutput: cmdVersion,
 	},
 	{
@@ -73,29 +73,38 @@ var usageCases = []usageCase{
 		args:       []string{"nosuchcommand"},
 		wantErr:    true,
 		wantCode:   1,
-		wantOutput: "unknown command",
+		wantOutput: "unexpected argument",
 	},
 	{
 		name:       "help_lists_hook",
-		args:       []string{cmdHelp},
+		args:       []string{flagHelp},
 		wantOutput: cmdHook,
 	},
 	{
 		name:       "subcommand_help",
-		args:       []string{cmdHook, "--help"},
-		wantOutput: "-agent",
+		args:       []string{cmdHook, flagHelp},
+		wantOutput: "--fail-closed",
 	},
 	{
-		name:       "help_subcommand",
-		args:       []string{cmdHelp, cmdHook},
-		wantOutput: "-fail-closed",
+		name:       "help_command_is_gone",
+		args:       []string{"help", cmdHook},
+		wantErr:    true,
+		wantCode:   1,
+		wantOutput: "unexpected argument help",
+	},
+	{
+		name:       "single_dash_long_flag",
+		args:       []string{cmdHook, "-agent", agentClaude},
+		wantErr:    true,
+		wantCode:   1,
+		wantOutput: "unknown flag",
 	},
 	{
 		name:       "test_is_gone",
 		args:       []string{"test"},
 		wantErr:    true,
 		wantCode:   1,
-		wantOutput: "unknown command",
+		wantOutput: "unexpected argument",
 	},
 	{
 		name:         "hook_without_project",

@@ -17,7 +17,7 @@ func TestRunVersion_printsModuleVersion(t *testing.T) {
 		watModuleVersionFn = prevVersionFn
 	})
 
-	code := run([]string{"version"})
+	code := run([]string{cmdVersion})
 	if code != exitOK {
 		t.Fatalf("exit = %d, want %d", code, exitOK)
 	}
@@ -29,7 +29,7 @@ func TestRunVersion_printsModuleVersion(t *testing.T) {
 	}
 }
 
-func TestRunVersion_rootFlags(t *testing.T) {
+func TestRunVersion_rootFlag(t *testing.T) {
 	prevStdout, prevStderr := stdout, stderr
 	prevVersionFn := watModuleVersionFn
 	watModuleVersionFn = func() string { return "v0.0.0-test-000000000000" }
@@ -38,22 +38,18 @@ func TestRunVersion_rootFlags(t *testing.T) {
 		watModuleVersionFn = prevVersionFn
 	})
 
-	for _, args := range [][]string{{"-version"}, {"--version"}} {
-		t.Run(strings.Join(args, " "), func(t *testing.T) {
-			var outBuf, errBuf bytes.Buffer
-			stdout, stderr = &outBuf, &errBuf
+	var outBuf, errBuf bytes.Buffer
+	stdout, stderr = &outBuf, &errBuf
 
-			code := run(args)
-			if code != exitOK {
-				t.Fatalf("exit = %d, want %d", code, exitOK)
-			}
-			if got := strings.TrimSpace(outBuf.String()); got != "v0.0.0-test-000000000000" {
-				t.Fatalf("stdout = %q, want %q", got, "v0.0.0-test-000000000000")
-			}
-			if errBuf.Len() != 0 {
-				t.Fatalf("stderr = %q, want empty", errBuf.String())
-			}
-		})
+	code := run([]string{"--version"})
+	if code != exitOK {
+		t.Fatalf("exit = %d, want %d", code, exitOK)
+	}
+	if got := strings.TrimSpace(outBuf.String()); got != "v0.0.0-test-000000000000" {
+		t.Fatalf("stdout = %q, want %q", got, "v0.0.0-test-000000000000")
+	}
+	if errBuf.Len() != 0 {
+		t.Fatalf("stderr = %q, want empty", errBuf.String())
 	}
 }
 
@@ -68,7 +64,7 @@ func TestRunVersion_missingBuildInfo(t *testing.T) {
 		watModuleVersionFn = prevVersionFn
 	})
 
-	code := run([]string{"version"})
+	code := run([]string{cmdVersion})
 	if code != exitRuntimeFailure {
 		t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 	}

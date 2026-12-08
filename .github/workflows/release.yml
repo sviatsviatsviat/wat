@@ -70,10 +70,12 @@ jobs:
             bin="${stage}/wat${ext}"
             GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$bin" ./cmd/wat
             archive="dist/wat_${tag}_${os}_${arch}${archive_ext}"
+            # The licenses of what the binary contains travel with it.
+            cp LICENSE THIRD_PARTY_NOTICES "$stage"
             if [[ "$os" == windows ]]; then
-              (cd "$stage" && zip -q "$OLDPWD/${archive}" "wat${ext}")
+              (cd "$stage" && zip -q "$OLDPWD/${archive}" "wat${ext}" LICENSE THIRD_PARTY_NOTICES)
             else
-              tar -C "$stage" -czf "$archive" "wat${ext}"
+              tar -C "$stage" -czf "$archive" "wat${ext}" LICENSE THIRD_PARTY_NOTICES
             fi
             rm -rf "$stage"
           done

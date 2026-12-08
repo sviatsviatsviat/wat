@@ -54,7 +54,7 @@ func TestRunCheck_exitCodes(t *testing.T) {
 			}
 			t.Cleanup(func() { stdout, stderr, watCheckDepsFn = prevStdout, prevStderr, prevDeps })
 
-			code := run(append([]string{"check"}, tt.args...))
+			code := run(append([]string{cmdCheck}, tt.args...))
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, outBuf.String(), errBuf.String())
@@ -103,7 +103,7 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 		wantStderr: `module "demo" has no check "nope"`,
 	},
 	{
-		name:       "unknown flag",
+		name:       unknownFlag,
 		args:       []string{"-x"},
 		wantCode:   exitUsage,
 		wantStderr: "wat check:",
@@ -111,5 +111,5 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 }
 
 func TestRunCheck_help(t *testing.T) {
-	assertCommandHelp(t, "check", "wat check", "wat check [module | module/check ...]", "Exit codes")
+	assertCommandHelp(t, "check", "Usage: wat check [<module | module/check> ...]", "Exit codes")
 }

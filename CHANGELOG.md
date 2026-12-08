@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- Release archives include `LICENSE` and `THIRD_PARTY_NOTICES` beside the binary.
 - `install.sh` installs a release binary on Linux and macOS without Go. It picks the newest release, or the tag in `WAT_VERSION`, verifies the archive against the release's `sha256sums.txt` and installs `wat` into `WAT_INSTALL_DIR` (default `~/.local/bin`). Windows users download the `.zip` from the release.
 - `wat hook --agent <agent> --event <event>` runs the hooks of the modules that `.wat/<module>.toml` files enable. A module's hooks are active whenever its file exists and share the settings of its file's `[hooks]` table, which `wat init` writes at their defaults; an unknown key or an invalid value there is a configuration error. Both flags are required. An event that no hook of an enabled module handles writes no response, warns on stderr and exits 0. A missing `.wat/` directory, an invalid configuration, or a hook, decode, merge or encode error exits 1, or with `--fail-closed` the agent's deny code: 2 for Claude Code and Cursor, and 1 for Copilot, which blocks on exit 1 and treats exit 2 as a warning, so the flag changes nothing there. When several hooks answer an event at the same strictness, their reasons reach the agent joined in hook order. A hook that blocks a Stop or SubagentStop on Claude Code or Copilot, or sets a follow-up on Cursor, does not skip the hooks after it: every Stop hook runs and their reasons reach the agent in one answer. Only a hook that stops the agent entirely, or a denied action such as a PreToolUse deny, skips the hooks after it.
 - `wat check [module | module/check ...]` runs the checks that a repository's `.wat/<module>.toml` files enable and prints each finding as `module/check: where: message`. A module's file enables the module and lists its checks as `[checks.<name>]` tables with `enabled = true|false`, which may also hold the options that check declares; checks not listed are disabled, and an unknown module, check or key, or an invalid option value, is an error. Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not run or the configuration is invalid. The command needs only a `.wat/` directory.
@@ -22,12 +23,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- **Breaking:** long flags need two dashes: write `--agent`, `--event`, `--fail-closed`, `--wat-path` and `--version`, not their single-dash forms. `wat install`, `wat doctor` and `wat version` now reject arguments they used to ignore, with exit 1. Help for `wat` and for each command has a new layout (`wat --help`, `wat <command> --help`, or `-h`), and invalid usage is reported with new messages, still on stderr with exit 1.
 - **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module compiled into wat, enabling all of the module's checks with their summaries as comments and their options at the defaults; its hooks are active whenever the file exists. It never overwrites an existing file, reports each path as created or kept, and its `--force` flag is gone.
 - **Breaking:** `wat install` derives the events to install from the hooks of the enabled modules, without building anything, and writes `wat hook --agent <agent> --event <event>` commands.
 - **Breaking:** `wat doctor` is reduced to the `.wat/` directory, the module configuration, and the installed entries against the expected events (missing, stale, duplicate, invalid commands, wat on `PATH`). It no longer checks the Go toolchain, `go.mod`, compilation or the hook cache. Exit codes are unchanged.
 
 ### Removed
 
+- **Breaking:** `wat help` and `wat help <command>`. Use `wat --help` and `wat <command> --help`.
 - **Breaking:** `wat run` is removed; agent configs call `wat hook --agent <agent> --event <event>` (re-run `wat install`).
 - **Breaking:** the public SDK packages `sdk/agnostic`, `sdk/claude`, `sdk/copilot`, `sdk/cursor` and `sdk/run` are no longer importable. They are internal to wat and used to write its built-in modules; a Go module that imported them must move its hooks into a module compiled into wat.
 - **Breaking:** `wat test` and its `--fixture`, `--expect` and `--verbose` flags are removed, together with the `.wat/testdata` fixtures it used.

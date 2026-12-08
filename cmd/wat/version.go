@@ -1,7 +1,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"strings"
 
@@ -10,20 +9,6 @@ import (
 
 // watModuleVersionFn resolves the module/CLI version. Tests replace it.
 var watModuleVersionFn = modver.Resolve
-
-func newVersionCmd() *subcommandRunner {
-	fs := flag.NewFlagSet("version", flag.ContinueOnError)
-	return &subcommandRunner{
-		name:    "version",
-		summary: "print the wat module / CLI version",
-		long: `Print the module version of this wat build.
-
-Tagged installs print the release tag (for example v0.4.0-alpha). Local builds with VCS
-stamping print a pseudo-version. Builds without module or VCS version information fail.`,
-		fs:  fs,
-		run: runVersion,
-	}
-}
 
 func runVersion() int {
 	v := strings.TrimSpace(watModuleVersionFn())

@@ -749,7 +749,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 
 	t.Run("unknown agent", func(t *testing.T) {
 		_, errBuf := captureStreams(t)
-		if code := run([]string{cmdInstall, flagAgent, "nosuch"}); code != exitUsage {
+		if code := run([]string{cmdInstall, flagAgent, unknownName}); code != exitUsage {
 			t.Fatalf("exit = %d, want %d", code, exitUsage)
 		}
 		if !strings.Contains(errBuf.String(), "unknown agent") {
