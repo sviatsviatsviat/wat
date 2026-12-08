@@ -69,11 +69,11 @@ Run commands from a directory inside the target repository, or set `WAT_PROJECT_
 
 ## Commands
 
-`wat init`, `wat install`, `wat hook`, `wat check`, `wat doctor` and `wat version`. Agents invoke `wat hook`; you run the others. `wat help` describes them, project discovery and the exit codes; `wat <command> -h` gives a command's behavior and flags.
+`wat init`, `wat install`, `wat hook`, `wat check`, `wat doctor` and `wat version`. Agents invoke `wat hook`; you run the others. `wat --help` lists them and describes project discovery and the exit codes; `wat <command> --help` gives a command's behavior and flags.
 
 ## Documentation
 
-`wat help` and `wat <command> -h` describe the CLI. The package godoc, read with `go doc` from a checkout, describes the internal packages; each native agent package overview describes what its agent does with hook output and links the agent's hook documentation. [Architecture](docs/architecture.md) explains the package design, [Contributing](CONTRIBUTING.md) how to make a change, and the [Changelog](CHANGELOG.md) what each release changed.
+`wat --help` and `wat <command> --help` describe the CLI. The package godoc, read with `go doc` from a checkout, describes the internal packages; each native agent package overview describes what its agent does with hook output and links the agent's hook documentation. [Architecture](docs/architecture.md) explains the package design, [Contributing](CONTRIBUTING.md) how to make a change, and the [Changelog](CHANGELOG.md) what each release changed.
 
 ## Development
 
@@ -86,4 +86,4 @@ The repository also provides a pinned Linux development environment in [`.devcon
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE). The binary includes [Kong](https://github.com/alecthomas/kong) and [TOML](https://github.com/BurntSushi/toml), both under the MIT License; see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).

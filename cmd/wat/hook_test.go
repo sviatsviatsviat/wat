@@ -100,7 +100,7 @@ func TestRunHook_exitCodes(t *testing.T) {
 			}
 			useHookDeps(t, root, stdin, hookModule())
 
-			code := run(append([]string{"hook"}, tt.args...))
+			code := run(append([]string{cmdHook}, tt.args...))
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, outBuf.String(), errBuf.String())
@@ -164,7 +164,7 @@ var runHookExitCodesCases = []runHookExitCodesCase{
 	{
 		name:       "unknown agent",
 		enabled:    true,
-		args:       []string{flagAgent, "nosuch", flagEvent, stopEvent},
+		args:       []string{flagAgent, unknownName, flagEvent, stopEvent},
 		wantCode:   exitUsage,
 		wantStderr: "unknown agent dialect",
 	},
@@ -172,10 +172,10 @@ var runHookExitCodesCases = []runHookExitCodesCase{
 		name:       "positional argument",
 		args:       []string{flagAgent, agentClaude, flagEvent, stopEvent, "extra"},
 		wantCode:   exitUsage,
-		wantStderr: "unexpected positional arguments",
+		wantStderr: "unexpected argument extra",
 	},
 	{
-		name:       "unknown flag",
+		name:       unknownFlag,
 		args:       []string{"-x"},
 		wantCode:   exitUsage,
 		wantStderr: "wat hook:",
@@ -224,7 +224,7 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 			outBuf, errBuf := captureStreams(t)
 			useHookDeps(t, root, `{}`, hookModule())
 
-			code := run(append([]string{"hook"}, tt.args...))
+			code := run(append([]string{cmdHook}, tt.args...))
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d", code, tt.wantCode)
@@ -237,7 +237,7 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 }
 
 func TestRunHook_help(t *testing.T) {
-	assertCommandHelp(t, "hook", "wat hook", "-agent", "-event", "-fail-closed", "both are required")
+	assertCommandHelp(t, "hook", "wat hook", "--agent", "--event", "--fail-closed", "both are required")
 }
 
 func assertCommandHelp(t *testing.T, command string, expected ...string) {

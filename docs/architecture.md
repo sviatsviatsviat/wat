@@ -8,7 +8,7 @@
 cmd/wat
   -> cmd/wat/internal/*
   -> internal/**                (nothing in internal imports cmd)
-  -> the standard library       (and the TOML parser, in cmd/wat/internal/config only)
+  -> the standard library       (and Kong, in cmd/wat only, and the TOML parser, in cmd/wat/internal/config only)
 
 cmd/wat/internal/config, cmd/wat/internal/initproj
   -> internal/setting             (config parses into a setting.Table and renders a setting.Doc)
@@ -50,7 +50,7 @@ internal/hookapis/{claude,copilot,cursor}
 
 `internal/hookapis` holds the packages that define hooks: `common`, the shared base; `portable`, the normalized model; and one package per agent. Every package in it may import `common`. Only `claude`, `copilot` and `cursor` may import `portable`; any other import between two of them is forbidden. `common` imports no other package of the repository.
 
-The only third-party runtime dependency is the TOML parser, imported by `cmd/wat/internal/config` alone. The nested module `tools/lint` requires the two packages its lint plugin needs and ships nothing. The root `cmd/wat` and its packages import only `internal` and the standard library. Portable defines the model and how to adopt it, and imports no agent; each agent owns its adapter in its `portable` subpackage.
+The third-party runtime dependencies are the TOML parser, imported by `cmd/wat/internal/config` alone, and [Kong](decisions/0001-parse-the-command-line-with-kong.md), imported by the command package `cmd/wat` alone. The nested module `tools/lint` requires the two packages its lint plugin needs and ships nothing. Apart from those two, `cmd/wat` and its packages import only `internal` and the standard library. Portable defines the model and how to adopt it, and imports no agent; each agent owns its adapter in its `portable` subpackage.
 
 ## Package responsibilities
 
@@ -101,10 +101,10 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 ## Architectural invariants
 
 - Inside `internal/hookapis`, every package may import `common`, only `claude`, `copilot` and `cursor` may import `portable`, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
-- Nothing under `internal` imports `cmd`; `cmd/wat` imports only `internal` and the standard library.
+- Nothing under `internal` imports `cmd`; apart from the two dependencies below, `cmd/wat` imports only `internal` and the standard library.
 - Native wire encoding stays inside the owning agent package.
 - `wat install` and `wat doctor` derive native events from the `Targets` of the enabled modules' hooks; the CLI keeps no event table of its own.
-- The TOML parser is the only third-party runtime dependency and only `cmd/wat/internal/config` imports it.
+- The only third-party runtime dependencies are the TOML parser, which only `cmd/wat/internal/config` imports, and Kong, which only the command package `cmd/wat` imports.
 - `internal/checksapi` imports no `internal/hookapis` package, so checks run the same in CI.
 - `internal/setting` imports only the standard library and uses no reflection: only a settings struct's `Bind` maps a key to a field, and no struct tag does.
 - Portable APIs expose only behavior all three agents can represent.

@@ -82,7 +82,7 @@ func TestRunInit_usageErrors(t *testing.T) {
 		args       []string
 		wantStderr string
 	}{
-		{name: "too many arguments", args: []string{cmdInit, "a", "b"}, wantStderr: "at most one optional path"},
+		{name: "too many arguments", args: []string{cmdInit, "a", "b"}, wantStderr: "unexpected argument b"},
 		{name: "removed flag", args: []string{cmdInit, "--force"}, wantStderr: "wat init:"},
 	}
 	for _, tt := range tests {
@@ -111,5 +111,5 @@ func TestRunInit_pathIsFile(t *testing.T) {
 }
 
 func TestRunInit_help(t *testing.T) {
-	assertCommandHelp(t, cmdInit, "wat init [path]", ".wat/<module>.toml", "never\noverwritten")
+	assertCommandHelp(t, cmdInit, "Usage: wat init [<path>]", ".wat/<module>.toml", "never overwritten")
 }
