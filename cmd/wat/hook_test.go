@@ -178,7 +178,7 @@ var runHookExitCodesCases = []runHookExitCodesCase{
 		name:       unknownFlag,
 		args:       []string{"-x"},
 		wantCode:   exitUsage,
-		wantStderr: "wat hook:",
+		wantStderr: "wat: error: unknown flag -x",
 	},
 	{
 		name:       "hook failure fail-closed",

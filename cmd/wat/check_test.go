@@ -106,6 +106,6 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 		name:       unknownFlag,
 		args:       []string{"-x"},
 		wantCode:   exitUsage,
-		wantStderr: "wat check:",
+		wantStderr: "wat: error: unknown flag -x",
 	},
 }
