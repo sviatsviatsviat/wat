@@ -157,6 +157,29 @@ func Other() { _ = shared }
 		want: []string{"lib.go:a>t.go", "lib.go:b>t.go"},
 	},
 	{
+		name: "a helper that several types with methods use is private to none of them",
+		files: map[string]string{
+			"lib/t.go": `package lib
+
+type A struct{}
+
+func (A) M() { first(); second() }
+
+type B struct{}
+
+func (B) M() { first(); second() }
+
+// holder has no methods; only Run uses it.
+type holder struct {
+	a A
+	b B
+}
+`,
+			libGo:  "package lib\n\nfunc first() {}\n\nfunc second() {}\n\nfunc Run() { _ = holder{} }\n",
+			mainGo: use,
+		},
+	},
+	{
 		name: "a func handed over as a value is part of no unit",
 		files: map[string]string{
 			libGo: `package lib
