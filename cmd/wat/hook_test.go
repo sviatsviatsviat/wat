@@ -10,9 +10,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	claudepre "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/tool/pretooluse"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 )
@@ -45,28 +42,10 @@ func captureStreams(t *testing.T) (out, errOut *bytes.Buffer) {
 	return out, errOut
 }
 
-// useHookDeps replaces watHookDepsFn with deps for the repository at root.
-func useHookDeps(t *testing.T, root, stdin string, mods []hooktest.Module) {
-	t.Helper()
-	prev := watHookDepsFn
-	watHookDepsFn = func() hookcmd.Deps {
-		d := hookcmd.Deps{
-			Project: project.DefaultDeps(),
-			Config:  config.DefaultDeps(),
-			Modules: hooktest.Build(hooktest.Agents(), mods...),
-			Stdin:   strings.NewReader(stdin),
-			Stdout:  stdout,
-			Stderr:  stderr,
-		}
-		d.Project.Getenv = func(key string) string {
-			if key == project.ProjectDirEnv {
-				return root
-			}
-			return ""
-		}
-		return d
-	}
-	t.Cleanup(func() { watHookDepsFn = prev })
+func testHookCLI(root, stdin string) *cli {
+	commands := fixtureCLI(root, hooktest.Build(hooktest.Agents(), hookModule()...))
+	commands.Hook.deps.Stdin = strings.NewReader(stdin)
+	return commands
 }
 
 // hookModule answers a shell command: it blocks on Cursor with exit code 2 and
@@ -97,9 +76,7 @@ func TestRunHook_exitCodes(t *testing.T) {
 			if stdin == "" {
 				stdin = cursorShellInput
 			}
-			useHookDeps(t, root, stdin, hookModule())
-
-			code := run(append([]string{cmdHook}, tt.args...))
+			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, stdin))
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, outBuf.String(), errBuf.String())
@@ -221,9 +198,7 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			root := t.TempDir() // no .wat/
 			outBuf, errBuf := captureStreams(t)
-			useHookDeps(t, root, `{}`, hookModule())
-
-			code := run(append([]string{cmdHook}, tt.args...))
+			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, `{}`))
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d", code, tt.wantCode)

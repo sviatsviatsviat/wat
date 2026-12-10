@@ -21,29 +21,17 @@ const (
 func module(t *testing.T, r *Registry) setting.Source {
 	t.Helper()
 	var got setting.Source
-	r.Module("gh", "", func(src setting.Source) { got = src })
+	r.Module(setting.Template{Name: "gh"}, func(src setting.Source) { got = src })
 	if got == nil || got.Name() != "gh" {
 		t.Fatalf("Module gave %v, want the enabled module gh", got)
 	}
 	return got
 }
 
-func TestRegistry_Module_recordsTheHeader(t *testing.T) {
-	gh := &settingtest.Source{}
-	r := NewRegistry(&common.Registry{}, settingtest.Store{"gh": gh})
-	r.Module("gh", "GitHub", func(setting.Source) {})
-	if gh.Header != "GitHub" {
-		t.Fatalf("header = %q, want GitHub", gh.Header)
-	}
-}
-
 func TestRegistry_Module_ofADisabledModule(t *testing.T) {
 	gh := &settingtest.Source{Disabled: true}
 	r := NewRegistry(&common.Registry{}, settingtest.Store{"gh": gh})
-	r.Module("gh", "GitHub", func(setting.Source) { t.Fatal("add called for a disabled module") })
-	if gh.Header != "" {
-		t.Fatal("a disabled module recorded a config header")
-	}
+	r.Module(setting.Template{Name: "gh"}, func(setting.Source) { t.Fatal("add called for a disabled module") })
 }
 
 func TestRegistry_AddHook(t *testing.T) {

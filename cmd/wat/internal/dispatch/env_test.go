@@ -13,7 +13,7 @@ func TestRun_hooksGetTheEnvOfTheRepository(t *testing.T) {
 		gotRoot = env.Root()
 		return nil, nil
 	})
-	c := cfg(enabled(otherName), enabled("docs", probe))
+	c := hooksOf(enabled(otherName), enabled("docs", probe))
 
 	if got := run(t, c, `{}`); got != (result{}) {
 		t.Fatalf("result = %+v", got)

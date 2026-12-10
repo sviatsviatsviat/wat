@@ -16,15 +16,15 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Register adds the checks and hooks of the module to r, with the settings
-// they bind from the module's file, when the repository enables the module,
-// and nothing otherwise.
+// Register declares the module’s config template and adds its runtime entries
+// when the repository enables the module.
 func Register(r *modules.Registry) {
-	r.Module(moduleName, "Architecture decision records follow the MADR minimal template, with its pros and cons.", func(src setting.Source) {
-		r.AddCheck(checksapi.New(src, "records", "Decision records are numbered files in dir (default "+defaultDir+") that follow the MADR minimal template with pros and cons and name no source code.", checkRecords))
+	recordsSummary := "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code."
+	file := setting.Template{Name: moduleName, Header: "Architecture decision records follow the MADR minimal template, with its pros and cons."}
+	file.Check("records", recordsSummary, &recordsSettings{})
+	modules.WithHookSettings(r, file, func(src setting.Source, s *guardSettings) {
+		r.AddCheck(checksapi.New(src, "records", recordsSummary, checkRecords))
 
-		s := &guardSettings{}
-		src.Hooks(s)
 		r.AddHook(moduleName, pretool.Hook{Run: preToolRun(s, existsOnBase, onDisk)})
 		onStop, onSubagentStop := consent.StopHooks(stopRun(s, consent.Git))
 		r.AddHook(moduleName, onStop)

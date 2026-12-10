@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
@@ -27,9 +26,7 @@ func StopModule() Module {
 	return Module{Name: "demo", Hooks: []common.Hook{h}}
 }
 
-// Build returns a build function, the kind that config.Load and wat init
-// take: it registers mods in order with a modules.Registry that resolves
-// portable hooks with agents, and with the store it is given.
+// Build registers mods in order against the supplied test project settings.
 func Build(agents *common.Registry, mods ...Module) func(setting.Store) *modules.Registry {
 	return func(store setting.Store) *modules.Registry {
 		r := modules.NewRegistry(agents, store)
@@ -47,18 +44,20 @@ func Build(agents *common.Registry, mods ...Module) func(setting.Store) *modules
 // named each check and hook after itself.
 func Registered(t testing.TB, register func(*modules.Registry), store settingtest.Store, module string) *modules.Registry {
 	t.Helper()
-	src, ok := store[module]
-	if !ok {
-		src = &settingtest.Source{}
-		store[module] = src
-	}
 	r := modules.NewRegistry(&common.Registry{}, store)
+	var templates setting.Templates
+	r.Templates = &templates
 	register(r)
-	if src.Header == "" {
+	if len(templates) != 1 || templates[0].Name != module || templates[0].Header == "" {
 		t.Fatalf("module %s set no config header", module)
 	}
-	for _, c := range r.Checks() {
-		if !strings.HasPrefix(c.Name, module+"/") || c.Summary == "" {
+	checks := r.Checks()
+	declared := templates[0].Checks
+	if len(checks) != len(declared) {
+		t.Fatalf("module %s registered %d checks and declared %d in its template", module, len(checks), len(declared))
+	}
+	for i, c := range checks {
+		if c.Name != fmt.Sprintf("%s/%s", module, declared[i].Name) || c.Summary == "" || c.Summary != declared[i].Summary {
 			t.Fatalf("check %s has no summary or is not of module %s", c.Name, module)
 		}
 	}

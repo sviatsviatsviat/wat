@@ -3,46 +3,34 @@ package doctor
 import (
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Run executes all doctor checks in order and returns the combined results:
-// the .wat/ project, its module configuration validated against the checks
-// and hooks that build registers with the settings of the setting.Store it is
-// given, and
-// the installed hook entries against the events the enabled hooks target.
-func Run(deps Deps, build func(setting.Store) *modules.Registry) []Result {
+// the .wat/ project and configuration state from ctx, and the installed hook
+// entries against the events the repository's enabled hooks target.
+func Run(deps Deps, ctx Context) []Result {
 	var results []Result
-	ctx := Context{}
 
-	root, err := project.ResolveRoot(project.Deps{Getenv: deps.Getenv, Getwd: deps.Getwd, Stat: deps.Stat})
-	if err != nil {
-		ctx.WatErr = err
+	if ctx.WatErr != nil {
 		results = append(results, Result{
 			Group:   "project",
 			Status:  Fail,
-			Message: firstLine(err.Error()),
+			Message: firstLine(ctx.WatErr.Error()),
 			Fix:     "run wat init",
 		})
 		return append(results, Install(deps, ctx)...)
 	}
-	ctx.WatDir = project.Dir(root)
 	results = append(results, Result{Group: "project", Status: Pass, Message: ".wat/ found at " + ctx.WatDir})
 
-	cfg, err := config.Load(ctx.WatDir, build, config.Deps{ReadDir: deps.ReadDir, ReadFile: deps.ReadFile})
-	if err != nil {
-		ctx.ConfigErr = err
+	if ctx.ConfigErr != nil {
 		results = append(results, Result{
 			Group:   "config",
 			Status:  Fail,
-			Message: err.Error(),
+			Message: ctx.ConfigErr.Error(),
 			Fix:     "fix the .wat/*.toml files named above and re-run wat doctor",
 		})
 	} else {
-		ctx.Config = cfg
 		results = append(results, Result{
 			Group:   "config",
 			Status:  Pass,
@@ -59,12 +47,10 @@ type Context struct {
 	WatDir string
 	// WatErr is why no .wat/ directory was found.
 	WatErr error
-	// Config is the loaded module configuration, whose enabled hooks give
-	// the native events that wat install registers. It is nil when WatErr or
-	// ConfigErr is set.
-	Config *config.Config
-	// ConfigErr is set when the module configuration is invalid, so that
-	// Config cannot be trusted.
+	// Hooks are the enabled hooks whose native events wat install registers.
+	// Nil holds none. It is nil when WatErr or ConfigErr is set.
+	Hooks []common.Hook
+	// ConfigErr is why the configuration could not be loaded.
 	ConfigErr error
 }
 

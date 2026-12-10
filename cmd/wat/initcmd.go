@@ -4,15 +4,17 @@ import (
 	"fmt"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 type initCmd struct {
-	Path string `arg:"" optional:"" default:"." help:"directory that gets .wat/"`
+	deps  initproj.Deps
+	files setting.Templates
+	Path  string `arg:"" optional:"" default:"." help:"directory that gets .wat/"`
 }
 
 func (c initCmd) Run() error {
-	deps := watInitDepsFn()
-	if err := initproj.Init(c.Path, deps.Modules, deps.Deps, stdout); err != nil {
+	if err := initproj.Init(c.Path, c.files, c.deps, stdout); err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", err)
 		return exitStatus(exitRuntimeFailure)
 	}

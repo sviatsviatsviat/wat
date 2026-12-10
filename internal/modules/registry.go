@@ -1,6 +1,7 @@
 package modules
 
 import (
+	"context"
 	"slices"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
@@ -15,10 +16,12 @@ import (
 // package, which adds the checks and hooks of its module, through Module, when
 // the repository enables the module; nothing registers itself.
 type Registry struct {
-	agents *common.Registry
-	store  setting.Store
-	checks []checksapi.Check
-	hooks  []common.Hook
+	// Templates collects module declarations for init when supplied.
+	Templates *setting.Templates
+	agents    *common.Registry
+	store     setting.Store
+	checks    []checksapi.Check
+	hooks     []common.Hook
 }
 
 // NewRegistry returns an empty Registry that hands each module its Source in
@@ -29,15 +32,16 @@ func NewRegistry(agents *common.Registry, store setting.Store) *Registry {
 	return &Registry{agents: agents, store: store}
 }
 
-// Module registers the module named name when its Source in the store of r
-// enables it: it records header, a one-line description of what the module is
-// for, in the Source, for the header of the module's config file, and calls
-// add with the Source, through which the module makes its checks and hooks,
-// which add adds with AddCheck and AddHook. For a module the repository has
-// not enabled it does neither, so the module registers nothing.
-func (r *Registry) Module(name, header string, add func(src setting.Source)) {
-	if src := r.store.Module(name); src.Enabled() {
-		src.SetConfigHeader(header)
+// Module contributes file to Templates and calls add when the repository enables file.Name.
+// A registry collecting only templates has no store and registers no runtime entries.
+func (r *Registry) Module(file setting.Template, add func(src setting.Source)) {
+	if r.Templates != nil {
+		r.Templates.Add(file)
+	}
+	if r.store == nil {
+		return
+	}
+	if src := r.store.Module(file.Name); src.Enabled() {
 		add(src)
 	}
 }
@@ -73,4 +77,26 @@ func (r *Registry) Checks() []checksapi.Check {
 // that the caller may modify.
 func (r *Registry) Hooks() []common.Hook {
 	return slices.Clone(r.hooks)
+}
+
+// PlainCheck registers a module containing one check without settings, including
+// the template entry for its enabled flag. The check runs only when enabled.
+func (r *Registry) PlainCheck(file setting.Template, name, summary string, run func(context.Context, *checksapi.Repo) error) {
+	file.Check(name, summary, nil)
+	r.Module(file, func(src setting.Source) { r.AddCheck(checksapi.Plain(src, name, summary, run)) })
+}
+
+// WithHookSettings declares the defaults of a module's hooks and calls add
+// with the repository's bound settings when the module is enabled. The
+// template and the running hooks own separate settings values.
+func WithHookSettings[S any, P interface {
+	*S
+	setting.Settings
+}](r *Registry, file setting.Template, add func(setting.Source, P)) {
+	file.Hooks = P(new(S))
+	r.Module(file, func(src setting.Source) {
+		settings := P(new(S))
+		src.Hooks(settings)
+		add(src, settings)
+	})
 }

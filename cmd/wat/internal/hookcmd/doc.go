@@ -1,4 +1,3 @@
-// Package hookcmd implements wat hook: it loads the repository's module
-// configuration and dispatches one agent hook event to the hooks of the
-// enabled modules.
+// Package hookcmd implements wat hook: it dispatches one agent event to the
+// repository's enabled hooks and maps failures to the agent's exit code.
 package hookcmd

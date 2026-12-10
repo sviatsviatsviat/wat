@@ -19,7 +19,7 @@ func New[S any, P interface {
 	setting.Settings
 }](src setting.Source, name, summary string, run func(ctx context.Context, repo *Repo, s P) error) Check {
 	s := P(new(S))
-	on := src.Check(name, summary, s)
+	on := src.Check(name, s)
 	return Check{
 		Name:    qualified(src, name),
 		Summary: summary,
@@ -47,7 +47,7 @@ type Finding struct {
 // declares itself to src and takes its qualified Name and whether it is
 // enabled from it. A nil run makes a check that panics when run.
 func Plain(src setting.Source, name, summary string, run func(ctx context.Context, repo *Repo) error) Check {
-	on := src.Check(name, summary, nil)
+	on := src.Check(name, nil)
 	return Check{Name: qualified(src, name), Summary: summary, run: run, off: !on}
 }
 

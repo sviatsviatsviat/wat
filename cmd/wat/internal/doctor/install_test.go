@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
@@ -279,7 +278,7 @@ func TestInstall_reusesCachedStats(t *testing.T) {
 		return nil, os.ErrNotExist
 	}
 
-	_ = Install(deps, Context{WatDir: watDir, Config: configForEvents("claude", preToolUseEvent)})
+	_ = Install(deps, Context{WatDir: watDir, Hooks: hooksForEvents("claude", preToolUseEvent)})
 	// One Stat from the presence scan, one from disableAllHooks — not a third from the install loop.
 	if n := statCalls[claudePath]; n != 2 {
 		t.Fatalf("stat(%s) called %d times, want 2", claudePath, n)
@@ -308,14 +307,14 @@ func claudeConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
 	return json.Marshal(map[string]any{hooksKey: hooks})
 }
 
-// configForEvents returns a Config whose one enabled hook targets the given
+// hooksForEvents returns one enabled hook that targets the given
 // events of agent.
-func configForEvents(agent string, events ...string) *config.Config {
+func hooksForEvents(agent string, events ...string) []common.Hook {
 	targets := make([]common.Target, len(events))
 	for i, event := range events {
 		targets[i] = common.Target{Agent: agent, Event: event}
 	}
-	return &config.Config{Hooks: []common.Hook{targetsHook{targets}}}
+	return []common.Hook{targetsHook{targets}}
 }
 
 func statusCount(results []Result, status Status) int {

@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 
@@ -17,7 +16,7 @@ import (
 	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
 	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	claudestop "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/stop/stopevent"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
@@ -90,17 +89,20 @@ type result struct {
 func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...hooktest.Module) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	code := Run(context.Background(), cfg, Deps{
-		Project: project.Deps{
-			Getenv: func(string) string { return "" },
-			Getwd:  func() (string, error) { return dir, nil },
-			Stat:   os.Stat,
-		},
-		Config:  config.DefaultDeps(),
-		Modules: hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), mods...),
-		Stdin:   strings.NewReader(stdin),
-		Stdout:  &stdout,
-		Stderr:  &stderr,
+	build := hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), mods...)
+	root, err := configtest.Root(dir)
+	var hooks []common.Hook
+	if err == nil {
+		registry, loadErr := configtest.Load(project.Dir(root), build)
+		err = loadErr
+		if err == nil {
+			hooks = registry.Hooks()
+		}
+	}
+	code := Run(context.Background(), cfg, Deps{Root: root, Hooks: hooks, ProjectErr: err,
+		Stdin:  strings.NewReader(stdin),
+		Stdout: &stdout,
+		Stderr: &stderr,
 	})
 	return result{code: code, stdout: stdout.String(), stderr: stderr.String()}
 }
@@ -296,18 +298,10 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 func TestRun_unreadableConfigDirectory(t *testing.T) {
 	var stderr bytes.Buffer
 	code := Run(context.Background(), claudeStop, Deps{
-		Project: project.Deps{
-			Getenv: func(string) string { return "" },
-			Getwd:  func() (string, error) { return "/repo", nil },
-			Stat:   func(string) (os.FileInfo, error) { return dirInfo{}, nil },
-		},
-		Config: config.Deps{
-			ReadDir:  func(string) ([]os.DirEntry, error) { return nil, errors.New("permission denied") },
-			ReadFile: os.ReadFile,
-		},
-		Stdin:  strings.NewReader(stopPayload),
-		Stdout: &bytes.Buffer{},
-		Stderr: &stderr,
+		ProjectErr: errors.New("permission denied"),
+		Stdin:      strings.NewReader(stopPayload),
+		Stdout:     &bytes.Buffer{},
+		Stderr:     &stderr,
 	})
 	if code != ExitError || !strings.Contains(stderr.String(), "permission denied") {
 		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())

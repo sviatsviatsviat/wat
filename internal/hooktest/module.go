@@ -24,7 +24,7 @@ type Module struct {
 // Register adds m to r when the Source of m in the store of r enables it: its
 // header, its checks and its hooks.
 func (m Module) Register(r *modules.Registry) {
-	r.Module(m.Name, m.Header, func(src setting.Source) {
+	r.Module(setting.Template{Name: m.Name, Header: m.Header}, func(src setting.Source) {
 		if m.Checks != nil {
 			for _, c := range m.Checks(src) {
 				r.AddCheck(c)

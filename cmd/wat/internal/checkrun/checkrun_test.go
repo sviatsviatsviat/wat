@@ -13,7 +13,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 )
 
@@ -60,18 +60,10 @@ func setup(t *testing.T, files map[string]string, mods []hooktest.Module) (Deps,
 	t.Helper()
 	root := hooktest.Project(t, files)
 	var out, errOut bytes.Buffer
-	deps := Deps{
-		Project: project.DefaultDeps(),
-		Config:  config.DefaultDeps(),
-		Modules: hooktest.Build(hooktest.Agents(), mods...),
-		Stdout:  &out,
-		Stderr:  &errOut,
-	}
-	deps.Project.Getenv = func(key string) string {
-		if key == project.ProjectDirEnv {
-			return root
-		}
-		return ""
+	registry, err := configtest.Load(project.Dir(root), hooktest.Build(hooktest.Agents(), mods...))
+	deps := Deps{Root: root, ProjectErr: err, Stdout: &out, Stderr: &errOut}
+	if err == nil {
+		deps.Checks = registry.Checks()
 	}
 	return deps, &out, &errOut
 }
@@ -256,7 +248,7 @@ func TestRun_passesRootToChecks(t *testing.T) {
 		})}
 	}}}
 	deps, _, errOut := setup(t, map[string]string{alphaTOML: "[checks.root]\nenabled = true\n"}, mods)
-	root := deps.Project.Getenv(project.ProjectDirEnv)
+	root := deps.Root
 
 	if code := Run(context.Background(), nil, deps); code != ExitOK {
 		t.Fatalf("exit = %d, stderr %q", code, errOut)
@@ -268,12 +260,12 @@ func TestRun_passesRootToChecks(t *testing.T) {
 
 func TestRun_passesSettingsToChecks(t *testing.T) {
 	var got []limit
-	build := hooktest.Build(hooktest.Agents(), hooktest.Module{Name: moduleAlpha, Checks: func(src setting.Source) []checksapi.Check {
+	mods := []hooktest.Module{{Name: moduleAlpha, Checks: func(src setting.Source) []checksapi.Check {
 		return []checksapi.Check{checksapi.New(src, "opt", "", func(_ context.Context, _ *checksapi.Repo, l *limit) error {
 			got = append(got, *l)
 			return nil
 		})}
-	}})
+	}}}
 	tests := []struct {
 		name string
 		toml string
@@ -285,8 +277,7 @@ func TestRun_passesSettingsToChecks(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got = nil
-			deps, _, errOut := setup(t, map[string]string{alphaTOML: tt.toml}, nil)
-			deps.Modules = build
+			deps, _, errOut := setup(t, map[string]string{alphaTOML: tt.toml}, mods)
 			if code := Run(context.Background(), nil, deps); code != ExitOK {
 				t.Fatalf("exit = %d, stderr %q", code, errOut)
 			}
@@ -298,10 +289,8 @@ func TestRun_passesSettingsToChecks(t *testing.T) {
 }
 
 func TestRun_noProject(t *testing.T) {
-	dir := t.TempDir()
 	var out, errOut bytes.Buffer
-	deps := Deps{Project: project.DefaultDeps(), Config: config.DefaultDeps(), Stdout: &out, Stderr: &errOut}
-	deps.Project.Getenv = func(string) string { return dir }
+	deps := Deps{ProjectErr: errors.New("missing .wat"), Stdout: &out, Stderr: &errOut}
 
 	code := Run(context.Background(), nil, deps)
 	if code != ExitError {

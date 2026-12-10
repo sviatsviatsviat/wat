@@ -5,13 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/dialect"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/dispatch"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // ExitError is the exit code Run returns when the project or its
@@ -40,13 +36,13 @@ type Config struct {
 
 // Deps holds the injectable dependencies of Run.
 type Deps struct {
-	// Project locates the repository root.
-	Project project.Deps
-	// Config reads the module config files.
-	Config config.Deps
-	// Modules builds every module wat knows with the settings of the
-	// setting.Store it is given; config files may only name these.
-	Modules func(setting.Store) *modules.Registry
+	// Root is the absolute path of the directory containing .wat/.
+	Root string
+	// Hooks are the enabled hooks in invocation order. Nil holds none.
+	Hooks []common.Hook
+	// ProjectErr is why the project or its configuration could not be loaded.
+	// Run reports it without reading the payload.
+	ProjectErr error
 	// Stdin carries the agent's event payload.
 	Stdin io.Reader
 	// Stdout receives the response to the agent.
@@ -56,9 +52,8 @@ type Deps struct {
 	Stderr io.Writer
 }
 
-// Run executes wat hook: it resolves the repository root, loads the module
-// configuration and runs the enabled hooks of the enabled modules, in module
-// order, for the native event cfg.Event of cfg.Agent. A repository with no
+// Run executes wat hook: it dispatches the native event cfg.Event of cfg.Agent
+// to the repository's enabled hooks in invocation order. A repository with no
 // enabled hook for the event is not an error: no response is written, a
 // warning goes to stderr and the exit code is 0.
 //
@@ -72,18 +67,12 @@ func Run(ctx context.Context, cfg Config, deps Deps) int {
 	if cfg.FailClosed {
 		fail = dialect.FailClosedExit(cfg.Agent)
 	}
-	root, err := project.ResolveRoot(deps.Project)
-	if err != nil {
-		_, _ = fmt.Fprintf(deps.Stderr, "wat hook: %v\n", err)
-		return fail
-	}
-	loaded, err := config.Load(project.Dir(root), deps.Modules, deps.Config)
-	if err != nil {
-		_, _ = fmt.Fprintf(deps.Stderr, "wat hook: %v\n", err)
+	if deps.ProjectErr != nil {
+		_, _ = fmt.Fprintf(deps.Stderr, "wat hook: %v\n", deps.ProjectErr)
 		return fail
 	}
 	code := dispatch.Run(ctx,
-		dispatch.Request{Root: root, Config: loaded, Agent: cfg.Agent, Event: cfg.Event},
+		dispatch.Request{Root: deps.Root, Hooks: deps.Hooks, Agent: cfg.Agent, Event: cfg.Event},
 		dispatch.Streams{In: deps.Stdin, Out: deps.Stdout, Err: deps.Stderr})
 	if code == ExitError {
 		return fail

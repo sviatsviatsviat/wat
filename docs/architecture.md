@@ -12,11 +12,10 @@ cmd/wat                         (the composition root)
   -> the standard library       (and Kong, in cmd/wat only, and the TOML parser, in cmd/wat/internal/config only)
 
 cmd/wat/internal/config, cmd/wat/internal/initproj
-  -> internal/setting             (each implements a setting.Store: config reads the files, initproj records the defaults)
+  -> internal/setting             (config reads the settings store, initproj writes setting.Templates)
 
 cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
-  -> cmd/wat/internal/config
-  -> internal/modules, internal/hookapis/common
+  -> internal/hookapis/common
 
 internal/modules
   -> internal/checksapi
@@ -56,7 +55,7 @@ The third-party runtime dependencies are the TOML parser, imported by `cmd/wat/i
 
 ### `cmd/wat`
 
-The command root owns argument parsing, help text, and process exit codes, and it is the composition root: it creates the agents' `common.Registry` and the `modules.Registry`, and calls the `Register` of each agent and module it compiles in, the `modules.Registry` carrying the `setting.Store` that the modules bind their settings from ([ADR-0002](decisions/0002-inject-settings-agents-and-modules-from-the-composition-root.md)). It knows no agent's protocol and no module's settings. Behavior lives in focused `cmd/wat/internal` packages, each described by its own package documentation, with filesystem, environment, process, and I/O dependencies injected so it can be tested without mutating the developer's machine. `config` loads `.wat/*.toml`, registers the modules with a `setting.Store` of those files, validates each file against what its module asked for and bound, and yields the checks and hooks of the enabled modules; `hookcmd` (`wat hook`), `checkrun` (`wat check`), `installcfg` (`wat install`) and `doctor` work from that configuration, and `initproj` (`wat init`) from a Store that enables every module and builds each module's file from what the module contributes; `hostconfig` and `paths` describe the agents' native config files.
+The command root owns argument parsing, help text, and process exit codes, and it is the composition root: it creates the agents' `common.Registry` and the `modules.Registry`, and calls the `Register` of each agent and module it compiles in, the `modules.Registry` carrying the `setting.Store` that the modules bind their settings from ([ADR-0002](decisions/0002-inject-settings-agents-and-modules-from-the-composition-root.md)). It knows no agent's protocol and no module's settings. Behavior lives in focused `cmd/wat/internal` packages, each described by its own package documentation, with filesystem, environment, process, and I/O dependencies injected so it can be tested without mutating the developer's machine. The root reads project settings once, registers the modules and validates the bound configuration. It supplies checks to checkrun and hooks to dispatch, install and doctor. For init the root collects the modules' templates and supplies those directly to initproj.
 
 ### `e2e`
 
@@ -64,7 +63,7 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 
 ### `cmd/wat/internal/dispatch`
 
-`dispatch` is the process boundary of `wat hook`: for one agent and native event it selects the hooks of the enabled modules that target it, in module and hook order, decodes the payload once, invokes each hook with the repository's `common.Env`, folds the outputs and encodes once. The package documentation describes the cycle and the merge order. The same `common.Target` lists that it selects by are what `wat install` and `wat doctor` read through `config.Config`, so which events are installed is never maintained in a separate CLI table.
+`dispatch` is the process boundary of `wat hook`: for one agent and native event it selects the hooks of the enabled modules that target it, in module and hook order, decodes the payload once, invokes each hook with the repository's `common.Env`, folds the outputs and encodes once. The package documentation describes the cycle and the merge order. The same `common.Target` lists that it selects by are what `wat install` and `wat doctor` derive from their supplied hooks, so which events are installed is never maintained in a separate CLI table.
 
 ### Per-agent packages
 
@@ -92,7 +91,7 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/modules` and `internal/checksapi`
 
-`internal/modules` owns the `Registry` that the checks and hooks of the modules are collected in; it holds no module. Each module's checks and hooks live in its own package, `internal/modules/<module>`, whose `Register` calls `Registry.Module`, which scopes the Registry's settings store to the module's file, registers nothing for a module the repository has not enabled, and otherwise records the module's config header in its `setting.Source` and hands the Source to a function that adds each check and hook; `AddHook` adopts the portable hooks. A check takes its qualified name (`files/size`) and whether the repository enabled it from the Source, declares itself and its summary to it, and does nothing when it is not enabled; a hook names its module, from the module's own constant, in its errors. Consumers see only the checks and the hooks, and `wat init` writes the files that the modules built through its Store. `internal/checksapi` defines checks, findings and the `Repo` a check inspects; a check is made by `checksapi.New` or `checksapi.Plain` from the module's `setting.Source`, with its settings type for `New`, and a module's hooks get the settings its `Register` binds with `Source.Hooks`, so neither casts its settings. A check can report violations while completing successfully. An execution error means the check could not finish.
+Each module declares its config template during registration. The registry collects these declarations for init. When the disk store enables a module, its registration also binds the runtime settings and adds the individual checks and hooks in execution order. A check can report violations while completing successfully. An execution error means the check could not finish.
 
 ### `internal/hookapis/common`
 

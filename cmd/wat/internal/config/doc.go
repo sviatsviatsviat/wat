@@ -1,14 +1,8 @@
 // Package config loads the repository's module configuration: one TOML file
 // per module in .wat/, named <module>.toml.
 //
-// Load is where the modules get their settings: it decodes the files and
-// hands the composition root's build function a setting.Store of them. Each
-// module asks the Store for the Source of its own file, registers nothing when
-// it has no file, and otherwise binds the tables of its file while it makes
-// its checks and hooks; each check captures from the Source whether the
-// repository enabled it, and does nothing when it did not. Load then validates
-// each file against what its module asked for and bound, and the Config holds
-// the checks and hooks that were registered: a command uses them as they are.
+// Read decodes the files once. The composition root registers modules with
+// this store and calls Files.Validate before supplying checks or hooks to a command.
 //
 // The file's presence enables the module and all of its hooks. Each check is
 // configured by a [checks.<name>] table whose required boolean key enabled

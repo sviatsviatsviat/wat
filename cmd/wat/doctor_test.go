@@ -24,11 +24,7 @@ const (
 	watBinary   = "wat"
 )
 
-func doctorTestModules() []hooktest.Module {
-	return []hooktest.Module{
-		hooktest.StopModule(),
-	}
-}
+var doctorTestModules = hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), hooktest.StopModule())
 
 func TestRunDoctor_missingWatProject(t *testing.T) {
 	dir := t.TempDir()
@@ -69,10 +65,9 @@ func TestRunDoctor_emptyProject(t *testing.T) {
 		t.Fatal(err)
 	}
 	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
-	deps.Modules = hooktest.Build(hooktest.Agents())
 
 	outBuf := captureStdout(t)
-	if code := runDoctor(deps); code != exitOK {
+	if code := run([]string{cmdDoctor}, deps); code != exitOK {
 		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
 	}
 }
@@ -80,7 +75,7 @@ func TestRunDoctor_emptyProject(t *testing.T) {
 func TestRunDoctor_watNotOnPath(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
 	deps := doctorTestDeps(project, watAbs)
-	deps.LookPath = func(string) (string, error) { return "", os.ErrNotExist }
+	deps.Doctor.deps.LookPath = func(string) (string, error) { return "", os.ErrNotExist }
 
 	out := checkedDoctor(t, deps, exitOK)
 	if !strings.Contains(out, "wat not found on PATH") {
@@ -161,8 +156,8 @@ func TestRunDoctor_noInstallConfigs(t *testing.T) {
 func TestRunDoctor_noLongerChecksTheToolchain(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
 	deps := doctorTestDeps(project, watAbs)
-	lookPath := deps.LookPath
-	deps.LookPath = func(name string) (string, error) {
+	lookPath := deps.Doctor.deps.LookPath
+	deps.Doctor.deps.LookPath = func(name string) (string, error) {
 		if name != watBinary {
 			t.Errorf("doctor looked up %q, want only wat", name)
 		}
@@ -170,7 +165,7 @@ func TestRunDoctor_noLongerChecksTheToolchain(t *testing.T) {
 	}
 
 	outBuf := captureStdout(t)
-	if code := runDoctor(deps); code != exitOK {
+	if code := run([]string{cmdDoctor}, deps); code != exitOK {
 		t.Fatalf("exit = %d\n%s", code, outBuf.String())
 	}
 	for _, gone := range []string{"toolchain", "script", "cache"} {
@@ -198,24 +193,23 @@ func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs
 
 	watAbs = filepath.Join(project, "bin", watBinary)
 	if !o.skipInstall {
-		if err := installcfg.Install(installcfg.Config{
+		deps := fixtureCLI(project, doctorTestModules)
+		cfg := installcfg.Config{
 			Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 			WatPath: watAbs,
-			Modules: hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), doctorTestModules()...),
-		}, installTestDeps(project)); err != nil {
+		}
+		if err := installWithFixture(cfg, deps); err != nil {
 			t.Fatalf("installProject: %v", err)
 		}
 	}
 	return project, watAbs
 }
 
-func doctorTestDeps(project, watAbs string) doctorDeps {
-	deps := defaultDoctorDeps()
-	deps.Modules = hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), doctorTestModules()...)
-	deps.Getenv = func(string) string { return "" }
-	deps.LookupEnv = func(string) (string, bool) { return "", false }
-	deps.Getwd = func() (string, error) { return project, nil }
-	deps.LookPath = func(name string) (string, error) {
+func doctorTestDeps(project, watAbs string) *cli {
+	deps := fixtureCLI(project, doctorTestModules)
+	deps.Doctor.deps.Getenv = func(string) string { return "" }
+	deps.Doctor.deps.LookupEnv = func(string) (string, bool) { return "", false }
+	deps.Doctor.deps.LookPath = func(name string) (string, error) {
 		if name == watBinary {
 			return watAbs, nil
 		}
@@ -233,10 +227,10 @@ func captureStdout(t *testing.T) *strings.Builder {
 	return buf
 }
 
-func checkedDoctor(t *testing.T, deps doctorDeps, wantCode int) string {
+func checkedDoctor(t *testing.T, deps *cli, wantCode int) string {
 	t.Helper()
 	stdout := captureStdout(t)
-	if code := runDoctor(deps); code != wantCode {
+	if code := run([]string{cmdDoctor}, deps); code != wantCode {
 		t.Fatalf("exit = %d, want %d\n%s", code, wantCode, stdout.String())
 	}
 	return stdout.String()
