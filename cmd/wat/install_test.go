@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -58,7 +57,7 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 	if err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 		WatPath: watAbs,
-		Modules: hooktest.Modules(installTestModules()...),
+		Modules: hooktest.Build(hooktest.Agents(), installTestModules()...),
 	}, deps); err != nil {
 		t.Fatalf("installProject: %v", err)
 	}
@@ -187,7 +186,7 @@ func TestInstallProject_noHooksDoesNotCreateConfigs(t *testing.T) {
 	if err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 		WatPath: filepath.Join(project, "bin", watBinary),
-		Modules: hooktest.Modules(modules.Module{Name: demoModuleName}),
+		Modules: hooktest.Build(hooktest.Agents(), hooktest.Module{Name: demoModuleName}),
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -450,7 +449,7 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 	if err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Cursor: true},
 		WatPath: watAbs,
-		Modules: hooktest.Modules(installTestModules()...),
+		Modules: hooktest.Build(hooktest.Agents(), installTestModules()...),
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -526,7 +525,7 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 	if err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true},
 		WatPath: watAbs,
-		Modules: hooktest.Modules(installTestModules()...),
+		Modules: hooktest.Build(hooktest.Agents(), installTestModules()...),
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -603,13 +602,13 @@ func cursorPreToolHook() common.Hook {
 	}}
 }
 
-func demoModule(hooks ...common.Hook) modules.Module {
-	return modules.Module{Name: demoModuleName, Hooks: hooks}
+func demoModule(hooks ...common.Hook) hooktest.Module {
+	return hooktest.Module{Name: demoModuleName, Hooks: hooks}
 }
 
 // installTestModules has a PreToolUse hook for every agent.
-func installTestModules() []modules.Module {
-	return []modules.Module{demoModule(claudePreToolHook(), copilotPreToolHook(), cursorPreToolHook())}
+func installTestModules() []hooktest.Module {
+	return []hooktest.Module{demoModule(claudePreToolHook(), copilotPreToolHook(), cursorPreToolHook())}
 }
 
 func mustHandlerRaw[T any](t *testing.T, h T) json.RawMessage {
@@ -642,18 +641,18 @@ func countClaudeWatHandlers(t *testing.T, hooks []json.RawMessage) int {
 	return n
 }
 
-func useInstallDeps(t *testing.T, project string, mods []modules.Module) {
+func useInstallDeps(t *testing.T, project string, mods []hooktest.Module) {
 	t.Helper()
 	prev := watInstallDepsFn
 	watInstallDepsFn = func() installDeps {
-		return installDeps{Deps: installTestDeps(project), Modules: hooktest.Modules(mods...)}
+		return installDeps{Deps: installTestDeps(project), Modules: hooktest.Build(hooktest.Agents(), mods...)}
 	}
 	t.Cleanup(func() { watInstallDepsFn = prev })
 }
 
 func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 	project := hooktest.Project(t, map[string]string{"on.toml": ""})
-	mods := []modules.Module{
+	mods := []hooktest.Module{
 		{Name: "off", Hooks: []common.Hook{cursorPreToolHook()}},
 		{Name: "on", Hooks: []common.Hook{claudePreToolHook()}},
 	}
@@ -662,7 +661,7 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 	if err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Cursor: true},
 		WatPath: watAbs,
-		Modules: hooktest.Modules(mods...),
+		Modules: hooktest.Build(hooktest.Agents(), mods...),
 	}, installTestDeps(project)); err != nil {
 		t.Fatal(err)
 	}
@@ -677,7 +676,7 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 
 func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
-	cfg := installcfg.Config{Agents: installcfg.AgentPlan{Claude: true}, WatPath: watAbs, Modules: hooktest.Modules(installTestModules()...)}
+	cfg := installcfg.Config{Agents: installcfg.AgentPlan{Claude: true}, WatPath: watAbs, Modules: hooktest.Build(hooktest.Agents(), installTestModules()...)}
 	if err := installcfg.Install(cfg, installTestDeps(project)); err != nil {
 		t.Fatal(err)
 	}
@@ -708,7 +707,7 @@ func TestInstallProject_invalidConfigWritesNothing(t *testing.T) {
 	err := installcfg.Install(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true},
 		WatPath: filepath.Join(project, "bin", watBinary),
-		Modules: hooktest.Modules(installTestModules()...),
+		Modules: hooktest.Build(hooktest.Agents(), installTestModules()...),
 	}, installTestDeps(project))
 
 	if err == nil || !strings.Contains(err.Error(), `no module named "nosuch"`) {
@@ -778,7 +777,7 @@ func installTestWorkspace(t *testing.T) (string, string) {
 
 func installFixture(t *testing.T, project, watPath string, agents installcfg.AgentPlan) {
 	t.Helper()
-	cfg := installcfg.Config{Agents: agents, WatPath: watPath, Modules: hooktest.Modules(installTestModules()...)}
+	cfg := installcfg.Config{Agents: agents, WatPath: watPath, Modules: hooktest.Build(hooktest.Agents(), installTestModules()...)}
 	if err := installcfg.Install(cfg, installTestDeps(project)); err != nil {
 		t.Fatalf("install fixture: %v", err)
 	}

@@ -1,4 +1,4 @@
-// Package stop is the portable Stop hook: a module lists the hook that each agent's manifest builds and wat runs it
+// Package stop is the portable Stop hook: a module adds the hook that each agent's manifest builds and wat runs it
 // when the main agent finishes a turn, for Claude Code Stop, GitHub Copilot
 // Stop and Cursor stop.
 //

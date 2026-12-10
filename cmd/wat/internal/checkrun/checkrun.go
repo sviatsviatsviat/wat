@@ -18,7 +18,7 @@ type Deps struct {
 	Config config.Deps
 	// Modules builds every module wat knows with the settings of the
 	// setting.Store it is given; config files may only name these.
-	Modules func(setting.Store) []modules.Module
+	Modules func(setting.Store) *modules.Registry
 	// Stdout receives findings, one per line.
 	Stdout io.Writer
 	// Stderr receives usage and configuration errors and the errors checks

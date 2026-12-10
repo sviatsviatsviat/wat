@@ -113,7 +113,7 @@ func recordTree(records map[string]string) fstest.MapFS {
 // every file of the tree, and returns each finding as "where: message".
 func problems(t *testing.T, tree fstest.MapFS, opts *recordsSettings) []string {
 	t.Helper()
-	repo := checksapi.NewRepo("/r", "decisions", nameRecords)
+	repo := checksapi.NewRepo("/r", "decisions"+"/"+nameRecords)
 	repo.FS = tree
 	repo.UnignoredFiles = func(context.Context) ([]string, error) {
 		var paths []string
@@ -159,23 +159,21 @@ func TestRegister(t *testing.T) {
 		"checks.records": {keyDir: "adr/"},
 		"hooks":          {"records": []any{}},
 	}}
-	m := hooktest.Registered(t, Register, settingtest.Store{moduleName: src})
-	if m.Name != moduleName {
-		t.Fatalf("module = %+v, want the decisions module", m)
+	r := hooktest.Registered(t, Register, settingtest.Store{moduleName: src}, moduleName)
+	checks := r.Checks()
+	if len(checks) != 1 || checks[0].Name != "decisions/records" {
+		t.Fatalf("checks = %+v, want one valid check named records", checks)
 	}
-	if len(m.Checks) != 1 || m.Checks[0].Name != nameRecords {
-		t.Fatalf("checks = %+v, want one valid check named records", m.Checks)
-	}
-	consenttest.AssertHooks(t, m.Hooks)
+	consenttest.AssertHooks(t, r.Hooks())
 	if len(src.Errs) != 0 {
 		t.Fatalf("binding the module's tables: %v", src.Errs)
 	}
 	// The check runs with the dir its table set, so it judges a file in adr.
 	misnamed := "adr/x.md"
-	repo := checksapi.NewRepo("/r", moduleName, nameRecords)
+	repo := checksapi.NewRepo("/r", moduleName+"/"+nameRecords)
 	repo.FS = fstest.MapFS{misnamed: {Data: []byte(valid)}}
 	repo.UnignoredFiles = func(context.Context) ([]string, error) { return []string{misnamed}, nil }
-	if err := m.Checks[0].Run(context.Background(), repo); err != nil {
+	if err := checks[0].Run(context.Background(), repo); err != nil {
 		t.Fatal(err)
 	}
 	if f := repo.Findings(); len(f) != 1 || f[0].Where != misnamed || f[0].Message != badFileName {
@@ -212,7 +210,7 @@ func TestCheckRecords_recordKeptElsewhere(t *testing.T) {
 }
 
 func TestCheckRecords_listedFileDeleted(t *testing.T) {
-	repo := checksapi.NewRepo("/r", "decisions", nameRecords)
+	repo := checksapi.NewRepo("/r", "decisions"+"/"+nameRecords)
 	repo.FS = fstest.MapFS{}
 	repo.UnignoredFiles = func(context.Context) ([]string, error) { return []string{"gone.md"}, nil }
 	if err := checkRecords(context.Background(), repo, settingtest.New[recordsSettings]()); err != nil || repo.Findings() != nil {
@@ -379,14 +377,14 @@ import x from "./helpers.js";
 
 func TestCheckRecords_errors(t *testing.T) {
 	t.Run("git cannot list the files", func(t *testing.T) {
-		repo := checksapi.NewRepo("/r", "decisions", nameRecords)
+		repo := checksapi.NewRepo("/r", "decisions"+"/"+nameRecords)
 		repo.UnignoredFiles = func(context.Context) ([]string, error) { return nil, fmt.Errorf("git failed") }
 		if err := checkRecords(context.Background(), repo, settingtest.New[recordsSettings]()); err == nil || err.Error() != "git failed" {
 			t.Fatalf("err = %v, want git failed", err)
 		}
 	})
 	t.Run("the decision directory is a file", func(t *testing.T) {
-		repo := checksapi.NewRepo("/r", "decisions", nameRecords)
+		repo := checksapi.NewRepo("/r", "decisions"+"/"+nameRecords)
 		repo.FS = fstest.MapFS{"docs": {Data: []byte("x")}}
 		repo.UnignoredFiles = func(context.Context) ([]string, error) { return nil, nil }
 		if err := checkRecords(context.Background(), repo, &recordsSettings{Dir: "docs"}); err == nil {

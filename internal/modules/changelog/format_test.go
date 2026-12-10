@@ -46,7 +46,7 @@ func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
 	if pkg != "" {
 		tree[packageFile] = &fstest.MapFile{Data: []byte(pkg)}
 	}
-	repo := checksapi.NewRepo("/r", "changelog", "format")
+	repo := checksapi.NewRepo("/r", "changelog/format")
 	repo.FS = tree
 	repo.Tags = func(context.Context) ([]string, error) { return tags, nil }
 	return repo
@@ -302,13 +302,14 @@ func TestCompareVersions(t *testing.T) {
 
 func TestRegister(t *testing.T) {
 	src := &settingtest.Source{Tables: map[string]setting.Table{"checks.format": {"v-prefix": true}}}
-	m := hooktest.Registered(t, Register, settingtest.Store{moduleName: src})
-	if m.Name != moduleName || m.Summary == "" || len(m.Checks) != 1 || len(m.Hooks) != 0 || len(src.Errs) != 0 {
-		t.Fatalf("module = %+v with errors %v, want the changelog module with one check", m, src.Errs)
+	r := hooktest.Registered(t, Register, settingtest.Store{moduleName: src}, moduleName)
+	checks := r.Checks()
+	if len(checks) != 1 || checks[0].Name != "changelog/format" || len(r.Hooks()) != 0 || len(src.Errs) != 0 {
+		t.Fatalf("checks = %+v, hooks = %v with errors %v, want the format check alone", checks, r.Hooks(), src.Errs)
 	}
 	// The format check runs with the v prefix its table set.
 	repo := formatRepo(lines([]string{unreleasedHeading}, release("1.0.0")), "", nil)
-	if err := m.Checks[0].Run(context.Background(), repo); err != nil {
+	if err := checks[0].Run(context.Background(), repo); err != nil {
 		t.Fatal(err)
 	}
 	if got := findings(repo); len(got) != 1 || !strings.Contains(got[0], "[vX.Y.Z]") {

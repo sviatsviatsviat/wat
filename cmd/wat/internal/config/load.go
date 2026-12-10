@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -13,36 +12,33 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Load reads the .wat/*.toml files in watDir, builds the modules with build,
-// which binds their settings from those files through the setting.Store it is
-// given, and validates the files against them. It returns an error describing
-// every invalid file, in file name order: a file that names no module that
-// build returns, an unknown check or key, a check table without enabled, a
-// value of the wrong type or that a setting rejects, or invalid TOML. A watDir
-// with no config files yields a Config whose modules are all disabled.
-func Load(watDir string, build func(setting.Store) []modules.Module, deps Deps) (*Config, error) {
+// Load reads the .wat/*.toml files in watDir, registers the checks and hooks
+// of the modules with build, which binds their settings from those files
+// through the setting.Store it is given, and validates the files against what
+// the modules bound. It returns an error describing every invalid file, in
+// file name order: a file that names no module that asks build's Store for its
+// settings, an unknown check or key, a check table without enabled, a value of
+// the wrong type or that a setting rejects, or invalid TOML. A watDir with no
+// config files yields a Config without checks or hooks.
+func Load(watDir string, build func(setting.Store) *modules.Registry, deps Deps) (*Config, error) {
 	entries, err := deps.ReadDir(watDir)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", watDir, err)
 	}
 
 	files, sources := readFiles(watDir, entries, deps)
-	mods := build(sources)
-	byName := make(map[string]modules.Module, len(mods))
-	for _, m := range mods {
-		byName[m.Name] = m
-	}
+	r := build(sources)
 
 	var errs []error
 	for _, f := range files {
-		m, ok := byName[f.stem]
+		src, ok := sources[f.stem]
 		switch {
-		case !ok:
-			err = fmt.Errorf("no module named %q (known modules: %s)", f.stem, knownModules(mods))
+		case !ok || !src.asked:
+			err = fmt.Errorf("no module named %q", f.stem)
 		case f.err != nil:
 			err = f.err
 		default:
-			err = validate(m, sources[f.stem])
+			err = validate(src)
 		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", f.name, err))
@@ -52,22 +48,7 @@ func Load(watDir string, build func(setting.Store) []modules.Module, deps Deps) 
 		return nil, errors.Join(errs...)
 	}
 
-	return &Config{Modules: mods}, nil
-}
-
-func knownModules(mods []modules.Module) string {
-	names := make([]string, len(mods))
-	for i, m := range mods {
-		names[i] = m.Name
-	}
-	return listOrNone(names)
-}
-
-func listOrNone(names []string) string {
-	if len(names) == 0 {
-		return "none"
-	}
-	return strings.Join(names, ", ")
+	return &Config{Checks: r.Checks(), Hooks: r.Hooks()}, nil
 }
 
 // The keys of a module's file that the loader owns: the table of the checks,
@@ -78,47 +59,6 @@ const (
 	hooksKey   = "hooks"
 	enabledKey = "enabled"
 )
-
-// validate returns every problem of the file that src read m's settings from:
-// an unknown key or check, a value of the wrong type, a check table without
-// enabled, a table that m binds no settings for, and the problems of the
-// settings m bound.
-func validate(m modules.Module, src *fileSource) error {
-	var problems []string
-	for key := range src.file {
-		if key != checksKey && key != hooksKey {
-			problems = append(problems, "unknown key "+key)
-		}
-	}
-
-	// Every table is read and validated, enabled or not, so that a typo does
-	// not wait until the check is switched on.
-	checks, ok := tableOf(src.file[checksKey])
-	if _, present := src.file[checksKey]; present && !ok {
-		problems = append(problems, fmt.Sprintf("%s: want a table, got %s", checksKey, setting.Describe(src.file[checksKey])))
-	}
-	for name, raw := range checks {
-		for _, err := range readCheck(m, name, raw, src) {
-			problems = append(problems, err.Error())
-		}
-	}
-
-	if raw, present := src.file[hooksKey]; present {
-		if _, ok := tableOf(raw); !src.bound[hooksKey] {
-			problems = append(problems, "unknown key "+hooksKey)
-		} else if !ok {
-			problems = append(problems, fmt.Sprintf("%s: want a table, got %s", hooksKey, setting.Describe(raw)))
-		}
-	}
-	for _, err := range src.errs {
-		problems = append(problems, err.Error())
-	}
-	if len(problems) > 0 {
-		sort.Strings(problems)
-		return errors.New(strings.Join(problems, "; "))
-	}
-	return nil
-}
 
 // tableOf returns the table that a TOML decoder yields for raw, and false when
 // raw is not one. It is nil for a nil raw.
@@ -144,7 +84,7 @@ func readFiles(watDir string, entries []os.DirEntry, deps Deps) ([]file, store) 
 			keys, err = decode(data)
 		}
 		if f.err = err; err == nil {
-			sources[f.stem] = newFileSource(keys, true)
+			sources[f.stem] = newFileSource(f.stem, keys, true)
 		}
 		files = append(files, f)
 	}

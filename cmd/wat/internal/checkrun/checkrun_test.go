@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
@@ -32,7 +32,7 @@ const (
 	moduleGamma     = "gamma"
 )
 
-func fixture(o *order) []modules.Module {
+func fixture(o *order) []hooktest.Module {
 	failing := func(repo *checksapi.Repo) error {
 		repo.Fail("a.md:1", "bad")
 		repo.Fail("", "worse")
@@ -42,23 +42,28 @@ func fixture(o *order) []modules.Module {
 		repo.Fail("partial", "seen before the error")
 		return errors.New("disk on fire")
 	}
-	return []modules.Module{
-		{Name: moduleAlpha, Checks: []checksapi.Check{o.check(checkPass, nil), o.check(checkFail, failing), o.check("error", erroring)}},
-		{Name: "beta", Checks: []checksapi.Check{o.check(checkPass, nil), o.check(checkFail, failing)}},
-		{Name: moduleGamma, Checks: []checksapi.Check{o.check(checkPass, nil)}},
+	return []hooktest.Module{
+		{Name: moduleAlpha, Checks: func(src setting.Source) []checksapi.Check {
+			return []checksapi.Check{o.check(src, checkPass, nil), o.check(src, checkFail, failing), o.check(src, "error", erroring)}
+		}},
+		{Name: "beta", Checks: func(src setting.Source) []checksapi.Check {
+			return []checksapi.Check{o.check(src, checkPass, nil), o.check(src, checkFail, failing)}
+		}},
+		{Name: moduleGamma, Checks: func(src setting.Source) []checksapi.Check { return []checksapi.Check{o.check(src, checkPass, nil)} }},
+		{Name: "hooks-only", Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "Stop"}}}},
 	}
 }
 
 const allChecks = "[checks.pass]\nenabled = true\n[checks.fail]\nenabled = true\n[checks.error]\nenabled = true\n"
 
-func setup(t *testing.T, files map[string]string, mods []modules.Module) (Deps, *bytes.Buffer, *bytes.Buffer) {
+func setup(t *testing.T, files map[string]string, mods []hooktest.Module) (Deps, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
 	root := hooktest.Project(t, files)
 	var out, errOut bytes.Buffer
 	deps := Deps{
 		Project: project.DefaultDeps(),
 		Config:  config.DefaultDeps(),
-		Modules: hooktest.Modules(mods...),
+		Modules: hooktest.Build(hooktest.Agents(), mods...),
 		Stdout:  &out,
 		Stderr:  &errOut,
 	}
@@ -171,14 +176,27 @@ var runCases = []runCase{
 		files:    map[string]string{},
 		args:     []string{"nope"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`unknown module "nope"`},
+		wantErr:  []string{`module "nope" has no enabled checks`},
 	},
 	{
 		name:     "module without a config file",
 		files:    map[string]string{},
 		args:     []string{moduleAlpha},
 		wantCode: ExitUsage,
-		wantErr:  []string{`module "alpha" is not enabled`, ".wat/alpha.toml"},
+		wantErr:  []string{`module "alpha" has no enabled checks`},
+	},
+	{
+		name:     "enabled module without checks",
+		files:    map[string]string{"hooks-only.toml": ""},
+		args:     []string{"hooks-only"},
+		wantCode: ExitUsage,
+		wantErr:  []string{`module "hooks-only" has no enabled checks`},
+	},
+	{
+		name:     "enabled module whose checks are all off runs nothing",
+		files:    map[string]string{alphaTOML: ""},
+		args:     []string{moduleAlpha},
+		wantCode: ExitOK,
 	},
 	{
 		name:     "unknown check",
@@ -199,7 +217,7 @@ var runCases = []runCase{
 		files:    map[string]string{alphaTOML: allChecks},
 		args:     []string{alphaPass, "nope"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`unknown module "nope"`},
+		wantErr:  []string{`module "nope" has no enabled checks`},
 	},
 	{
 		name:     "malformed argument",
@@ -231,10 +249,12 @@ var runCases = []runCase{
 
 func TestRun_passesRootToChecks(t *testing.T) {
 	var gotRoot string
-	mods := []modules.Module{{Name: moduleAlpha, Checks: []checksapi.Check{checksapi.Plain("root", "", func(_ context.Context, repo *checksapi.Repo) error {
-		gotRoot = repo.Root
-		return nil
-	})}}}
+	mods := []hooktest.Module{{Name: moduleAlpha, Checks: func(src setting.Source) []checksapi.Check {
+		return []checksapi.Check{checksapi.Plain(src, "root", "", func(_ context.Context, repo *checksapi.Repo) error {
+			gotRoot = repo.Root
+			return nil
+		})}
+	}}}
 	deps, _, errOut := setup(t, map[string]string{alphaTOML: "[checks.root]\nenabled = true\n"}, mods)
 	root := deps.Project.Getenv(project.ProjectDirEnv)
 
@@ -248,13 +268,12 @@ func TestRun_passesRootToChecks(t *testing.T) {
 
 func TestRun_passesSettingsToChecks(t *testing.T) {
 	var got []limit
-	build := func(store setting.Store) []modules.Module {
-		record := checksapi.New(store.Module(moduleAlpha), "opt", "", func(_ context.Context, _ *checksapi.Repo, l *limit) error {
+	build := hooktest.Build(hooktest.Agents(), hooktest.Module{Name: moduleAlpha, Checks: func(src setting.Source) []checksapi.Check {
+		return []checksapi.Check{checksapi.New(src, "opt", "", func(_ context.Context, _ *checksapi.Repo, l *limit) error {
 			got = append(got, *l)
 			return nil
-		})
-		return []modules.Module{{Name: moduleAlpha, Checks: []checksapi.Check{record}}}
-	}
+		})}
+	}})
 	tests := []struct {
 		name string
 		toml string

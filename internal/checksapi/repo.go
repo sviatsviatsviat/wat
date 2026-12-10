@@ -43,16 +43,15 @@ type Repo struct {
 	// git on PATH; a test may replace it.
 	Tags func(ctx context.Context) ([]string, error)
 
-	module   string
 	check    string
 	findings []Finding
 }
 
-// NewRepo returns the Repo for one run of the named check of the named
-// module against the repository at root, reading its files with
+// NewRepo returns the Repo for one run of the check named checkName, its
+// qualified Name, against the repository at root, reading its files with
 // os.DirFS(root) and listing its files and tags with TrackedFiles,
 // UnignoredFiles and Tags, which run the git on PATH in root.
-func NewRepo(root, moduleName, checkName string) *Repo {
+func NewRepo(root, checkName string) *Repo {
 	return &Repo{
 		Root: root,
 		FS:   os.DirFS(root),
@@ -71,8 +70,7 @@ func NewRepo(root, moduleName, checkName string) *Repo {
 			cmd.Dir = root
 			return listLines(cmd, "\n")
 		},
-		module: moduleName,
-		check:  checkName,
+		check: checkName,
 	}
 }
 
@@ -98,7 +96,7 @@ func listLines(cmd *exec.Cmd, sep string) ([]string, error) {
 // Fail records a violation of the check that owns r. where locates it and may
 // be empty; message says what is wrong.
 func (r *Repo) Fail(where, message string) {
-	r.findings = append(r.findings, Finding{Module: r.module, Check: r.check, Where: where, Message: message})
+	r.findings = append(r.findings, Finding{Check: r.check, Where: where, Message: message})
 }
 
 // Findings returns the violations recorded by Fail, in the order they were

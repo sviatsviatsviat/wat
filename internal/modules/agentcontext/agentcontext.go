@@ -7,21 +7,12 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 const (
 	claudeMD     = "CLAUDE.md"
 	agentsImport = "@AGENTS.md"
 )
-
-// checks returns the checks of the agent-context module, in the order they run. They take no settings.
-func checks(setting.Source) []checksapi.Check {
-	return []checksapi.Check{
-		checksapi.Plain("agents-import", "CLAUDE.md at the repository root has a line that is exactly "+agentsImport+".", checkAgentsImport),
-		checksapi.Plain("skills", "The skills in .agents/skills have a matching name and a description, and .claude/skills links to them.", checkSkills),
-	}
-}
 
 // checkAgentsImport reports a CLAUDE.md that is missing or has no line equal
 // to "@AGENTS.md" once the file is trimmed. Lines are split at "\n" only, so a

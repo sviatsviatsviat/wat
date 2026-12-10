@@ -156,12 +156,13 @@ func TestPreToolRun_errors(t *testing.T) {
 
 func TestRegister(t *testing.T) {
 	src := &settingtest.Source{Tables: map[string]setting.Table{"hooks": {keyCommands: []any{`^npm install`}}}}
-	m := hooktest.Registered(t, Register, settingtest.Store{moduleName: src})
-	if m.Name != moduleName || len(m.Checks) != 0 || len(m.Hooks) != 1 || len(src.Errs) != 0 {
-		t.Fatalf("module = %+v with errors %v, want the dependencies module with one hook", m, src.Errs)
+	r := hooktest.Registered(t, Register, settingtest.Store{moduleName: src}, moduleName)
+	hooks := r.Hooks()
+	if len(r.Checks()) != 0 || len(hooks) != 1 || len(src.Errs) != 0 {
+		t.Fatalf("checks = %+v, hooks = %v with errors %v, want one hook", r.Checks(), hooks, src.Errs)
 	}
 	// The PreTool hook guards with the commands its table set.
-	run := m.Hooks[0].(pretool.Hook).Run
+	run := hooktest.Unwrapped(hooks[0]).(pretool.Hook).Run
 	got, err := run(context.Background(), consenttest.Env{}, bash("npm install lodash"))
 	if err != nil || askReason(got) == "" {
 		t.Fatalf("Run = %+v, %v, want an ask for the configured command", got, err)

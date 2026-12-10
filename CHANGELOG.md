@@ -27,7 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - **Breaking:** the root `--version` flag is gone; run `wat version`.
 - **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module compiled into wat, enabling all of the module's checks with their summaries as comments and their options at the defaults; its hooks are active whenever the file exists. It never overwrites an existing file, reports each path as created or kept, and its `--force` flag is gone.
 - **Breaking:** `wat install` derives the events to install from the hooks of the enabled modules, without building anything, and writes `wat hook --agent <agent> --event <event>` commands.
-- **Breaking:** `wat doctor` is reduced to the `.wat/` directory, the module configuration, and the installed entries against the expected events (missing, stale, duplicate, invalid commands, wat on `PATH`). It no longer checks the Go toolchain, `go.mod`, compilation or the hook cache. Exit codes are unchanged.
+- **Breaking:** `wat doctor` is reduced to the `.wat/` directory, the module configuration, and the installed entries against the expected events (missing, stale, duplicate, invalid commands, wat on `PATH`). It no longer checks the Go toolchain, `go.mod`, compilation or the hook cache, and reports a valid configuration as `.wat/ configuration is valid` instead of counting the enabled modules. Exit codes are unchanged.
 
 ### Removed
 

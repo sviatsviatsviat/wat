@@ -30,7 +30,7 @@ func symlink(target string) *fstest.MapFile {
 
 // skillFinding is a finding of the skills check at where.
 func skillFinding(where, message string) checksapi.Finding {
-	return checksapi.Finding{Module: moduleName, Check: "skills", Where: where, Message: message}
+	return checksapi.Finding{Check: moduleName + "/" + "skills", Where: where, Message: message}
 }
 
 var skillFileCases = []struct {

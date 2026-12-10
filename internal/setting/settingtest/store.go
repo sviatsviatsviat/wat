@@ -7,10 +7,15 @@ import "github.com/sviatsviatsviat/wat/internal/setting"
 // defaults. A nil Store holds no module.
 type Store map[string]*Source
 
-// Module returns the Source of the module named name.
+// Module returns the Source of the module named name, with its Module set to
+// name when it is empty.
 func (s Store) Module(name string) setting.Source {
-	if src, ok := s[name]; ok {
-		return src
+	src, ok := s[name]
+	if !ok {
+		return &Source{Module: name}
 	}
-	return &Source{}
+	if src.Module == "" {
+		src.Module = name
+	}
+	return src
 }

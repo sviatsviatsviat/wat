@@ -13,7 +13,7 @@ type initDeps struct {
 	initproj.Deps
 	// Modules builds every module wat knows with the settings of the
 	// setting.Store it is given; init writes a file for each.
-	Modules func(setting.Store) []modules.Module
+	Modules func(setting.Store) *modules.Registry
 }
 
 var watInitDepsFn = func() initDeps {

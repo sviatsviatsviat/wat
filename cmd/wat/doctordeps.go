@@ -10,5 +10,5 @@ type doctorDeps struct {
 	doctor.Deps
 	// Modules builds every module wat knows with the settings of the
 	// setting.Store it is given.
-	Modules func(setting.Store) []modules.Module
+	Modules func(setting.Store) *modules.Registry
 }

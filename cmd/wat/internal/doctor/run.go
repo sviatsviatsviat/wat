@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
@@ -11,10 +10,11 @@ import (
 )
 
 // Run executes all doctor checks in order and returns the combined results:
-// the .wat/ project, its module configuration validated against the modules
-// that build returns with the settings of the setting.Store it is given, and
+// the .wat/ project, its module configuration validated against the checks
+// and hooks that build registers with the settings of the setting.Store it is
+// given, and
 // the installed hook entries against the events the enabled hooks target.
-func Run(deps Deps, build func(setting.Store) []modules.Module) []Result {
+func Run(deps Deps, build func(setting.Store) *modules.Registry) []Result {
 	var results []Result
 	ctx := Context{}
 
@@ -43,16 +43,10 @@ func Run(deps Deps, build func(setting.Store) []modules.Module) []Result {
 		})
 	} else {
 		ctx.Config = cfg
-		enabled := 0
-		for _, m := range cfg.Modules {
-			if m.Enabled() {
-				enabled++
-			}
-		}
 		results = append(results, Result{
 			Group:   "config",
 			Status:  Pass,
-			Message: fmt.Sprintf("%d module(s) enabled", enabled),
+			Message: ".wat/ configuration is valid",
 		})
 	}
 	return append(results, Install(deps, ctx)...)

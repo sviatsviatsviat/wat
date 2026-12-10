@@ -3,7 +3,6 @@ package modules
 import (
 	"context"
 	"fmt"
-	"reflect"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
@@ -13,151 +12,102 @@ import (
 )
 
 const (
-	claudeAgent     = "claude"
-	moduleNameError = "module name"
-	stopEvent       = "Stop"
+	claudeAgent = "claude"
+	stopEvent   = "Stop"
 )
 
-func stub() stubHook {
-	return stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "PreToolUse"}}}
+// module returns the Source of module gh in the store of r, which must enable
+// it, as r.Module hands it over.
+func module(t *testing.T, r *Registry) setting.Source {
+	t.Helper()
+	var got setting.Source
+	r.Module("gh", "", func(src setting.Source) { got = src })
+	if got == nil || got.Name() != "gh" {
+		t.Fatalf("Module gave %v, want the enabled module gh", got)
+	}
+	return got
 }
 
-// hooksOf returns a hooks builder that ignores its Source and returns hooks.
-func hooksOf(hooks ...common.Hook) func(setting.Source) []common.Hook {
-	return func(setting.Source) []common.Hook { return hooks }
+func TestRegistry_Module_recordsTheHeader(t *testing.T) {
+	gh := &settingtest.Source{}
+	r := NewRegistry(&common.Registry{}, settingtest.Store{"gh": gh})
+	r.Module("gh", "GitHub", func(setting.Source) {})
+	if gh.Header != "GitHub" {
+		t.Fatalf("header = %q, want GitHub", gh.Header)
+	}
 }
 
-func TestRegistry_Add(t *testing.T) {
+func TestRegistry_Module_ofADisabledModule(t *testing.T) {
+	gh := &settingtest.Source{Disabled: true}
+	r := NewRegistry(&common.Registry{}, settingtest.Store{"gh": gh})
+	r.Module("gh", "GitHub", func(setting.Source) { t.Fatal("add called for a disabled module") })
+	if gh.Header != "" {
+		t.Fatal("a disabled module recorded a config header")
+	}
+}
+
+func TestRegistry_AddHook(t *testing.T) {
 	var agents common.Registry
 	agents.Add(stubManifest{claudeAgent, []string{stopEvent}})
 	agents.Add(stubManifest{"cursor", []string{stopEvent, "Other"}})
 	native := stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "Native"}}}
-	hooks := []common.Hook{native, portableStub{stopEvent}, portableStub{"Nobody"}}
-	r := NewRegistry(&agents)
-	r.Add(settingtest.Store{}, "gh", "GitHub", nil, hooksOf(hooks...))
-	r.Add(settingtest.Store{}, "bare", "", nil, nil)
-	got := r.Modules()
-
-	if len(got) != 2 || got[0].Name != "gh" || got[0].Summary != "GitHub" || got[1].Name != "bare" {
-		t.Fatalf("modules = %+v, want gh then bare", got)
+	r := NewRegistry(&agents, settingtest.Store{})
+	for _, h := range []common.Hook{native, portableStub{stopEvent}, portableStub{"Nobody"}} {
+		r.AddHook("gh", h)
 	}
-	resolved := got[0].Hooks
-	if len(resolved) != 3 || resolved[0].Targets()[0].Event != "Native" {
-		t.Fatalf("hooks = %#v, want the native hook kept first", resolved)
+	hooks := r.Hooks()
+
+	if len(hooks) != 3 || hooks[0].Targets()[0].Event != "Native" {
+		t.Fatalf("hooks = %#v, want the native hook kept first", hooks)
 	}
 	var stop []string
-	for _, target := range resolved[1].Targets() {
+	for _, target := range hooks[1].Targets() {
 		stop = append(stop, fmt.Sprintf("%s/%s", target.Agent, target.Event))
 	}
 	if len(stop) != 2 || stop[0] != "claude/Stop" || stop[1] != "cursor/Stop" {
 		t.Fatalf("resolved Stop targets = %v, want claude then cursor", stop)
 	}
-	if len(resolved[2].Targets()) != 0 {
+	if len(hooks[2].Targets()) != 0 {
 		t.Fatal("a portable hook no agent adopts must target nothing")
 	}
-	if got[1].Checks != nil || got[1].Hooks != nil {
-		t.Fatalf("module without builders = %+v", got[1])
+}
+
+func TestRegistry_AddHook_namesTheModuleInAnError(t *testing.T) {
+	r := NewRegistry(&common.Registry{}, settingtest.Store{})
+	r.AddHook("gh", portableStub{stopEvent})
+	r.AddHook("gh", stubHook{})
+	target := common.Target{Agent: claudeAgent, Event: stopEvent}
+
+	_, err := r.Hooks()[0].Invoke(context.Background(), nil, target, nil)
+	if err == nil || err.Error() != "module gh: Stop: unresolved" {
+		t.Fatalf("error = %v, want the module and event before the hook's error", err)
 	}
-	if _, ok := hooks[1].(portableStub); !ok {
-		t.Fatal("Add modified the caller's hooks")
+	if out, err := r.Hooks()[1].Invoke(context.Background(), nil, target, nil); out != nil || err != nil {
+		t.Fatalf("Invoke = (%v, %v), want the hook's own result", out, err)
 	}
 }
 
-func TestRegistry_Add_buildsWithTheSourceOfTheModule(t *testing.T) {
-	gh := &settingtest.Source{Tables: map[string]setting.Table{"checks.x": {"kib": int64(9)}, "hooks": {"kib": int64(7)}}}
-	var checkKiB, hookKiB int64
-	checks := func(src setting.Source) []checksapi.Check {
-		return []checksapi.Check{checksapi.New(src, "x", "", func(_ context.Context, _ *checksapi.Repo, l *kibLimit) error {
-			checkKiB = l.KiB
-			return nil
-		})}
-	}
-	hooks := BindHooks(func(l *kibLimit) []common.Hook {
-		hookKiB = l.KiB
-		return nil
-	})
-	r := NewRegistry(&common.Registry{})
-	r.Add(settingtest.Store{"gh": gh}, "gh", "", checks, hooks)
-	m := r.Modules()[0]
-	if err := m.Checks[0].Run(context.Background(), checksapi.NewRepo(t.TempDir(), "gh", "x")); err != nil {
-		t.Fatal(err)
-	}
-	if checkKiB != 9 || hookKiB != 7 || len(gh.Errs) != 0 {
-		t.Fatalf("check saw %d, hooks saw %d, errors %v; want 9 and 7 from the module's file", checkKiB, hookKiB, gh.Errs)
+func TestRegistry_AddCheck_keepsTheChecksThatAreNotEnabled(t *testing.T) {
+	run := func(context.Context, *checksapi.Repo) error { return nil }
+	r := NewRegistry(&common.Registry{}, settingtest.Store{"gh": {Off: []string{"off"}}})
+	src := module(t, r)
+	r.AddCheck(checksapi.Plain(src, "on", "", run))
+	r.AddCheck(checksapi.Plain(src, "off", "", run))
+
+	got := r.Checks()
+	if len(got) != 2 || got[0].Name != "gh/on" || !got[0].Enabled() || got[1].Name != "gh/off" || got[1].Enabled() {
+		t.Fatalf("checks = %+v, want gh/on enabled then gh/off disabled", got)
 	}
 }
 
-func TestRegistry_Modules_returnsACopy(t *testing.T) {
-	r := NewRegistry(&common.Registry{})
-	r.Add(settingtest.Store{}, "gh", "", nil, nil)
-	r.Modules()[0].Name = "changed"
-	if got := r.Modules()[0].Name; got != "gh" {
-		t.Fatalf("module name = %q after a caller changed its copy, want gh", got)
-	}
-}
-
-func TestRegistry_Add_guardsTheChecksTheSourceDoesNotEnable(t *testing.T) {
-	tests := []struct {
-		name       string
-		src        *settingtest.Source
-		wantModule bool
-		wantRan    []string
-	}{
-		{name: "enabled module", src: &settingtest.Source{Off: []string{"off"}}, wantModule: true, wantRan: []string{"on"}},
-		{name: "disabled module", src: &settingtest.Source{Disabled: true}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var ran []string
-			check := func(name string) checksapi.Check {
-				return checksapi.Plain(name, "", func(context.Context, *checksapi.Repo) error {
-					ran = append(ran, name)
-					return nil
-				})
-			}
-			r := NewRegistry(&common.Registry{})
-			r.Add(settingtest.Store{"gh": tt.src}, "gh", "", func(setting.Source) []checksapi.Check {
-				return []checksapi.Check{check("on"), check("off")}
-			}, nil)
-			m := r.Modules()[0]
-
-			for _, c := range m.Checks {
-				if err := c.Run(context.Background(), checksapi.NewRepo(t.TempDir(), "gh", c.Name)); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if m.Enabled() != tt.wantModule || !reflect.DeepEqual(ran, tt.wantRan) {
-				t.Fatalf("Enabled = %t, checks run = %q; want %t and %q", m.Enabled(), ran, tt.wantModule, tt.wantRan)
-			}
-			if got := m.Checks[0].Enabled(); got != tt.wantModule {
-				t.Fatalf("check on Enabled = %t, want %t", got, tt.wantModule)
-			}
-			if m.Checks[1].Enabled() {
-				t.Fatal("check off is enabled, want the check the Source switched off disabled")
-			}
-		})
-	}
-}
-
-func TestRegistry_Add_givesADisabledModuleNoHooks(t *testing.T) {
-	var agents common.Registry
-	agents.Add(stubManifest{claudeAgent, []string{stopEvent}})
-	hooks := hooksOf(portableStub{stopEvent}, stub())
-	tests := []struct {
-		name      string
-		src       *settingtest.Source
-		wantHooks int
-	}{
-		{name: "enabled module", src: &settingtest.Source{}, wantHooks: 2},
-		{name: "disabled module", src: &settingtest.Source{Disabled: true}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := NewRegistry(&agents)
-			r.Add(settingtest.Store{"gh": tt.src}, "gh", "", nil, hooks)
-			if got := len(r.Modules()[0].Hooks); got != tt.wantHooks {
-				t.Fatalf("module has %d hooks, want %d", got, tt.wantHooks)
-			}
-		})
+func TestRegistry_returnsCopies(t *testing.T) {
+	r := NewRegistry(&common.Registry{}, settingtest.Store{})
+	src := module(t, r)
+	r.AddCheck(checksapi.Plain(src, "x", "", nil))
+	r.AddHook("gh", stubHook{})
+	r.Checks()[0].Name = "changed"
+	r.Hooks()[0] = nil
+	if r.Checks()[0].Name != "gh/x" || r.Hooks()[0] == nil {
+		t.Fatal("a caller's change to its copy reached the Registry")
 	}
 }

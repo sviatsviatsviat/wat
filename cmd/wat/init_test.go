@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -19,19 +19,19 @@ const (
 	cmdInit = "init"
 )
 
-func useInitModules(t *testing.T, mods []modules.Module) {
+func useInitModules(t *testing.T, mods []hooktest.Module) {
 	t.Helper()
 	prev := watInitDepsFn
 	watInitDepsFn = func() initDeps {
-		return initDeps{Deps: initproj.DefaultDeps(), Modules: hooktest.Modules(mods...)}
+		return initDeps{Deps: initproj.DefaultDeps(), Modules: hooktest.Build(hooktest.Agents(), mods...)}
 	}
 	t.Cleanup(func() { watInitDepsFn = prev })
 }
 
 // initDemoModules is the one module whose check config init writes in these tests.
-func initDemoModules() []modules.Module {
-	return []modules.Module{{Name: demoModuleName, Summary: "a demo", Checks: []checksapi.Check{
-		checksapi.Plain("one", "first", func(context.Context, *checksapi.Repo) error { return nil }),
+func initDemoModules() []hooktest.Module {
+	return []hooktest.Module{{Name: demoModuleName, Header: "a demo", Checks: func(src setting.Source) []checksapi.Check {
+		return []checksapi.Check{checksapi.Plain(src, "one", "first", func(context.Context, *checksapi.Repo) error { return nil })}
 	}}}
 }
 

@@ -5,6 +5,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
 // StopRun returns the Run of a guard's Stop and SubagentStop hooks, which
@@ -41,4 +42,11 @@ func continuing(e stop.Event) bool {
 		return true
 	}
 	return e.Subagent != nil && e.Subagent.LoopCount > 0
+}
+
+// StopHooks returns the Stop and the SubagentStop hook of a guard, which both
+// run run, so that the guard reports its scan before the main agent or a
+// subagent finishes.
+func StopHooks(run stop.Run) (stop.Hook, subagentstop.Hook) {
+	return stop.Hook{Run: run}, subagentstop.Hook{Run: run}
 }

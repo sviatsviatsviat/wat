@@ -148,12 +148,13 @@ func TestStopRun_missingBaseIsAnError(t *testing.T) {
 
 func TestRegister(t *testing.T) {
 	src := &settingtest.Source{Tables: map[string]setting.Table{"hooks": {keyCode: []any{srcFile}, keyInline: []any{"@ts-ignore"}}}}
-	m := hooktest.Registered(t, Register, settingtest.Store{moduleName: src})
-	if m.Name != moduleName || len(m.Checks) != 0 || len(src.Errs) != 0 {
-		t.Fatalf("module = %+v with errors %v, want the exemptions module without checks", m, src.Errs)
+	r := hooktest.Registered(t, Register, settingtest.Store{moduleName: src}, moduleName)
+	if len(r.Checks()) != 0 || len(src.Errs) != 0 {
+		t.Fatalf("checks = %+v with errors %v, want no checks", r.Checks(), src.Errs)
 	}
-	consenttest.AssertHooks(t, m.Hooks)
+	hooks := r.Hooks()
+	consenttest.AssertHooks(t, hooks)
 	// The PreTool hook guards with the patterns its table set.
-	run := m.Hooks[0].(pretool.Hook).Run
+	run := hooktest.Unwrapped(hooks[0]).(pretool.Hook).Run
 	consenttest.AssertAsk(t, "the configured pattern", run, consenttest.Edit(srcFile, "a();", "// @ts-ignore\na();"), "Exemption guard: an inline check exemption in src/a.ts"+askTail)
 }

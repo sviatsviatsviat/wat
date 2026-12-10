@@ -19,7 +19,7 @@ const (
 )
 
 func TestRepo_Fail(t *testing.T) {
-	repo := NewRepo("/r", "gh", "pr-title")
+	repo := NewRepo("/r", "gh/pr-title")
 	if repo.Root != "/r" {
 		t.Fatalf("Root = %q", repo.Root)
 	}
@@ -30,8 +30,8 @@ func TestRepo_Fail(t *testing.T) {
 	repo.Fail("a.md:1", "first")
 	repo.Fail("", "second")
 	want := []Finding{
-		{Module: "gh", Check: "pr-title", Where: "a.md:1", Message: "first"},
-		{Module: "gh", Check: "pr-title", Message: "second"},
+		{Check: "gh/pr-title", Where: "a.md:1", Message: "first"},
+		{Check: "gh/pr-title", Message: "second"},
 	}
 	got := repo.Findings()
 	if !reflect.DeepEqual(got, want) {
@@ -70,7 +70,7 @@ func TestNewRepo_listsFilesWithGit(t *testing.T) {
 	writeFile(t, root, gitignoreName, "ignored/\n")
 	runGit(t, root, "add", trackedName, gitignoreName)
 
-	repo := NewRepo(root, "m", "c")
+	repo := NewRepo(root, "m/c")
 	ctx := context.Background()
 
 	tracked, err := repo.TrackedFiles(ctx)
@@ -99,7 +99,7 @@ func TestNewRepo_listsTagsReachableFromHead(t *testing.T) {
 	runGit(t, root, "tag", "v2.0.0")
 	runGit(t, root, "switch", "--quiet", "-")
 
-	tags, err := NewRepo(root, "m", "c").Tags(context.Background())
+	tags, err := NewRepo(root, "m/c").Tags(context.Background())
 	if want := []string{"v1.0.0", "v1.1.0-rc.1"}; err != nil || !reflect.DeepEqual(tags, want) {
 		t.Fatalf("Tags = %q, %v; want %q", tags, err, want)
 	}
@@ -108,7 +108,7 @@ func TestNewRepo_listsTagsReachableFromHead(t *testing.T) {
 func TestNewRepo_gitErrorQuotesStderr(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(root))
-	repo := NewRepo(root, "m", "c")
+	repo := NewRepo(root, "m/c")
 
 	_, errTracked := repo.TrackedFiles(context.Background())
 	_, errUnignored := repo.UnignoredFiles(context.Background())
