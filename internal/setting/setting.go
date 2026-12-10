@@ -11,16 +11,11 @@ type Settings interface {
 	Bind(b *Binder)
 }
 
-// New returns a new S with every key at its default. It is how a check or a
-// module creates its settings: New[options]() for a type whose pointer
-// implements Settings.
-func New[S any, P interface {
-	*S
-	Settings
-}]() P {
-	p := P(new(S))
-	p.Bind(&Binder{mode: modeDefaults})
-	return p
+// Defaults sets every key of s to its default. It is how wat init gives a
+// module's settings the values it writes; Read of a nil Table yields the same
+// values.
+func Defaults(s Settings) {
+	s.Bind(&Binder{mode: modeDefaults})
 }
 
 // Read fills s from t, the table whose full path in the configuration file is
@@ -38,7 +33,7 @@ func Read(s Settings, path string, t Table) []error {
 }
 
 // Write returns the Doc of the current values of s, which wat init renders as
-// the table the settings belong to. A value from New holds the defaults.
+// the table the settings belong to. After Defaults it holds the defaults.
 // The error is non-nil when s cannot be written, which is a bug of the
 // settings: an array of tables inside an element of another.
 func Write(s Settings) (Doc, error) {

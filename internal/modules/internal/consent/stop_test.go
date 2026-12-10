@@ -5,21 +5,20 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
 func TestStopRun(t *testing.T) {
 	boom := errors.New("boom")
-	scanOf := func(s *Scan, err error) func(common.Env) (*Scan, error) {
-		return func(common.Env) (*Scan, error) { return s, err }
+	scanOf := func(s *Scan, err error) func() (*Scan, error) {
+		return func() (*Scan, error) { return s, err }
 	}
 	active := newScan("")
 	tests := []struct {
 		name    string
 		event   stop.Event
-		scan    func(common.Env) (*Scan, error)
+		scan    func() (*Scan, error)
 		repo    *fakeRepo
 		want    string
 		wantErr error
@@ -39,7 +38,7 @@ func TestStopRun(t *testing.T) {
 		{name: "a Cursor stop in a loop", event: stop.Event{Turn: &model.TurnEnd{LoopCount: 1}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},
 		{name: "a Cursor subagent stop in a loop", event: stop.Event{Subagent: &model.Subagent{LoopCount: 2}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},
 		{name: "a guard with nothing to look for", event: stop.Event{Turn: &model.TurnEnd{}}, scan: scanOf(nil, nil), repo: &fakeRepo{changes: changed("a")}},
-		{name: "settings that fail", event: stop.Event{Turn: &model.TurnEnd{}}, scan: scanOf(nil, boom), repo: &fakeRepo{}, wantErr: boom},
+		{name: "a rule that fails", event: stop.Event{Turn: &model.TurnEnd{}}, scan: scanOf(nil, boom), repo: &fakeRepo{}, wantErr: boom},
 		{name: "git that fails", event: stop.Event{Turn: &model.TurnEnd{}}, scan: scanOf(&active, nil), repo: &fakeRepo{changesErr: boom}, wantErr: boom, wantGit: true},
 	}
 	for _, tt := range tests {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
@@ -24,7 +25,7 @@ const (
 // jsSettings are a JavaScript repository's patterns, written for RE2 as the README
 // shows them, with the defaults for everything else.
 func jsSettings() *settings {
-	s := NewSettings().(*settings)
+	s := settingtest.New[settings]()
 	s.Code = []string{"*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs", "*.mts", "*.cts"}
 	s.Inline = []string{`(//|/\*)\s*eslint-disable`, `@ts-(ignore|expect-error|nocheck)`, `\b(it|test|describe|suite)(\.\w+)*\.(skip|only|todo)\b`, `\bx(it|describe)\(`}
 	s.IgnoreFiles = []string{prettierIgnore, ".eslintignore"}
@@ -116,7 +117,7 @@ other: 1,`},
 }
 
 func TestRule_suppression_defaults(t *testing.T) {
-	r := mustRule(t, NewSettings().(*settings))
+	r := mustRule(t, settingtest.New[settings]())
 	const (
 		walEnabled = "[checks.size]\nenabled = true\nmax-kib = 512\n"
 		hookConfig = `{"hooks":{"Stop":[{"hooks":[{"command":"wat hook --agent claude --event Stop"}]}]}}`
@@ -149,8 +150,8 @@ func TestRule_empty(t *testing.T) {
 		s     *settings
 		empty bool
 	}{
-		{name: "the defaults", s: NewSettings().(*settings)},
-		{name: "no config and no patterns", s: none(NewSettings().(*settings)), empty: true},
+		{name: "the defaults", s: settingtest.New[settings]()},
+		{name: "no config and no patterns", s: none(settingtest.New[settings]()), empty: true},
 		{name: "inline patterns without code files", s: none(&settings{Inline: []string{"x"}}), empty: true},
 		{name: "code files without inline patterns", s: none(&settings{Code: []string{"*.go"}}), empty: true},
 		{name: "inline patterns and code files", s: none(&settings{Code: []string{"*.go"}, Inline: []string{"x"}})},

@@ -10,14 +10,19 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Init creates root/.wat/ when it is missing and, for every module in mods, a
-// .wat/<module>.toml that enables every check and hook of the module. A file that
-// already exists is never read or overwritten, so a repository's edits survive
-// a re-run. Init reports each path it created or kept on out, in module order,
-// and stops at the first error.
-func Init(root string, mods []modules.Module, deps Deps, out io.Writer) error {
+// Init creates root/.wat/ when it is missing and, for every module that build
+// returns, a .wat/<module>.toml that enables every check and hook of the
+// module and sets each of their settings at its default. build receives the
+// setting.Store that records those defaults as the modules bind their
+// settings. A file that already exists is never read or overwritten, so a
+// repository's edits survive a re-run. Init reports each path it created or
+// kept on out, in module order, and stops at the first error.
+func Init(root string, build func(setting.Store) []modules.Module, deps Deps, out io.Writer) error {
+	defaults := defaultsStore{}
+	mods := build(defaults)
 	if err := modules.Validate(mods); err != nil {
 		return fmt.Errorf("invalid module list: %w", err)
 	}
@@ -41,7 +46,7 @@ func Init(root string, mods []modules.Module, deps Deps, out io.Writer) error {
 			return err
 		}
 		if !exists {
-			content, err := Template(m)
+			content, err := template(m, defaults.of(m.Name))
 			if err != nil {
 				return fmt.Errorf("template for module %s: %w", m.Name, err)
 			}

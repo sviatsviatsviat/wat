@@ -38,7 +38,7 @@ func runDeps(dir string) Deps {
 }
 
 func TestRun_withoutProject(t *testing.T) {
-	results := Run(runDeps(t.TempDir()), testModules())
+	results := Run(runDeps(t.TempDir()), hooktest.Modules(testModules()...))
 
 	if got := FailCount(results); got != 1 {
 		t.Fatalf("fail count = %d, want only the project failure\n%#v", got, results)
@@ -50,7 +50,7 @@ func TestRun_withoutProject(t *testing.T) {
 
 func TestRun_invalidConfig(t *testing.T) {
 	dir := hooktest.Project(t, map[string]string{"nosuch.toml": ""})
-	results := Run(runDeps(dir), testModules())
+	results := Run(runDeps(dir), hooktest.Modules(testModules()...))
 
 	if !hasMessageContaining(results, `no module named "nosuch"`) {
 		t.Fatalf("config error missing: %#v", results)
@@ -64,7 +64,7 @@ func TestRun_invalidConfig(t *testing.T) {
 }
 
 func TestRun_emptyProject(t *testing.T) {
-	results := Run(runDeps(hooktest.Project(t, nil)), testModules())
+	results := Run(runDeps(hooktest.Project(t, nil)), hooktest.Modules(testModules()...))
 
 	if FailCount(results) != 0 || statusCount(results, Warn) != 0 {
 		t.Fatalf("an empty project must pass cleanly: %#v", results)
@@ -76,7 +76,7 @@ func TestRun_emptyProject(t *testing.T) {
 
 func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 	dir := hooktest.Project(t, map[string]string{"demo.toml": demoOn})
-	results := Run(runDeps(dir), testModules())
+	results := Run(runDeps(dir), hooktest.Modules(testModules()...))
 
 	if FailCount(results) != 0 {
 		t.Fatalf("missing install entries must only warn: %#v", results)
@@ -109,7 +109,7 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	results := Run(runDeps(dir), testModules())
+	results := Run(runDeps(dir), hooktest.Modules(testModules()...))
 	if !hasMessageContaining(results, `unregistered --event "SessionEnd" is still installed`) {
 		t.Fatalf("stale entry not reported: %#v", results)
 	}

@@ -27,7 +27,7 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", err)
 		return ExitError
 	}
-	selected, err := selectChecks(cfg, deps.Modules, args)
+	selected, err := selectChecks(cfg, args)
 	if err != nil {
 		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", err)
 		return ExitUsage
@@ -70,7 +70,7 @@ const (
 )
 
 // RunCheck runs the enabled check c of the module named moduleName against the
-// repository at root, with the settings that Load read into c, and returns the
+// repository at root, with the settings c was built with, and returns the
 // findings it reported, in the order it reported them, including those
 // reported before it failed. The error is non-nil when the
 // check returned one, and names the check ("module/check: could not check:

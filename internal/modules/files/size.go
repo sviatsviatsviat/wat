@@ -8,12 +8,14 @@ import (
 	"syscall"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Checks returns the checks of the files module, in the order they run.
-func Checks() []checksapi.Check {
+// checks returns the checks of the files module, in the order they run, with
+// their settings bound from src.
+func checks(src setting.Source) []checksapi.Check {
 	return []checksapi.Check{
-		checksapi.New("size", fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most max-kib KiB (default %d).", defaultMaxKiB), checkSize),
+		checksapi.New(src, "size", fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most max-kib KiB (default %d).", defaultMaxKiB), checkSize),
 	}
 }
 

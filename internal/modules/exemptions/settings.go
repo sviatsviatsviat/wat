@@ -49,12 +49,8 @@ type settings struct {
 	Config []configEntry
 }
 
-// NewSettings returns the settings of the exemptions module at their
-// defaults: they protect wat's own configuration and nothing else. It is the
-// Settings function of the module.
-func NewSettings() setting.Settings { return setting.New[settings]() }
-
-// Bind declares the keys of the module's [hooks] table.
+// Bind declares the keys of the module's [hooks] table. The defaults protect
+// wat's own configuration and nothing else.
 func (s *settings) Bind(b *setting.Binder) {
 	b.String("base", &s.Base, "main", "The branch the Stop scan compares the working tree with.", setting.NotEmpty)
 	b.String("cite", &s.Cite, "", "Text the guard's reasons end with, such as the repository rule that asks for consent. Empty adds nothing.")

@@ -13,3 +13,14 @@ import (
 func Read(s setting.Settings, path string, t setting.Table) error {
 	return errors.Join(setting.Read(s, path, t)...)
 }
+
+// New returns a new S with every key at its default, as setting.Defaults sets
+// them, for a type whose pointer implements setting.Settings.
+func New[S any, P interface {
+	*S
+	setting.Settings
+}]() P {
+	p := P(new(S))
+	setting.Defaults(p)
+	return p
+}

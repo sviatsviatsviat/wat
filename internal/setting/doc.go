@@ -18,7 +18,7 @@
 //	}
 //
 // Bind runs in three modes that share its bindings, so reading and writing
-// cannot drift apart. New sets every key to its default. Read
+// cannot drift apart. Defaults sets every key to its default. Read
 // fills the struct from a Table and reports every key that Bind did not bind,
 // every value of the wrong type and every failed check. Write returns the Doc
 // of the struct's current values, which wat init renders as TOML.
@@ -28,4 +28,9 @@
 // own bind function once for each element. The package uses only the standard
 // library; a TOML parser turns file text into a Table and renders a Doc, and
 // lives in the configuration loader.
+//
+// A module binds its settings through a Source, which the composition root
+// supplies as a Store: the configuration reads the project's files through it,
+// and wat init records the defaults it writes. The module hands the bound
+// values to its checks and hooks when it builds them.
 package setting

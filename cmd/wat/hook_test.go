@@ -54,7 +54,7 @@ func useHookDeps(t *testing.T, root, stdin string, mods []modules.Module) {
 		d := hookcmd.Deps{
 			Project: project.DefaultDeps(),
 			Config:  config.DefaultDeps(),
-			Modules: mods,
+			Modules: hooktest.Modules(mods...),
 			Stdin:   strings.NewReader(stdin),
 			Stdout:  stdout,
 			Stderr:  stderr,

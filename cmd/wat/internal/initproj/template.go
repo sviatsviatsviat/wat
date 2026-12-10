@@ -1,6 +1,7 @@
 package initproj
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -9,16 +10,20 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Template returns the content of the .wat/<module>.toml that Init writes for
-// m: a header naming the module and, for every check in the module's order,
-// its summary as a comment above a table that enables it and sets each setting
-// of the check at its default, after the setting's description as a comment. A
-// module with Settings then gets a [hooks] table that sets each setting the
-// same way, with each setting that defaults to a non-empty array of tables
-// written last, as one [[hooks.<key>]] block for each element; a module without
-// gets none. The error is non-nil when a check's settings or the module's
-// settings cannot be written (setting.Write, config.Render).
-func Template(m modules.Module) (string, error) {
+// template returns the content of the .wat/<module>.toml that Init writes for
+// m, whose tables d recorded at their defaults while m was built: a header
+// naming the module and, for every check in the module's order, its summary as
+// a comment above a table that enables it and sets each setting the check
+// bound at its default, after the setting's description as a comment. A
+// module that bound hook settings then gets a [hooks] table that sets each
+// setting the same way, with each setting that defaults to a non-empty array
+// of tables written last, as one [[hooks.<key>]] block for each element; a
+// module that bound none gets no [hooks] table. The error is non-nil when a
+// table cannot be written (setting.Write, config.Render).
+func template(m modules.Module, d *moduleDefaults) (string, error) {
+	if err := errors.Join(d.errs...); err != nil {
+		return "", err
+	}
 	var b strings.Builder
 	b.WriteString("# " + m.Name)
 	if m.Summary != "" {
@@ -31,14 +36,14 @@ func Template(m modules.Module) (string, error) {
 			fmt.Fprintf(&b, "# %s\n", oneLine(c.Summary))
 		}
 		fmt.Fprintf(&b, "[checks.%s]\nenabled = true\n", c.Name)
-		keys, err := render("check "+c.Name, "checks."+c.Name, c)
+		keys, err := render("check "+c.Name, "checks."+c.Name, d.docs["checks."+c.Name])
 		if err != nil {
 			return "", err
 		}
 		b.WriteString(keys)
 	}
-	if m.Settings != nil {
-		keys, err := render("module "+m.Name, "hooks", m.Settings())
+	if doc, ok := d.docs["hooks"]; ok {
+		keys, err := render("hooks", "hooks", doc)
 		if err != nil {
 			return "", err
 		}
@@ -47,14 +52,10 @@ func Template(m modules.Module) (string, error) {
 	return b.String(), nil
 }
 
-// render returns the TOML of the settings s, at their defaults, of the table
-// named table. It is empty when s binds no key, as for a check made by
-// checksapi.Plain. what names the owner in an error.
-func render(what, table string, s setting.Settings) (string, error) {
-	doc, err := setting.Write(s)
-	if err != nil {
-		return "", fmt.Errorf("%s settings: %w", what, err)
-	}
+// render returns the TOML of doc, the defaults of the table named table. It is
+// empty for a zero doc, as for a check made by checksapi.Plain. what names the
+// owner of the table in an error.
+func render(what, table string, doc setting.Doc) (string, error) {
 	out, err := config.Render(table, doc)
 	if err != nil {
 		return "", fmt.Errorf("%s settings: %w", what, err)

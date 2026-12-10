@@ -18,7 +18,7 @@ var watHookDepsFn = func() hookcmd.Deps {
 	return hookcmd.Deps{
 		Project: project.DefaultDeps(),
 		Config:  config.DefaultDeps(),
-		Modules: compiledModules(),
+		Modules: compiledModules,
 		Stdin:   os.Stdin,
 		Stdout:  stdout,
 		Stderr:  stderr,

@@ -8,10 +8,11 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Checks returns the checks of the docs module, in the order they run.
-func Checks() []checksapi.Check {
+// checks returns the checks of the docs module, in the order they run. They take no settings.
+func checks(setting.Source) []checksapi.Check {
 	return []checksapi.Check{
 		checksapi.Plain("links", "Relative links in Markdown files point to files of the repository.", checkLinks),
 	}

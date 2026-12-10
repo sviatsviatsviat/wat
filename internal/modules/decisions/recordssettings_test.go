@@ -11,6 +11,7 @@ import (
 const (
 	outside = "inside the repository"
 	notSub  = "subdirectory"
+	keyDir  = "dir"
 )
 
 func TestRecordsSettings_Read(t *testing.T) {
@@ -30,7 +31,7 @@ func TestRecordsSettings_Read(t *testing.T) {
 		"./":               notSub,
 		"docs/decisions/.": "",
 	} {
-		err := settingtest.Read(&recordsSettings{}, "checks.records", setting.Table{"dir": dir})
+		err := settingtest.Read(&recordsSettings{}, "checks.records", setting.Table{keyDir: dir})
 		switch {
 		case want == "" && err != nil:
 			t.Errorf("dir %q: Read = %v, want nil", dir, err)
@@ -53,7 +54,7 @@ func TestRecordsSettings_Read_defaultsAndTypos(t *testing.T) {
 	if err := settingtest.Read(&s, "checks.records", nil); err != nil || s.Dir != defaultDir {
 		t.Errorf("Read of no table = %+v, %v, want the default dir", s, err)
 	}
-	if err := settingtest.Read(&s, "checks.records", setting.Table{"dir": defaultDir, "directory": "x"}); err == nil || err.Error() != "unknown key checks.records.directory" {
+	if err := settingtest.Read(&s, "checks.records", setting.Table{keyDir: defaultDir, "directory": "x"}); err == nil || err.Error() != "unknown key checks.records.directory" {
 		t.Errorf("Read of a typo = %v, want an unknown key", err)
 	}
 }

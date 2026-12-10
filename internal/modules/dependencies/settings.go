@@ -24,12 +24,9 @@ type settings struct {
 	Manifest []manifestEntry
 }
 
-// NewSettings returns the settings of the dependencies module at their
-// defaults: empty, so the guard has no opinion until a repository names its
-// commands and manifests. It is the Settings function of the module.
-func NewSettings() setting.Settings { return setting.New[settings]() }
-
-// Bind declares the keys of the module's [hooks] table.
+// Bind declares the keys of the module's [hooks] table. The defaults are
+// empty, so the guard has no opinion until a repository names its commands and
+// manifests.
 func (s *settings) Bind(b *setting.Binder) {
 	b.String("cite", &s.Cite, "", "Text the guard's reasons end with, such as the repository rule that asks for approval. Empty adds nothing.")
 	b.Strings("commands", &s.Commands, []string{}, "RE2 patterns of a shell command that adds a dependency.", consent.PatternCheck)

@@ -12,18 +12,16 @@ const (
 	keyGlob     = "glob"
 	keyLine     = "line"
 	keyJSONKeys = "json-keys"
+	keyCommands = "commands"
 )
 
-func TestNewSettings_defaultsAreEmpty(t *testing.T) {
-	defaults := NewSettings().(*settings)
-	if err := settingtest.Read(NewSettings(), "hooks", nil); err != nil {
+func TestSettings_defaultsAreEmpty(t *testing.T) {
+	defaults := settingtest.New[settings]()
+	if err := settingtest.Read(settingtest.New[settings](), "hooks", nil); err != nil {
 		t.Fatalf("Read of no table: %v", err)
 	}
 	if defaults.Cite != "" || len(defaults.Commands) != 0 || len(defaults.Manifest) != 0 {
 		t.Errorf("defaults = %+v, want everything empty", defaults)
-	}
-	if NewSettings().(*settings) == defaults {
-		t.Error("NewSettings returned a shared value")
 	}
 }
 
@@ -42,7 +40,7 @@ func TestSettings_Read(t *testing.T) {
 		wantErr []string
 	}{
 		{name: "the examples", table: manifests(map[string]any{keyGlob: packageJSON, keyJSONKeys: keys}, map[string]any{keyGlob: goModFile, keyLine: goModLine})},
-		{name: "a lookahead is not RE2", table: setting.Table{"commands": []any{`a(?!b)`}}, wantErr: []string{`hooks.commands: bad pattern "a(?!b)"`}},
+		{name: "a lookahead is not RE2", table: setting.Table{keyCommands: []any{`a(?!b)`}}, wantErr: []string{`hooks.commands: bad pattern "a(?!b)"`}},
 		{name: "a manifest without a glob", table: manifests(map[string]any{keyJSONKeys: keys}), wantErr: []string{"hooks.manifest[1].glob: must not be empty"}},
 		{name: "a bad glob", table: manifests(map[string]any{keyGlob: "[", keyJSONKeys: keys}), wantErr: []string{`hooks.manifest[1].glob: bad glob "["`}},
 		{name: "neither json-keys nor line", table: manifests(map[string]any{keyGlob: goModFile}), wantErr: []string{"hooks.manifest[1]: set json-keys or line"}},
@@ -53,11 +51,11 @@ func TestSettings_Read(t *testing.T) {
 		{name: "a typo", table: setting.Table{"command": []any{}}, wantErr: []string{"unknown key hooks.command"}},
 		{
 			name:    "every problem is reported",
-			table:   setting.Table{"commands": []any{"("}, "manifest": []any{map[string]any{keyGlob: goModFile}, map[string]any{keyGlob: "[", keyLine: `(a)`}}},
+			table:   setting.Table{keyCommands: []any{"("}, "manifest": []any{map[string]any{keyGlob: goModFile}, map[string]any{keyGlob: "[", keyLine: `(a)`}}},
 			wantErr: []string{"hooks.commands: bad pattern", "hooks.manifest[1]: set json-keys or line", `hooks.manifest[2].glob: bad glob "["`},
 		},
 	}
 	for _, tt := range tests {
-		consenttest.AssertValidate(t, tt.name, settingtest.Read(NewSettings(), "hooks", tt.table), tt.wantErr)
+		consenttest.AssertValidate(t, tt.name, settingtest.Read(settingtest.New[settings](), "hooks", tt.table), tt.wantErr)
 	}
 }

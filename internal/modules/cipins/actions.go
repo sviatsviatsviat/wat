@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 // workflowsDir is where GitHub reads workflow files.
@@ -25,8 +26,8 @@ var (
 	workflowFile = regexp.MustCompile(`\.ya?ml$`)
 )
 
-// Checks returns the checks of the ci-pins module, in the order they run.
-func Checks() []checksapi.Check {
+// checks returns the checks of the ci-pins module, in the order they run. They take no settings.
+func checks(setting.Source) []checksapi.Check {
 	return []checksapi.Check{
 		checksapi.Plain("actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", checkActions),
 	}

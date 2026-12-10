@@ -9,8 +9,11 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
+	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
@@ -92,7 +95,7 @@ func TestPreToolRun(t *testing.T) {
 	}
 	for _, tt := range preToolCases() {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := preToolRun(current)(context.Background(), fakeEnv{settings: newSettings(t)}, tt.event)
+			got, err := preToolRun(newSettings(t), current)(context.Background(), consenttest.Env{}, tt.event)
 			if err != nil {
 				t.Fatalf("Run: %v", err)
 			}
@@ -114,7 +117,7 @@ func askReason(r *pretool.Result) string {
 func TestPreToolRun_citeEndsTheReason(t *testing.T) {
 	s := newSettings(t)
 	s.Cite = cite
-	got, err := preToolRun(consent.ReadFile)(context.Background(), fakeEnv{settings: s}, bash("npm install lodash"))
+	got, err := preToolRun(s, consent.ReadFile)(context.Background(), consenttest.Env{}, bash("npm install lodash"))
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -139,23 +142,28 @@ func TestPreToolRun_errors(t *testing.T) {
 	failing := func(string, string) (string, error) { return "", boom }
 	event := edit(packageJSON, "a", "b")
 
-	if _, err := preToolRun(failing)(context.Background(), fakeEnv{settings: newSettings(t)}, event); !errors.Is(err, boom) {
+	if _, err := preToolRun(newSettings(t), failing)(context.Background(), consenttest.Env{}, event); !errors.Is(err, boom) {
 		t.Errorf("a manifest that cannot be read: error = %v, want %v", err, boom)
 	}
-	if _, err := preToolRun(failing)(context.Background(), fakeEnv{settings: "not settings"}, event); err == nil {
-		t.Error("settings of another type: error = nil")
-	}
-	if _, err := preToolRun(failing)(context.Background(), fakeEnv{settings: &settings{Commands: []string{"("}}}, event); err == nil {
+	if _, err := preToolRun(&settings{Commands: []string{"("}}, failing)(context.Background(), consenttest.Env{}, event); err == nil {
 		t.Error("a pattern that does not compile: error = nil")
 	}
 	// A guard with nothing to look for reads nothing.
-	if got, err := preToolRun(failing)(context.Background(), fakeEnv{settings: NewSettings()}, event); got != nil || err != nil {
+	if got, err := preToolRun(settingtest.New[settings](), failing)(context.Background(), consenttest.Env{}, event); got != nil || err != nil {
 		t.Errorf("empty settings: result = %+v, error = %v, want no opinion", got, err)
 	}
 }
 
-func TestHooks(t *testing.T) {
-	if got := len(Hooks()); got != 1 {
-		t.Errorf("Hooks returned %d hooks, want 1", got)
+func TestRegister(t *testing.T) {
+	src := &settingtest.Source{Tables: map[string]setting.Table{"hooks": {keyCommands: []any{`^npm install`}}}}
+	m := hooktest.Registered(t, Register, settingtest.Store{moduleName: src})
+	if m.Name != moduleName || len(m.Checks) != 0 || len(m.Hooks) != 1 || len(src.Errs) != 0 {
+		t.Fatalf("module = %+v with errors %v, want the dependencies module with one hook", m, src.Errs)
+	}
+	// The PreTool hook guards with the commands its table set.
+	run := m.Hooks[0].(pretool.Hook).Run
+	got, err := run(context.Background(), consenttest.Env{}, bash("npm install lodash"))
+	if err != nil || askReason(got) == "" {
+		t.Fatalf("Run = %+v, %v, want an ask for the configured command", got, err)
 	}
 }

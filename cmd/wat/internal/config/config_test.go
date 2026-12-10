@@ -20,7 +20,8 @@ import (
 const (
 	enableLabels           = "[checks.labels]\nenabled = true\n"
 	claudePreToolUseTarget = "claude/PreToolUse"
-	docsTOML               = "docs.toml"
+	docsModule             = "docs"
+	docsTOML               = docsModule + ".toml"
 	ghTOML                 = "gh.toml"
 	ghTOMLErrPrefix        = "gh.toml:"
 )
@@ -45,14 +46,15 @@ func optionsOf(t *testing.T, c checksapi.Check) *sampleOptions {
 	return loadedOptions
 }
 
-func testModules() []modules.Module {
+// testModules builds the modules of the tests with the settings of store.
+func testModules(store setting.Store) []modules.Module {
 	return []modules.Module{
 		{
 			Name:   "gh",
-			Checks: []checksapi.Check{checksapi.Plain("pr-title", "", run), checksapi.Plain("labels", "", run), checksapi.New("size", "", runSize)},
+			Checks: []checksapi.Check{checksapi.Plain("pr-title", "", run), checksapi.Plain("labels", "", run), checksapi.New(store.Module("gh"), "size", "", runSize)},
 			Hooks:  []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}},
 		},
-		{Name: "docs", Checks: []checksapi.Check{checksapi.Plain("links", "", run)}, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
+		{Name: docsModule, Checks: []checksapi.Check{checksapi.Plain("links", "", run)}, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
 		{Name: "bare"},
 	}
 }
@@ -309,9 +311,8 @@ func TestLoad_options(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got := cfg.Modules[0].Checks[0]
-		if doc, err := setting.Write(got); err != nil || len(doc.Entries) != 0 || len(doc.Arrays) != 0 || !got.Valid() {
-			t.Fatalf("settings doc = %+v, %v, valid = %t, want no settings and a valid check", doc, err, got.Valid())
+		if got := cfg.Modules[0].Checks[0]; got.Name != "labels" || !got.Valid() {
+			t.Fatalf("check = %+v, want the valid labels check", got)
 		}
 	})
 	t.Run("a disabled check is not enabled whatever its options", func(t *testing.T) {
@@ -335,21 +336,21 @@ func TestLoad_options(t *testing.T) {
 
 func TestLoad_noModules(t *testing.T) {
 	dir := writeFiles(t, map[string]string{ghTOML: ""})
-	_, err := Load(dir, nil, DefaultDeps())
+	_, err := Load(dir, hooktest.Modules(), DefaultDeps())
 	if err == nil || !strings.Contains(err.Error(), "known modules: none") {
 		t.Fatalf("Load error = %v, want unknown module with none known", err)
 	}
 }
 
 func TestLoad_invalidModuleList(t *testing.T) {
-	_, err := Load(t.TempDir(), []modules.Module{{Name: "a"}, {Name: "a"}}, DefaultDeps())
+	_, err := Load(t.TempDir(), hooktest.Modules(modules.Module{Name: "a"}, modules.Module{Name: "a"}), DefaultDeps())
 	if err == nil || !strings.Contains(err.Error(), "invalid module list") {
 		t.Fatalf("Load error = %v, want invalid module list", err)
 	}
 }
 
 func TestLoad_missingDirectory(t *testing.T) {
-	_, err := Load(filepath.Join(t.TempDir(), "absent"), testModules(), DefaultDeps())
+	_, err := Load(filepath.Join(t.TempDir(), "absent"), testModules, DefaultDeps())
 	if err == nil {
 		t.Fatal("Load = nil error, want a read error")
 	}
@@ -359,22 +360,41 @@ func TestLoad_readFileError(t *testing.T) {
 	dir := writeFiles(t, map[string]string{ghTOML: ""})
 	deps := DefaultDeps()
 	deps.ReadFile = func(string) ([]byte, error) { return nil, os.ErrPermission }
-	_, err := Load(dir, testModules(), deps)
+	_, err := Load(dir, testModules, deps)
 	if err == nil || !strings.Contains(err.Error(), ghTOML) {
 		t.Fatalf("Load error = %v, want read error naming gh.toml", err)
 	}
 }
 
-func TestLoad_doesNotRetainModuleList(t *testing.T) {
-	mods := testModules()
-	dir := writeFiles(t, map[string]string{ghTOML: enableLabels})
-	cfg, err := Load(dir, mods, DefaultDeps())
+func TestLoad_knowsEveryModule(t *testing.T) {
+	cfg, err := loadFixture(t, map[string]string{docsTOML: ""})
 	if err != nil {
 		t.Fatal(err)
 	}
-	mods[0].Name = "changed"
-	if cfg.Modules[0].Module.Name != "gh" {
-		t.Fatalf("module name = %q, want gh", cfg.Modules[0].Module.Name)
+	var known []string
+	for _, m := range cfg.Known {
+		known = append(known, m.Name)
+	}
+	if want := []string{"gh", docsModule, "bare"}; !reflect.DeepEqual(known, want) || len(cfg.Modules) != 1 {
+		t.Fatalf("known = %q with %d enabled, want %q with docs alone enabled", known, len(cfg.Modules), want)
+	}
+}
+
+func TestLoad_bindsAModuleWithoutAFileToItsDefaults(t *testing.T) {
+	var got *sampleOptions
+	build := func(store setting.Store) []modules.Module {
+		size := checksapi.New(store.Module("gh"), "size", "", func(_ context.Context, _ *checksapi.Repo, o *sampleOptions) error { got = o; return nil })
+		return []modules.Module{{Name: "gh", Checks: []checksapi.Check{size}}, {Name: docsModule}}
+	}
+	cfg, err := Load(writeFiles(t, map[string]string{docsTOML: ""}), build, DefaultDeps())
+	if err != nil || len(cfg.Modules) != 1 || cfg.Modules[0].Module.Name != docsModule {
+		t.Fatalf("Load = %+v, %v, want docs alone enabled", cfg, err)
+	}
+	if err := cfg.Known[0].Checks[0].Run(context.Background(), checksapi.NewRepo(t.TempDir(), "gh", "size")); err != nil {
+		t.Fatal(err)
+	}
+	if want := (&sampleOptions{Limit: 10, Names: []string{}, Plain: "p"}); !reflect.DeepEqual(got, want) {
+		t.Fatalf("options = %+v, want the defaults %+v", got, want)
 	}
 }
 
@@ -392,7 +412,7 @@ func TestConfig_Targets(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg, err := Load(writeFiles(t, tt.files), testModules(), DefaultDeps())
+			cfg, err := Load(writeFiles(t, tt.files), testModules, DefaultDeps())
 			if err != nil {
 				t.Fatalf("Load: %v", err)
 			}
@@ -409,5 +429,5 @@ func TestConfig_Targets(t *testing.T) {
 
 func loadFixture(t *testing.T, files map[string]string) (*Config, error) {
 	t.Helper()
-	return Load(writeFiles(t, files), testModules(), DefaultDeps())
+	return Load(writeFiles(t, files), testModules, DefaultDeps())
 }

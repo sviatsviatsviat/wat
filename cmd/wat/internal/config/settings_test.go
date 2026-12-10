@@ -30,8 +30,6 @@ func bindSampleRule(b *setting.Binder, r *sampleRule) {
 	b.Int("max", &r.Max, 0, "")
 }
 
-func newSampleSettings() setting.Settings { return setting.New[sampleSettings]() }
-
 // defaultSettings returns the defaults of sampleSettings with each of edit
 // applied.
 func defaultSettings(edit ...func(*sampleSettings)) *sampleSettings {
@@ -42,16 +40,22 @@ func defaultSettings(edit ...func(*sampleSettings)) *sampleSettings {
 	return s
 }
 
-// settingsModules is testModules with hook settings on gh.
-func settingsModules() []modules.Module {
-	mods := testModules()
-	mods[0].Settings = newSampleSettings
-	return mods
+// settingsModules returns the build function of testModules in which gh binds
+// the hook settings s, whose value it sets in *got.
+func settingsModules[S any, P interface {
+	*S
+	setting.Settings
+}](got *P) func(setting.Store) []modules.Module {
+	return func(store setting.Store) []modules.Module {
+		*got = P(new(S))
+		store.Module("gh").Hooks(*got)
+		return testModules(store)
+	}
 }
 
-func loadSettings(t *testing.T, mods []modules.Module, files map[string]string) (*Config, error) {
+func loadSettings(t *testing.T, build func(setting.Store) []modules.Module, files map[string]string) (*Config, error) {
 	t.Helper()
-	return Load(writeFiles(t, files), mods, DefaultDeps())
+	return Load(writeFiles(t, files), build, DefaultDeps())
 }
 
 func TestLoad_settings(t *testing.T) {
@@ -76,55 +80,49 @@ func TestLoad_settings(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg, err := loadSettings(t, settingsModules(), map[string]string{ghTOML: tt.file})
-			if err != nil {
+			var got *sampleSettings
+			if _, err := loadSettings(t, settingsModules(&got), map[string]string{ghTOML: tt.file}); err != nil {
 				t.Fatalf("Load: %v", err)
 			}
-			if got := cfg.Modules[0].Settings; !reflect.DeepEqual(got, tt.want) {
-				t.Fatalf("Settings = %+v, want %+v", got, tt.want)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("settings = %+v, want %+v", got, tt.want)
 			}
 		})
 	}
 
-	t.Run("a module without Settings has none", func(t *testing.T) {
-		cfg, err := loadSettings(t, settingsModules(), map[string]string{docsTOML: ""})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := cfg.Modules[0].Settings; got != nil {
-			t.Fatalf("Settings = %+v, want nil", got)
-		}
-	})
 	t.Run("each load starts from fresh defaults", func(t *testing.T) {
-		files := map[string]string{ghTOML: ""}
-		first, _ := loadSettings(t, settingsModules(), files)
-		second, _ := loadSettings(t, settingsModules(), files)
-		if first.Modules[0].Settings == second.Modules[0].Settings {
-			t.Fatal("two loads share one settings value")
+		files := map[string]string{ghTOML: "[hooks]\nmode = \"strict\"\n"}
+		var first, second *sampleSettings
+		_, _ = loadSettings(t, settingsModules(&first), files)
+		_, _ = loadSettings(t, settingsModules(&second), map[string]string{ghTOML: ""})
+		if first == second || second.Mode != "lax" {
+			t.Fatalf("second load = %+v, want fresh defaults", second)
 		}
 	})
 }
 
 func TestLoad_settingsErrors(t *testing.T) {
-	badDefaults := settingsModules()
-	badDefaults[0].Settings = func() setting.Settings { return setting.New[bogusDefaults]() }
+	var sample *sampleSettings
+	var bogus *bogusDefaults
+	badDefaults := settingsModules(&bogus)
 	tests := []struct {
 		name string
-		mods []modules.Module
+		mods func(setting.Store) []modules.Module
 		file string
 		want []string
 	}{
-		{name: "key misspelled", mods: settingsModules(), file: hooksHeader + "mod = \"x\"\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.mod"}},
-		{name: "key misspelled in case", mods: settingsModules(), file: hooksHeader + "Mode = \"x\"\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.Mode"}},
-		{name: "hooks table spelled with a capital", mods: settingsModules(), file: "[Hooks]\nmode = \"x\"\n", want: []string{ghTOMLErrPrefix, "unknown key Hooks"}},
-		{name: "key misspelled in an array of tables", mods: settingsModules(), file: "[[hooks.rules]]\nname = \"a\"\nmx = 2\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.rules[1].mx"}},
-		{name: "key misspelled in a later array element", mods: settingsModules(), file: "[[hooks.rules]]\nname = \"a\"\n[[hooks.rules]]\nNAME = \"b\"\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.rules[2].NAME"}},
-		{name: "wrong type", mods: settingsModules(), file: hooksHeader + "mode = 3\n", want: []string{ghTOMLErrPrefix, "hooks.mode: want a string, got an integer"}},
-		{name: "rejected by a check", mods: settingsModules(), file: hooksHeader + "mode = \"bogus\"\n", want: []string{ghTOMLErrPrefix, errModeBogus}},
+		{name: "key misspelled", mods: settingsModules(&sample), file: hooksHeader + "mod = \"x\"\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.mod"}},
+		{name: "key misspelled in case", mods: settingsModules(&sample), file: hooksHeader + "Mode = \"x\"\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.Mode"}},
+		{name: "hooks table spelled with a capital", mods: settingsModules(&sample), file: "[Hooks]\nmode = \"x\"\n", want: []string{ghTOMLErrPrefix, "unknown key Hooks"}},
+		{name: "key misspelled in an array of tables", mods: settingsModules(&sample), file: "[[hooks.rules]]\nname = \"a\"\nmx = 2\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.rules[1].mx"}},
+		{name: "key misspelled in a later array element", mods: settingsModules(&sample), file: "[[hooks.rules]]\nname = \"a\"\n[[hooks.rules]]\nNAME = \"b\"\n", want: []string{ghTOMLErrPrefix, "unknown key hooks.rules[2].NAME"}},
+		{name: "hooks is not a table", mods: settingsModules(&sample), file: "hooks = 3\n", want: []string{ghTOMLErrPrefix, "hooks: want a table, got an integer"}},
+		{name: "wrong type", mods: settingsModules(&sample), file: hooksHeader + "mode = 3\n", want: []string{ghTOMLErrPrefix, "hooks.mode: want a string, got an integer"}},
+		{name: "rejected by a check", mods: settingsModules(&sample), file: hooksHeader + "mode = \"bogus\"\n", want: []string{ghTOMLErrPrefix, errModeBogus}},
 		{name: "defaults rejected by a check", mods: badDefaults, file: "", want: []string{ghTOMLErrPrefix, errModeBogus}},
 		{
 			name: "settings problems are collected with the checks'",
-			mods: settingsModules(),
+			mods: settingsModules(&sample),
 			file: "[checks.labels]\n" + hooksHeader + "mode = \"bogus\"\n",
 			want: []string{`checks.labels: enabled is required; ` + errModeBogus},
 		},
@@ -146,7 +144,7 @@ func TestLoad_settingsErrors(t *testing.T) {
 
 func TestLoad_hooksTableWithoutSettings(t *testing.T) {
 	for _, file := range []string{hooksHeader, "[hooks.guard]\nenabled = true\n", "[[hooks.guard]]\n"} {
-		_, err := loadSettings(t, testModules(), map[string]string{ghTOML: file})
+		_, err := loadSettings(t, testModules, map[string]string{ghTOML: file})
 		if err == nil || !strings.Contains(err.Error(), unknownHooks) {
 			t.Fatalf("Load(%q) error = %v, want %q", file, err, unknownHooks)
 		}
@@ -155,9 +153,10 @@ func TestLoad_hooksTableWithoutSettings(t *testing.T) {
 
 type nestedLimit struct{ Glob, Compare string }
 
-func nestedModules() []modules.Module {
-	mods := testModules()
-	mods[0].Checks = append(mods[0].Checks, checksapi.New("nested", "", func(context.Context, *checksapi.Repo, *nestedOptions) error { return nil }))
+// nestedModules builds testModules with a check of nestedOptions added to gh.
+func nestedModules(store setting.Store) []modules.Module {
+	mods := testModules(store)
+	mods[0].Checks = append(mods[0].Checks, checksapi.New(store.Module("gh"), "nested", "", func(context.Context, *checksapi.Repo, *nestedOptions) error { return nil }))
 	return mods
 }
 
@@ -169,7 +168,7 @@ func TestLoad_nestedOptionKeys(t *testing.T) {
 		head + "rules = [{ glob = \"a\" }]\n",
 	}
 	for _, file := range valid {
-		if _, err := loadSettings(t, nestedModules(), map[string]string{ghTOML: file}); err != nil {
+		if _, err := loadSettings(t, nestedModules, map[string]string{ghTOML: file}); err != nil {
 			t.Errorf("Load(%q): %v", file, err)
 		}
 	}
@@ -185,7 +184,7 @@ func TestLoad_nestedOptionKeys(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := loadSettings(t, nestedModules(), map[string]string{ghTOML: tt.file})
+			_, err := loadSettings(t, nestedModules, map[string]string{ghTOML: tt.file})
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("Load error = %v, want %q", err, tt.want)
 			}

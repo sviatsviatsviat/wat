@@ -5,26 +5,26 @@
 ## Dependency direction
 
 ```text
-cmd/wat
+cmd/wat                         (the composition root)
   -> cmd/wat/internal/*
+  -> internal/modules/<module>, internal/hookapis/<agent>/portable  (each registered by its Register)
   -> internal/**                (nothing in internal imports cmd)
   -> the standard library       (and Kong, in cmd/wat only, and the TOML parser, in cmd/wat/internal/config only)
 
 cmd/wat/internal/config, cmd/wat/internal/initproj
-  -> internal/setting             (config parses into a setting.Table and renders a setting.Doc)
+  -> internal/setting             (each implements a setting.Store: config reads the files, initproj records the defaults)
 
 cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
   -> cmd/wat/internal/config
   -> internal/modules, internal/hookapis/common
 
 internal/modules
-  -> internal/modules/<module>  (the checks and hooks of one module)
   -> internal/checksapi
   -> internal/setting
   -> internal/hookapis/common
-  -> internal/hookapis/portable/<event>
 
 internal/modules/<module>
+  -> internal/modules             (the Registry its Register adds the module to)
   -> internal/checksapi
   -> internal/setting             (the settings a check or the module's hooks bind)
   -> internal/hookapis/common, internal/hookapis/portable/<event>
@@ -56,7 +56,7 @@ The third-party runtime dependencies are the TOML parser, imported by `cmd/wat/i
 
 ### `cmd/wat`
 
-The command root owns argument parsing, help text, and process exit codes. Behavior lives in focused `cmd/wat/internal` packages, each described by its own package documentation, with filesystem, environment, process, and I/O dependencies injected so it can be tested without mutating the developer's machine. `config` loads and validates `.wat/*.toml` and yields the hooks of the enabled modules; `hookcmd` (`wat hook`), `checkrun` (`wat check`), `installcfg` (`wat install`), `doctor` and `initproj` (`wat init`) work from that configuration and the module list; `hostconfig` and `paths` describe the agents' native config files.
+The command root owns argument parsing, help text, and process exit codes, and it is the composition root: it creates the agents' `common.Registry` and the `modules.Registry`, and calls the `Register` of each agent and module it compiles in, handing each module the `setting.Store` it binds its settings from ([ADR-0002](decisions/0002-inject-settings-agents-and-modules-from-the-composition-root.md)). It knows no agent's protocol and no module's settings. Behavior lives in focused `cmd/wat/internal` packages, each described by its own package documentation, with filesystem, environment, process, and I/O dependencies injected so it can be tested without mutating the developer's machine. `config` loads `.wat/*.toml`, builds the modules with a `setting.Store` of those files and validates the files against them, and yields the hooks of the enabled modules; `hookcmd` (`wat hook`), `checkrun` (`wat check`), `installcfg` (`wat install`), `doctor` and `initproj` (`wat init`) work from that configuration and the module list; `hostconfig` and `paths` describe the agents' native config files.
 
 ### `e2e`
 
@@ -64,7 +64,7 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 
 ### `cmd/wat/internal/dispatch`
 
-`dispatch` is the process boundary of `wat hook`: for one agent and native event it selects the hooks of the enabled modules that target it, in module and hook order, decodes the payload once, invokes each hook with its module's `common.Env`, folds the outputs and encodes once. The package documentation describes the cycle and the merge order. The same `common.Target` lists that it selects by are what `wat install` and `wat doctor` read through `config.Config`, so which events are installed is never maintained in a separate CLI table.
+`dispatch` is the process boundary of `wat hook`: for one agent and native event it selects the hooks of the enabled modules that target it, in module and hook order, decodes the payload once, invokes each hook with the repository's `common.Env`, folds the outputs and encodes once. The package documentation describes the cycle and the merge order. The same `common.Target` lists that it selects by are what `wat install` and `wat doctor` read through `config.Config`, so which events are installed is never maintained in a separate CLI table.
 
 ### Per-agent packages
 
@@ -80,7 +80,7 @@ Wire fields and native concepts shared by several events stay in the owning agen
 
 ### `internal/hookapis/portable`
 
-Portable owns the normalized hook model and how compiled-in modules adopt it. Each agent's adapter owns the mapping between portable events and its native protocol. The CLI resolves portable hooks to native targets before validation, installation, or dispatch.
+Portable owns the normalized hook model and how compiled-in modules adopt it. Each agent's adapter owns the mapping between portable events and its native protocol, and its `Register` adds the agent's manifest to the `common.Registry` that the composition root creates. The `modules.Registry` resolves a module's portable hooks to native targets with that registry when the module registers, before validation, installation, or dispatch.
 
 Canonical tool names and typed portable inputs live in `internal/hookapis/portable/tools`. Native names are always preserved on `ToolCall.Native`; normalization must not discard protocol information.
 
@@ -88,15 +88,15 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/setting`
 
-`internal/setting` is the contract between a settings struct and the configuration: a check, or a module for its hooks, owns the mapping of its struct to its TOML table through the struct's `Bind`, so the loader knows no field, and only `cmd/wat/internal/config` converts between TOML text and the package's `Table` and `Doc`. `go doc ./internal/setting` describes the bindings and modes.
+`internal/setting` is the contract between a settings struct and the configuration: a check, or a module for its hooks, owns the mapping of its struct to its TOML table through the struct's `Bind`, so the loader knows no field, and only `cmd/wat/internal/config` converts between TOML text and the package's `Table` and `Doc`. A module binds its tables through the `Source` of its file, which the composition root's `Store` supplies, while it builds its checks and hooks, and hands them the bound values. `go doc ./internal/setting` describes the bindings and modes.
 
 ### `internal/modules` and `internal/checksapi`
 
-`internal/modules` defines a module, validates the module list, lists the modules compiled into wat and resolves their portable hooks. Each module's checks and hooks live in its own package, `internal/modules/<module>`, which `modules.All` lists with the module's name and summary; a module package does not import `internal/modules`, so the list can import every module. Project configuration selects the enabled modules and checks. `internal/checksapi` defines checks, findings and the `Repo` a check inspects; a check with settings is made by `checksapi.New` with its settings type, so the check's code receives typed settings without a cast, and a module's hooks read theirs with `common.SettingsOf`, the one cast of hook settings. A check can report violations while completing successfully. An execution error means the check could not finish.
+`internal/modules` defines a module, validates the module list and owns the `Registry` the modules are collected in. Each module's checks and hooks live in its own package, `internal/modules/<module>`, whose `Register` adds the module with its name, summary and builders through `Registry.Add`, which scopes the settings store to the module's file and adopts its portable hooks, so that shape lives once. Project configuration selects the enabled modules and checks. `internal/checksapi` defines checks, findings and the `Repo` a check inspects; a check with settings is made by `checksapi.New` from the module's `setting.Source` and its settings type, and a module's hooks get theirs from `modules.BindHooks`, so neither casts its settings. A check can report violations while completing successfully. An execution error means the check could not finish.
 
 ### `internal/hookapis/common`
 
-`common` is the protocol machinery the native agent packages share, and the hook contracts (`Hook`, `Env`, `Group`, `Manifest`) that modules, agents and portable all use. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
+`common` is the protocol machinery the native agent packages share, and the hook contracts (`Hook`, `Env`, `Group`, `Manifest`, and the `Registry` of the agents' manifests) that modules, agents and portable all use. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
 
 ## Architectural invariants
 
@@ -109,5 +109,6 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 - `internal/setting` imports only the standard library and uses no reflection: only a settings struct's `Bind` maps a key to a field, and no struct tag does.
 - Portable APIs expose only behavior all three agents can represent.
 - An exported name has a use in non-test code, which `deadexport` in `scripts/check.sh` enforces.
-- Package initialization has no external side effects.
+- Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's and module's `Register`.
+- A check or hook gets its settings only as a typed value its module bound through the `setting.Source` it was given; `common.Env` carries no settings.
 - Merge helpers do not mutate caller-owned maps or slices.

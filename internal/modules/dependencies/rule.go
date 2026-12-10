@@ -22,28 +22,6 @@ type rule struct {
 	manifests []manifest
 }
 
-// newRule compiles s, whose patterns the checks of its Bind accepted when
-// setting.Read loaded it. It fails for a pattern that is not RE2, so settings
-// that were not read through Bind are an error, not a rule that quietly
-// matches nothing.
-func newRule(s *settings) (*rule, error) {
-	commands, err := consent.CompileAll(s.Commands)
-	if err != nil {
-		return nil, err
-	}
-	r := &rule{commands: commands}
-	for _, e := range s.Manifest {
-		m := manifest{glob: e.Glob, keys: e.JSONKeys}
-		if e.Line != "" {
-			if m.line, err = regexp.Compile(e.Line); err != nil {
-				return nil, fmt.Errorf("line %q: %w", e.Line, err)
-			}
-		}
-		r.manifests = append(r.manifests, m)
-	}
-	return r, nil
-}
-
 // empty reports whether the rule can never find anything. The guard then has
 // no opinion and reads no file.
 func (r *rule) empty() bool {

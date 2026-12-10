@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 )
@@ -10,10 +11,11 @@ import (
 // supply their own modules and file system.
 type initDeps struct {
 	initproj.Deps
-	// Modules is every module wat knows; init writes a file for each.
-	Modules []modules.Module
+	// Modules builds every module wat knows with the settings of the
+	// setting.Store it is given; init writes a file for each.
+	Modules func(setting.Store) []modules.Module
 }
 
 var watInitDepsFn = func() initDeps {
-	return initDeps{Deps: initproj.DefaultDeps(), Modules: compiledModules()}
+	return initDeps{Deps: initproj.DefaultDeps(), Modules: compiledModules}
 }

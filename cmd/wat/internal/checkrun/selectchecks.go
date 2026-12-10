@@ -10,16 +10,16 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
-// selectChecks resolves args against the enabled checks of cfg. all lists
-// every module wat knows so that an argument for a module the repository has
-// not enabled gets a message that says so.
-func selectChecks(cfg *config.Config, all []modules.Module, args []string) ([]selection, error) {
+// selectChecks resolves args against the enabled checks of cfg. An argument
+// for a module that cfg knows but the repository has not enabled gets a
+// message that says so.
+func selectChecks(cfg *config.Config, args []string) ([]selection, error) {
 	enabled := make(map[string]config.Enabled, len(cfg.Modules))
 	for _, m := range cfg.Modules {
 		enabled[m.Module.Name] = m
 	}
-	known := make(map[string]modules.Module, len(all))
-	for _, m := range all {
+	known := make(map[string]modules.Module, len(cfg.Known))
+	for _, m := range cfg.Known {
 		known[m.Name] = m
 	}
 

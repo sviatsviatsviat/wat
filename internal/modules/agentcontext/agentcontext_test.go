@@ -8,7 +8,8 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
@@ -28,12 +29,16 @@ func runCheck(t *testing.T, checkName string, run func(context.Context, *checksa
 	return repo.Findings()
 }
 
-func TestChecks(t *testing.T) {
+func TestRegister(t *testing.T) {
+	m := hooktest.Registered(t, Register, settingtest.Store{})
+	if m.Name != moduleName || len(m.Hooks) != 0 {
+		t.Fatalf("module = %+v, want the agent-context module without hooks", m)
+	}
 	var names []string
-	for _, c := range Checks() {
+	for _, c := range m.Checks {
 		names = append(names, c.Name)
-		if doc, err := setting.Write(c); !c.Valid() || c.Summary == "" || err != nil || len(doc.Entries) != 0 || len(doc.Arrays) != 0 {
-			t.Errorf("check %q: valid = %t, Summary = %q, settings doc = %+v, %v, want a summary and no settings", c.Name, c.Valid(), c.Summary, doc, err)
+		if !c.Valid() || c.Summary == "" {
+			t.Errorf("check %q: valid = %t, Summary = %q, want a summary", c.Name, c.Valid(), c.Summary)
 		}
 	}
 	if want := []string{importCheck, "skills"}; !reflect.DeepEqual(names, want) {

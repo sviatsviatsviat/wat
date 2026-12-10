@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/modules"
-
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
@@ -137,8 +135,7 @@ func targetNamed(t *testing.T, targets []common.Target, native string) common.Ta
 }
 
 func resolve(h common.Hook, manifests ...common.Manifest) common.Hook {
-	mods := modules.Resolve([]modules.Module{{Name: "t", Hooks: []common.Hook{h}}}, manifests...)
-	return mods[0].Hooks[0]
+	return Agents(manifests...).Adopt(h)
 }
 
 func decode(t *testing.T, c nativeCase) common.Event {

@@ -5,17 +5,12 @@ import (
 	"fmt"
 )
 
-// Env is what wat gives a hook while it runs: the repository it guards and the
-// settings of its own module.
+// Env is what wat gives a hook while it runs: the repository it guards. A
+// hook's settings are not part of it: the module binds them when it builds the
+// hook and hands them to it.
 type Env interface {
 	// Root is the absolute path of the directory that contains .wat/.
 	Root() string
-	// Settings is the module's hook settings as the repository configured them:
-	// the value Module.Settings returned, with the keys of the module file's
-	// [hooks] table read into it. It is nil when the module takes none. All
-	// of the module's hooks share the value, so a hook must not modify it. A hook
-	// reads it with SettingsOf, which names the type.
-	Settings() any
 }
 
 // Hook is an entrypoint of a module that wat invokes for native agent events.
@@ -64,8 +59,9 @@ func (g Group) Invoke(ctx context.Context, env Env, t Target, ev Event) (Output,
 	return nil, fmt.Errorf("no hook handles %s %s", t.Agent, t.Event)
 }
 
-// Manifest is how one agent adopts portable hooks. Each agent declares its own,
-// and wat consults it to resolve the portable hooks of modules.
+// Manifest is how one agent adopts portable hooks. Each agent declares its own
+// and adds it to the Registry that wat resolves the portable hooks of modules
+// with.
 type Manifest interface {
 	// Adopt returns the native hook of the agent that runs h. It returns false
 	// when h is nil, already native, or unsupported by the agent.

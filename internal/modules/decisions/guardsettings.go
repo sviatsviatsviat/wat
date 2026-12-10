@@ -24,12 +24,8 @@ type guardSettings struct {
 	Cite string
 }
 
-// NewSettings returns the settings of the decisions module at their defaults:
-// the records of docs/decisions that the main branch holds. It is the
-// Settings function of the module.
-func NewSettings() setting.Settings { return setting.New[guardSettings]() }
-
-// Bind declares the keys of the module's [hooks] table.
+// Bind declares the keys of the module's [hooks] table. The defaults guard the
+// records of docs/decisions that the main branch holds.
 func (s *guardSettings) Bind(b *setting.Binder) {
 	b.String("base", &s.Base, "main", "The branch whose decision records are accepted.", setting.NotEmpty)
 	b.Strings("records", &s.Records, []string{defaultDir + "/*.md"}, "Globs of the decision records; empty switches the guard off.", consent.GlobCheck)

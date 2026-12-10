@@ -3,6 +3,7 @@
 // into the normalized event, and the Output functions turn a portable result into
 // the native output of an event, and one constructor per portable event builds
 // the native hook with internal/hookapis/portable/adapt. Manifest says which portable
-// hooks the agent adopts, for modules.Resolve. Nothing else in this agent's packages imports
-// portable.
+// hooks the agent adopts, and Register adds it to the Registry that the
+// composition root resolves the portable hooks of modules with
+// (modules.Registry). Nothing else in this agent's packages imports portable.
 package portable
