@@ -5,14 +5,16 @@ import "slices"
 // dominators returns, for each node, the nearest node that every use of it goes
 // through. A node without one, because it is used from several places or from
 // outside the units, maps to the returned root. A node that only a cycle uses is
-// left out.
+// left out. A type with methods is an entry of its own, since it is never part
+// of another unit: what several such types use is private to none of them, nor
+// to whatever holds the types.
 //
 // It is the iterative algorithm of Cooper, Harvey and Kennedy over the uses,
 // with a root that uses every node nothing else holds.
 func dominators(nodes []*node) (idom map[*node]*node, root *node) {
 	root = &node{}
 	for _, n := range nodes {
-		if n.used || len(n.users) == 0 {
+		if n.used || n.methods || len(n.users) == 0 {
 			root.uses = append(root.uses, n)
 		}
 	}
