@@ -83,7 +83,7 @@ func TestRunInit_usageErrors(t *testing.T) {
 		wantStderr string
 	}{
 		{name: "too many arguments", args: []string{cmdInit, "a", "b"}, wantStderr: "unexpected argument b"},
-		{name: "removed flag", args: []string{cmdInit, "--force"}, wantStderr: "wat init:"},
+		{name: "removed flag", args: []string{cmdInit, "--force"}, wantStderr: "wat: error: unknown flag --force"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -23,7 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
-- **Breaking:** long flags need two dashes: write `--agent`, `--event`, `--fail-closed`, and `--wat-path`, not their single-dash forms. `wat install`, `wat doctor` and `wat version` now reject arguments they used to ignore, with exit 1. Help for `wat` and for each command has a new layout (`wat --help`, `wat <command> --help`, or `-h`), and invalid usage is reported with new messages, still on stderr with exit 1.
+- **Breaking:** long flags need two dashes: write `--agent`, `--event`, `--fail-closed`, and `--wat-path`, not their single-dash forms. `wat install`, `wat doctor` and `wat version` now reject arguments they used to ignore, with exit 1. Help for `wat` and for each command has a new layout (`wat --help`, `wat <command> --help`, or `-h`), and invalid usage is reported as `wat: error: <problem>` on stderr, without the usage text, and still exits 1.
 - **Breaking:** the root `--version` flag is gone; run `wat version`.
 - **Breaking:** `wat init` writes a `.wat/<module>.toml` for every module compiled into wat, enabling all of the module's checks with their summaries as comments and their options at the defaults; its hooks are active whenever the file exists. It never overwrites an existing file, reports each path as created or kept, and its `--force` flag is gone.
 - **Breaking:** `wat install` derives the events to install from the hooks of the enabled modules, without building anything, and writes `wat hook --agent <agent> --event <event>` commands.

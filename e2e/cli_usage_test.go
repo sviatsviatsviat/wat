@@ -88,7 +88,7 @@ var usageCases = []usageCase{
 		args:       nil,
 		wantErr:    true,
 		wantCode:   1,
-		wantOutput: "Usage:",
+		wantOutput: "expected one of",
 	},
 	{
 		name:       "unknown_command",
