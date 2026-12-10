@@ -3,10 +3,13 @@ package checkrun
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 // Run executes wat check. args are the selections: "module" selects the
@@ -89,4 +92,60 @@ func formatFinding(f checksapi.Finding) string {
 		return fmt.Sprintf("%s/%s: %s", f.Module, f.Check, f.Message)
 	}
 	return fmt.Sprintf("%s/%s: %s: %s", f.Module, f.Check, f.Where, f.Message)
+}
+
+// selectChecks resolves args against the enabled checks of cfg. An argument
+// for a module or check that cfg knows but the repository has not enabled gets
+// a message that says so.
+func selectChecks(cfg *config.Config, args []string) ([]selection, error) {
+	byName := make(map[string]modules.Module, len(cfg.Modules))
+	for _, m := range cfg.Modules {
+		byName[m.Name] = m
+	}
+
+	wholeModule := map[string]bool{}
+	wantedChecks := map[string]map[string]bool{}
+	for _, arg := range args {
+		modName, checkName, hasCheck := strings.Cut(arg, "/")
+		if modName == "" || (hasCheck && checkName == "") || strings.Contains(checkName, "/") {
+			return nil, fmt.Errorf("invalid argument %q: want module or module/check", arg)
+		}
+		m, ok := byName[modName]
+		if !ok {
+			return nil, fmt.Errorf("unknown module %q", modName)
+		}
+		if !m.Enabled() {
+			return nil, fmt.Errorf("module %q is not enabled: create .wat/%s%s", modName, modName, config.Ext)
+		}
+		if !hasCheck {
+			wholeModule[modName] = true
+			continue
+		}
+		i := slices.IndexFunc(m.Checks, func(c checksapi.Check) bool { return c.Name == checkName })
+		if i < 0 {
+			return nil, fmt.Errorf("module %q has no check %q", modName, checkName)
+		}
+		if !m.Checks[i].Enabled() {
+			return nil, fmt.Errorf("check %s/%s is not enabled in .wat/%s%s", modName, checkName, modName, config.Ext)
+		}
+		if wantedChecks[modName] == nil {
+			wantedChecks[modName] = map[string]bool{}
+		}
+		wantedChecks[modName][checkName] = true
+	}
+
+	var out []selection
+	for _, m := range cfg.Modules {
+		for _, c := range m.Checks {
+			if c.Enabled() && (len(args) == 0 || wholeModule[m.Name] || wantedChecks[m.Name][c.Name]) {
+				out = append(out, selection{module: m.Name, check: c})
+			}
+		}
+	}
+	return out, nil
+}
+
+type selection struct {
+	module string
+	check  checksapi.Check
 }

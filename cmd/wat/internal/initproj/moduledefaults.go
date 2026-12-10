@@ -16,6 +16,12 @@ type moduleDefaults struct {
 	errs []error
 }
 
+// Enabled reports true: the file wat init writes enables the module.
+func (*moduleDefaults) Enabled() bool { return true }
+
+// CheckEnabled reports true: the file enables every check.
+func (*moduleDefaults) CheckEnabled(string) bool { return true }
+
 // Check records the defaults of the [checks.<name>] table in s.
 func (d *moduleDefaults) Check(name string, s setting.Settings) {
 	d.record(fmt.Sprintf("checks.%s", name), fmt.Sprintf("check %s", name), s)

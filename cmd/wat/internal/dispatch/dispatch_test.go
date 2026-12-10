@@ -39,10 +39,10 @@ func hook(name string, run func(context.Context, common.Env, common.Event) (comm
 	return fakeHook{name: name, targets: []common.Target{target(fakeAgent, testEventName)}, run: run}
 }
 
-func cfg(mods ...config.Enabled) *config.Config { return &config.Config{Modules: mods} }
+func cfg(mods ...modules.Module) *config.Config { return &config.Config{Modules: mods} }
 
-func enabled(name string, hooks ...common.Hook) config.Enabled {
-	return config.Enabled{Module: modules.Module{Name: name, Hooks: hooks}}
+func enabled(name string, hooks ...common.Hook) modules.Module {
+	return modules.Module{Name: name, Hooks: hooks}
 }
 
 type result struct {

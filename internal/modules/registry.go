@@ -31,19 +31,31 @@ func NewRegistry(agents *common.Registry) *Registry {
 // hooks. Each hook that an agent adopts is replaced by the common.Group of its
 // native hooks, in the order the agents were added; a hook no agent adopts is
 // kept: a native hook as it is, and a portable hook then targets no native
-// event, which Validate rejects.
+// event, so wat never selects or installs it; the test of the compiled modules
+// (hooktest.Validate) rejects it. The module captures which of its checks and
+// hooks src switches on: a check that is not enabled does nothing when run,
+// and a module that is not enabled has no Hooks, so callers use every module
+// as it is.
 func (r *Registry) Add(store setting.Store, name, summary string, checks func(setting.Source) []checksapi.Check, hooks func(setting.Source) []common.Hook) {
 	src := store.Module(name)
-	m := Module{Name: name, Summary: summary}
+	on := src.Enabled()
+	m := Module{Name: name, Summary: summary, off: !on}
 	if checks != nil {
-		m.Checks = checks(src)
+		for _, c := range checks(src) {
+			if !on || !src.CheckEnabled(c.Name) {
+				c = c.Disable()
+			}
+			m.Checks = append(m.Checks, c)
+		}
 	}
 	if hooks != nil {
 		for _, h := range hooks(src) {
 			if native := r.agents.Adopt(h); len(native) != 0 {
 				h = native
 			}
-			m.Hooks = append(m.Hooks, h)
+			if on {
+				m.Hooks = append(m.Hooks, h)
+			}
 		}
 	}
 	r.mods = append(r.mods, m)

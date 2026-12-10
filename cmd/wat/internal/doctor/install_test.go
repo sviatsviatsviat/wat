@@ -317,9 +317,9 @@ func configForEvents(agent string, events ...string) *config.Config {
 	for i, event := range events {
 		targets[i] = common.Target{Agent: agent, Event: event}
 	}
-	return &config.Config{Modules: []config.Enabled{{
-		Module: modules.Module{Name: "demo", Hooks: []common.Hook{targetsHook{targets}}},
-	}}}
+	return &config.Config{Modules: []modules.Module{
+		{Name: "demo", Hooks: []common.Hook{targetsHook{targets}}},
+	}}
 }
 
 func statusCount(results []Result, status Status) int {

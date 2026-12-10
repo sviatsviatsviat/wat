@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
@@ -50,10 +51,26 @@ func Registered(t testing.TB, register func(*modules.Registry, setting.Store), s
 	return mods[0]
 }
 
+// Guarded returns mods as a modules.Registry adds them with store, without
+// agents: each module is enabled as its Source in store says, and its checks
+// and hooks are guarded accordingly. The checks and hooks of mods are the ones
+// the Registry guards, so a test builds them first, with the Source of its
+// module in store when they bind settings.
+func Guarded(store setting.Store, mods ...modules.Module) []modules.Module {
+	r := modules.NewRegistry(&common.Registry{})
+	for _, m := range mods {
+		r.Add(store, m.Name, m.Summary,
+			func(setting.Source) []checksapi.Check { return m.Checks },
+			func(setting.Source) []common.Hook { return m.Hooks })
+	}
+	return r.Modules()
+}
+
 // Modules returns a build function, the kind that config.Load and wat init
-// take, that binds no settings and returns mods.
+// take, that returns mods as Guarded gives them with the store it is called
+// with.
 func Modules(mods ...modules.Module) func(setting.Store) []modules.Module {
-	return func(setting.Store) []modules.Module { return mods }
+	return func(store setting.Store) []modules.Module { return Guarded(store, mods...) }
 }
 
 // Agents returns a Registry of the agents of the manifests, in order.

@@ -43,10 +43,16 @@ func Run(deps Deps, build func(setting.Store) []modules.Module) []Result {
 		})
 	} else {
 		ctx.Config = cfg
+		enabled := 0
+		for _, m := range cfg.Modules {
+			if m.Enabled() {
+				enabled++
+			}
+		}
 		results = append(results, Result{
 			Group:   "config",
 			Status:  Pass,
-			Message: fmt.Sprintf("%d module(s) enabled", len(cfg.Modules)),
+			Message: fmt.Sprintf("%d module(s) enabled", enabled),
 		})
 	}
 	return append(results, Install(deps, ctx)...)

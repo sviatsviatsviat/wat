@@ -41,7 +41,7 @@ type Finding struct {
 // Plain returns the check name without settings: its [checks.<name>] table
 // holds only enabled, and wat calls run with the repository alone. It is the
 // counterpart of New for a check that has nothing to configure. A nil run makes
-// a check that Valid rejects.
+// a check that panics when run.
 func Plain(name, summary string, run func(ctx context.Context, repo *Repo) error) Check {
 	return Check{Name: name, Summary: summary, run: run}
 }

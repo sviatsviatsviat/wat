@@ -11,7 +11,7 @@ type store map[string]*fileSource
 func (s store) Module(name string) setting.Source {
 	src, ok := s[name]
 	if !ok {
-		src = newFileSource(nil)
+		src = newFileSource(nil, false)
 		s[name] = src
 	}
 	return src

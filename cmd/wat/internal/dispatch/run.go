@@ -71,10 +71,10 @@ func selectHooks(req Request) []selected {
 	env := repoEnv{root: req.Root}
 	var out []selected
 	for _, m := range req.Config.Modules {
-		for _, h := range m.Module.Hooks {
+		for _, h := range m.Hooks {
 			for _, t := range h.Targets() {
 				if t.Agent == req.Agent && t.Event == req.Event {
-					out = append(out, selected{module: m.Module.Name, hook: h, target: t, env: env})
+					out = append(out, selected{module: m.Name, hook: h, target: t, env: env})
 					break
 				}
 			}

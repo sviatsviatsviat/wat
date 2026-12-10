@@ -3,7 +3,7 @@ package modules
 import (
 	"context"
 	"fmt"
-	"strings"
+	"reflect"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
@@ -18,77 +18,8 @@ const (
 	stopEvent       = "Stop"
 )
 
-func noop(context.Context, *checksapi.Repo) error { return nil }
-
 func stub() stubHook {
 	return stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "PreToolUse"}}}
-}
-
-func TestValidate(t *testing.T) {
-	tests := []struct {
-		name    string
-		mods    []Module
-		wantErr string
-	}{
-		{name: "empty list", mods: nil},
-		{name: "module without checks", mods: []Module{{Name: "gh"}}},
-		{
-			name: "valid",
-			mods: []Module{
-				{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("pr-title", "", noop), checksapi.Plain("labels", "", noop)}},
-				{Name: "docs", Checks: []checksapi.Check{checksapi.Plain("pr-title", "", noop)}},
-			},
-		},
-		{name: "empty module name", mods: []Module{{Name: ""}}, wantErr: moduleNameError},
-		{name: "uppercase module name", mods: []Module{{Name: "Gh"}}, wantErr: moduleNameError},
-		{name: "slash in module name", mods: []Module{{Name: "a/b"}}, wantErr: moduleNameError},
-		{name: "trailing hyphen", mods: []Module{{Name: "gh-"}}, wantErr: moduleNameError},
-		{name: "duplicate module", mods: []Module{{Name: "gh"}, {Name: "gh"}}, wantErr: `module "gh" is defined more than once`},
-		{
-			name:    "empty check name",
-			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("", "", noop)}}},
-			wantErr: "check name",
-		},
-		{
-			name:    "dot in check name",
-			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("a.b", "", noop)}}},
-			wantErr: "check name",
-		},
-		{
-			name:    "duplicate check",
-			mods:    []Module{{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("x", "", noop), checksapi.Plain("x", "", noop)}}},
-			wantErr: `check "x" is defined more than once`,
-		},
-		{name: "zero check", mods: []Module{{Name: "gh", Checks: []checksapi.Check{{Name: "x"}}}}, wantErr: `check "x" has no run function`},
-		{name: "Plain without run", mods: []Module{{Name: "gh", Checks: []checksapi.Check{checksapi.Plain("x", "", nil)}}}, wantErr: `check "x" has no run function`},
-		{name: "valid hooks", mods: []Module{{Name: "gh", Hooks: []common.Hook{stub(), stub()}}, {Name: "docs", Hooks: []common.Hook{stub()}}}},
-		{
-			name:    "hook without targets",
-			mods:    []Module{{Name: "gh", Hooks: []common.Hook{stub(), stubHook{}}}},
-			wantErr: `hook 2 targets no native event`,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := Validate(tt.mods)
-			if tt.wantErr == "" {
-				if err != nil {
-					t.Fatalf("Validate = %v, want nil", err)
-				}
-				return
-			}
-			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-				t.Fatalf("Validate = %v, want error containing %q", err, tt.wantErr)
-			}
-		})
-	}
-}
-
-func TestValidate_checkWithSettings(t *testing.T) {
-	c := checksapi.New(&settingtest.Source{}, "x", "", func(context.Context, *checksapi.Repo, *noKeys) error { return nil })
-	if err := Validate([]Module{{Name: "gh", Checks: []checksapi.Check{c}}}); err != nil {
-		t.Fatalf("Validate = %v, want a check made by New to be valid", err)
-	}
 }
 
 // hooksOf returns a hooks builder that ignores its Source and returns hooks.
@@ -123,9 +54,6 @@ func TestRegistry_Add(t *testing.T) {
 	}
 	if len(resolved[2].Targets()) != 0 {
 		t.Fatal("a portable hook no agent adopts must target nothing")
-	}
-	if err := Validate(got); err == nil {
-		t.Fatal("Validate accepted a portable hook that no agent adopts")
 	}
 	if got[1].Checks != nil || got[1].Hooks != nil {
 		t.Fatalf("module without builders = %+v", got[1])
@@ -165,5 +93,71 @@ func TestRegistry_Modules_returnsACopy(t *testing.T) {
 	r.Modules()[0].Name = "changed"
 	if got := r.Modules()[0].Name; got != "gh" {
 		t.Fatalf("module name = %q after a caller changed its copy, want gh", got)
+	}
+}
+
+func TestRegistry_Add_guardsTheChecksTheSourceDoesNotEnable(t *testing.T) {
+	tests := []struct {
+		name       string
+		src        *settingtest.Source
+		wantModule bool
+		wantRan    []string
+	}{
+		{name: "enabled module", src: &settingtest.Source{Off: []string{"off"}}, wantModule: true, wantRan: []string{"on"}},
+		{name: "disabled module", src: &settingtest.Source{Disabled: true}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var ran []string
+			check := func(name string) checksapi.Check {
+				return checksapi.Plain(name, "", func(context.Context, *checksapi.Repo) error {
+					ran = append(ran, name)
+					return nil
+				})
+			}
+			r := NewRegistry(&common.Registry{})
+			r.Add(settingtest.Store{"gh": tt.src}, "gh", "", func(setting.Source) []checksapi.Check {
+				return []checksapi.Check{check("on"), check("off")}
+			}, nil)
+			m := r.Modules()[0]
+
+			for _, c := range m.Checks {
+				if err := c.Run(context.Background(), checksapi.NewRepo(t.TempDir(), "gh", c.Name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if m.Enabled() != tt.wantModule || !reflect.DeepEqual(ran, tt.wantRan) {
+				t.Fatalf("Enabled = %t, checks run = %q; want %t and %q", m.Enabled(), ran, tt.wantModule, tt.wantRan)
+			}
+			if got := m.Checks[0].Enabled(); got != tt.wantModule {
+				t.Fatalf("check on Enabled = %t, want %t", got, tt.wantModule)
+			}
+			if m.Checks[1].Enabled() {
+				t.Fatal("check off is enabled, want the check the Source switched off disabled")
+			}
+		})
+	}
+}
+
+func TestRegistry_Add_givesADisabledModuleNoHooks(t *testing.T) {
+	var agents common.Registry
+	agents.Add(stubManifest{claudeAgent, []string{stopEvent}})
+	hooks := hooksOf(portableStub{stopEvent}, stub())
+	tests := []struct {
+		name      string
+		src       *settingtest.Source
+		wantHooks int
+	}{
+		{name: "enabled module", src: &settingtest.Source{}, wantHooks: 2},
+		{name: "disabled module", src: &settingtest.Source{Disabled: true}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := NewRegistry(&agents)
+			r.Add(settingtest.Store{"gh": tt.src}, "gh", "", nil, hooks)
+			if got := len(r.Modules()[0].Hooks); got != tt.wantHooks {
+				t.Fatalf("module has %d hooks, want %d", got, tt.wantHooks)
+			}
+		})
 	}
 }

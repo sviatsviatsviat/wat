@@ -25,14 +25,14 @@ import (
 func ok(context.Context, *checksapi.Repo) error { return nil }
 
 // testModules builds the modules of the tests, whose checks take no settings.
-func testModules(setting.Store) []modules.Module {
-	return []modules.Module{
+func testModules(store setting.Store) []modules.Module {
+	return hooktest.Guarded(store, []modules.Module{
 		{Name: "gh", Summary: "GitHub conventions", Checks: []checksapi.Check{
 			checksapi.Plain("pr-title", "PR titles follow conventional commits", ok),
 			checksapi.Plain("labels", "", ok),
 		}, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}}},
 		{Name: "bare"},
-	}
+	}...)
 }
 
 func TestInit_createsConfigForEveryModule(t *testing.T) {
@@ -86,8 +86,13 @@ func TestInit_generatedFilesLoadWithEveryCheckAndHookEnabled(t *testing.T) {
 	}
 	var enabled []string
 	for _, m := range cfg.Modules {
+		if !m.Enabled() {
+			t.Fatalf("module %s is not enabled", m.Name)
+		}
 		for _, c := range m.Checks {
-			enabled = append(enabled, fmt.Sprintf("%s/%s", m.Module.Name, c.Name))
+			if c.Enabled() {
+				enabled = append(enabled, fmt.Sprintf("%s/%s", m.Name, c.Name))
+			}
 		}
 	}
 	if want := []string{"gh/pr-title", "gh/labels"}; !reflect.DeepEqual(enabled, want) {
@@ -154,13 +159,6 @@ func TestInit_withoutModulesCreatesOnlyTheDirectory(t *testing.T) {
 
 func TestInit_errors(t *testing.T) {
 	boom := errors.New("boom")
-
-	t.Run("invalid module list", func(t *testing.T) {
-		err := Init(t.TempDir(), hooktest.Modules(modules.Module{Name: "Bad Name"}), DefaultDeps(), &bytes.Buffer{})
-		if err == nil || !strings.Contains(err.Error(), "invalid module list") {
-			t.Fatalf("err = %v", err)
-		}
-	})
 
 	t.Run(".wat is a file", func(t *testing.T) {
 		dir := hooktest.ProjectWithConfigFile(t)

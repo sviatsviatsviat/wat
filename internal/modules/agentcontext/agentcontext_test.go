@@ -37,8 +37,8 @@ func TestRegister(t *testing.T) {
 	var names []string
 	for _, c := range m.Checks {
 		names = append(names, c.Name)
-		if !c.Valid() || c.Summary == "" {
-			t.Errorf("check %q: valid = %t, Summary = %q, want a summary", c.Name, c.Valid(), c.Summary)
+		if c.Summary == "" {
+			t.Errorf("check %q has no Summary", c.Name)
 		}
 	}
 	if want := []string{importCheck, "skills"}; !reflect.DeepEqual(names, want) {
