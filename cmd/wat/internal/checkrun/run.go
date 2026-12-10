@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
@@ -19,17 +17,11 @@ import (
 // "module/check: where: message", without "where: " when the finding has no
 // location; each check error is printed to stderr as "module/check: could not check: error".
 func Run(ctx context.Context, args []string, deps Deps) int {
-	root, err := project.ResolveRoot(deps.Project)
-	if err != nil {
-		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", err)
+	if deps.ProjectErr != nil {
+		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", deps.ProjectErr)
 		return ExitError
 	}
-	cfg, err := config.Load(project.Dir(root), deps.Modules, deps.Config)
-	if err != nil {
-		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", err)
-		return ExitError
-	}
-	selected, err := selectChecks(cfg, args)
+	selected, err := selectChecks(deps.Checks, args)
 	if err != nil {
 		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", err)
 		return ExitUsage
@@ -37,7 +29,7 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 
 	var findings, failed bool
 	for _, c := range selected {
-		fs, runErr := RunCheck(ctx, root, c)
+		fs, runErr := RunCheck(ctx, deps.Root, c)
 		for _, f := range fs {
 			findings = true
 			_, _ = fmt.Fprintln(deps.Stdout, formatFinding(f))
@@ -92,37 +84,37 @@ func formatFinding(f checksapi.Finding) string {
 	return fmt.Sprintf("%s: %s: %s", f.Check, f.Where, f.Message)
 }
 
-// selectChecks resolves args against the checks of cfg, which are those of
+// selectChecks resolves args against checks, which are those of
 // the enabled modules, by their names: "module/check" names one check, and
 // "module" every check whose name starts with "module/". A module with no
 // check there gets one message, whether it does not exist, the repository has
 // not enabled it or it has only hooks; a check that its enabled module has but
 // the repository has not enabled gets a message that says so.
-func selectChecks(cfg *config.Config, args []string) ([]checksapi.Check, error) {
+func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
 	wanted := map[string]bool{}
 	for _, arg := range args {
 		modName, checkName, hasCheck := strings.Cut(arg, "/")
 		if modName == "" || (hasCheck && checkName == "") || strings.Contains(checkName, "/") {
 			return nil, fmt.Errorf("invalid argument %q: want module or module/check", arg)
 		}
-		if !slices.ContainsFunc(cfg.Checks, func(c checksapi.Check) bool { return moduleOf(c) == modName }) {
+		if !slices.ContainsFunc(checks, func(c checksapi.Check) bool { return moduleOf(c) == modName }) {
 			return nil, fmt.Errorf("module %q has no enabled checks", modName)
 		}
 		wanted[arg] = true
 		if !hasCheck {
 			continue
 		}
-		i := slices.IndexFunc(cfg.Checks, func(c checksapi.Check) bool { return c.Name == arg })
+		i := slices.IndexFunc(checks, func(c checksapi.Check) bool { return c.Name == arg })
 		if i < 0 {
 			return nil, fmt.Errorf("module %q has no check %q", modName, checkName)
 		}
-		if !cfg.Checks[i].Enabled() {
-			return nil, fmt.Errorf("check %s is not enabled in .wat/%s%s", arg, modName, config.Ext)
+		if !checks[i].Enabled() {
+			return nil, fmt.Errorf("check %s is not enabled in .wat/%s.toml", arg, modName)
 		}
 	}
 
 	var out []checksapi.Check
-	for _, c := range cfg.Checks {
+	for _, c := range checks {
 		if c.Enabled() && (len(args) == 0 || wanted[moduleOf(c)] || wanted[c.Name]) {
 			out = append(out, c)
 		}

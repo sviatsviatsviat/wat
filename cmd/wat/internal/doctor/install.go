@@ -39,8 +39,9 @@ func Install(deps Deps, ctx Context) []Result {
 	configs := paths.All(root)
 	present, statFailures := statConfigs(deps, configs)
 	results = append(results, statFailures...)
+	events := hookconfig.Events(ctx.Hooks)
 	for _, cfg := range configs {
-		expected := ctx.Config.Events(cfg.Agent)
+		expected := events[cfg.Agent]
 		if _, ok := present[cfg.Path]; !ok {
 			if len(expected) > 0 {
 				results = append(results, Result{
@@ -56,7 +57,7 @@ func Install(deps Deps, ctx Context) []Result {
 	}
 
 	results = append(results, disableAllHooks(deps, paths.ConfigPath(sdkclaude.Dialect, root))...)
-	if len(ctx.Config.Targets()) == 0 && FailCount(results) == 0 {
+	if len(events) == 0 && FailCount(results) == 0 {
 		results = append(results, Result{
 			Group:   groupInstall,
 			Status:  Pass,

@@ -31,7 +31,7 @@ func TestRun_invalidUsage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			out, errOut := captureStreams(t)
-			if code := run(tt.args); code != exitUsage {
+			if code := run(tt.args, &cli{}); code != exitUsage {
 				t.Fatalf("exit = %d, want %d", code, exitUsage)
 			}
 			if !strings.Contains(errOut.String(), tt.want) {

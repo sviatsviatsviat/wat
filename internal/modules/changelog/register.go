@@ -6,12 +6,14 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Register adds the checks and hooks of the module to r, with the settings
-// they bind from the module's file, when the repository enables the module,
-// and nothing otherwise.
+// Register declares the module’s config template and adds its runtime entries
+// when the repository enables the module.
 func Register(r *modules.Registry) {
-	r.Module(moduleName, "CHANGELOG.md follows Keep a Changelog.", func(src setting.Source) {
-		r.AddCheck(checksapi.New(src, "format", "CHANGELOG.md follows Keep a Changelog 1.1.0: [Unreleased] first, then releases newest first, each with an entry.", checkFormat))
+	formatSummary := "CHANGELOG.md follows Keep a Changelog 1.1.0: [Unreleased] first, then releases newest first, each with an entry."
+	file := setting.Template{Name: moduleName, Header: "CHANGELOG.md follows Keep a Changelog."}
+	file.Check("format", formatSummary, &formatSettings{})
+	r.Module(file, func(src setting.Source) {
+		r.AddCheck(checksapi.New(src, "format", formatSummary, checkFormat))
 	})
 }
 

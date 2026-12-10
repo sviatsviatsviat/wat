@@ -7,8 +7,11 @@ import (
 )
 
 type installCmd struct {
-	Agent   string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
-	WatPath string `help:"path to wat executable (defaults to resolving wat from PATH)"`
+	deps       installcfg.Deps
+	config     installcfg.Config
+	projectErr error
+	Agent      string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
+	WatPath    string `help:"path to wat executable (defaults to resolving wat from PATH)"`
 }
 
 func (c installCmd) Run() error {
@@ -17,12 +20,13 @@ func (c installCmd) Run() error {
 		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
 		return exitStatus(exitUsage)
 	}
-	deps := watInstallDepsFn()
-	if err := installcfg.Install(installcfg.Config{
-		Agents:  plan,
-		WatPath: c.WatPath,
-		Modules: deps.Modules,
-	}, deps.Deps); err != nil {
+	c.config.Agents = plan
+	c.config.WatPath = c.WatPath
+	if c.projectErr != nil {
+		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", c.projectErr)
+		return exitStatus(exitRuntimeFailure)
+	}
+	if err := installcfg.Install(c.config, c.deps); err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
 		return exitStatus(exitRuntimeFailure)
 	}

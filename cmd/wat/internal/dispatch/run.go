@@ -10,7 +10,7 @@ import (
 )
 
 // Run invokes the enabled hooks whose targets include the Agent and Event of
-// req, in the order of req.Config.Hooks, and returns the process exit code.
+// req, in the order of req.Hooks, and returns the process exit code.
 //
 // When no enabled hook targets the event, Run drains the payload, warns on
 // s.Err and returns 0 without decoding. Otherwise it reads the payload, which
@@ -61,15 +61,11 @@ type selected struct {
 	env    common.Env
 }
 
-// selectHooks returns the enabled hooks of req.Config that target the event of
-// req, with the Env of the repository.
+// selectHooks returns the hooks of req that target its event, with the Env of the repository.
 func selectHooks(req Request) []selected {
-	if req.Config == nil {
-		return nil
-	}
 	env := repoEnv{root: req.Root}
 	var out []selected
-	for _, h := range req.Config.Hooks {
+	for _, h := range req.Hooks {
 		for _, t := range h.Targets() {
 			if t.Agent == req.Agent && t.Event == req.Event {
 				out = append(out, selected{hook: h, target: t, env: env})

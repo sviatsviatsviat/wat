@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"strings"
 	"testing"
@@ -10,10 +9,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 )
 
 const (
@@ -41,22 +36,10 @@ func TestRunCheck_exitCodes(t *testing.T) {
 			}
 			root := hooktest.Project(t, files)
 
-			prevStdout, prevStderr, prevDeps := stdout, stderr, watCheckDepsFn
-			var outBuf, errBuf bytes.Buffer
-			stdout, stderr = &outBuf, &errBuf
-			watCheckDepsFn = func() checkrun.Deps {
-				d := checkrun.Deps{Project: project.DefaultDeps(), Config: config.DefaultDeps(), Modules: hooktest.Build(hooktest.Agents(), mods...), Stdout: stdout, Stderr: stderr}
-				d.Project.Getenv = func(key string) string {
-					if key == project.ProjectDirEnv {
-						return root
-					}
-					return ""
-				}
-				return d
-			}
-			t.Cleanup(func() { stdout, stderr, watCheckDepsFn = prevStdout, prevStderr, prevDeps })
+			outBuf, errBuf := captureStreams(t)
+			commands := fixtureCLI(root, hooktest.Build(hooktest.Agents(), mods...))
 
-			code := run(append([]string{cmdCheck}, tt.args...))
+			code := run(append([]string{cmdCheck}, tt.args...), commands)
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, outBuf.String(), errBuf.String())

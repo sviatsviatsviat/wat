@@ -20,8 +20,6 @@ type Source struct {
 	Off []string
 	// Disabled is true for a module that is not enabled, with all its checks.
 	Disabled bool
-	// Header is the summary that SetConfigHeader recorded last.
-	Header string
 	// Errs collects every problem that a read reported, in order.
 	Errs []error
 }
@@ -36,14 +34,9 @@ func (src *Source) Enabled() bool {
 	return !src.Disabled
 }
 
-// SetConfigHeader records summary in Header.
-func (src *Source) SetConfigHeader(summary string) {
-	src.Header = summary
-}
-
 // Check reads the table at "checks.<name>" into s, unless s is nil, and
 // reports whether the module is enabled and Off omits name.
-func (src *Source) Check(name, _ string, s setting.Settings) bool {
+func (src *Source) Check(name string, s setting.Settings) bool {
 	if s != nil {
 		src.read("checks."+name, s)
 	}

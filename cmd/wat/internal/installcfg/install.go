@@ -10,13 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	sdkcopilot "github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
 	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
@@ -50,23 +46,21 @@ func ParseAgentPlan(s string) (AgentPlan, error) {
 
 // Config holds options for Install.
 type Config struct {
+	// Root is the absolute path of the directory containing .wat/.
+	Root string
+	// Hooks are the enabled hooks that supply the expected native events.
+	// Nil means no managed entries should be installed.
+	Hooks []common.Hook
 	// Agents selects the agent configs to reconcile.
 	Agents AgentPlan
 	// WatPath is the wat executable the installed commands name; empty
 	// resolves wat from PATH.
 	WatPath string
-	// Modules builds every module wat knows with the settings of the
-	// setting.Store it is given. Install registers the native events of the
-	// hooks of those the repository enables.
-	Modules func(setting.Store) *modules.Registry
 }
 
 // Deps holds injectable dependencies for Install.
 type Deps struct {
-	Getwd     func() (string, error)
-	Getenv    func(string) string
 	Stat      func(string) (os.FileInfo, error)
-	ReadDir   func(string) ([]os.DirEntry, error)
 	ReadFile  func(string) ([]byte, error)
 	MkdirAll  func(string, os.FileMode) error
 	WriteFile func(string, []byte, os.FileMode) error
@@ -76,10 +70,7 @@ type Deps struct {
 // DefaultDeps returns production dependencies backed by the OS.
 func DefaultDeps() Deps {
 	return Deps{
-		Getwd:     os.Getwd,
-		Getenv:    os.Getenv,
 		Stat:      os.Stat,
-		ReadDir:   os.ReadDir,
 		ReadFile:  os.ReadFile,
 		MkdirAll:  os.MkdirAll,
 		WriteFile: os.WriteFile,
@@ -88,36 +79,27 @@ func DefaultDeps() Deps {
 }
 
 // Install writes or merges wat-managed hook config entries for the selected
-// agents. The events come from the hooks of the modules that the repository's
-// .wat/ configuration enables; a configuration error is returned unchanged
-// and nothing is written.
+// agents, using the native events that cfg.Hooks target. Existing
+// wat-managed entries for other events are removed.
 func Install(cfg Config, deps Deps) error {
-	root, err := project.ResolveRoot(project.Deps{Getenv: deps.Getenv, Getwd: deps.Getwd, Stat: deps.Stat})
-	if err != nil {
-		return err
-	}
-	loaded, err := config.Load(project.Dir(root), cfg.Modules, config.Deps{ReadDir: deps.ReadDir, ReadFile: deps.ReadFile})
-	if err != nil {
-		return err
-	}
-
 	watAbs, err := resolveWatPath(cfg.WatPath, deps)
 	if err != nil {
 		return err
 	}
 
+	events := hookconfig.Events(cfg.Hooks)
 	if cfg.Agents.Claude {
-		if err := installClaude(root, watAbs, loaded.Events(sdkclaude.Dialect), deps); err != nil {
+		if err := installClaude(cfg.Root, watAbs, events[sdkclaude.Dialect], deps); err != nil {
 			return err
 		}
 	}
 	if cfg.Agents.Copilot {
-		if err := installFlat(root, sdkcopilot.Dialect, watAbs, loaded.Events(sdkcopilot.Dialect), deps); err != nil {
+		if err := installFlat(cfg.Root, sdkcopilot.Dialect, watAbs, events[sdkcopilot.Dialect], deps); err != nil {
 			return err
 		}
 	}
 	if cfg.Agents.Cursor {
-		if err := installFlat(root, sdkcursor.Dialect, watAbs, loaded.Events(sdkcursor.Dialect), deps); err != nil {
+		if err := installFlat(cfg.Root, sdkcursor.Dialect, watAbs, events[sdkcursor.Dialect], deps); err != nil {
 			return err
 		}
 	}

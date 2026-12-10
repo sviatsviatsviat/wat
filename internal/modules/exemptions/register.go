@@ -14,13 +14,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Register adds the checks and hooks of the module to r, with the settings
-// they bind from the module's file, when the repository enables the module,
-// and nothing otherwise.
+// Register declares the module’s config template and adds its runtime entries
+// when the repository enables the module.
 func Register(r *modules.Registry) {
-	r.Module(moduleName, "An agent asks the user before it suppresses or weakens a check.", func(src setting.Source) {
-		s := &settings{}
-		src.Hooks(s)
+	file := setting.Template{Name: moduleName, Header: "An agent asks the user before it suppresses or weakens a check."}
+	modules.WithHookSettings(r, file, func(_ setting.Source, s *settings) {
 		r.AddHook(moduleName, pretool.Hook{Run: preToolRun(s, consent.ReadFile)})
 		onStop, onSubagentStop := consent.StopHooks(stopRun(s, consent.Git))
 		r.AddHook(moduleName, onStop)

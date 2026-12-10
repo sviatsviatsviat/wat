@@ -29,8 +29,6 @@
 // library; a TOML parser turns file text into a Table and renders a Doc, and
 // lives in the configuration loader.
 //
-// A module binds its settings through a Source, which the composition root
-// supplies as a Store: the configuration reads the project's files through it,
-// and wat init records the defaults it writes. The module hands the bound
-// values to its checks and hooks when it builds them.
+// Source binds runtime settings read from a module file. Templates collects
+// the declarations that wat init writes, independently of any repository.
 package setting

@@ -11,7 +11,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/stop/stopevent"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
@@ -39,13 +38,13 @@ func hook(name string, run func(context.Context, common.Env, common.Event) (comm
 	return fakeHook{name: name, targets: []common.Target{target(fakeAgent, testEventName)}, run: run}
 }
 
-// cfg returns the Config whose hooks are those of each module, in order.
-func cfg(mods ...[]common.Hook) *config.Config {
+// hooksOf combines groups of hooks in order.
+func hooksOf(mods ...[]common.Hook) []common.Hook {
 	var hooks []common.Hook
 	for _, m := range mods {
 		hooks = append(hooks, m...)
 	}
-	return &config.Config{Hooks: hooks}
+	return hooks
 }
 
 // enabled returns the hooks of the module named name, as the
@@ -70,10 +69,10 @@ const (
 	testEventName = "TestEvent"
 )
 
-func run(t *testing.T, c *config.Config, stdin string) result {
+func run(t *testing.T, c []common.Hook, stdin string) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	code := Run(context.Background(), Request{Root: "/repo", Config: c, Agent: fakeAgent, Event: testEventName},
+	code := Run(context.Background(), Request{Root: "/repo", Hooks: c, Agent: fakeAgent, Event: testEventName},
 		Streams{In: strings.NewReader(stdin), Out: &stdout, Err: &stderr})
 	return result{code, stdout.String(), stderr.String()}
 }
@@ -88,7 +87,7 @@ func TestRun_decodesOnceAndInvokesEveryHook(t *testing.T) {
 		}
 		return nil, nil
 	}
-	c := cfg(enabled("a", hook("one", check), hook("two", check)), enabled("b", hook("three", check)))
+	c := hooksOf(enabled("a", hook("one", check), hook("two", check)), enabled("b", hook("three", check)))
 
 	got := run(t, c, `{"ok":true}`)
 	if got != (result{}) {
@@ -110,7 +109,7 @@ func TestRun_invokesInModuleOrderThenHookOrder(t *testing.T) {
 			return nil, nil
 		})
 	}
-	c := cfg(enabled("a", rec("a1"), rec("a2")), enabled("b", rec("b1")))
+	c := hooksOf(enabled("a", rec("a1"), rec("a2")), enabled("b", rec("b1")))
 	run(t, c, `{}`)
 	if got := strings.Join(order, " "); got != "a1 a2 b1" {
 		t.Fatalf("order = %s", got)
@@ -129,7 +128,7 @@ func TestRun_selectsOnlyHooksOfTheRequestedEvent(t *testing.T) {
 		called = append(called, "multi")
 		return nil, nil
 	}}
-	c := cfg(enabled("a", rec("same", fakeAgent, testEventName), rec("other-agent", otherName, testEventName), rec("other-event", fakeAgent, "Other"), multi))
+	c := hooksOf(enabled("a", rec("same", fakeAgent, testEventName), rec("other-agent", otherName, testEventName), rec("other-event", fakeAgent, "Other"), multi))
 	if got := run(t, c, `{}`); got != (result{}) {
 		t.Fatalf("result = %+v", got)
 	}
@@ -142,20 +141,18 @@ func TestRun_noHandlersDrainsStdinAndWarns(t *testing.T) {
 	decodeCalls.Store(0)
 	tests := []struct {
 		name         string
-		cfg          *config.Config
+		hooks        []common.Hook
 		agent, event string
 	}{
-		{"nil config", nil, fakeAgent, testEventName},
-		{"no modules", cfg(), fakeAgent, testEventName},
-		{"module without hooks", cfg(enabled("a")), fakeAgent, testEventName},
-		{"other agent", cfg(enabled("a", hook("h", returning(nil)))), otherName, testEventName},
-		{"other event", cfg(enabled("a", hook("h", returning(nil)))), fakeAgent, "Unregistered"},
+		{"no hooks", nil, fakeAgent, testEventName},
+		{"other agent", hooksOf(enabled("a", hook("h", returning(nil)))), otherName, testEventName},
+		{"other event", hooksOf(enabled("a", hook("h", returning(nil)))), fakeAgent, "Unregistered"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			in := strings.NewReader(`{"x":1}`)
 			var stdout, stderr bytes.Buffer
-			code := Run(context.Background(), Request{Config: tt.cfg, Agent: tt.agent, Event: tt.event}, Streams{In: in, Out: &stdout, Err: &stderr})
+			code := Run(context.Background(), Request{Hooks: tt.hooks, Agent: tt.agent, Event: tt.event}, Streams{In: in, Out: &stdout, Err: &stderr})
 			if code != 0 || stdout.Len() != 0 {
 				t.Fatalf("exit = %d, stdout = %q", code, stdout.String())
 			}
@@ -175,7 +172,7 @@ func TestRun_noHandlersDrainsStdinAndWarns(t *testing.T) {
 
 func TestRun_foldsOutputsAndEncodesOnce(t *testing.T) {
 	var encodes atomic.Int32
-	c := cfg(enabled("a",
+	c := hooksOf(enabled("a",
 		hook("first", returning(foldOutput{body: "first", encodes: &encodes})),
 		hook("second", returning(foldOutput{body: "second", encodes: &encodes, exitCode: 2})),
 	))
@@ -192,7 +189,7 @@ func TestRun_foldsOutputsAndEncodesOnce(t *testing.T) {
 }
 
 func TestRun_skipsNilAndZeroOutputs(t *testing.T) {
-	c := cfg(enabled("a",
+	c := hooksOf(enabled("a",
 		hook("nil", returning(nil)),
 		hook("zero", returning(foldOutput{})),
 		hook("body", returning(foldOutput{body: "kept"})),
@@ -204,14 +201,14 @@ func TestRun_skipsNilAndZeroOutputs(t *testing.T) {
 }
 
 func TestRun_zeroOutputWritesNothing(t *testing.T) {
-	c := cfg(enabled("a", hook("zero", returning(foldOutput{}))))
+	c := hooksOf(enabled("a", hook("zero", returning(foldOutput{}))))
 	if got := run(t, c, `{}`); got != (result{}) {
 		t.Fatalf("result = %+v", got)
 	}
 }
 
 func TestRun_bodyOnStderr(t *testing.T) {
-	c := cfg(enabled("a", hook("h", returning(foldOutput{body: "keep working\n", exitCode: 2, bodyOnStderr: true}))))
+	c := hooksOf(enabled("a", hook("h", returning(foldOutput{body: "keep working\n", exitCode: 2, bodyOnStderr: true}))))
 	got := run(t, c, `{}`)
 	if got != (result{code: 2, stderr: "keep working\n"}) {
 		t.Fatalf("result = %+v, want the body on stderr only", got)
@@ -219,7 +216,7 @@ func TestRun_bodyOnStderr(t *testing.T) {
 }
 
 func TestRun_exitCodeWithoutBody(t *testing.T) {
-	c := cfg(enabled("a", hook("h", returning(foldOutput{stop: true, exitCode: 2}))))
+	c := hooksOf(enabled("a", hook("h", returning(foldOutput{stop: true, exitCode: 2}))))
 	if got := run(t, c, `{}`); got != (result{code: 2}) {
 		t.Fatalf("result = %+v", got)
 	}
@@ -227,7 +224,7 @@ func TestRun_exitCodeWithoutBody(t *testing.T) {
 
 func TestRun_stopSkipsLaterHooks(t *testing.T) {
 	var later atomic.Int32
-	c := cfg(
+	c := hooksOf(
 		enabled("a", hook("deny", returning(foldOutput{body: "deny", stop: true}))),
 		enabled("b", hook("later", func(context.Context, common.Env, common.Event) (common.Output, error) {
 			later.Add(1)
@@ -248,7 +245,7 @@ func TestRun_stopFollowUpsAllRunAndJoinTheirReasons(t *testing.T) {
 			return stopevent.FollowUp(reason).(common.Output), nil
 		})
 	}
-	c := cfg(
+	c := hooksOf(
 		enabled("a", followUp("first reason")),
 		enabled("b", followUp("second reason")),
 	)
@@ -268,23 +265,23 @@ func TestRun_failuresExitOne(t *testing.T) {
 	}}}, run: returning(nil)}
 	tests := []struct {
 		name  string
-		cfg   *config.Config
+		hooks []common.Hook
 		stdin string
 		want  string
 	}{
-		{"hook error", cfg(enabled("a", hook("h", boom))), `{}`, "module a: TestEvent: boom"},
-		{"empty stdin", cfg(enabled("a", hook("h", returning(nil)))), ``, "empty stdin"},
-		{"decode error", cfg(enabled("a", badDecode)), `{}`, "decode: not json"},
+		{"hook error", hooksOf(enabled("a", hook("h", boom))), `{}`, "module a: TestEvent: boom"},
+		{"empty stdin", hooksOf(enabled("a", hook("h", returning(nil)))), ``, "empty stdin"},
+		{"decode error", hooksOf(enabled("a", badDecode)), `{}`, "decode: not json"},
 		{
 			"merge type mismatch",
-			cfg(enabled("a", hook("one", returning(foldOutput{body: "a"})), hook("two", returning(otherOutput{body: "b"})))),
+			hooksOf(enabled("a", hook("one", returning(foldOutput{body: "a"})), hook("two", returning(otherOutput{body: "b"})))),
 			`{}`,
 			"merge type mismatch",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := run(t, tt.cfg, tt.stdin)
+			got := run(t, tt.hooks, tt.stdin)
 			if got.code != 1 || got.stdout != "" || !strings.Contains(got.stderr, tt.want) {
 				t.Fatalf("result = %+v, want exit 1 and stderr containing %q", got, tt.want)
 			}
@@ -294,7 +291,7 @@ func TestRun_failuresExitOne(t *testing.T) {
 
 func TestRun_hookErrorStopsLaterHooks(t *testing.T) {
 	var later atomic.Int32
-	c := cfg(enabled("a",
+	c := hooksOf(enabled("a",
 		hook(badName, func(context.Context, common.Env, common.Event) (common.Output, error) {
 			return nil, errors.New("boom")
 		}),
@@ -309,9 +306,9 @@ func TestRun_hookErrorStopsLaterHooks(t *testing.T) {
 }
 
 func TestRun_stdoutWriteFailure(t *testing.T) {
-	c := cfg(enabled("a", hook("h", returning(foldOutput{body: "x"}))))
+	c := hooksOf(enabled("a", hook("h", returning(foldOutput{body: "x"}))))
 	var stderr bytes.Buffer
-	code := Run(context.Background(), Request{Config: c, Agent: fakeAgent, Event: testEventName},
+	code := Run(context.Background(), Request{Hooks: c, Agent: fakeAgent, Event: testEventName},
 		Streams{In: strings.NewReader(`{}`), Out: failingWriter{}, Err: &stderr})
 	if code != 1 || !strings.Contains(stderr.String(), "write stdout") {
 		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())

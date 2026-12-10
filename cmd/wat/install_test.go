@@ -11,6 +11,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
@@ -51,13 +59,12 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 	}
 	writeWatProjectFixture(t, project)
 
-	deps := installTestDeps(subdir)
+	deps := installTestDeps(subdir, installTestModules()...)
 
 	watAbs := filepath.Join(project, "bin", watBinary)
-	if err := installcfg.Install(installcfg.Config{
+	if err := installWithFixture(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 		WatPath: watAbs,
-		Modules: hooktest.Build(hooktest.Agents(), installTestModules()...),
 	}, deps); err != nil {
 		t.Fatalf("installProject: %v", err)
 	}
@@ -182,11 +189,10 @@ func TestInstallProject_noHooksDoesNotCreateConfigs(t *testing.T) {
 	project := t.TempDir()
 	writeWatProjectFixture(t, project)
 
-	deps := installTestDeps(project)
-	if err := installcfg.Install(installcfg.Config{
+	deps := installTestDeps(project, hooktest.Module{Name: demoModuleName})
+	if err := installWithFixture(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 		WatPath: filepath.Join(project, "bin", watBinary),
-		Modules: hooktest.Build(hooktest.Agents(), hooktest.Module{Name: demoModuleName}),
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -445,11 +451,10 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 		},
 	})
 
-	deps := installTestDeps(project)
-	if err := installcfg.Install(installcfg.Config{
+	deps := installTestDeps(project, installTestModules()...)
+	if err := installWithFixture(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Cursor: true},
 		WatPath: watAbs,
-		Modules: hooktest.Build(hooktest.Agents(), installTestModules()...),
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -521,11 +526,10 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 	claudePath := filepath.Join(project, ".claude", "settings.json")
 	seedStaleClaudeSettings(t, project, claudePath)
 
-	deps := installTestDeps(project)
-	if err := installcfg.Install(installcfg.Config{
+	deps := installTestDeps(project, installTestModules()...)
+	if err := installWithFixture(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true},
 		WatPath: watAbs,
-		Modules: hooktest.Build(hooktest.Agents(), installTestModules()...),
 	}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -567,11 +571,46 @@ func writeWatProjectFixture(t *testing.T, project string) {
 }
 
 // installTestDeps runs install from dir with no WAT_PROJECT_DIR override.
-func installTestDeps(dir string) installcfg.Deps {
-	deps := installcfg.DefaultDeps()
-	deps.Getwd = func() (string, error) { return dir, nil }
-	deps.Getenv = func(string) string { return "" }
-	return deps
+func installTestDeps(dir string, mods ...hooktest.Module) *cli {
+	return fixtureCLI(dir, hooktest.Build(hooktest.Agents(), mods...))
+}
+
+func fixtureCLI(dir string, build func(setting.Store) *modules.Registry) *cli {
+	c := &cli{}
+	root, err := configtest.Root(dir)
+	var r *modules.Registry
+	var configErr error
+	if err == nil {
+		r, configErr = configtest.Load(project.Dir(root), build)
+	}
+	loadErr := errors.Join(err, configErr)
+	c.Check.deps = checkrun.Deps{Root: root, ProjectErr: loadErr, Stdout: stdout, Stderr: stderr}
+	c.Hook.deps = hookcmd.Deps{Root: root, ProjectErr: loadErr, Stdout: stdout, Stderr: stderr}
+	c.Install.deps = installcfg.DefaultDeps()
+	c.Install.projectErr = loadErr
+	c.Install.config.Root = root
+	c.Doctor.deps = doctor.DefaultDeps()
+	c.Doctor.project = doctor.Context{WatErr: err, ConfigErr: configErr}
+	if err == nil {
+		c.Doctor.project.WatDir = project.Dir(root)
+	}
+	if loadErr == nil {
+		c.Check.deps.Checks = r.Checks()
+		hooks := r.Hooks()
+		c.Hook.deps.Hooks = hooks
+		c.Install.config.Hooks = hooks
+		c.Doctor.project.Hooks = hooks
+	}
+	return c
+}
+
+func installWithFixture(cfg installcfg.Config, commands *cli) error {
+	if commands.Install.projectErr != nil {
+		return commands.Install.projectErr
+	}
+	cfg.Root = commands.Install.config.Root
+	cfg.Hooks = commands.Install.config.Hooks
+	return installcfg.Install(cfg, commands.Install.deps)
 }
 
 // Event names the tests seed and expect in the agents' native configs.
@@ -641,13 +680,8 @@ func countClaudeWatHandlers(t *testing.T, hooks []json.RawMessage) int {
 	return n
 }
 
-func useInstallDeps(t *testing.T, project string, mods []hooktest.Module) {
-	t.Helper()
-	prev := watInstallDepsFn
-	watInstallDepsFn = func() installDeps {
-		return installDeps{Deps: installTestDeps(project), Modules: hooktest.Build(hooktest.Agents(), mods...)}
-	}
-	t.Cleanup(func() { watInstallDepsFn = prev })
+func testInstallCLI(project string) *cli {
+	return installTestDeps(project, installTestModules()...)
 }
 
 func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
@@ -658,11 +692,10 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 	}
 
 	watAbs := filepath.Join(project, "bin", watBinary)
-	if err := installcfg.Install(installcfg.Config{
+	if err := installWithFixture(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Cursor: true},
 		WatPath: watAbs,
-		Modules: hooktest.Build(hooktest.Agents(), mods...),
-	}, installTestDeps(project)); err != nil {
+	}, installTestDeps(project, mods...)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -676,15 +709,15 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 
 func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
-	cfg := installcfg.Config{Agents: installcfg.AgentPlan{Claude: true}, WatPath: watAbs, Modules: hooktest.Build(hooktest.Agents(), installTestModules()...)}
-	if err := installcfg.Install(cfg, installTestDeps(project)); err != nil {
+	cfg := installcfg.Config{Agents: installcfg.AgentPlan{Claude: true}, WatPath: watAbs}
+	if err := installWithFixture(cfg, installTestDeps(project, installTestModules()...)); err != nil {
 		t.Fatal(err)
 	}
 
 	if err := os.Remove(filepath.Join(project, ".wat", "demo.toml")); err != nil {
 		t.Fatal(err)
 	}
-	if err := installcfg.Install(cfg, installTestDeps(project)); err != nil {
+	if err := installWithFixture(cfg, installTestDeps(project, installTestModules()...)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -704,11 +737,10 @@ func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
 func TestInstallProject_invalidConfigWritesNothing(t *testing.T) {
 	project := hooktest.Project(t, map[string]string{"nosuch.toml": ""})
 
-	err := installcfg.Install(installcfg.Config{
+	err := installWithFixture(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true},
 		WatPath: filepath.Join(project, "bin", watBinary),
-		Modules: hooktest.Build(hooktest.Agents(), installTestModules()...),
-	}, installTestDeps(project))
+	}, installTestDeps(project, installTestModules()...))
 
 	if err == nil || !strings.Contains(err.Error(), `no module named "nosuch"`) {
 		t.Fatalf("err = %v, want the unknown module", err)
@@ -723,10 +755,9 @@ func TestRunInstall_exitCodes(t *testing.T) {
 		project := t.TempDir()
 		writeWatProjectFixture(t, project)
 		_, errBuf := captureStreams(t)
-		useInstallDeps(t, project, installTestModules())
 		watAbs := filepath.Join(project, "bin", watBinary)
 
-		code := run([]string{cmdInstall, flagAgent, agentClaude, "--wat-path", watAbs})
+		code := run([]string{cmdInstall, flagAgent, agentClaude, "--wat-path", watAbs}, testInstallCLI(project))
 
 		if code != exitOK {
 			t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
@@ -748,7 +779,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 
 	t.Run("unknown agent", func(t *testing.T) {
 		_, errBuf := captureStreams(t)
-		if code := run([]string{cmdInstall, flagAgent, unknownName}); code != exitUsage {
+		if code := run([]string{cmdInstall, flagAgent, unknownName}, &cli{}); code != exitUsage {
 			t.Fatalf("exit = %d, want %d", code, exitUsage)
 		}
 		if !strings.Contains(errBuf.String(), "unknown agent") {
@@ -758,8 +789,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 
 	t.Run("no project", func(t *testing.T) {
 		_, errBuf := captureStreams(t)
-		useInstallDeps(t, t.TempDir(), installTestModules())
-		if code := run([]string{cmdInstall, "--wat-path", watBinary}); code != exitRuntimeFailure {
+		if code := run([]string{cmdInstall, "--wat-path", watBinary}, testInstallCLI(t.TempDir())); code != exitRuntimeFailure {
 			t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 		}
 		if !strings.Contains(errBuf.String(), "no .wat/ directory found") {
@@ -777,8 +807,8 @@ func installTestWorkspace(t *testing.T) (string, string) {
 
 func installFixture(t *testing.T, project, watPath string, agents installcfg.AgentPlan) {
 	t.Helper()
-	cfg := installcfg.Config{Agents: agents, WatPath: watPath, Modules: hooktest.Build(hooktest.Agents(), installTestModules()...)}
-	if err := installcfg.Install(cfg, installTestDeps(project)); err != nil {
+	cfg := installcfg.Config{Agents: agents, WatPath: watPath}
+	if err := installWithFixture(cfg, installTestDeps(project, installTestModules()...)); err != nil {
 		t.Fatalf("install fixture: %v", err)
 	}
 }

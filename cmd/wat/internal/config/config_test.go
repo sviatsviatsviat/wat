@@ -2,13 +2,14 @@ package config
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
@@ -19,12 +20,12 @@ import (
 )
 
 const (
-	enableLabels           = "[checks.labels]\nenabled = true\n"
-	claudePreToolUseTarget = "claude/PreToolUse"
-	docsModule             = "docs"
-	docsTOML               = docsModule + ".toml"
-	ghTOML                 = "gh.toml"
-	ghTOMLErrPrefix        = "gh.toml:"
+	enableLabels     = "[checks.labels]\nenabled = true\n"
+	claudePreToolUse = "PreToolUse"
+	docsModule       = "docs"
+	docsTOML         = docsModule + ".toml"
+	ghTOML           = "gh.toml"
+	ghTOMLErrPrefix  = "gh.toml:"
 )
 
 func run(context.Context, *checksapi.Repo) error { return nil }
@@ -80,13 +81,13 @@ func buildTestModules(extra func(src setting.Source) []checksapi.Check) func(set
 
 // checkOf returns the check of cfg named name of the gh module, enabled or
 // not.
-func checkOf(t *testing.T, cfg *Config, name string) checksapi.Check {
+func checkOf(t *testing.T, cfg *modules.Registry, name string) checksapi.Check {
 	t.Helper()
-	i := slices.IndexFunc(cfg.Checks, func(c checksapi.Check) bool { return c.Name == "gh/"+name })
+	i := slices.IndexFunc(cfg.Checks(), func(c checksapi.Check) bool { return c.Name == "gh/"+name })
 	if i < 0 {
 		t.Fatalf("module gh has no check %s", name)
 	}
-	return cfg.Checks[i]
+	return cfg.Checks()[i]
 }
 
 func writeFiles(t *testing.T, files map[string]string) string {
@@ -104,11 +105,11 @@ func writeFiles(t *testing.T, files map[string]string) string {
 	return dir
 }
 
-// summary reduces a Config to the "module/check" names of its enabled checks
+// summary reduces a Registry to the "module/check" names of its enabled checks
 // for comparison.
-func summary(cfg *Config) []string {
+func summary(cfg *modules.Registry) []string {
 	var out []string
-	for _, c := range cfg.Checks {
+	for _, c := range cfg.Checks() {
 		if c.Enabled() {
 			out = append(out, c.Name)
 		}
@@ -365,14 +366,14 @@ func TestLoad_options(t *testing.T) {
 
 func TestLoad_noModules(t *testing.T) {
 	dir := writeFiles(t, map[string]string{ghTOML: ""})
-	_, err := Load(dir, hooktest.Build(hooktest.Agents()), DefaultDeps())
-	if err == nil || !strings.Contains(err.Error(), `no module named "gh"`) {
-		t.Fatalf("Load error = %v, want gh unknown", err)
+	got, err := load(dir, hooktest.Build(hooktest.Agents()), DefaultDeps())
+	if err == nil || !strings.Contains(err.Error(), `no module named "gh"`) || got != nil {
+		t.Fatalf("Load = (%v, %v), want no result and gh unknown", got, err)
 	}
 }
 
 func TestLoad_missingDirectory(t *testing.T) {
-	_, err := Load(filepath.Join(t.TempDir(), "absent"), testModules, DefaultDeps())
+	_, err := load(filepath.Join(t.TempDir(), "absent"), testModules, DefaultDeps())
 	if err == nil {
 		t.Fatal("Load = nil error, want a read error")
 	}
@@ -382,7 +383,7 @@ func TestLoad_readFileError(t *testing.T) {
 	dir := writeFiles(t, map[string]string{ghTOML: ""})
 	deps := DefaultDeps()
 	deps.ReadFile = func(string) ([]byte, error) { return nil, os.ErrPermission }
-	_, err := Load(dir, testModules, deps)
+	_, err := load(dir, testModules, deps)
 	if err == nil || !strings.Contains(err.Error(), ghTOML) {
 		t.Fatalf("Load error = %v, want read error naming gh.toml", err)
 	}
@@ -393,8 +394,8 @@ func TestLoad_holdsTheChecksAndHooksOfTheEnabledModulesAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := summary(cfg); len(cfg.Checks) != 1 || !reflect.DeepEqual(got, []string{"docs/links"}) || len(cfg.Hooks) != 1 {
-		t.Fatalf("checks = %q, %d hooks; want docs/links and the docs hook alone", got, len(cfg.Hooks))
+	if got := summary(cfg); len(cfg.Checks()) != 1 || !reflect.DeepEqual(got, []string{"docs/links"}) || len(cfg.Hooks()) != 1 {
+		t.Fatalf("checks = %q, %d hooks; want docs/links and the docs hook alone", got, len(cfg.Hooks()))
 	}
 }
 
@@ -409,36 +410,44 @@ func TestLoad_keepsACheckThatIsNotEnabledAndDoesNotRunIt(t *testing.T) {
 	}
 }
 
-func TestConfig_Targets(t *testing.T) {
+func TestLoad_activeHookEvents(t *testing.T) {
 	tests := []struct {
 		name  string
 		files map[string]string
 		want  []string
 	}{
-		{name: "an enabled module's hooks are active", files: map[string]string{ghTOML: ""}, want: []string{claudePreToolUseTarget}},
-		{name: "a file without hook tables still enables the hooks", files: map[string]string{docsTOML: "[checks.links]\nenabled = false\n"}, want: []string{claudePreToolUseTarget}},
+		{name: "an enabled module's hooks are active", files: map[string]string{ghTOML: ""}, want: []string{claudePreToolUse}},
+		{name: "a file without hook tables still enables the hooks", files: map[string]string{docsTOML: "[checks.links]\nenabled = false\n"}, want: []string{claudePreToolUse}},
 		{name: "a module without hooks adds no target", files: map[string]string{"bare.toml": ""}},
 		{name: "a module without a file adds no target", files: map[string]string{}},
-		{name: "targets are deduplicated across modules", files: map[string]string{ghTOML: "", docsTOML: ""}, want: []string{claudePreToolUseTarget}},
+		{name: "targets are deduplicated across modules", files: map[string]string{ghTOML: "", docsTOML: ""}, want: []string{claudePreToolUse}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg, err := Load(writeFiles(t, tt.files), testModules, DefaultDeps())
+			cfg, err := load(writeFiles(t, tt.files), testModules, DefaultDeps())
 			if err != nil {
 				t.Fatalf("Load: %v", err)
 			}
-			var got []string
-			for _, target := range cfg.Targets() {
-				got = append(got, fmt.Sprintf("%s/%s", target.Agent, target.Event))
-			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Fatalf("Targets = %q, want %q", got, tt.want)
+			if got := hookconfig.Events(cfg.Hooks())["claude"]; !slices.Equal(got, tt.want) {
+				t.Fatalf("Claude events = %q, want %q", got, tt.want)
 			}
 		})
 	}
 }
 
-func loadFixture(t *testing.T, files map[string]string) (*Config, error) {
+func loadFixture(t *testing.T, files map[string]string) (*modules.Registry, error) {
 	t.Helper()
-	return Load(writeFiles(t, files), testModules, DefaultDeps())
+	return load(writeFiles(t, files), testModules, DefaultDeps())
+}
+
+func load(watDir string, build func(setting.Store) *modules.Registry, deps Deps) (*modules.Registry, error) {
+	files, err := Read(watDir, deps)
+	if err != nil {
+		return nil, err
+	}
+	r := build(files)
+	if err := files.Validate(); err != nil {
+		return nil, err
+	}
+	return r, nil
 }

@@ -2,21 +2,20 @@ package main
 
 import "github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 
-type doctorCmd struct{}
-
-func (doctorCmd) Run() error {
-	return status(runDoctor(defaultDoctorDeps()))
+type doctorCmd struct {
+	deps    doctor.Deps
+	project doctor.Context
 }
 
-func defaultDoctorDeps() doctorDeps {
-	return doctorDeps{Deps: doctor.DefaultDeps(), Modules: compiledModules}
+func (c doctorCmd) Run() error {
+	return status(runDoctor(c.deps, c.project))
 }
 
-func runDoctor(deps doctorDeps) int {
-	results := doctor.Run(deps.Deps, deps.Modules)
+func runDoctor(deps doctor.Deps, ctx doctor.Context) int {
+	results := doctor.Run(deps, ctx)
 
 	failCount := doctor.FailCount(results)
-	color := doctor.ColorEnabled(deps.Deps, stdout)
+	color := doctor.ColorEnabled(deps, stdout)
 	for _, r := range results {
 		doctor.PrintResult(stdout, r, color)
 	}

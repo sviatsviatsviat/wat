@@ -11,7 +11,7 @@ import (
 // fileSource is the setting.Source of one module: the decoded keys of its
 // .wat/<module>.toml, which are nil for a module without a file. It records
 // whether a module asked for it, the checks the module made and the tables it
-// bound, and their problems, which Load reports with the file's other
+// bound, and their problems, which Files.Validate reports with the file's other
 // problems.
 type fileSource struct {
 	name string
@@ -39,15 +39,11 @@ func (f *fileSource) Enabled() bool {
 	return f.present
 }
 
-// SetConfigHeader does nothing: the header is a comment that wat init writes,
-// which the configuration does not read.
-func (*fileSource) SetConfigHeader(string) {}
-
 // Check records name as a check of the module, reads the keys of its
 // [checks.<name>] table other than enabled into s, unless s is nil, and
 // reports whether the module has a file whose table sets enabled to true. A
 // table of the wrong type leaves the defaults, and validate reports it.
-func (f *fileSource) Check(name, _ string, s setting.Settings) bool {
+func (f *fileSource) Check(name string, s setting.Settings) bool {
 	if !slices.Contains(f.checks, name) {
 		f.checks = append(f.checks, name)
 	}

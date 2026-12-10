@@ -9,22 +9,12 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Init creates root/.wat/ when it is missing and, for every module that asks
-// the setting.Store that build receives for its settings, a .wat/<module>.toml
-// that enables every check and hook of the module and sets each of their
-// settings at its default. The Store is a builder of those files: it enables
-// every module, and each module contributes its header, its checks and the
-// defaults of its settings to its own file while it registers; Init only
-// writes what the modules built. A file that already exists is never read or overwritten, so a
-// repository's edits survive a re-run. Init reports each path it created or
-// kept on out, in the order the modules asked, and stops at the first error.
-func Init(root string, build func(setting.Store) *modules.Registry, deps Deps, out io.Writer) error {
-	files := newConfigBuilder()
-	build(files)
+// Init creates root/.wat/ and writes the supplied templates in order. It
+// reports each created or existing file to out and preserves existing files.
+func Init(root string, files setting.Templates, deps Deps, out io.Writer) error {
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
 		return fmt.Errorf("resolve path: %w", err)
@@ -37,17 +27,17 @@ func Init(root string, build func(setting.Store) *modules.Registry, deps Deps, o
 	}
 	report(out, created, project.DirName+"/")
 
-	for _, module := range files.order {
-		name := module + config.Ext
+	for _, file := range files {
+		name := file.Name + config.Ext
 		path := filepath.Join(watDir, name)
 		exists, err := pathExists(path, deps)
 		if err != nil {
 			return err
 		}
 		if !exists {
-			content, err := template(files.modules[module])
+			content, err := template(file)
 			if err != nil {
-				return fmt.Errorf("template for module %s: %w", module, err)
+				return fmt.Errorf("template for module %s: %w", file.Name, err)
 			}
 			if err := deps.WriteFile(path, []byte(content), 0o644); err != nil {
 				return fmt.Errorf("write %s: %w", path, err)
@@ -91,9 +81,4 @@ func report(out io.Writer, created bool, path string) {
 		verb = "created"
 	}
 	_, _ = fmt.Fprintf(out, "%s %s\n", verb, path)
-}
-
-// newConfigBuilder returns a configBuilder that no module has asked yet.
-func newConfigBuilder() *configBuilder {
-	return &configBuilder{modules: map[string]*moduleConfig{}}
 }

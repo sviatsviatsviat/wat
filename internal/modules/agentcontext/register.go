@@ -6,12 +6,16 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Register adds the checks and hooks of the module to r, with the settings
-// they bind from the module's file, when the repository enables the module,
-// and nothing otherwise.
+// Register declares the module’s config template and adds its runtime entries
+// when the repository enables the module.
 func Register(r *modules.Registry) {
-	r.Module("agent-context", "The agent instructions are wired the same way for every agent.", func(src setting.Source) {
-		r.AddCheck(checksapi.Plain(src, "agents-import", "CLAUDE.md at the repository root has a line that is exactly "+agentsImport+".", checkAgentsImport))
-		r.AddCheck(checksapi.Plain(src, "skills", "The skills in .agents/skills have a matching name and a description, and .claude/skills links to them.", checkSkills))
+	agentsImportSummary := "CLAUDE.md at the repository root has a line that is exactly " + agentsImport + "."
+	skillsSummary := "The skills in .agents/skills have a matching name and a description, and .claude/skills links to them."
+	file := setting.Template{Name: "agent-context", Header: "The agent instructions are wired the same way for every agent."}
+	file.Check("agents-import", agentsImportSummary, nil)
+	file.Check("skills", skillsSummary, nil)
+	r.Module(file, func(src setting.Source) {
+		r.AddCheck(checksapi.Plain(src, "agents-import", agentsImportSummary, checkAgentsImport))
+		r.AddCheck(checksapi.Plain(src, "skills", skillsSummary, checkSkills))
 	})
 }

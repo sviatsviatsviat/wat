@@ -5,10 +5,13 @@ import (
 	"os"
 
 	"github.com/alecthomas/kong"
+
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 )
 
 func main() {
-	os.Exit(run(os.Args[1:]))
+	os.Exit(run(os.Args[1:], newCLI(project.DefaultDeps(), config.DefaultDeps())))
 }
 
 // rootDescription is what "wat --help" says about the CLI as a whole.
@@ -39,8 +42,8 @@ type cli struct {
 	Version versionCmd `cmd:"" help:"print the wat module / CLI version"`
 }
 
-func run(args []string) int {
-	parser := kong.Must(&cli{},
+func run(args []string, commands *cli) int {
+	parser := kong.Must(commands,
 		kong.Name("wat"),
 		kong.Description(rootDescription),
 		kong.Writers(stdout, stderr),

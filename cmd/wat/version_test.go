@@ -17,7 +17,7 @@ func TestRunVersion_printsModuleVersion(t *testing.T) {
 		watModuleVersionFn = prevVersionFn
 	})
 
-	code := run([]string{cmdVersion})
+	code := run([]string{cmdVersion}, &cli{})
 	if code != exitOK {
 		t.Fatalf("exit = %d, want %d", code, exitOK)
 	}
@@ -40,7 +40,7 @@ func TestRunVersion_missingBuildInfo(t *testing.T) {
 		watModuleVersionFn = prevVersionFn
 	})
 
-	code := run([]string{cmdVersion})
+	code := run([]string{cmdVersion}, &cli{})
 	if code != exitRuntimeFailure {
 		t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 	}

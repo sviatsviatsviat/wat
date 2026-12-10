@@ -53,9 +53,9 @@ func settingsModules[S any, P interface {
 	})
 }
 
-func loadSettings(t *testing.T, build func(setting.Store) *modules.Registry, files map[string]string) (*Config, error) {
+func loadSettings(t *testing.T, build func(setting.Store) *modules.Registry, files map[string]string) (*modules.Registry, error) {
 	t.Helper()
-	return Load(writeFiles(t, files), build, DefaultDeps())
+	return load(writeFiles(t, files), build, DefaultDeps())
 }
 
 func TestLoad_settings(t *testing.T) {
