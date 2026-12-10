@@ -2,8 +2,6 @@ package checksapi
 
 import (
 	"context"
-
-	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 // Check is one verification of a repository, run by wat check in CI and
@@ -17,27 +15,13 @@ type Check struct {
 	// Summary is a one-line description of what the check verifies.
 	Summary string
 
-	// settings are the settings Run uses, created at their defaults by New. It
-	// is nil for a check made by Plain.
-	settings setting.Settings
-	// run verifies the repository with settings. It is nil for a Check literal
-	// and for Plain with a nil run.
+	// run verifies the repository with the settings the check was built
+	// with. It is nil for a Check literal and for Plain with a nil run.
 	run func(ctx context.Context, repo *Repo) error
 }
 
-// Bind declares the keys of the check's [checks.<Name>] table other than
-// enabled, binding them to the settings that Run uses; a check made by Plain
-// declares none. Check implements setting.Settings, so the configuration reads
-// the repository's table into the check with setting.Read and wat init writes
-// it with setting.Write.
-func (c Check) Bind(b *setting.Binder) {
-	if c.settings != nil {
-		c.settings.Bind(b)
-	}
-}
-
-// Run verifies the repository with the settings that were read into the check.
-// It reports each violation with Repo.Fail and returns nil, even when it found
+// Run verifies the repository with the settings the check was built with. It
+// reports each violation with Repo.Fail and returns nil, even when it found
 // violations. A non-nil error means the check could not be performed, for
 // example an unreadable file; wat check treats it differently from a finding.
 // Run panics when Valid reports false.

@@ -42,8 +42,7 @@ func portableFollowUp(text string) modules.Module {
 	run := func(context.Context, common.Env, portablestop.Event) (*portablestop.Result, error) {
 		return portablestop.FollowUp(text), nil
 	}
-	return modules.Resolve([]modules.Module{{Name: "alpha", Hooks: []common.Hook{portablestop.Hook{Run: run}}}},
-		claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())[0]
+	return hooktest.Adopted("alpha", []common.Hook{portablestop.Hook{Run: run}}, claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
 }
 
 // nativeFollowUp asks Claude Code to follow up with text through a native hook.
@@ -99,7 +98,7 @@ func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...modules
 			Stat:   os.Stat,
 		},
 		Config:  config.DefaultDeps(),
-		Modules: mods,
+		Modules: hooktest.Modules(mods...),
 		Stdin:   strings.NewReader(stdin),
 		Stdout:  &stdout,
 		Stderr:  &stderr,

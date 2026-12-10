@@ -25,33 +25,6 @@ type rule struct {
 	config      []configRule
 }
 
-// newRule compiles s, whose patterns the checks of its Bind accepted when
-// setting.Read loaded it. It fails for a pattern that is not RE2, so settings
-// that were not read through Bind are an error, not a rule that quietly
-// matches nothing.
-func newRule(s *settings) (*rule, error) {
-	r := &rule{code: s.Code, ignoreFiles: s.IgnoreFiles}
-	var err error
-	for _, set := range []struct {
-		patterns []string
-		into     *[]*regexp.Regexp
-	}{{s.Inline, &r.inline}, {s.Weakening, &r.weakening}, {s.SkipLists, &r.skipLists}} {
-		if *set.into, err = consent.CompileAll(set.patterns); err != nil {
-			return nil, err
-		}
-	}
-	for _, c := range s.Config {
-		cr := configRule{glob: c.Glob, lines: c.Compare == compareLines}
-		if c.Protect != "" {
-			if cr.protect, err = regexp.Compile(c.Protect); err != nil {
-				return nil, fmt.Errorf("protect %q: %w", c.Protect, err)
-			}
-		}
-		r.config = append(r.config, cr)
-	}
-	return r, nil
-}
-
 // empty reports whether the rule can never find anything: no file is a code
 // file with an inline pattern, an ignore file or a config file. The guard then
 // has no opinion and runs no git.

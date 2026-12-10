@@ -14,14 +14,14 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
-// Hooks returns the hooks of the decisions module, in the order wat runs them:
-// the PreTool hook, then the Stop and SubagentStop hooks. They read their
-// settings from the module's (NewSettings).
-func Hooks() []common.Hook {
+// hooks returns the hooks of the decisions module, in the order wat runs them:
+// the PreTool hook, then the Stop and SubagentStop hooks. They share the
+// module's settings s, its [hooks] table.
+func hooks(s *guardSettings) []common.Hook {
 	return []common.Hook{
-		pretool.Hook{Run: preToolRun(existsOnBase, onDisk)},
-		stop.Hook{Run: stopRun(consent.Git)},
-		subagentstop.Hook{Run: stopRun(consent.Git)},
+		pretool.Hook{Run: preToolRun(s, existsOnBase, onDisk)},
+		stop.Hook{Run: stopRun(s, consent.Git)},
+		subagentstop.Hook{Run: stopRun(s, consent.Git)},
 	}
 }
 
@@ -29,11 +29,10 @@ func Hooks() []common.Hook {
 // finishes, it reports once each accepted decision record that the branch
 // modified or deleted since it left its base. newRepo opens the repository at
 // a root.
-func stopRun(newRepo func(root string) consent.Repo) stop.Run {
-	return consent.StopRun(newRepo, func(env common.Env) (*consent.Scan, error) {
-		s, err := common.SettingsOf[guardSettings](env)
-		if err != nil || len(s.Records) == 0 {
-			return nil, err
+func stopRun(s *guardSettings, newRepo func(root string) consent.Repo) stop.Run {
+	return consent.StopRun(newRepo, func() (*consent.Scan, error) {
+		if len(s.Records) == 0 {
+			return nil, nil
 		}
 		return s.scan(), nil
 	})
@@ -48,11 +47,10 @@ func stopRun(newRepo func(root string) consent.Repo) stop.Run {
 // A record is accepted when base holds it. When base names no commit, a record
 // that exists on disk counts as accepted, so the guard asks rather than
 // assumes. Any other git error is the hook's.
-func preToolRun(exists existsFunc, present onDiskFunc) pretool.Run {
+func preToolRun(s *guardSettings, exists existsFunc, present onDiskFunc) pretool.Run {
 	return func(ctx context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
-		s, err := common.SettingsOf[guardSettings](env)
-		if err != nil || len(s.Records) == 0 {
-			return nil, err
+		if len(s.Records) == 0 {
+			return nil, nil
 		}
 		call, err := consent.CallOf(noRead, env.Root(), e)
 		if err != nil || call == nil || call.Tool == tools.ToolBash || !s.isRecord(call.Path) {

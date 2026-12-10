@@ -49,16 +49,16 @@ func wantDefaults() sample {
 }
 
 func TestNew_setsDefaults(t *testing.T) {
-	got := setting.New[sample]()
+	got := settingtest.New[sample]()
 	if want := wantDefaults(); !reflect.DeepEqual(*got, want) {
 		t.Errorf("New = %+v, want %+v", *got, want)
 	}
 }
 
 func TestNew_doesNotShareDefaults(t *testing.T) {
-	s := setting.New[sample]()
+	s := settingtest.New[sample]()
 	s.Globs[0] = changed
-	if again := setting.New[sample](); again.Globs[0] != "g" {
+	if again := settingtest.New[sample](); again.Globs[0] != "g" {
 		t.Errorf("a default slice is shared: %v", again.Globs)
 	}
 }
@@ -238,7 +238,7 @@ func TestWrite(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := setting.New[sample]()
+			s := settingtest.New[sample]()
 			if tt.edit != nil {
 				tt.edit(s)
 			}
@@ -254,7 +254,7 @@ func TestWrite(t *testing.T) {
 }
 
 func TestWrite_nestedArrayOfTablesIsAnError(t *testing.T) {
-	_, err := setting.Write(setting.New[settingtest.Unwritable]())
+	_, err := setting.Write(settingtest.New[settingtest.Unwritable]())
 	if err == nil || !strings.Contains(err.Error(), "outer[1].inner") {
 		t.Errorf("Write error = %v, want one naming outer[1].inner", err)
 	}

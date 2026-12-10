@@ -54,13 +54,13 @@ func Edit(path, oldText, newText string) pretool.Event {
 	return ToolEvent("Edit", map[string]any{"file_path": Abs(fmt.Sprintf("%s/%s", RepoRoot, path)), "old_string": oldText, "new_string": newText})
 }
 
-// AssertAsk runs the PreTool run for the settings and event as the subtest
-// name, and fails it unless the answer is an ask with the reason want, or, for
-// an empty want, no opinion. An error fails it.
-func AssertAsk(t *testing.T, name string, run pretool.Run, settings any, event pretool.Event, want string) {
+// AssertAsk runs the PreTool run for the event as the subtest name, and fails
+// it unless the answer is an ask with the reason want, or, for an empty want,
+// no opinion. An error fails it.
+func AssertAsk(t *testing.T, name string, run pretool.Run, event pretool.Event, want string) {
 	t.Helper()
 	t.Run(name, func(t *testing.T) {
-		got, err := run(context.Background(), Env{Value: settings}, event)
+		got, err := run(context.Background(), Env{}, event)
 		if err != nil {
 			t.Fatalf("Run: %v", err)
 		}
@@ -79,9 +79,9 @@ func AssertAsk(t *testing.T, name string, run pretool.Run, settings any, event p
 // AssertBlocksOnce runs the Stop hook for event twice and fails the test unless
 // the first run answers with the follow-up want and records wantState in the
 // module's state file below repo.State, and the second has no opinion.
-func AssertBlocksOnce(t *testing.T, run stop.Run, env Env, event stop.Event, repo *Repo, module, want, wantState string) {
+func AssertBlocksOnce(t *testing.T, run stop.Run, event stop.Event, repo *Repo, module, want, wantState string) {
 	t.Helper()
-	got, err := run(context.Background(), env, event)
+	got, err := run(context.Background(), Env{}, event)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,21 +97,21 @@ func AssertBlocksOnce(t *testing.T, run stop.Run, env Env, event stop.Event, rep
 	if err != nil || string(state) != wantState {
 		t.Fatalf("state file = %q, %v, want %q", state, err, wantState)
 	}
-	if got, err := run(context.Background(), env, event); got != nil || err != nil {
+	if got, err := run(context.Background(), Env{}, event); got != nil || err != nil {
 		t.Fatalf("second stop = %+v, %v, want no opinion", got, err)
 	}
 }
 
 // AssertQuiet runs, as the subtest name, the Stop hook that newRun builds on a
-// repository with the changes, for the settings and event. It fails the
-// subtest unless the hook has no opinion and runs git exactly when wantGit is
-// true. newRun is a guard's stopRun.
-func AssertQuiet(t *testing.T, name string, newRun func(func(string) consent.Repo) stop.Run, settings any, event stop.Event, changes []branch.Change, wantGit bool) {
+// repository with the changes, for the event. It fails the subtest unless the
+// hook has no opinion and runs git exactly when wantGit is true. newRun is a
+// guard's stopRun with its settings.
+func AssertQuiet(t *testing.T, name string, newRun func(func(string) consent.Repo) stop.Run, event stop.Event, changes []branch.Change, wantGit bool) {
 	t.Helper()
 	t.Run(name, func(t *testing.T) {
 		repo := &Repo{State: t.TempDir(), Result: changes}
 		run := newRun(func(string) consent.Repo { return repo })
-		if got, err := run(context.Background(), Env{Value: settings}, event); got != nil || err != nil {
+		if got, err := run(context.Background(), Env{}, event); got != nil || err != nil {
 			t.Fatalf("result = %+v, %v, want no opinion", got, err)
 		}
 		if (repo.Calls > 0) != wantGit {
@@ -120,14 +120,14 @@ func AssertQuiet(t *testing.T, name string, newRun func(func(string) consent.Rep
 	})
 }
 
-// AssertMissingBase fails the test unless the Stop hook that newRun builds, for
-// the settings, fails with an error that wraps branch.ErrNoBase when its base
-// names no commit. newRun is a guard's stopRun.
-func AssertMissingBase(t *testing.T, newRun func(func(string) consent.Repo) stop.Run, settings any) {
+// AssertMissingBase fails the test unless the Stop hook that newRun builds
+// fails with an error that wraps branch.ErrNoBase when its base names no
+// commit. newRun is a guard's stopRun with its settings.
+func AssertMissingBase(t *testing.T, newRun func(func(string) consent.Repo) stop.Run) {
 	t.Helper()
 	repo := &Repo{Err: branch.ErrNoBase}
 	run := newRun(func(string) consent.Repo { return repo })
-	got, err := run(context.Background(), Env{Value: settings}, stop.Event{Turn: &model.TurnEnd{}})
+	got, err := run(context.Background(), Env{}, stop.Event{Turn: &model.TurnEnd{}})
 	if got != nil || !errors.Is(err, branch.ErrNoBase) {
 		t.Fatalf("result = %+v, error = %v, want ErrNoBase", got, err)
 	}
@@ -138,7 +138,7 @@ func AssertMissingBase(t *testing.T, newRun func(func(string) consent.Repo) stop
 func AssertHooks(t *testing.T, hooks []common.Hook) {
 	t.Helper()
 	if len(hooks) != 3 {
-		t.Fatalf("Hooks() has %d hooks, want PreTool, Stop and SubagentStop", len(hooks))
+		t.Fatalf("the module has %d hooks, want PreTool, Stop and SubagentStop", len(hooks))
 	}
 	if _, ok := hooks[0].(pretool.Hook); !ok {
 		t.Fatalf("the first hook is %T, want pretool.Hook", hooks[0])

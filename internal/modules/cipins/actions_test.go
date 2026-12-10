@@ -8,7 +8,8 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const ciFile = ".github/workflows/ci.yml"
@@ -21,13 +22,14 @@ func unpinned(where, ref string) checksapi.Finding {
 	return checksapi.Finding{Module: "ci-pins", Check: "actions", Where: where, Message: ref + " must pin an exact @vN.N.N tag"}
 }
 
-func TestChecks(t *testing.T) {
-	checks := Checks()
+func TestRegister(t *testing.T) {
+	m := hooktest.Registered(t, Register, settingtest.Store{})
+	if m.Name != "ci-pins" || len(m.Hooks) != 0 {
+		t.Fatalf("module = %+v, want the ci-pins module without hooks", m)
+	}
+	checks := m.Checks
 	if len(checks) != 1 || checks[0].Name != "actions" || !checks[0].Valid() || checks[0].Summary == "" {
 		t.Fatalf("checks = %+v, want one check named actions", checks)
-	}
-	if doc, err := setting.Write(checks[0]); err != nil || len(doc.Entries) != 0 || len(doc.Arrays) != 0 {
-		t.Errorf("settings doc = %+v, %v, want none", doc, err)
 	}
 }
 

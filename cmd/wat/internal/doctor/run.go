@@ -7,12 +7,14 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 // Run executes all doctor checks in order and returns the combined results:
-// the .wat/ project, its module configuration validated against mods, and the
-// installed hook entries against the events the enabled hooks target.
-func Run(deps Deps, mods []modules.Module) []Result {
+// the .wat/ project, its module configuration validated against the modules
+// that build returns with the settings of the setting.Store it is given, and
+// the installed hook entries against the events the enabled hooks target.
+func Run(deps Deps, build func(setting.Store) []modules.Module) []Result {
 	var results []Result
 	ctx := Context{}
 
@@ -30,7 +32,7 @@ func Run(deps Deps, mods []modules.Module) []Result {
 	ctx.WatDir = project.Dir(root)
 	results = append(results, Result{Group: "project", Status: Pass, Message: ".wat/ found at " + ctx.WatDir})
 
-	cfg, err := config.Load(ctx.WatDir, mods, config.Deps{ReadDir: deps.ReadDir, ReadFile: deps.ReadFile})
+	cfg, err := config.Load(ctx.WatDir, build, config.Deps{ReadDir: deps.ReadDir, ReadFile: deps.ReadFile})
 	if err != nil {
 		ctx.ConfigErr = err
 		results = append(results, Result{

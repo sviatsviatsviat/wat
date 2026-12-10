@@ -118,11 +118,11 @@ linters:
             - "**/internal/modules/**"
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
-              desc: modules list portable hooks, which the CLI resolves with the agents
+              desc: modules declare portable hooks, which the modules registry adopts with the agents the composition root registers
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
-              desc: modules list portable hooks, which the CLI resolves with the agents
+              desc: modules declare portable hooks, which the modules registry adopts with the agents the composition root registers
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
-              desc: modules list portable hooks, which the CLI resolves with the agents
+              desc: modules declare portable hooks, which the modules registry adopts with the agents the composition root registers
         internal-imports-no-cmd:
           files:
             - "**/internal/**"

@@ -43,7 +43,7 @@ func TestRunCheck_exitCodes(t *testing.T) {
 			var outBuf, errBuf bytes.Buffer
 			stdout, stderr = &outBuf, &errBuf
 			watCheckDepsFn = func() checkrun.Deps {
-				d := checkrun.Deps{Project: project.DefaultDeps(), Config: config.DefaultDeps(), Modules: mods, Stdout: stdout, Stderr: stderr}
+				d := checkrun.Deps{Project: project.DefaultDeps(), Config: config.DefaultDeps(), Modules: hooktest.Modules(mods...), Stdout: stdout, Stderr: stderr}
 				d.Project.Getenv = func(key string) string {
 					if key == project.ProjectDirEnv {
 						return root

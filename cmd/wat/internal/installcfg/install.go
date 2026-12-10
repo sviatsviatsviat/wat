@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
@@ -54,9 +55,10 @@ type Config struct {
 	// WatPath is the wat executable the installed commands name; empty
 	// resolves wat from PATH.
 	WatPath string
-	// Modules is every module wat knows. Install registers the native events
-	// of the hooks of those the repository enables.
-	Modules []modules.Module
+	// Modules builds every module wat knows with the settings of the
+	// setting.Store it is given. Install registers the native events of the
+	// hooks of those the repository enables.
+	Modules func(setting.Store) []modules.Module
 }
 
 // Deps holds injectable dependencies for Install.

@@ -3,6 +3,8 @@ package dependencies
 import (
 	"reflect"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
@@ -87,7 +89,7 @@ func TestRule_command_redirectToAFileStays(t *testing.T) {
 }
 
 func TestRule_empty(t *testing.T) {
-	if r, _ := newRule(NewSettings().(*settings)); !r.empty() {
+	if r, _ := newRule(settingtest.New[settings]()); !r.empty() {
 		t.Error("the defaults: empty = false, want true")
 	}
 	if r := newTestRule(t); r.empty() {

@@ -8,19 +8,19 @@ import (
 
 // New returns the check name with the settings type S, whose pointer P
 // implements setting.Settings: the keys of its [checks.<name>] table other than
-// enabled are the keys that S.Bind declares. New creates the settings once per
-// call, at their defaults; the check's Bind reads the repository's table into
-// them, and run receives them, never nil, and must not modify them.
+// enabled are the keys that S.Bind declares. New binds them once, through src,
+// the Source of the check's module, and run receives them, never nil, and must
+// not modify them.
 func New[S any, P interface {
 	*S
 	setting.Settings
-}](name, summary string, run func(ctx context.Context, repo *Repo, s P) error) Check {
-	s := setting.New[S, P]()
+}](src setting.Source, name, summary string, run func(ctx context.Context, repo *Repo, s P) error) Check {
+	s := P(new(S))
+	src.Check(name, s)
 	return Check{
-		Name:     name,
-		Summary:  summary,
-		settings: s,
-		run:      func(ctx context.Context, repo *Repo) error { return run(ctx, repo, s) },
+		Name:    name,
+		Summary: summary,
+		run:     func(ctx context.Context, repo *Repo) error { return run(ctx, repo, s) },
 	}
 }
 

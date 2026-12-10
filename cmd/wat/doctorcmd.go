@@ -9,7 +9,7 @@ func (doctorCmd) Run() error {
 }
 
 func defaultDoctorDeps() doctorDeps {
-	return doctorDeps{Deps: doctor.DefaultDeps(), Modules: compiledModules()}
+	return doctorDeps{Deps: doctor.DefaultDeps(), Modules: compiledModules}
 }
 
 func runDoctor(deps doctorDeps) int {

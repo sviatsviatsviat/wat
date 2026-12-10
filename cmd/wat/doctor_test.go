@@ -71,7 +71,7 @@ func TestRunDoctor_emptyProject(t *testing.T) {
 		t.Fatal(err)
 	}
 	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
-	deps.Modules = nil
+	deps.Modules = hooktest.Modules()
 
 	outBuf := captureStdout(t)
 	if code := runDoctor(deps); code != exitOK {
@@ -203,7 +203,7 @@ func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs
 		if err := installcfg.Install(installcfg.Config{
 			Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 			WatPath: watAbs,
-			Modules: doctorTestModules(),
+			Modules: hooktest.Modules(doctorTestModules()...),
 		}, installTestDeps(project)); err != nil {
 			t.Fatalf("installProject: %v", err)
 		}
@@ -213,7 +213,7 @@ func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs
 
 func doctorTestDeps(project, watAbs string) doctorDeps {
 	deps := defaultDoctorDeps()
-	deps.Modules = doctorTestModules()
+	deps.Modules = hooktest.Modules(doctorTestModules()...)
 	deps.Getenv = func(string) string { return "" }
 	deps.LookupEnv = func(string) (string, bool) { return "", false }
 	deps.Getwd = func() (string, error) { return project, nil }

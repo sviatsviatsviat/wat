@@ -9,6 +9,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -57,7 +58,7 @@ func setup(t *testing.T, files map[string]string, mods []modules.Module) (Deps, 
 	deps := Deps{
 		Project: project.DefaultDeps(),
 		Config:  config.DefaultDeps(),
-		Modules: mods,
+		Modules: hooktest.Modules(mods...),
 		Stdout:  &out,
 		Stderr:  &errOut,
 	}
@@ -247,10 +248,13 @@ func TestRun_passesRootToChecks(t *testing.T) {
 
 func TestRun_passesSettingsToChecks(t *testing.T) {
 	var got []limit
-	record := checksapi.New("opt", "", func(_ context.Context, _ *checksapi.Repo, l *limit) error {
-		got = append(got, *l)
-		return nil
-	})
+	build := func(store setting.Store) []modules.Module {
+		record := checksapi.New(store.Module(moduleAlpha), "opt", "", func(_ context.Context, _ *checksapi.Repo, l *limit) error {
+			got = append(got, *l)
+			return nil
+		})
+		return []modules.Module{{Name: moduleAlpha, Checks: []checksapi.Check{record}}}
+	}
 	tests := []struct {
 		name string
 		toml string
@@ -262,7 +266,8 @@ func TestRun_passesSettingsToChecks(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got = nil
-			deps, _, errOut := setup(t, map[string]string{alphaTOML: tt.toml}, []modules.Module{{Name: moduleAlpha, Checks: []checksapi.Check{record}}})
+			deps, _, errOut := setup(t, map[string]string{alphaTOML: tt.toml}, nil)
+			deps.Modules = build
 			if code := Run(context.Background(), nil, deps); code != ExitOK {
 				t.Fatalf("exit = %d, stderr %q", code, errOut)
 			}

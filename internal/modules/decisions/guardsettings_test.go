@@ -11,19 +11,13 @@ import (
 
 const keyBase = "base"
 
-func TestNewSettings_defaults(t *testing.T) {
-	s, ok := NewSettings().(*guardSettings)
-	if !ok {
-		t.Fatalf("NewSettings returned %T, want *guardSettings", NewSettings())
-	}
+func TestGuardSettings_defaults(t *testing.T) {
+	s := settingtest.New[guardSettings]()
 	if s.Base != mainBranch || s.Cite != "" || !reflect.DeepEqual(s.Records, []string{"docs/decisions/*.md"}) {
 		t.Errorf("settings = %+v, want main, the docs/decisions records and no cite", s)
 	}
-	if err := settingtest.Read(NewSettings(), "hooks", nil); err != nil {
+	if err := settingtest.Read(settingtest.New[guardSettings](), "hooks", nil); err != nil {
 		t.Errorf("Read of no table: %v", err)
-	}
-	if NewSettings().(*guardSettings) == s {
-		t.Error("NewSettings returned a shared value")
 	}
 }
 
@@ -41,6 +35,6 @@ func TestGuardSettings_Read(t *testing.T) {
 		{name: "a typo", table: setting.Table{"recods": []any{}}, wantErr: []string{"unknown key hooks.recods"}},
 	}
 	for _, tt := range tests {
-		consenttest.AssertValidate(t, tt.name, settingtest.Read(NewSettings(), "hooks", tt.table), tt.wantErr)
+		consenttest.AssertValidate(t, tt.name, settingtest.Read(settingtest.New[guardSettings](), "hooks", tt.table), tt.wantErr)
 	}
 }

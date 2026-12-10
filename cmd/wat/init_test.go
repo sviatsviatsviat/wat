@@ -23,7 +23,7 @@ func useInitModules(t *testing.T, mods []modules.Module) {
 	t.Helper()
 	prev := watInitDepsFn
 	watInitDepsFn = func() initDeps {
-		return initDeps{Deps: initproj.DefaultDeps(), Modules: mods}
+		return initDeps{Deps: initproj.DefaultDeps(), Modules: hooktest.Modules(mods...)}
 	}
 	t.Cleanup(func() { watInitDepsFn = prev })
 }

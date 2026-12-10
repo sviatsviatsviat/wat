@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
@@ -43,7 +44,7 @@ func TestCheckSize(t *testing.T) {
 	}
 	tracked := []string{"small.txt", "at-limit.bin", overBin, "big/link", "vendor/sub", "deleted.bin", "small.txt/x"}
 
-	wantFindings(t, sizeRepo(tree, tracked), setting.New[sizeSettings](), []checksapi.Finding{finding(overBin, "513 KiB is over the 512 KiB limit")})
+	wantFindings(t, sizeRepo(tree, tracked), settingtest.New[sizeSettings](), []checksapi.Finding{finding(overBin, "513 KiB is over the 512 KiB limit")})
 }
 
 func TestCheckSize_settings(t *testing.T) {
@@ -157,7 +158,25 @@ func TestCheckSize_gitFails(t *testing.T) {
 	errGit := errors.New("not a git repository")
 	repo := checksapi.NewRepo("/r", "files", "size")
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return nil, errGit }
-	if err := checkSize(context.Background(), repo, setting.New[sizeSettings]()); !errors.Is(err, errGit) {
+	if err := checkSize(context.Background(), repo, settingtest.New[sizeSettings]()); !errors.Is(err, errGit) {
 		t.Fatalf("err = %v, want %v", err, errGit)
+	}
+}
+
+func TestRegister(t *testing.T) {
+	src := &settingtest.Source{Tables: map[string]setting.Table{"checks.size": {keyMaxKiB: int64(1)}}}
+	m := hooktest.Registered(t, Register, settingtest.Store{moduleName: src})
+	if m.Name != moduleName || len(m.Checks) != 1 || len(m.Hooks) != 0 || len(src.Errs) != 0 {
+		t.Fatalf("module = %+v with errors %v, want the files module with one check", m, src.Errs)
+	}
+	// The size check runs with the limit its table set.
+	big := "big.bin"
+	tree := fstest.MapFS{big: {Data: make([]byte, 2*1024)}}
+	repo := sizeRepo(tree, []string{big})
+	if err := m.Checks[0].Run(context.Background(), repo); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := repo.Findings(), []checksapi.Finding{finding(big, "2 KiB is over the 1 KiB limit")}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("findings = %+v, want %+v", got, want)
 	}
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
@@ -48,7 +49,7 @@ func holds(files ...string) existsFunc {
 func TestPreToolRun(t *testing.T) {
 	noBase := func(context.Context, string, string, string) (bool, error) { return false, branch.ErrNoBase }
 	onDisk := func(_, rel string) bool { return rel == draft }
-	withCite := NewSettings().(*guardSettings)
+	withCite := settingtest.New[guardSettings]()
 	withCite.Cite = citeText
 	edit := func(path string) pretool.Event { return consenttest.Edit(path, "a", "b") }
 	tests := []struct {
@@ -58,19 +59,19 @@ func TestPreToolRun(t *testing.T) {
 		event    pretool.Event
 		want     string
 	}{
-		{name: "an Edit of an accepted record", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: edit(accepted), want: "Decision guard: " + accepted + askText},
-		{name: "a Write of an accepted record", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: writeEvent(accepted), want: "Decision guard: " + accepted + askText},
+		{name: "an Edit of an accepted record", settings: settingtest.New[guardSettings](), exists: holds(accepted), event: edit(accepted), want: "Decision guard: " + accepted + askText},
+		{name: "a Write of an accepted record", settings: settingtest.New[guardSettings](), exists: holds(accepted), event: writeEvent(accepted), want: "Decision guard: " + accepted + askText},
 		{name: "the reason ends with the cite", settings: withCite, exists: holds(accepted), event: edit(accepted), want: "Decision guard: " + accepted + askText + " " + citeText},
-		{name: "a record that is not accepted yet", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: edit(draft)},
-		{name: "a record on disk when base resolves to nothing", settings: NewSettings().(*guardSettings), exists: noBase, event: edit(draft), want: "Decision guard: " + draft + askText},
-		{name: "a new record when base resolves to nothing", settings: NewSettings().(*guardSettings), exists: noBase, event: edit("docs/decisions/0003-new.md")},
-		{name: "a file that is not a record", settings: NewSettings().(*guardSettings), exists: holds(readme), event: edit(readme)},
-		{name: "a shell command", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: consenttest.ToolEvent("Bash", map[string]any{"command": "rm " + accepted})},
-		{name: "another tool", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: consenttest.ToolEvent("Read", map[string]any{filePath: consenttest.Abs(consenttest.RepoRoot + "/" + accepted)})},
-		{name: "a file outside the repository", settings: NewSettings().(*guardSettings), exists: holds(accepted), event: consenttest.ToolEvent("Edit", map[string]any{filePath: consenttest.Abs("/elsewhere/" + accepted), "old_string": "a", "new_string": "b"})},
+		{name: "a record that is not accepted yet", settings: settingtest.New[guardSettings](), exists: holds(accepted), event: edit(draft)},
+		{name: "a record on disk when base resolves to nothing", settings: settingtest.New[guardSettings](), exists: noBase, event: edit(draft), want: "Decision guard: " + draft + askText},
+		{name: "a new record when base resolves to nothing", settings: settingtest.New[guardSettings](), exists: noBase, event: edit("docs/decisions/0003-new.md")},
+		{name: "a file that is not a record", settings: settingtest.New[guardSettings](), exists: holds(readme), event: edit(readme)},
+		{name: "a shell command", settings: settingtest.New[guardSettings](), exists: holds(accepted), event: consenttest.ToolEvent("Bash", map[string]any{"command": "rm " + accepted})},
+		{name: "another tool", settings: settingtest.New[guardSettings](), exists: holds(accepted), event: consenttest.ToolEvent("Read", map[string]any{filePath: consenttest.Abs(consenttest.RepoRoot + "/" + accepted)})},
+		{name: "a file outside the repository", settings: settingtest.New[guardSettings](), exists: holds(accepted), event: consenttest.ToolEvent("Edit", map[string]any{filePath: consenttest.Abs("/elsewhere/" + accepted), "old_string": "a", "new_string": "b"})},
 	}
 	for _, tt := range tests {
-		consenttest.AssertAsk(t, tt.name, preToolRun(tt.exists, onDisk), tt.settings, tt.event, tt.want)
+		consenttest.AssertAsk(t, tt.name, preToolRun(tt.settings, tt.exists, onDisk), tt.event, tt.want)
 	}
 }
 
@@ -84,20 +85,19 @@ func TestPreToolRun_errors(t *testing.T) {
 	present := func(string, string) bool { return true }
 	edit := consenttest.Edit(accepted, "a", "b")
 
-	if _, err := preToolRun(failing, present)(context.Background(), consenttest.Env{Value: NewSettings()}, edit); !errors.Is(err, boom) {
+	defaults := settingtest.New[guardSettings]()
+
+	if _, err := preToolRun(defaults, failing, present)(context.Background(), consenttest.Env{}, edit); !errors.Is(err, boom) {
 		t.Errorf("a git failure: error = %v, want %v", err, boom)
-	}
-	if _, err := preToolRun(never, present)(context.Background(), consenttest.Env{Value: "not settings"}, edit); err == nil {
-		t.Error("settings of another type: error = nil")
 	}
 	// A guard with no record to look for runs no git.
 	off := &guardSettings{Base: mainBranch}
-	if got, err := preToolRun(never, present)(context.Background(), consenttest.Env{Value: off}, edit); got != nil || err != nil {
+	if got, err := preToolRun(off, never, present)(context.Background(), consenttest.Env{}, edit); got != nil || err != nil {
 		t.Errorf("empty records: result = %+v, error = %v, want no opinion", got, err)
 	}
 	// A file that is not a record runs no git either.
 	other := consenttest.Edit(readme, "a", "b")
-	if got, err := preToolRun(never, present)(context.Background(), consenttest.Env{Value: NewSettings()}, other); got != nil || err != nil {
+	if got, err := preToolRun(defaults, never, present)(context.Background(), consenttest.Env{}, other); got != nil || err != nil {
 		t.Errorf("another file: result = %+v, error = %v, want no opinion", got, err)
 	}
 }
@@ -118,20 +118,20 @@ func TestStopRun_blocksOnceThenStaysQuiet(t *testing.T) {
 		{Path: draft, New: "# Draft\n", NewExists: true},
 		{Path: readme, Old: "a\n", New: "b\n", OldExists: true, NewExists: true},
 	}}
-	s := NewSettings().(*guardSettings)
+	s := settingtest.New[guardSettings]()
 	s.Cite = citeText
 	// The Stop and SubagentStop hooks run the same function.
-	run := subagentstop.Run(stopRun(func(string) consent.Repo { return repo }))
+	run := subagentstop.Run(stopRun(s, func(string) consent.Repo { return repo }))
 	want := `Decision check: since main, this branch changed accepted decision records:
 - a change to the accepted decision record ` + accepted + `
 Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report. ` + citeText
-	consenttest.AssertBlocksOnce(t, run, consenttest.Env{Value: s}, stop.Event{Turn: &model.TurnEnd{}}, repo, moduleName, want, "a change to the accepted decision record "+accepted+"\n")
+	consenttest.AssertBlocksOnce(t, run, stop.Event{Turn: &model.TurnEnd{}}, repo, moduleName, want, "a change to the accepted decision record "+accepted+"\n")
 }
 
 func TestStopRun_reportsADeletedRecord(t *testing.T) {
 	repo := &consenttest.Repo{State: t.TempDir(), Result: []branch.Change{{Path: accepted, Old: recordA, OldExists: true}}}
-	run := stopRun(func(string) consent.Repo { return repo })
-	got, err := run(context.Background(), consenttest.Env{Value: NewSettings()}, stop.Event{Turn: &model.TurnEnd{}})
+	run := stopRun(settingtest.New[guardSettings](), func(string) consent.Repo { return repo })
+	got, err := run(context.Background(), consenttest.Env{}, stop.Event{Turn: &model.TurnEnd{}})
 	if err != nil || got == nil || got.FollowUp == "" {
 		t.Fatalf("result = %+v, %v, want a follow-up for the deleted record", got, err)
 	}
@@ -147,20 +147,19 @@ func TestStopRun_noOpinion(t *testing.T) {
 		changes []branch.Change
 		git     bool
 	}{
-		{name: "a stop that a hook already continued", s: NewSettings().(*guardSettings), turn: model.TurnEnd{StopHookActive: true}, changes: changed},
-		{name: "a stop in a Cursor loop", s: NewSettings().(*guardSettings), turn: model.TurnEnd{LoopCount: 1}, changes: changed},
+		{name: "a stop that a hook already continued", s: settingtest.New[guardSettings](), turn: model.TurnEnd{StopHookActive: true}, changes: changed},
+		{name: "a stop in a Cursor loop", s: settingtest.New[guardSettings](), turn: model.TurnEnd{LoopCount: 1}, changes: changed},
 		{name: "settings with no record", s: &guardSettings{Base: mainBranch}, changes: changed},
-		{name: "only an added record", s: NewSettings().(*guardSettings), changes: added, git: true},
+		{name: "only an added record", s: settingtest.New[guardSettings](), changes: added, git: true},
 	}
 	for _, tt := range tests {
-		consenttest.AssertQuiet(t, tt.name, stopRun, tt.s, stop.Event{Turn: &tt.turn}, tt.changes, tt.git)
+		newRun := func(newRepo func(string) consent.Repo) stop.Run { return stopRun(tt.s, newRepo) }
+		consenttest.AssertQuiet(t, tt.name, newRun, stop.Event{Turn: &tt.turn}, tt.changes, tt.git)
 	}
-}
-
-func TestHooks(t *testing.T) {
-	consenttest.AssertHooks(t, Hooks())
 }
 
 func TestStopRun_missingBaseIsAnError(t *testing.T) {
-	consenttest.AssertMissingBase(t, stopRun, NewSettings())
+	consenttest.AssertMissingBase(t, func(newRepo func(string) consent.Repo) stop.Run {
+		return stopRun(settingtest.New[guardSettings](), newRepo)
+	})
 }

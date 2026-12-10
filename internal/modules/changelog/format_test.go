@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
@@ -296,5 +297,21 @@ func TestCompareVersions(t *testing.T) {
 	}
 	if got := compareVersions("1.0.0-01", "1.0.0-1"); got != 0 {
 		t.Errorf("leading zeros: got %d, want 0", got)
+	}
+}
+
+func TestRegister(t *testing.T) {
+	src := &settingtest.Source{Tables: map[string]setting.Table{"checks.format": {"v-prefix": true}}}
+	m := hooktest.Registered(t, Register, settingtest.Store{moduleName: src})
+	if m.Name != moduleName || m.Summary == "" || len(m.Checks) != 1 || len(m.Hooks) != 0 || len(src.Errs) != 0 {
+		t.Fatalf("module = %+v with errors %v, want the changelog module with one check", m, src.Errs)
+	}
+	// The format check runs with the v prefix its table set.
+	repo := formatRepo(lines([]string{unreleasedHeading}, release("1.0.0")), "", nil)
+	if err := m.Checks[0].Run(context.Background(), repo); err != nil {
+		t.Fatal(err)
+	}
+	if got := findings(repo); len(got) != 1 || !strings.Contains(got[0], "[vX.Y.Z]") {
+		t.Fatalf("findings = %q, want the release without the v prefix", got)
 	}
 }

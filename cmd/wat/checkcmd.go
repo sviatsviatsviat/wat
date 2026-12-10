@@ -14,7 +14,7 @@ var watCheckDepsFn = func() checkrun.Deps {
 	return checkrun.Deps{
 		Project: project.DefaultDeps(),
 		Config:  config.DefaultDeps(),
-		Modules: compiledModules(),
+		Modules: compiledModules,
 		Stdout:  stdout,
 		Stderr:  stderr,
 	}

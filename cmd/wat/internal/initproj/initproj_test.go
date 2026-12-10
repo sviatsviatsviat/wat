@@ -24,7 +24,8 @@ import (
 
 func ok(context.Context, *checksapi.Repo) error { return nil }
 
-func testModules() []modules.Module {
+// testModules builds the modules of the tests, whose checks take no settings.
+func testModules(setting.Store) []modules.Module {
 	return []modules.Module{
 		{Name: "gh", Summary: "GitHub conventions", Checks: []checksapi.Check{
 			checksapi.Plain("pr-title", "PR titles follow conventional commits", ok),
@@ -75,12 +76,11 @@ enabled = true
 
 func TestInit_generatedFilesLoadWithEveryCheckAndHookEnabled(t *testing.T) {
 	dir := t.TempDir()
-	mods := testModules()
-	if err := Init(dir, mods, DefaultDeps(), &bytes.Buffer{}); err != nil {
+	if err := Init(dir, testModules, DefaultDeps(), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
 	}
 
-	cfg, err := config.Load(filepath.Join(dir, ".wat"), mods, config.DefaultDeps())
+	cfg, err := config.Load(filepath.Join(dir, ".wat"), testModules, config.DefaultDeps())
 	if err != nil {
 		t.Fatalf("config.Load: %v", err)
 	}
@@ -132,7 +132,7 @@ func TestInit_withoutModulesCreatesOnlyTheDirectory(t *testing.T) {
 	dir := t.TempDir()
 	var out bytes.Buffer
 
-	if err := Init(dir, nil, DefaultDeps(), &out); err != nil {
+	if err := Init(dir, hooktest.Modules(), DefaultDeps(), &out); err != nil {
 		t.Fatal(err)
 	}
 
@@ -156,7 +156,7 @@ func TestInit_errors(t *testing.T) {
 	boom := errors.New("boom")
 
 	t.Run("invalid module list", func(t *testing.T) {
-		err := Init(t.TempDir(), []modules.Module{{Name: "Bad Name"}}, DefaultDeps(), &bytes.Buffer{})
+		err := Init(t.TempDir(), hooktest.Modules(modules.Module{Name: "Bad Name"}), DefaultDeps(), &bytes.Buffer{})
 		if err == nil || !strings.Contains(err.Error(), "invalid module list") {
 			t.Fatalf("err = %v", err)
 		}
@@ -164,7 +164,7 @@ func TestInit_errors(t *testing.T) {
 
 	t.Run(".wat is a file", func(t *testing.T) {
 		dir := hooktest.ProjectWithConfigFile(t)
-		err := Init(dir, testModules(), DefaultDeps(), &bytes.Buffer{})
+		err := Init(dir, testModules, DefaultDeps(), &bytes.Buffer{})
 		if err == nil || !strings.Contains(err.Error(), "not a directory") {
 			t.Fatalf("err = %v", err)
 		}
@@ -173,7 +173,7 @@ func TestInit_errors(t *testing.T) {
 	t.Run("write failure", func(t *testing.T) {
 		deps := DefaultDeps()
 		deps.WriteFile = func(string, []byte, os.FileMode) error { return boom }
-		err := Init(t.TempDir(), testModules(), deps, &bytes.Buffer{})
+		err := Init(t.TempDir(), testModules, deps, &bytes.Buffer{})
 		if !errors.Is(err, boom) {
 			t.Fatalf("err = %v, want it to wrap the write error", err)
 		}
@@ -189,7 +189,7 @@ func TestInit_errors(t *testing.T) {
 			}
 			return realStat(path)
 		}
-		err := Init(dir, testModules(), deps, &bytes.Buffer{})
+		err := Init(dir, testModules, deps, &bytes.Buffer{})
 		if !errors.Is(err, boom) {
 			t.Fatalf("err = %v, want it to wrap the stat error", err)
 		}
@@ -198,13 +198,15 @@ func TestInit_errors(t *testing.T) {
 
 func TestTemplate_checkSettings(t *testing.T) {
 	var got *templateOptions
-	sized := checksapi.New("sized", "Sizes", func(_ context.Context, _ *checksapi.Repo, s *templateOptions) error {
-		got = s
-		return nil
-	})
-	m := modules.Module{Name: "x", Checks: []checksapi.Check{sized, checksapi.Plain("plain", "", ok)}}
+	build := func(store setting.Store) []modules.Module {
+		sized := checksapi.New(store.Module("x"), "sized", "Sizes", func(_ context.Context, _ *checksapi.Repo, s *templateOptions) error {
+			got = s
+			return nil
+		})
+		return []modules.Module{{Name: "x", Checks: []checksapi.Check{sized, checksapi.Plain("plain", "", ok)}}}
+	}
 
-	cfg := loadTemplate(t, m, `# x
+	cfg := loadTemplate(t, build, `# x
 #
 # This file's presence enables the module and its hooks. A check without a table
 # here is off; set enabled = false to switch one off.
@@ -239,10 +241,14 @@ func bindTemplateRule(b *setting.Binder, r *templateRule) {
 }
 
 func TestTemplate_hookSettings(t *testing.T) {
-	newSettings := func() setting.Settings { return setting.New[templateSettings]() }
-	m := modules.Module{Name: "x", Checks: []checksapi.Check{checksapi.Plain("plain", "", ok)}, Settings: newSettings}
+	var got *templateSettings
+	build := func(store setting.Store) []modules.Module {
+		got = &templateSettings{}
+		store.Module("x").Hooks(got)
+		return []modules.Module{{Name: "x", Checks: []checksapi.Check{checksapi.Plain("plain", "", ok)}}}
+	}
 
-	cfg := loadTemplate(t, m, `# x
+	loadTemplate(t, build, `# x
 #
 # This file's presence enables the module and its hooks. A check without a table
 # here is off; set enabled = false to switch one off.
@@ -264,38 +270,43 @@ compare = "lines"
 [[hooks.rules]]
 glob = "*.md"
 `)
-	if got := cfg.Modules[0].Settings; !reflect.DeepEqual(got, newSettings()) {
+	if want := settingtest.New[templateSettings](); !reflect.DeepEqual(got, want) {
 		t.Fatalf("settings loaded from the template = %+v, want the defaults", got)
 	}
 
-	without, err := Template(modules.Module{Name: "y"})
+	without, err := templateOf(hooktest.Modules(modules.Module{Name: "y"}))
 	if err != nil || strings.Contains(without, "[hooks]") {
 		t.Fatalf("template without settings = %q, %v, want no [hooks] table", without, err)
 	}
 
-	bad := modules.Module{Name: "z", Settings: func() setting.Settings { return setting.New[settingtest.Unwritable]() }}
-	if _, err := Template(bad); err == nil || !strings.Contains(err.Error(), "module z settings") {
-		t.Fatalf("Template with unwritable settings: err = %v, want the settings named", err)
+	bad := func(store setting.Store) []modules.Module {
+		store.Module("z").Hooks(&settingtest.Unwritable{})
+		return []modules.Module{{Name: "z"}}
+	}
+	if _, err := templateOf(bad); err == nil || !strings.Contains(err.Error(), "hooks settings") {
+		t.Fatalf("template with unwritable settings: err = %v, want the settings named", err)
 	}
 }
 
 func TestTemplate_unwritableCheckSettings(t *testing.T) {
-	m := modules.Module{Name: "x", Checks: []checksapi.Check{
-		checksapi.New("c", "", func(context.Context, *checksapi.Repo, *settingtest.Unwritable) error { return nil }),
-	}}
-	if _, err := Template(m); err == nil || !strings.Contains(err.Error(), "check c settings") {
-		t.Fatalf("Template err = %v, want the check's settings named", err)
+	build := func(store setting.Store) []modules.Module {
+		return []modules.Module{{Name: "x", Checks: []checksapi.Check{
+			checksapi.New(store.Module("x"), "c", "", func(context.Context, *checksapi.Repo, *settingtest.Unwritable) error { return nil }),
+		}}}
 	}
-	if err := Init(t.TempDir(), []modules.Module{m}, DefaultDeps(), &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "module x") {
+	if _, err := templateOf(build); err == nil || !strings.Contains(err.Error(), "check c settings") {
+		t.Fatalf("template err = %v, want the check's settings named", err)
+	}
+	if err := Init(t.TempDir(), build, DefaultDeps(), &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "module x") {
 		t.Fatalf("Init err = %v, want the module named", err)
 	}
 }
 
 func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
-	m := modules.Module{Name: "x", Summary: "line one\nline two", Checks: []checksapi.Check{
+	build := hooktest.Modules(modules.Module{Name: "x", Summary: "line one\nline two", Checks: []checksapi.Check{
 		checksapi.Plain("c", "first\n[checks.evil]", ok),
-	}}
-	cfg, err := config.Load(writeTemplate(t, m), []modules.Module{m}, config.DefaultDeps())
+	}})
+	cfg, err := config.Load(writeTemplate(t, build), build, config.DefaultDeps())
 	if err != nil {
 		t.Fatalf("template with multi-line summaries is not valid config: %v", err)
 	}
@@ -304,32 +315,43 @@ func TestTemplate_summariesStayOnOneCommentLine(t *testing.T) {
 	}
 }
 
-// loadTemplate checks that Template(m) is want and that the repository can load
-// it, and returns the loaded configuration.
-func loadTemplate(t *testing.T, m modules.Module, want string) *config.Config {
+// templateOf returns the template of the first module that build returns, with
+// the defaults it binds.
+func templateOf(build func(setting.Store) []modules.Module) (string, error) {
+	defaults := defaultsStore{}
+	m := build(defaults)[0]
+	return template(m, defaults.of(m.Name))
+}
+
+// loadTemplate checks that the template of the first module of build is want
+// and that the repository can load it, and returns the loaded configuration.
+func loadTemplate(t *testing.T, build func(setting.Store) []modules.Module, want string) *config.Config {
 	t.Helper()
-	got, err := Template(m)
+	got, err := templateOf(build)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got != want {
 		t.Fatalf("template:\n%s\nwant:\n%s", got, want)
 	}
-	cfg, err := config.Load(writeTemplate(t, m), []modules.Module{m}, config.DefaultDeps())
+	cfg, err := config.Load(writeTemplate(t, build), build, config.DefaultDeps())
 	if err != nil {
 		t.Fatalf("template is not valid config: %v", err)
 	}
 	return cfg
 }
 
-func writeTemplate(t *testing.T, m modules.Module) string {
+// writeTemplate writes the template of the first module of build into a new
+// directory and returns the directory.
+func writeTemplate(t *testing.T, build func(setting.Store) []modules.Module) string {
 	t.Helper()
 	dir := t.TempDir()
-	content, err := Template(m)
+	content, err := templateOf(build)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, m.Name+config.Ext), []byte(content), 0o600); err != nil {
+	name := build(defaultsStore{})[0].Name
+	if err := os.WriteFile(filepath.Join(dir, name+config.Ext), []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -338,7 +360,7 @@ func writeTemplate(t *testing.T, m modules.Module) string {
 func initFixture(t *testing.T, dir string) string {
 	t.Helper()
 	var out bytes.Buffer
-	if err := Init(dir, testModules(), DefaultDeps(), &out); err != nil {
+	if err := Init(dir, testModules, DefaultDeps(), &out); err != nil {
 		t.Fatal(err)
 	}
 	return out.String()

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 // Ext is the suffix of a module's config file.
@@ -20,8 +21,12 @@ func DefaultDeps() Deps {
 // Config is the validated module configuration of one repository.
 type Config struct {
 	// Modules holds one entry per module whose config file exists, in the
-	// order of the module list given to Load.
+	// order of the module list that Load built.
 	Modules []Enabled
+	// Known is every module that Load built, enabled or not, in order, so that
+	// a command can tell a module that does not exist from one the repository
+	// has not enabled.
+	Known []modules.Module
 }
 
 // Targets returns the native events that the hooks of the enabled modules

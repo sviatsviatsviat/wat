@@ -10,6 +10,8 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
@@ -99,5 +101,15 @@ func TestCheckLinks_gitFails(t *testing.T) {
 	repo.UnignoredFiles = func(context.Context) ([]string, error) { return nil, errGit }
 	if err := checkLinks(context.Background(), repo); !errors.Is(err, errGit) {
 		t.Fatalf("err = %v, want %v", err, errGit)
+	}
+}
+
+func TestRegister(t *testing.T) {
+	m := hooktest.Registered(t, Register, settingtest.Store{})
+	if m.Name != moduleName || m.Summary == "" || len(m.Hooks) != 0 {
+		t.Fatalf("module = %+v, want the docs module without hooks", m)
+	}
+	if len(m.Checks) != 1 || m.Checks[0].Name != checkName || !m.Checks[0].Valid() || m.Checks[0].Summary == "" {
+		t.Fatalf("checks = %+v, want one valid check named links", m.Checks)
 	}
 }

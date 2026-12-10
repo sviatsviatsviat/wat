@@ -13,9 +13,11 @@
 //
 // A module declares a portable hook as the Hook of an event package, next to
 // native hooks, and names no agent. Each agent supplies its constructors to
-// Manifest, and cmd/wat resolves the module's hooks with those manifests
-// (modules.Resolve), registering each for every agent that supports the event; wat then decodes each payload with the matching native Target and calls
-// Invoke:
+// Manifest, and its Register adds that Manifest to the common.Registry that
+// cmd/wat creates; the modules.Registry resolves each module's hooks with it
+// when the module registers, adopting each for every agent that supports the
+// event. wat then decodes each payload with the matching native Target and
+// calls Invoke:
 //
 //	pretool.Hook{Run: guard}
 //

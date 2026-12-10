@@ -12,16 +12,57 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// StopModule resolves the demo module's no-op Stop hook for the given
-// manifests so tests can set up or validate installed hooks.
+// StopModule registers the demo module's no-op Stop hook with the agents of
+// the given manifests and returns it, so tests can set up or validate installed
+// hooks.
 func StopModule(manifests ...common.Manifest) modules.Module {
 	h := stop.Hook{Run: func(context.Context, common.Env, stop.Event) (*stop.Result, error) { return nil, nil }}
-	return modules.Resolve([]modules.Module{{Name: "demo", Hooks: []common.Hook{h}}}, manifests...)[0]
+	return Adopted("demo", []common.Hook{h}, manifests...)
+}
+
+// Adopted returns the module named name with the hooks, each that an agent of
+// the manifests adopts replaced by its native hooks, as modules.Registry adds
+// it.
+func Adopted(name string, hooks []common.Hook, manifests ...common.Manifest) modules.Module {
+	r := modules.NewRegistry(Agents(manifests...))
+	r.Add(settingtest.Store{}, name, "", nil, func(setting.Source) []common.Hook { return hooks })
+	return r.Modules()[0]
+}
+
+// Registered returns the one module that register adds to a Registry without
+// agents, with the settings it binds from store, so a portable hook stays as
+// the module declared it. It fails the test unless register adds one module.
+func Registered(t testing.TB, register func(*modules.Registry, setting.Store), store setting.Store) modules.Module {
+	t.Helper()
+	r := modules.NewRegistry(&common.Registry{})
+	register(r, store)
+	mods := r.Modules()
+	if len(mods) != 1 {
+		t.Fatalf("Register added %d modules, want 1", len(mods))
+	}
+	return mods[0]
+}
+
+// Modules returns a build function, the kind that config.Load and wat init
+// take, that binds no settings and returns mods.
+func Modules(mods ...modules.Module) func(setting.Store) []modules.Module {
+	return func(setting.Store) []modules.Module { return mods }
+}
+
+// Agents returns a Registry of the agents of the manifests, in order.
+func Agents(manifests ...common.Manifest) *common.Registry {
+	var r common.Registry
+	for _, m := range manifests {
+		r.Add(m)
+	}
+	return &r
 }
 
 // Project creates a temporary repository with a .wat directory. files maps

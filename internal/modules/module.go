@@ -6,7 +6,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 // Module is a unit of repository policy compiled into wat. A repository
@@ -26,14 +25,6 @@ type Module struct {
 	// repository enables the module, and the events wat install registers for
 	// it are their Targets. The zero value is a module without hooks.
 	Hooks []common.Hook
-	// Settings returns a new value holding the settings that all of the
-	// module's hooks share, at their defaults. The keys of the file's [hooks]
-	// table are the keys its Bind declares; wat reads them into it and gives it
-	// to the hooks as common.Env.Settings, which a hook reads with
-	// common.SettingsOf. It is setting.New[S] for the module's settings type S,
-	// wrapped in a function of the module's package. Nil means the hooks take
-	// no settings, and a [hooks] table is an unknown key.
-	Settings func() setting.Settings
 }
 
 var validName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
@@ -81,36 +72,4 @@ func Validate(mods []Module) error {
 		}
 	}
 	return nil
-}
-
-// Resolve replaces each adopted hook with a common.Group of the native hooks in
-// manifest order. Hooks no manifest adopts are kept. Validate rejects a
-// portable hook that remains unresolved because it has no targets. Neither mods
-// nor their Hooks slices are modified.
-func Resolve(mods []Module, manifests ...common.Manifest) []Module {
-	out := make([]Module, len(mods))
-	for i, m := range mods {
-		out[i] = m
-		if m.Hooks == nil {
-			continue
-		}
-		out[i].Hooks = make([]common.Hook, len(m.Hooks))
-		for j, h := range m.Hooks {
-			out[i].Hooks[j] = h
-			if native := adopted(h, manifests); len(native) != 0 {
-				out[i].Hooks[j] = native
-			}
-		}
-	}
-	return out
-}
-
-func adopted(h common.Hook, manifests []common.Manifest) common.Group {
-	var g common.Group
-	for _, m := range manifests {
-		if native, ok := m.Adopt(h); ok {
-			g = append(g, native)
-		}
-	}
-	return g
 }
