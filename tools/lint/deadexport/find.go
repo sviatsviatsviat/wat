@@ -32,6 +32,7 @@ func Find(dir string) ([]Finding, error) {
 		s.references(p)
 	}
 	s.interfaceUses(checked)
+	s.commands(checked)
 	out := append(s.findings(), unimported(s.fset, checked)...)
 	sortFindings(out)
 	return out, nil

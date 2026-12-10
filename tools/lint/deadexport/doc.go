@@ -16,6 +16,9 @@
 // field is not reported. A field that is only decoded into has no use and is
 // reported.
 //
+// A struct field tagged `cmd:""`, which Kong fills in by reflection, counts as
+// used, and so does the Run method of its type, which Kong calls.
+//
 // A package with declarations that no package imports, other than a main
 // package, is reported too, because its names can use each other.
 //

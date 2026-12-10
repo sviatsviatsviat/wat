@@ -109,7 +109,3 @@ func TestRunInit_pathIsFile(t *testing.T) {
 		t.Fatalf("stderr = %q", errBuf.String())
 	}
 }
-
-func TestRunInit_help(t *testing.T) {
-	assertCommandHelp(t, cmdInit, "Usage: wat init [<path>]", ".wat/<module>.toml", "never overwritten")
-}

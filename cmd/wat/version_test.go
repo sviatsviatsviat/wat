@@ -29,30 +29,6 @@ func TestRunVersion_printsModuleVersion(t *testing.T) {
 	}
 }
 
-func TestRunVersion_rootFlag(t *testing.T) {
-	prevStdout, prevStderr := stdout, stderr
-	prevVersionFn := watModuleVersionFn
-	watModuleVersionFn = func() string { return "v0.0.0-test-000000000000" }
-	t.Cleanup(func() {
-		stdout, stderr = prevStdout, prevStderr
-		watModuleVersionFn = prevVersionFn
-	})
-
-	var outBuf, errBuf bytes.Buffer
-	stdout, stderr = &outBuf, &errBuf
-
-	code := run([]string{"--version"})
-	if code != exitOK {
-		t.Fatalf("exit = %d, want %d", code, exitOK)
-	}
-	if got := strings.TrimSpace(outBuf.String()); got != "v0.0.0-test-000000000000" {
-		t.Fatalf("stdout = %q, want %q", got, "v0.0.0-test-000000000000")
-	}
-	if errBuf.Len() != 0 {
-		t.Fatalf("stderr = %q, want empty", errBuf.String())
-	}
-}
-
 func TestRunVersion_missingBuildInfo(t *testing.T) {
 	prevStdout, prevStderr := stdout, stderr
 	prevVersionFn := watModuleVersionFn
@@ -74,8 +50,4 @@ func TestRunVersion_missingBuildInfo(t *testing.T) {
 	if !strings.Contains(errBuf.String(), "determine wat module version") {
 		t.Fatalf("stderr = %q", errBuf.String())
 	}
-}
-
-func TestRunVersion_help(t *testing.T) {
-	assertCommandHelp(t, "version", "wat version")
 }

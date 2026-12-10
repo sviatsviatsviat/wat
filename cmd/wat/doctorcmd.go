@@ -4,10 +4,8 @@ import "github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 
 type doctorCmd struct{}
 
-func newDoctorCmd() command { return &doctorCmd{} }
-
-func (doctorCmd) run() int {
-	return runDoctor(defaultDoctorDeps())
+func (doctorCmd) Run() error {
+	return status(runDoctor(defaultDoctorDeps()))
 }
 
 func defaultDoctorDeps() doctorDeps {
@@ -28,3 +26,15 @@ func runDoctor(deps doctorDeps) int {
 	}
 	return exitOK
 }
+
+// doctorHelp is what "wat doctor --help" prints below the summary.
+const doctorHelp = `Check that a .wat/ directory is found, that its module configuration is valid, and that the
+installed hook entries match the events the enabled modules register (presence, stale entries,
+duplicates, and command validity).
+
+Missing install wiring, a disabled Claude Code hook setting and wat-on-PATH gaps are warnings (hooks
+simply will not run). Exits 0 when all checks pass (warnings are allowed). Exits 4 when any check
+fails, printing a suggested fix where one is known. Status labels are colored on a terminal;
+NO_COLOR disables and FORCE_COLOR forces color.`
+
+func (doctorCmd) Help() string { return doctorHelp }
