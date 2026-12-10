@@ -109,7 +109,7 @@ func TestRegister(t *testing.T) {
 	if m.Name != moduleName || m.Summary == "" || len(m.Hooks) != 0 {
 		t.Fatalf("module = %+v, want the docs module without hooks", m)
 	}
-	if len(m.Checks) != 1 || m.Checks[0].Name != checkName || !m.Checks[0].Valid() || m.Checks[0].Summary == "" {
+	if len(m.Checks) != 1 || m.Checks[0].Name != checkName || m.Checks[0].Summary == "" {
 		t.Fatalf("checks = %+v, want one valid check named links", m.Checks)
 	}
 }

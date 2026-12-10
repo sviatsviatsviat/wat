@@ -20,17 +20,15 @@ func DefaultDeps() Deps {
 
 // Config is the validated module configuration of one repository.
 type Config struct {
-	// Modules holds one entry per module whose config file exists, in the
-	// order of the module list that Load built.
-	Modules []Enabled
-	// Known is every module that Load built, enabled or not, in order, so that
-	// a command can tell a module that does not exist from one the repository
-	// has not enabled.
-	Known []modules.Module
+	// Modules is every module that Load built, in order. Each captured the
+	// settings of its file while it was built, so a module the repository has
+	// not enabled, and a check it has not enabled, are in the list but do
+	// nothing; a command can still tell them from a module that does not exist.
+	Modules []modules.Module
 }
 
 // Targets returns the native events that the hooks of the enabled modules
-// handle: the union of their Targets, without duplicates, ordered by
+// handle (a module that is not enabled has no hooks): the union of their Targets, without duplicates, ordered by
 // agent and then event name. It is empty when no hook is enabled, and for a
 // nil Config.
 func (c *Config) Targets() []common.Target {
@@ -39,7 +37,7 @@ func (c *Config) Targets() []common.Target {
 	}
 	var out []common.Target
 	for _, m := range c.Modules {
-		for _, h := range m.Module.Hooks {
+		for _, h := range m.Hooks {
 			for _, t := range h.Targets() {
 				if !slices.ContainsFunc(out, func(o common.Target) bool { return o.Agent == t.Agent && o.Event == t.Event }) {
 					out = append(out, t)

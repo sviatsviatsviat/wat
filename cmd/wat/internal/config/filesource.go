@@ -13,10 +13,26 @@ import (
 // file's other problems.
 type fileSource struct {
 	file map[string]any
+	// present is whether the module has a file, which enables the module.
+	present bool
 	// bound holds the path of each table that the module bound, such as
 	// "hooks" or "checks.size".
 	bound map[string]bool
 	errs  []error
+}
+
+// Enabled reports whether the module has a file.
+func (f *fileSource) Enabled() bool {
+	return f.present
+}
+
+// CheckEnabled reports whether the module has a file whose [checks.<name>]
+// table sets enabled to true.
+func (f *fileSource) CheckEnabled(name string) bool {
+	checks, _ := tableOf(f.file[checksKey])
+	table, _ := tableOf(checks[name])
+	on, _ := table[enabledKey].(bool)
+	return f.present && on
 }
 
 // Check reads the keys of the [checks.<name>] table other than enabled into s.

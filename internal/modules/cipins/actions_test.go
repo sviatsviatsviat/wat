@@ -28,7 +28,7 @@ func TestRegister(t *testing.T) {
 		t.Fatalf("module = %+v, want the ci-pins module without hooks", m)
 	}
 	checks := m.Checks
-	if len(checks) != 1 || checks[0].Name != "actions" || !checks[0].Valid() || checks[0].Summary == "" {
+	if len(checks) != 1 || checks[0].Name != "actions" || checks[0].Summary == "" {
 		t.Fatalf("checks = %+v, want one check named actions", checks)
 	}
 }

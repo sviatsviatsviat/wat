@@ -16,9 +16,9 @@ func TestRun_hooksGetTheEnvOfTheRepository(t *testing.T) {
 		gotRoot = env.Root()
 		return nil, nil
 	})
-	c := &config.Config{Modules: []config.Enabled{
-		{Module: modules.Module{Name: otherName}},
-		{Module: modules.Module{Name: "docs", Hooks: []common.Hook{probe}}},
+	c := &config.Config{Modules: []modules.Module{
+		{Name: otherName},
+		{Name: "docs", Hooks: []common.Hook{probe}},
 	}}
 
 	if got := run(t, c, `{}`); got != (result{}) {

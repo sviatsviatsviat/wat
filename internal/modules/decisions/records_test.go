@@ -163,7 +163,7 @@ func TestRegister(t *testing.T) {
 	if m.Name != moduleName {
 		t.Fatalf("module = %+v, want the decisions module", m)
 	}
-	if len(m.Checks) != 1 || m.Checks[0].Name != nameRecords || !m.Checks[0].Valid() {
+	if len(m.Checks) != 1 || m.Checks[0].Name != nameRecords {
 		t.Fatalf("checks = %+v, want one valid check named records", m.Checks)
 	}
 	consenttest.AssertHooks(t, m.Hooks)

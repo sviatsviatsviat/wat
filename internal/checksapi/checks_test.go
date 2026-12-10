@@ -76,23 +76,18 @@ func TestPlain_runs(t *testing.T) {
 	}
 }
 
-func TestCheck_Valid(t *testing.T) {
-	tests := []struct {
-		name  string
-		check Check
-		want  bool
-	}{
-		{name: "zero", check: Check{}},
-		{name: "literal with a name", check: Check{Name: "empty", Summary: "s"}},
-		{name: "New", check: New(&settingtest.Source{}, "size", "", func(context.Context, *Repo, *limit) error { return nil }), want: true},
-		{name: "Plain", check: Plain("plain", "", func(context.Context, *Repo) error { return nil }), want: true},
-		{name: "Plain without run", check: Plain("plain", "", nil)},
+func TestCheck_Disable(t *testing.T) {
+	ran := false
+	c := Plain("plain", "", func(context.Context, *Repo) error { ran = true; return nil })
+	off := c.Disable()
+
+	if !c.Enabled() || off.Enabled() {
+		t.Fatalf("Enabled = %t, disabled copy Enabled = %t; want a disabled copy and the original untouched", c.Enabled(), off.Enabled())
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.check.Valid(); got != tt.want {
-				t.Fatalf("Valid = %t, want %t", got, tt.want)
-			}
-		})
+	if err := off.Run(context.Background(), NewRepo(t.TempDir(), "m", "plain")); err != nil || ran {
+		t.Fatalf("Run of a disabled check = %v, ran = %t; want nil without running", err, ran)
+	}
+	if err := c.Run(context.Background(), NewRepo(t.TempDir(), "m", "plain")); err != nil || !ran {
+		t.Fatalf("Run of the original = %v, ran = %t; want it to run", err, ran)
 	}
 }

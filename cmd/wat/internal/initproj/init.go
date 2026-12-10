@@ -23,9 +23,6 @@ import (
 func Init(root string, build func(setting.Store) []modules.Module, deps Deps, out io.Writer) error {
 	defaults := defaultsStore{}
 	mods := build(defaults)
-	if err := modules.Validate(mods); err != nil {
-		return fmt.Errorf("invalid module list: %w", err)
-	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
 		return fmt.Errorf("resolve path: %w", err)

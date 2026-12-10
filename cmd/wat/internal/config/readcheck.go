@@ -9,25 +9,25 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// readCheck reads the enabled key, which is required, of the table raw of the
-// check named name of m, and returns whether the table enables the check and
-// every problem of the table other than those of the check's settings, which
-// src collected when m bound them. A table with keys besides enabled for a
-// check that binds no settings has an unknown key for each.
-func readCheck(m modules.Module, name string, raw any, src *fileSource) (enabled bool, errs []error) {
+// readCheck checks the enabled key, which is required, of the table raw of the
+// check named name of m, and returns every problem of the table other than
+// those of the check's settings, which src collected when m bound them. A
+// table with keys besides enabled for a check that binds no settings has an
+// unknown key for each.
+func readCheck(m modules.Module, name string, raw any, src *fileSource) (errs []error) {
 	path := fmt.Sprintf("%s.%s", checksKey, name)
 	if !hasCheck(m, name) {
-		return false, []error{fmt.Errorf("module %q has no check %q (checks: %s)", m.Name, name, listOrNone(checkNames(m)))}
+		return []error{fmt.Errorf("module %q has no check %q (checks: %s)", m.Name, name, listOrNone(checkNames(m)))}
 	}
 	table, ok := tableOf(raw)
 	if !ok {
-		return false, []error{fmt.Errorf("%s: want a table, got %s", path, setting.Describe(raw))}
+		return []error{fmt.Errorf("%s: want a table, got %s", path, setting.Describe(raw))}
 	}
 	switch v, present := table[enabledKey]; {
 	case !present:
 		errs = append(errs, fmt.Errorf("%s: %s is required", path, enabledKey))
 	default:
-		if enabled, ok = v.(bool); !ok {
+		if _, ok = v.(bool); !ok {
 			errs = append(errs, fmt.Errorf("%s.%s: want a boolean, got %s", path, enabledKey, setting.Describe(v)))
 		}
 	}
@@ -38,7 +38,7 @@ func readCheck(m modules.Module, name string, raw any, src *fileSource) (enabled
 			}
 		}
 	}
-	return enabled, errs
+	return errs
 }
 
 func hasCheck(m modules.Module, name string) bool {
