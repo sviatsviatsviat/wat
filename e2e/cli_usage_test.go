@@ -15,6 +15,10 @@ const (
 const (
 	flagHelp    = "--help"
 	cmdHook     = "hook"
+	cmdCheck    = "check"
+	cmdDoctor   = "doctor"
+	cmdInit     = "init"
+	cmdInstall  = "install"
 	cmdVersion  = "version"
 	errNoWatDir = "no .wat/ directory found"
 	flagAgent   = "--agent"
@@ -26,6 +30,44 @@ func TestWat_usage(t *testing.T) {
 	for _, tt := range usageCases {
 		t.Run(tt.name, func(t *testing.T) {
 			runUsageCase(t, binary, tt)
+		})
+	}
+}
+
+func TestWat_help(t *testing.T) {
+	binary := buildWat(t)
+
+	tests := []struct {
+		name string
+		args []string
+		want []string
+	}{
+		{name: "root --help", args: []string{flagHelp}, want: []string{"Commands:", cmdInit, cmdInstall, cmdHook, cmdCheck, cmdDoctor, cmdVersion, "Exit codes:", "WAT_PROJECT_DIR"}},
+		{name: "root -h", args: []string{"-h"}, want: []string{"Commands:", cmdVersion}},
+		{name: cmdInit, args: []string{cmdInit, "-h"}, want: []string{"Usage: wat init [<path>]", ".wat/<module>.toml", "never overwritten"}},
+		{name: cmdInstall, args: []string{cmdInstall, "-h"}, want: []string{"Usage: wat install"}},
+		{name: cmdHook, args: []string{cmdHook, "-h"}, want: []string{"Usage: wat hook", flagAgent, flagEvent, "--fail-closed", "both are required"}},
+		{name: cmdCheck, args: []string{cmdCheck, "-h"}, want: []string{"Usage: wat check [<module | module/check> ...]", "Exit codes"}},
+		{name: cmdDoctor, args: []string{cmdDoctor, "-h"}, want: []string{"Usage: wat doctor"}},
+		{name: cmdVersion, args: []string{cmdVersion, "-h"}, want: []string{"Usage: wat version", "module version"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cmd := exec.Command(binary, tt.args...)
+			var stdout, stderr bytes.Buffer
+			cmd.Stdout = &stdout
+			cmd.Stderr = &stderr
+			if err := cmd.Run(); err != nil {
+				t.Fatalf("unexpected error: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(stdout.String(), want) {
+					t.Errorf("stdout missing %q:\n%s", want, stdout.String())
+				}
+			}
+			if stderr.Len() != 0 {
+				t.Errorf("stderr = %q, want empty", stderr.String())
+			}
 		})
 	}
 }
@@ -42,26 +84,6 @@ type usageCase struct {
 
 var usageCases = []usageCase{
 	{
-		name:       "help",
-		args:       []string{flagHelp},
-		wantOutput: "Commands:",
-	},
-	{
-		name:       "help_lists_commands",
-		args:       []string{flagHelp},
-		wantOutput: "doctor",
-	},
-	{
-		name:       "help_lists_version",
-		args:       []string{"-h"},
-		wantOutput: cmdVersion,
-	},
-	{
-		name:       "version_help",
-		args:       []string{cmdVersion, "-h"},
-		wantOutput: "module version",
-	},
-	{
 		name:       "no_args",
 		args:       nil,
 		wantErr:    true,
@@ -74,16 +96,6 @@ var usageCases = []usageCase{
 		wantErr:    true,
 		wantCode:   1,
 		wantOutput: "unexpected argument",
-	},
-	{
-		name:       "help_lists_hook",
-		args:       []string{flagHelp},
-		wantOutput: cmdHook,
-	},
-	{
-		name:       "subcommand_help",
-		args:       []string{cmdHook, flagHelp},
-		wantOutput: "--fail-closed",
 	},
 	{
 		name:       "help_command_is_gone",
@@ -116,7 +128,7 @@ var usageCases = []usageCase{
 	},
 	{
 		name:         "install_without_project",
-		args:         []string{"install"},
+		args:         []string{cmdInstall},
 		wantErr:      true,
 		wantCode:     3,
 		wantOutput:   errNoWatDir,
@@ -124,7 +136,7 @@ var usageCases = []usageCase{
 	},
 	{
 		name:         "doctor_without_project",
-		args:         []string{"doctor"},
+		args:         []string{cmdDoctor},
 		wantErr:      true,
 		wantCode:     4,
 		wantOutput:   errNoWatDir,
@@ -182,23 +194,19 @@ func runUsageCase(t *testing.T, binary string, tt usageCase) {
 func TestWat_version(t *testing.T) {
 	binary := buildWat(t)
 
-	for _, args := range [][]string{{cmdVersion}, {"--version"}} {
-		t.Run(strings.Join(args, " "), func(t *testing.T) {
-			cmd := exec.Command(binary, args...)
-			var stdout, stderr bytes.Buffer
-			cmd.Stdout = &stdout
-			cmd.Stderr = &stderr
-			err := cmd.Run()
-			if err != nil {
-				t.Fatalf("unexpected error: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
-			}
-			got := strings.TrimSpace(stdout.String())
-			if got != "v0.0.0-e2e-000000000000" {
-				t.Fatalf("stdout = %q, want %q", got, "v0.0.0-e2e-000000000000")
-			}
-			if stderr.Len() != 0 {
-				t.Fatalf("stderr = %q, want empty", stderr.String())
-			}
-		})
+	cmd := exec.Command(binary, cmdVersion)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+	if err != nil {
+		t.Fatalf("unexpected error: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
+	}
+	got := strings.TrimSpace(stdout.String())
+	if got != "v0.0.0-e2e-000000000000" {
+		t.Fatalf("stdout = %q, want %q", got, "v0.0.0-e2e-000000000000")
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("stderr = %q, want empty", stderr.String())
 	}
 }

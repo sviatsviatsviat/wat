@@ -121,6 +121,24 @@ func Run() {
 		want: []string{"field Skip", "field Unread"},
 	},
 	{
+		name: "commands that Kong fills and runs",
+		files: map[string]string{libFile: `package lib
+
+type cli struct {
+	Build buildCmd ` + "`cmd:\"\"`" + `
+	Skip  int
+}
+
+type buildCmd struct{}
+
+func (buildCmd) Run() error { return nil }
+func (buildCmd) Other()     {}
+
+func Run() { _ = cli{} }
+`},
+		want: []string{"field Skip", "method Other"},
+	},
+	{
 		name: "test support and unimported packages",
 		files: map[string]string{
 			libFile:                "package lib\n\nfunc Run() {}\n\nfunc ForTests() {}\n",

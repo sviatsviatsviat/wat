@@ -26,7 +26,7 @@ Chosen option: "Kong", because it declares commands, flags and arguments as stru
 ### Kong
 
 * Good, because its module requires nothing beyond what its tests use.
-* Bad, because it works by reflection, which the compiler and the repository checks cannot follow, so each command is registered by name instead of through Kong's `Run` methods.
+* Bad, because it works by reflection, which the compiler cannot check.
 
 ### Cobra
 

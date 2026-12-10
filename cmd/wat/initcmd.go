@@ -10,13 +10,23 @@ type initCmd struct {
 	Path string `arg:"" optional:"" default:"." help:"directory that gets .wat/"`
 }
 
-func newInitCmd() command { return &initCmd{} }
-
-func (c initCmd) run() int {
+func (c initCmd) Run() error {
 	deps := watInitDepsFn()
 	if err := initproj.Init(c.Path, deps.Modules, deps.Deps, stdout); err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", err)
-		return exitRuntimeFailure
+		return exitStatus(exitRuntimeFailure)
 	}
-	return exitOK
+	return nil
 }
+
+// initHelp is what "wat init --help" prints below the summary.
+const initHelp = `Create the .wat/ directory under the optional path (default: current working directory) and, for
+every module compiled into wat, a .wat/<module>.toml that enables all of the module's checks and
+hooks, each with its summary as a comment, and sets the options of each check and the settings of the
+module's hooks at their defaults. A file's presence enables its module; edit it to turn checks and
+hooks off, or delete it to disable the module.
+
+Each path is reported on stdout as created or kept. Safe to re-run: existing files are never
+overwritten, so new modules get their file and your edits stay.`
+
+func (initCmd) Help() string { return initHelp }

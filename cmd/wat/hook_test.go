@@ -235,23 +235,3 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 		})
 	}
 }
-
-func TestRunHook_help(t *testing.T) {
-	assertCommandHelp(t, "hook", "wat hook", "--agent", "--event", "--fail-closed", "both are required")
-}
-
-func assertCommandHelp(t *testing.T, command string, expected ...string) {
-	t.Helper()
-	out, errOut := captureStreams(t)
-	if code := run([]string{command, "-h"}); code != exitOK {
-		t.Fatalf("exit = %d, want %d", code, exitOK)
-	}
-	for _, want := range expected {
-		if !strings.Contains(out.String(), want) {
-			t.Errorf("stdout missing %q:\n%s", want, out.String())
-		}
-	}
-	if errOut.Len() != 0 {
-		t.Fatalf("stderr = %q, want empty", errOut.String())
-	}
-}

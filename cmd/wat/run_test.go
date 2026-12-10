@@ -12,34 +12,8 @@ const (
 	cmdVersion  = "version"
 	unknownName = "nosuch"
 	unknownFlag = "unknown flag"
+	rootUsage   = "Usage: wat <command>"
 )
-
-func TestRun_rootHelp(t *testing.T) {
-	for _, flag := range []string{"-h", "--help"} {
-		t.Run(flag, func(t *testing.T) {
-			out, errOut := captureStreams(t)
-			if code := run([]string{flag}); code != exitOK {
-				t.Fatalf("exit = %d, want %d", code, exitOK)
-			}
-			for _, want := range []string{"Commands:", cmdInit, cmdInstall, cmdHook, cmdCheck, cmdDoctor, cmdVersion, "Exit codes:", "WAT_PROJECT_DIR"} {
-				if !strings.Contains(out.String(), want) {
-					t.Errorf("stdout missing %q:\n%s", want, out.String())
-				}
-			}
-			if errOut.Len() != 0 {
-				t.Errorf("stderr = %q, want empty", errOut.String())
-			}
-		})
-	}
-}
-
-func TestRun_everyCommandHasHelp(t *testing.T) {
-	for _, command := range []string{cmdInit, cmdInstall, cmdHook, cmdCheck, cmdDoctor, cmdVersion} {
-		t.Run(command, func(t *testing.T) {
-			assertCommandHelp(t, command, "Usage: wat "+command)
-		})
-	}
-}
 
 func TestRun_invalidUsage(t *testing.T) {
 	tests := []struct {
@@ -47,10 +21,10 @@ func TestRun_invalidUsage(t *testing.T) {
 		args []string
 		want []string
 	}{
-		{name: "no arguments", want: []string{"wat: expected one of", "Usage: wat <command>"}},
-		{name: "unknown command", args: []string{unknownName}, want: []string{"wat: unexpected argument nosuch", "Usage: wat <command>"}},
+		{name: "no arguments", want: []string{"wat: expected one of", rootUsage}},
+		{name: "unknown command", args: []string{unknownName}, want: []string{"wat: unexpected argument nosuch", rootUsage}},
 		{name: "help command", args: []string{"help"}, want: []string{"wat: unexpected argument help"}},
-		{name: "single-dash version", args: []string{"-version"}, want: []string{"wat: unknown flag -v"}},
+		{name: "root version flag", args: []string{"--version"}, want: []string{"wat: unknown flag --version", rootUsage}},
 		{name: unknownFlag, args: []string{cmdCheck, "--nosuch"}, want: []string{"wat check: unknown flag --nosuch", "Usage: wat check"}},
 		{name: "extra argument", args: []string{cmdInit, "a", "b"}, want: []string{"wat init: unexpected argument b", "Usage: wat init"}},
 		{name: "argument to a command without any", args: []string{cmdDoctor, "x"}, want: []string{"wat doctor: unexpected argument x"}},

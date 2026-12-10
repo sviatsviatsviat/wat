@@ -152,6 +152,41 @@ func (s *scan) written(typ types.Type, seen map[types.Type]bool) {
 	}
 }
 
+// commands marks what Kong fills and calls by reflection: a field tagged
+// `cmd:""` and the Run method of its type. Nothing in the module names either.
+func (s *scan) commands(pkgs []*packages.Package) {
+	for _, p := range pkgs {
+		for _, o := range p.TypesInfo.Defs {
+			name, ok := o.(*types.TypeName)
+			if !ok {
+				continue
+			}
+			st, ok := name.Type().Underlying().(*types.Struct)
+			if !ok {
+				continue
+			}
+			for i := range st.NumFields() {
+				if _, tagged := reflect.StructTag(st.Tag(i)).Lookup("cmd"); tagged {
+					s.use(st.Field(i))
+					s.useRun(st.Field(i).Type())
+				}
+			}
+		}
+	}
+}
+
+// useRun marks the Run method of typ, or of the type that typ points to.
+func (s *scan) useRun(typ types.Type) {
+	if ptr, ok := typ.(*types.Pointer); ok {
+		typ = ptr.Elem()
+	}
+	for sel := range types.NewMethodSet(types.NewPointer(typ)).Methods() {
+		if sel.Obj().Name() == "Run" {
+			s.use(sel.Obj())
+		}
+	}
+}
+
 // interfaceUses marks the methods that are reached through an interface: the
 // ones that implement a called interface method, and the ones that implement an
 // interface of a package outside the module, which calls them where this scan

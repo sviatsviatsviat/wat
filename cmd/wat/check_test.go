@@ -109,7 +109,3 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 		wantStderr: "wat check:",
 	},
 }
-
-func TestRunCheck_help(t *testing.T) {
-	assertCommandHelp(t, "check", "Usage: wat check [<module | module/check> ...]", "Exit codes")
-}
