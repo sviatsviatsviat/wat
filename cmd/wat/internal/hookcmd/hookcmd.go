@@ -46,7 +46,7 @@ type Deps struct {
 	Config config.Deps
 	// Modules builds every module wat knows with the settings of the
 	// setting.Store it is given; config files may only name these.
-	Modules func(setting.Store) []modules.Module
+	Modules func(setting.Store) *modules.Registry
 	// Stdin carries the agent's event payload.
 	Stdin io.Reader
 	// Stdout receives the response to the agent.

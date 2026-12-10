@@ -45,15 +45,15 @@ func defaultSettings(edit ...func(*sampleSettings)) *sampleSettings {
 func settingsModules[S any, P interface {
 	*S
 	setting.Settings
-}](got *P) func(setting.Store) []modules.Module {
-	return func(store setting.Store) []modules.Module {
+}](got *P) func(setting.Store) *modules.Registry {
+	return buildTestModules(func(src setting.Source) []checksapi.Check {
 		*got = P(new(S))
-		store.Module("gh").Hooks(*got)
-		return testModules(store)
-	}
+		src.Hooks(*got)
+		return nil
+	})
 }
 
-func loadSettings(t *testing.T, build func(setting.Store) []modules.Module, files map[string]string) (*Config, error) {
+func loadSettings(t *testing.T, build func(setting.Store) *modules.Registry, files map[string]string) (*Config, error) {
 	t.Helper()
 	return Load(writeFiles(t, files), build, DefaultDeps())
 }
@@ -107,7 +107,7 @@ func TestLoad_settingsErrors(t *testing.T) {
 	badDefaults := settingsModules(&bogus)
 	tests := []struct {
 		name string
-		mods func(setting.Store) []modules.Module
+		mods func(setting.Store) *modules.Registry
 		file string
 		want []string
 	}{
@@ -154,11 +154,9 @@ func TestLoad_hooksTableWithoutSettings(t *testing.T) {
 type nestedLimit struct{ Glob, Compare string }
 
 // nestedModules builds testModules with a check of nestedOptions added to gh.
-func nestedModules(store setting.Store) []modules.Module {
-	mods := testModules(store)
-	mods[0].Checks = append(mods[0].Checks, checksapi.New(store.Module("gh"), "nested", "", func(context.Context, *checksapi.Repo, *nestedOptions) error { return nil }))
-	return mods
-}
+var nestedModules = buildTestModules(func(src setting.Source) []checksapi.Check {
+	return []checksapi.Check{checksapi.New(src, "nested", "", func(context.Context, *checksapi.Repo, *nestedOptions) error { return nil })}
+})
 
 func TestLoad_nestedOptionKeys(t *testing.T) {
 	const head = "[checks.nested]\nenabled = true\n"

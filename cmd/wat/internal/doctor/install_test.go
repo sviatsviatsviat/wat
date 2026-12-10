@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/modules"
-
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
@@ -317,9 +315,7 @@ func configForEvents(agent string, events ...string) *config.Config {
 	for i, event := range events {
 		targets[i] = common.Target{Agent: agent, Event: event}
 	}
-	return &config.Config{Modules: []modules.Module{
-		{Name: "demo", Hooks: []common.Hook{targetsHook{targets}}},
-	}}
+	return &config.Config{Hooks: []common.Hook{targetsHook{targets}}}
 }
 
 func statusCount(results []Result, status Status) int {

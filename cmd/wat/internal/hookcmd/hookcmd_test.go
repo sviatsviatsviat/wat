@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -38,16 +37,16 @@ const stopPayload = `{"session_id":"s","hook_event_name":"Stop"}`
 
 // portableFollowUp asks the agent to follow up with text through a portable
 // hook in the module "alpha".
-func portableFollowUp(text string) modules.Module {
+func portableFollowUp(text string) hooktest.Module {
 	run := func(context.Context, common.Env, portablestop.Event) (*portablestop.Result, error) {
 		return portablestop.FollowUp(text), nil
 	}
-	return hooktest.Adopted("alpha", []common.Hook{portablestop.Hook{Run: run}}, claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest())
+	return hooktest.Module{Name: "alpha", Hooks: []common.Hook{portablestop.Hook{Run: run}}}
 }
 
 // nativeFollowUp asks Claude Code to follow up with text through a native hook.
-func nativeFollowUp(name, text string) modules.Module {
-	return modules.Module{Name: name, Hooks: []common.Hook{
+func nativeFollowUp(name, text string) hooktest.Module {
+	return hooktest.Module{Name: name, Hooks: []common.Hook{
 		common.ResultHook[claudestop.Event, claudestop.Output]{Run: func(context.Context, common.Env, claudestop.Event) (claudestop.Output, error) {
 			return claudestop.FollowUp(text), nil
 		}},
@@ -55,8 +54,8 @@ func nativeFollowUp(name, text string) modules.Module {
 }
 
 // shellDenier blocks a shell command through a Cursor hook, which exits 2.
-func shellDenier(name string) modules.Module {
-	return modules.Module{Name: name, Hooks: []common.Hook{
+func shellDenier(name string) hooktest.Module {
+	return hooktest.Module{Name: name, Hooks: []common.Hook{
 		common.ResultHook[cursorpre.Event, common.Output]{Run: func(context.Context, common.Env, cursorpre.Event) (common.Output, error) {
 			return hooktest.BlockOutput("keep out"), nil
 		}},
@@ -88,7 +87,7 @@ type result struct {
 	stdout, stderr string
 }
 
-func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...modules.Module) result {
+func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...hooktest.Module) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	code := Run(context.Background(), cfg, Deps{
@@ -98,7 +97,7 @@ func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...modules
 			Stat:   os.Stat,
 		},
 		Config:  config.DefaultDeps(),
-		Modules: hooktest.Modules(mods...),
+		Modules: hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), mods...),
 		Stdin:   strings.NewReader(stdin),
 		Stdout:  &stdout,
 		Stderr:  &stderr,
@@ -144,7 +143,7 @@ func TestRun_onlyEnabledModulesRun(t *testing.T) {
 func TestRun_noEnabledHooks(t *testing.T) {
 	for _, tt := range []struct {
 		name string
-		mod  modules.Module
+		mod  hooktest.Module
 	}{
 		{"portable hook without config", portableFollowUp("one")},
 		{"native hook without config", nativeFollowUp("alpha", "one")},

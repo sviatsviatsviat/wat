@@ -58,7 +58,7 @@ type Config struct {
 	// Modules builds every module wat knows with the settings of the
 	// setting.Store it is given. Install registers the native events of the
 	// hooks of those the repository enables.
-	Modules func(setting.Store) []modules.Module
+	Modules func(setting.Store) *modules.Registry
 }
 
 // Deps holds injectable dependencies for Install.

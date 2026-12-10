@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/modules"
-
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
 	claudeportable "github.com/sviatsviatsviat/wat/internal/hookapis/claude/portable"
@@ -26,9 +24,9 @@ const (
 	watBinary   = "wat"
 )
 
-func doctorTestModules() []modules.Module {
-	return []modules.Module{
-		hooktest.StopModule(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
+func doctorTestModules() []hooktest.Module {
+	return []hooktest.Module{
+		hooktest.StopModule(),
 	}
 }
 
@@ -71,7 +69,7 @@ func TestRunDoctor_emptyProject(t *testing.T) {
 		t.Fatal(err)
 	}
 	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
-	deps.Modules = hooktest.Modules()
+	deps.Modules = hooktest.Build(hooktest.Agents())
 
 	outBuf := captureStdout(t)
 	if code := runDoctor(deps); code != exitOK {
@@ -203,7 +201,7 @@ func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs
 		if err := installcfg.Install(installcfg.Config{
 			Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 			WatPath: watAbs,
-			Modules: hooktest.Modules(doctorTestModules()...),
+			Modules: hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), doctorTestModules()...),
 		}, installTestDeps(project)); err != nil {
 			t.Fatalf("installProject: %v", err)
 		}
@@ -213,7 +211,7 @@ func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs
 
 func doctorTestDeps(project, watAbs string) doctorDeps {
 	deps := defaultDoctorDeps()
-	deps.Modules = hooktest.Modules(doctorTestModules()...)
+	deps.Modules = hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), doctorTestModules()...)
 	deps.Getenv = func(string) string { return "" }
 	deps.LookupEnv = func(string) (string, bool) { return "", false }
 	deps.Getwd = func() (string, error) { return project, nil }

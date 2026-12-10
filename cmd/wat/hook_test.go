@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -47,14 +46,14 @@ func captureStreams(t *testing.T) (out, errOut *bytes.Buffer) {
 }
 
 // useHookDeps replaces watHookDepsFn with deps for the repository at root.
-func useHookDeps(t *testing.T, root, stdin string, mods []modules.Module) {
+func useHookDeps(t *testing.T, root, stdin string, mods []hooktest.Module) {
 	t.Helper()
 	prev := watHookDepsFn
 	watHookDepsFn = func() hookcmd.Deps {
 		d := hookcmd.Deps{
 			Project: project.DefaultDeps(),
 			Config:  config.DefaultDeps(),
-			Modules: hooktest.Modules(mods...),
+			Modules: hooktest.Build(hooktest.Agents(), mods...),
 			Stdin:   strings.NewReader(stdin),
 			Stdout:  stdout,
 			Stderr:  stderr,
@@ -72,8 +71,8 @@ func useHookDeps(t *testing.T, root, stdin string, mods []modules.Module) {
 
 // hookModule answers a shell command: it blocks on Cursor with exit code 2 and
 // asks on Claude Code with a response and exit code 0.
-func hookModule() []modules.Module {
-	return []modules.Module{{Name: demoModuleName, Hooks: []common.Hook{
+func hookModule() []hooktest.Module {
+	return []hooktest.Module{{Name: demoModuleName, Hooks: []common.Hook{
 		common.ResultHook[claudepre.Event, claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (claudepre.Output, error) {
 			return claudepre.Ask(denyReason), nil
 		}},

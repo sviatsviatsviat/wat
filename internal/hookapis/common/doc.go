@@ -1,6 +1,6 @@
 // Package common provides what every package under internal/hookapis shares:
 // the Target of a native event, the Event and Output contracts that wat
-// dispatches with, the Hook that a module lists and the Env it receives, the
+// dispatches with, the Hook that a module adds and the Env it receives, the
 // decode error wrapper of an agent, typed output merge helpers, tool input
 // helpers, and JSON utilities. Native hooks.json handler encoding
 // lives in cmd/wat/internal/hookconfig and the dispatcher that folds hook

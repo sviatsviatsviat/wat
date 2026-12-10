@@ -3,6 +3,7 @@ package checksapi
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/setting"
@@ -20,16 +21,16 @@ func TestNew_bindsItsSettingsThroughTheSource(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			src := &settingtest.Source{Tables: map[string]setting.Table{"checks.size": tt.table}}
+			src := &settingtest.Source{Module: "m", Tables: map[string]setting.Table{"checks.size": tt.table}}
 			var got int64
 			c := New(src, "size", "Sizes", func(_ context.Context, _ *Repo, l *limit) error {
 				got = l.KiB
 				return nil
 			})
-			if c.Name != "size" || c.Summary != "Sizes" || len(src.Errs) != 0 {
+			if c.Name != "m/size" || c.Summary != "Sizes" || len(src.Errs) != 0 {
 				t.Fatalf("check = %+v with errors %v, want the name and summary", c, src.Errs)
 			}
-			if err := c.Run(context.Background(), NewRepo(t.TempDir(), "m", "size")); err != nil {
+			if err := c.Run(context.Background(), NewRepo(t.TempDir(), "m/size")); err != nil {
 				t.Fatal(err)
 			}
 			if got != tt.want {
@@ -56,12 +57,12 @@ func TestCheck_Run(t *testing.T) {
 	}{
 		{name: "New", check: New(&settingtest.Source{}, "size", "", func(context.Context, *Repo, *limit) error { return nil })},
 		{name: "New error", check: New(&settingtest.Source{}, "size", "", func(context.Context, *Repo, *limit) error { return boom }), wantErr: boom},
-		{name: "Plain", check: Plain("plain", "", func(context.Context, *Repo) error { return nil })},
-		{name: "Plain error", check: Plain("plain", "", func(context.Context, *Repo) error { return boom }), wantErr: boom},
+		{name: "Plain", check: Plain(&settingtest.Source{}, "plain", "", func(context.Context, *Repo) error { return nil })},
+		{name: "Plain error", check: Plain(&settingtest.Source{}, "plain", "", func(context.Context, *Repo) error { return boom }), wantErr: boom},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := tt.check.Run(context.Background(), NewRepo(t.TempDir(), "m", tt.check.Name)); !errors.Is(err, tt.wantErr) {
+			if err := tt.check.Run(context.Background(), NewRepo(t.TempDir(), tt.check.Name)); !errors.Is(err, tt.wantErr) {
 				t.Fatalf("Run = %v, want %v", err, tt.wantErr)
 			}
 		})
@@ -70,24 +71,44 @@ func TestCheck_Run(t *testing.T) {
 
 func TestPlain_runs(t *testing.T) {
 	ran := false
-	c := Plain("plain", "Plain", func(context.Context, *Repo) error { ran = true; return nil })
-	if err := c.Run(context.Background(), NewRepo(t.TempDir(), "m", "plain")); err != nil || !ran {
+	c := Plain(&settingtest.Source{}, "plain", "Plain", func(context.Context, *Repo) error { ran = true; return nil })
+	if err := c.Run(context.Background(), NewRepo(t.TempDir(), "m/plain")); err != nil || !ran {
 		t.Fatalf("Run = %v, ran = %t", err, ran)
 	}
 }
 
-func TestCheck_Disable(t *testing.T) {
-	ran := false
-	c := Plain("plain", "", func(context.Context, *Repo) error { ran = true; return nil })
-	off := c.Disable()
+func TestCheck_takesItsNameAndEnabledFromTheSource(t *testing.T) {
+	src := &settingtest.Source{Module: "m", Off: []string{"off"}}
+	var ran []string
+	plain := func(name string) Check {
+		return Plain(src, name, "", func(context.Context, *Repo) error { ran = append(ran, name); return nil })
+	}
+	settings := func(name string) Check {
+		return New(src, name, "", func(context.Context, *Repo, *limit) error { ran = append(ran, name); return nil })
+	}
+	tests := []struct {
+		check Check
+		want  bool
+	}{
+		{plain("on"), true},
+		{plain("off"), false},
+		{settings("on"), true},
+		{settings("off"), false},
+	}
+	for _, tt := range tests {
+		ran = nil
+		c := tt.check
+		if !strings.HasPrefix(c.Name, "m/") || c.Enabled() != tt.want {
+			t.Fatalf("check %s: Enabled %t; want a name in module m and %t", c.Name, c.Enabled(), tt.want)
+		}
+		if err := c.Run(context.Background(), NewRepo(t.TempDir(), c.Name)); err != nil || (len(ran) == 1) != tt.want {
+			t.Fatalf("Run of %s = %v, ran %v; want it to run only when enabled", c.Name, err, ran)
+		}
+	}
+}
 
-	if !c.Enabled() || off.Enabled() {
-		t.Fatalf("Enabled = %t, disabled copy Enabled = %t; want a disabled copy and the original untouched", c.Enabled(), off.Enabled())
-	}
-	if err := off.Run(context.Background(), NewRepo(t.TempDir(), "m", "plain")); err != nil || ran {
-		t.Fatalf("Run of a disabled check = %v, ran = %t; want nil without running", err, ran)
-	}
-	if err := c.Run(context.Background(), NewRepo(t.TempDir(), "m", "plain")); err != nil || !ran {
-		t.Fatalf("Run of the original = %v, ran = %t; want it to run", err, ran)
+func TestCheck_literalIsEnabled(t *testing.T) {
+	if !(Check{}).Enabled() {
+		t.Fatal("a Check literal must be enabled")
 	}
 }

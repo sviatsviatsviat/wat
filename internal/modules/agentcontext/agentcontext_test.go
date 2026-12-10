@@ -2,6 +2,7 @@ package agentcontext
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"reflect"
 	"testing"
@@ -21,7 +22,7 @@ const (
 // findings.
 func runCheck(t *testing.T, checkName string, run func(context.Context, *checksapi.Repo) error, tree fstest.MapFS) []checksapi.Finding {
 	t.Helper()
-	repo := checksapi.NewRepo("/r", moduleName, checkName)
+	repo := checksapi.NewRepo("/r", fmt.Sprintf("%s/%s", moduleName, checkName))
 	repo.FS = tree
 	if err := run(context.Background(), repo); err != nil {
 		t.Fatal(err)
@@ -30,24 +31,18 @@ func runCheck(t *testing.T, checkName string, run func(context.Context, *checksa
 }
 
 func TestRegister(t *testing.T) {
-	m := hooktest.Registered(t, Register, settingtest.Store{})
-	if m.Name != moduleName || len(m.Hooks) != 0 {
-		t.Fatalf("module = %+v, want the agent-context module without hooks", m)
-	}
+	r := hooktest.Registered(t, Register, settingtest.Store{}, moduleName)
 	var names []string
-	for _, c := range m.Checks {
+	for _, c := range r.Checks() {
 		names = append(names, c.Name)
-		if c.Summary == "" {
-			t.Errorf("check %q has no Summary", c.Name)
-		}
 	}
-	if want := []string{importCheck, "skills"}; !reflect.DeepEqual(names, want) {
-		t.Fatalf("checks = %v, want %v", names, want)
+	if want := []string{"agent-context/agents-import", "agent-context/skills"}; len(r.Hooks()) != 0 || !reflect.DeepEqual(names, want) {
+		t.Fatalf("checks = %v and %d hooks, want %v and none", names, len(r.Hooks()), want)
 	}
 }
 
 func TestCheckAgentsImport(t *testing.T) {
-	missing := []checksapi.Finding{{Module: moduleName, Check: importCheck, Where: claudeMD, Message: "must import @AGENTS.md"}}
+	missing := []checksapi.Finding{{Check: moduleName + "/" + importCheck, Where: claudeMD, Message: "must import @AGENTS.md"}}
 	tests := []struct {
 		name string
 		tree fstest.MapFS
@@ -63,7 +58,7 @@ func TestCheckAgentsImport(t *testing.T) {
 		{
 			name: "no CLAUDE.md",
 			tree: fstest.MapFS{"AGENTS.md": {Data: []byte("x")}},
-			want: []checksapi.Finding{{Module: moduleName, Check: importCheck, Where: claudeMD, Message: "is missing"}},
+			want: []checksapi.Finding{{Check: moduleName + "/" + importCheck, Where: claudeMD, Message: "is missing"}},
 		},
 	}
 	for _, tt := range tests {
@@ -76,7 +71,7 @@ func TestCheckAgentsImport(t *testing.T) {
 }
 
 func TestCheckAgentsImport_unreadable(t *testing.T) {
-	repo := checksapi.NewRepo("/r", moduleName, importCheck)
+	repo := checksapi.NewRepo("/r", moduleName+"/"+importCheck)
 	repo.FS = fstest.MapFS{claudeMD: {Mode: fs.ModeDir}}
 	if err := checkAgentsImport(context.Background(), repo); err == nil {
 		t.Fatal("err = nil, want the read error")

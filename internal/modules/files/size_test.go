@@ -27,7 +27,7 @@ const (
 )
 
 func sizeRepo(tree fstest.MapFS, tracked []string) *checksapi.Repo {
-	repo := checksapi.NewRepo("/r", "files", "size")
+	repo := checksapi.NewRepo("/r", "files/size")
 	repo.FS = tree
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return tracked, nil }
 	return repo
@@ -113,7 +113,7 @@ func wantFindings(t *testing.T, repo *checksapi.Repo, s *sizeSettings, want []ch
 }
 
 func finding(where, message string) checksapi.Finding {
-	return checksapi.Finding{Module: "files", Check: "size", Where: where, Message: message}
+	return checksapi.Finding{Check: "files/size", Where: where, Message: message}
 }
 
 func TestSizeSettings_Read(t *testing.T) {
@@ -156,7 +156,7 @@ func TestSizeSettings_Read(t *testing.T) {
 
 func TestCheckSize_gitFails(t *testing.T) {
 	errGit := errors.New("not a git repository")
-	repo := checksapi.NewRepo("/r", "files", "size")
+	repo := checksapi.NewRepo("/r", "files/size")
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return nil, errGit }
 	if err := checkSize(context.Background(), repo, settingtest.New[sizeSettings]()); !errors.Is(err, errGit) {
 		t.Fatalf("err = %v, want %v", err, errGit)
@@ -165,15 +165,16 @@ func TestCheckSize_gitFails(t *testing.T) {
 
 func TestRegister(t *testing.T) {
 	src := &settingtest.Source{Tables: map[string]setting.Table{"checks.size": {keyMaxKiB: int64(1)}}}
-	m := hooktest.Registered(t, Register, settingtest.Store{moduleName: src})
-	if m.Name != moduleName || len(m.Checks) != 1 || len(m.Hooks) != 0 || len(src.Errs) != 0 {
-		t.Fatalf("module = %+v with errors %v, want the files module with one check", m, src.Errs)
+	r := hooktest.Registered(t, Register, settingtest.Store{moduleName: src}, moduleName)
+	checks := r.Checks()
+	if len(checks) != 1 || checks[0].Name != "files/size" || len(r.Hooks()) != 0 || len(src.Errs) != 0 {
+		t.Fatalf("checks = %+v, hooks = %v with errors %v, want the size check alone", checks, r.Hooks(), src.Errs)
 	}
 	// The size check runs with the limit its table set.
 	big := "big.bin"
 	tree := fstest.MapFS{big: {Data: make([]byte, 2*1024)}}
 	repo := sizeRepo(tree, []string{big})
-	if err := m.Checks[0].Run(context.Background(), repo); err != nil {
+	if err := checks[0].Run(context.Background(), repo); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := repo.Findings(), []checksapi.Finding{finding(big, "2 KiB is over the 1 KiB limit")}; !reflect.DeepEqual(got, want) {

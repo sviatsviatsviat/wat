@@ -19,16 +19,13 @@ func workflow(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte
 
 // unpinned is the finding for the unpinned reference ref at where.
 func unpinned(where, ref string) checksapi.Finding {
-	return checksapi.Finding{Module: "ci-pins", Check: "actions", Where: where, Message: ref + " must pin an exact @vN.N.N tag"}
+	return checksapi.Finding{Check: "ci-pins/actions", Where: where, Message: ref + " must pin an exact @vN.N.N tag"}
 }
 
 func TestRegister(t *testing.T) {
-	m := hooktest.Registered(t, Register, settingtest.Store{})
-	if m.Name != "ci-pins" || len(m.Hooks) != 0 {
-		t.Fatalf("module = %+v, want the ci-pins module without hooks", m)
-	}
-	checks := m.Checks
-	if len(checks) != 1 || checks[0].Name != "actions" || checks[0].Summary == "" {
+	r := hooktest.Registered(t, Register, settingtest.Store{}, "ci-pins")
+	checks := r.Checks()
+	if len(checks) != 1 || checks[0].Name != "ci-pins/actions" || len(r.Hooks()) != 0 {
 		t.Fatalf("checks = %+v, want one check named actions", checks)
 	}
 }
@@ -91,7 +88,7 @@ var actionCases = []struct {
 // findingsOf runs the actions check on tree and returns what it reported.
 func findingsOf(t *testing.T, tree fstest.MapFS) []checksapi.Finding {
 	t.Helper()
-	repo := checksapi.NewRepo("/r", "ci-pins", "actions")
+	repo := checksapi.NewRepo("/r", "ci-pins/actions")
 	repo.FS = tree
 	if err := checkActions(context.Background(), repo); err != nil {
 		t.Fatal(err)

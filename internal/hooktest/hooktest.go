@@ -9,9 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
@@ -20,57 +20,63 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// StopModule registers the demo module's no-op Stop hook with the agents of
-// the given manifests and returns it, so tests can set up or validate installed
-// hooks.
-func StopModule(manifests ...common.Manifest) modules.Module {
+// StopModule returns the demo module with a no-op portable Stop hook, so
+// tests can set up or validate installed hooks.
+func StopModule() Module {
 	h := stop.Hook{Run: func(context.Context, common.Env, stop.Event) (*stop.Result, error) { return nil, nil }}
-	return Adopted("demo", []common.Hook{h}, manifests...)
+	return Module{Name: "demo", Hooks: []common.Hook{h}}
 }
 
-// Adopted returns the module named name with the hooks, each that an agent of
-// the manifests adopts replaced by its native hooks, as modules.Registry adds
-// it.
-func Adopted(name string, hooks []common.Hook, manifests ...common.Manifest) modules.Module {
-	r := modules.NewRegistry(Agents(manifests...))
-	r.Add(settingtest.Store{}, name, "", nil, func(setting.Source) []common.Hook { return hooks })
-	return r.Modules()[0]
+// Build returns a build function, the kind that config.Load and wat init
+// take: it registers mods in order with a modules.Registry that resolves
+// portable hooks with agents, and with the store it is given.
+func Build(agents *common.Registry, mods ...Module) func(setting.Store) *modules.Registry {
+	return func(store setting.Store) *modules.Registry {
+		r := modules.NewRegistry(agents, store)
+		for _, m := range mods {
+			m.Register(r)
+		}
+		return r
+	}
 }
 
-// Registered returns the one module that register adds to a Registry without
-// agents, with the settings it binds from store, so a portable hook stays as
-// the module declared it. It fails the test unless register adds one module.
-func Registered(t testing.TB, register func(*modules.Registry, setting.Store), store setting.Store) modules.Module {
+// Registered returns the Registry that register fills with the settings it
+// binds from store, without agents, so a portable hook stays as the module
+// declared it, wrapped with its module's name. It fails the test unless the
+// module named module set a config header, gave each check a summary and
+// named each check and hook after itself.
+func Registered(t testing.TB, register func(*modules.Registry), store settingtest.Store, module string) *modules.Registry {
 	t.Helper()
-	r := modules.NewRegistry(&common.Registry{})
-	register(r, store)
-	mods := r.Modules()
-	if len(mods) != 1 {
-		t.Fatalf("Register added %d modules, want 1", len(mods))
+	src, ok := store[module]
+	if !ok {
+		src = &settingtest.Source{}
+		store[module] = src
 	}
-	return mods[0]
+	r := modules.NewRegistry(&common.Registry{}, store)
+	register(r)
+	if src.Header == "" {
+		t.Fatalf("module %s set no config header", module)
+	}
+	for _, c := range r.Checks() {
+		if !strings.HasPrefix(c.Name, module+"/") || c.Summary == "" {
+			t.Fatalf("check %s has no summary or is not of module %s", c.Name, module)
+		}
+	}
+	for _, h := range r.Hooks() {
+		if m, ok := h.(modules.Hook); !ok || m.Module != module {
+			t.Fatalf("hook %#v is not of module %s", h, module)
+		}
+	}
+	return r
 }
 
-// Guarded returns mods as a modules.Registry adds them with store, without
-// agents: each module is enabled as its Source in store says, and its checks
-// and hooks are guarded accordingly. The checks and hooks of mods are the ones
-// the Registry guards, so a test builds them first, with the Source of its
-// module in store when they bind settings.
-func Guarded(store setting.Store, mods ...modules.Module) []modules.Module {
-	r := modules.NewRegistry(&common.Registry{})
-	for _, m := range mods {
-		r.Add(store, m.Name, m.Summary,
-			func(setting.Source) []checksapi.Check { return m.Checks },
-			func(setting.Source) []common.Hook { return m.Hooks })
+// Unwrapped returns the hook that a module added, which the modules.Registry
+// holds as a modules.Hook, and h itself for any other hook.
+func Unwrapped(h common.Hook) common.Hook {
+	if m, ok := h.(modules.Hook); ok {
+		return m.Hook
 	}
-	return r.Modules()
-}
-
-// Modules returns a build function, the kind that config.Load and wat init
-// take, that returns mods as Guarded gives them with the store it is called
-// with.
-func Modules(mods ...modules.Module) func(setting.Store) []modules.Module {
-	return func(store setting.Store) []modules.Module { return Guarded(store, mods...) }
+	return h
 }
 
 // Agents returns a Registry of the agents of the manifests, in order.

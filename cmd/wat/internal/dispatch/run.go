@@ -10,7 +10,7 @@ import (
 )
 
 // Run invokes the enabled hooks whose targets include the Agent and Event of
-// req, in module order and then hook order, and returns the process exit code.
+// req, in the order of req.Config.Hooks, and returns the process exit code.
 //
 // When no enabled hook targets the event, Run drains the payload, warns on
 // s.Err and returns 0 without decoding. Otherwise it reads the payload, which
@@ -56,7 +56,6 @@ func Run(ctx context.Context, req Request, s Streams) int {
 
 // selected is a hook of an enabled module that targets the requested event.
 type selected struct {
-	module string
 	hook   common.Hook
 	target common.Target
 	env    common.Env
@@ -70,13 +69,11 @@ func selectHooks(req Request) []selected {
 	}
 	env := repoEnv{root: req.Root}
 	var out []selected
-	for _, m := range req.Config.Modules {
-		for _, h := range m.Hooks {
-			for _, t := range h.Targets() {
-				if t.Agent == req.Agent && t.Event == req.Event {
-					out = append(out, selected{module: m.Name, hook: h, target: t, env: env})
-					break
-				}
+	for _, h := range req.Config.Hooks {
+		for _, t := range h.Targets() {
+			if t.Agent == req.Agent && t.Event == req.Event {
+				out = append(out, selected{hook: h, target: t, env: env})
+				break
 			}
 		}
 	}
@@ -91,7 +88,8 @@ func invokeAll(ctx context.Context, agent string, hooks []selected, ev common.Ev
 	for _, h := range hooks {
 		out, err := h.hook.Invoke(ctx, h.env, h.target, ev)
 		if err != nil {
-			_, _ = fmt.Fprintf(errw, "wat hook: %s: module %s: %s: %v\n", agent, h.module, h.target.Event, err)
+			// The hook's error names its module and event (modules.Registry.AddHook).
+			_, _ = fmt.Fprintf(errw, "wat hook: %s: %v\n", agent, err)
 			return nil, 1
 		}
 		if out == nil || out.IsZero() {

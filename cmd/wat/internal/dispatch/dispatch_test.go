@@ -39,10 +39,23 @@ func hook(name string, run func(context.Context, common.Env, common.Event) (comm
 	return fakeHook{name: name, targets: []common.Target{target(fakeAgent, testEventName)}, run: run}
 }
 
-func cfg(mods ...modules.Module) *config.Config { return &config.Config{Modules: mods} }
+// cfg returns the Config whose hooks are those of each module, in order.
+func cfg(mods ...[]common.Hook) *config.Config {
+	var hooks []common.Hook
+	for _, m := range mods {
+		hooks = append(hooks, m...)
+	}
+	return &config.Config{Hooks: hooks}
+}
 
-func enabled(name string, hooks ...common.Hook) modules.Module {
-	return modules.Module{Name: name, Hooks: hooks}
+// enabled returns the hooks of the module named name, as the
+// modules.Registry holds them.
+func enabled(name string, hooks ...common.Hook) []common.Hook {
+	out := make([]common.Hook, len(hooks))
+	for i, h := range hooks {
+		out[i] = modules.Hook{Module: name, Hook: h}
+	}
+	return out
 }
 
 type result struct {

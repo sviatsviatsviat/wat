@@ -5,12 +5,17 @@ import (
 )
 
 // Check is one verification of a repository, run by wat check in CI and
-// locally. It is made by New, or by Plain with a run function; a Check
-// literal has no run function, and Run panics.
+// locally. It is made by New, or by Plain with a run function, from the
+// setting.Source of its module, which gives it its qualified name and whether
+// the repository switched it on; a Check literal has no run function, and Run
+// panics.
 type Check struct {
-	// Name identifies the check within its module and is the key of its
-	// [checks.<Name>] table in the module's config. It must be named like a module (lower-case letters and digits in groups separated by single hyphens)
-	// and be unique within the module.
+	// Name identifies the check among every check of wat, as the prefix of its
+	// findings and a "module/check" argument to wat check: the name of its
+	// module and the key of its [checks.<key>] table in the module's file,
+	// joined by "/", such as "files/size". Both parts must be lower-case
+	// letters and digits in groups separated by single hyphens, and the key
+	// unique within the module.
 	Name string
 	// Summary is a one-line description of what the check verifies.
 	Summary string
@@ -18,19 +23,12 @@ type Check struct {
 	// run verifies the repository with the settings the check was built
 	// with. It is nil for a Check literal and for Plain with a nil run.
 	run func(ctx context.Context, repo *Repo) error
-	// off is set by Disable.
+	// off is set when the Source of the module does not switch the check on.
 	off bool
 }
 
-// Disable returns c switched off, which the module does when the repository
-// has not enabled the check: Run then does nothing and Enabled reports false.
-func (c Check) Disable() Check {
-	c.off = true
-	return c
-}
-
-// Enabled reports whether Run verifies the repository. It is false for a check
-// that Disable switched off, and true otherwise, also for a Check literal.
+// Enabled reports whether Run verifies the repository: whether the Source the
+// check was made from switches it on. It is true for a Check literal.
 func (c Check) Enabled() bool {
 	return !c.off
 }

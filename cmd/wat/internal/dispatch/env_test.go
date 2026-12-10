@@ -4,9 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/modules"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -16,10 +13,7 @@ func TestRun_hooksGetTheEnvOfTheRepository(t *testing.T) {
 		gotRoot = env.Root()
 		return nil, nil
 	})
-	c := &config.Config{Modules: []modules.Module{
-		{Name: otherName},
-		{Name: "docs", Hooks: []common.Hook{probe}},
-	}}
+	c := cfg(enabled(otherName), enabled("docs", probe))
 
 	if got := run(t, c, `{}`); got != (result{}) {
 		t.Fatalf("result = %+v", got)

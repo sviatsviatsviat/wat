@@ -8,15 +8,7 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 )
-
-// checks returns the checks of the docs module, in the order they run. They take no settings.
-func checks(setting.Source) []checksapi.Check {
-	return []checksapi.Check{
-		checksapi.Plain("links", "Relative links in Markdown files point to files of the repository.", checkLinks),
-	}
-}
 
 // checkLinks reads every Markdown file (".md") that git tracks or would track
 // (untracked and not ignored), so that ignored output and dependencies are not

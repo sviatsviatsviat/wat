@@ -12,7 +12,7 @@ A check held a settings value that the configuration loader read the repository'
 
 ## Decision Outcome
 
-Chosen option: "The composition root injects a settings store and registries and calls each agent's and module's Register", because it gives every check and hook its settings as a typed dependency when the module builds it, and keeps the knowledge of an agent or a module in its own package.
+Chosen option: "The composition root injects a settings store and registries and calls each agent's and module's Register", because it gives every check and hook its settings as a typed dependency when the module builds it, and keeps the knowledge of an agent or a module in its own package. The modules registry carries the settings store and collects checks and hooks, not modules: a module that the repository has not enabled registers nothing, and the commands see only the checks and hooks they run. A module contributes its config file, its header and each check's summary and defaults, to the store, so wat init writes what the modules built.
 
 ### Consequences
 
@@ -26,7 +26,7 @@ Chosen option: "The composition root injects a settings store and registries and
 ### The composition root injects a settings store and registries and calls each agent's and module's Register
 
 * Good, because a hook or a check never casts its settings.
-* Good, because the shape every module shares, scoping the store to its file and adopting its portable hooks, lives once in the modules registry.
+* Good, because the shape every module shares, scoping the store to its file, skipping a module the repository has not enabled and adopting its portable hooks, lives once in the modules registry.
 * Bad, because the modules are built anew for each load of the configuration.
 
 ### A central module list, with hook settings handed through the hook environment

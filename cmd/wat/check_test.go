@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -23,12 +23,14 @@ const (
 // The check behavior is covered in the checkrun package; these tests cover
 // what the command layer adds: flag parsing, help and the exit-code mapping.
 func TestRunCheck_exitCodes(t *testing.T) {
-	mods := []modules.Module{{Name: demoModuleName, Checks: []checksapi.Check{
-		checksapi.Plain("clean", "", func(context.Context, *checksapi.Repo) error { return nil }),
-		checksapi.Plain("dirty", "", func(_ context.Context, repo *checksapi.Repo) error {
-			repo.Fail("x.md:2", "broken")
-			return nil
-		}),
+	mods := []hooktest.Module{{Name: demoModuleName, Checks: func(src setting.Source) []checksapi.Check {
+		return []checksapi.Check{
+			checksapi.Plain(src, "clean", "", func(context.Context, *checksapi.Repo) error { return nil }),
+			checksapi.Plain(src, "dirty", "", func(_ context.Context, repo *checksapi.Repo) error {
+				repo.Fail("x.md:2", "broken")
+				return nil
+			}),
+		}
 	}}}
 
 	for _, tt := range runCheckExitCodesCases {
@@ -43,7 +45,7 @@ func TestRunCheck_exitCodes(t *testing.T) {
 			var outBuf, errBuf bytes.Buffer
 			stdout, stderr = &outBuf, &errBuf
 			watCheckDepsFn = func() checkrun.Deps {
-				d := checkrun.Deps{Project: project.DefaultDeps(), Config: config.DefaultDeps(), Modules: hooktest.Modules(mods...), Stdout: stdout, Stderr: stderr}
+				d := checkrun.Deps{Project: project.DefaultDeps(), Config: config.DefaultDeps(), Modules: hooktest.Build(hooktest.Agents(), mods...), Stdout: stdout, Stderr: stderr}
 				d.Project.Getenv = func(key string) string {
 					if key == project.ProjectDirEnv {
 						return root

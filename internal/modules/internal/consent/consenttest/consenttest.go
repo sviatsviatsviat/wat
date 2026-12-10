@@ -17,6 +17,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
@@ -140,8 +141,8 @@ func AssertHooks(t *testing.T, hooks []common.Hook) {
 	if len(hooks) != 3 {
 		t.Fatalf("the module has %d hooks, want PreTool, Stop and SubagentStop", len(hooks))
 	}
-	if _, ok := hooks[0].(pretool.Hook); !ok {
-		t.Fatalf("the first hook is %T, want pretool.Hook", hooks[0])
+	if _, ok := hooktest.Unwrapped(hooks[0]).(pretool.Hook); !ok {
+		t.Fatalf("the first hook is %T, want pretool.Hook", hooktest.Unwrapped(hooks[0]))
 	}
 }
 
