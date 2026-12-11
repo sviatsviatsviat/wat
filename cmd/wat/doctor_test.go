@@ -31,16 +31,14 @@ func TestRunDoctor_missingWatProject(t *testing.T) {
 	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
 
 	out := checkedDoctor(t, deps, exitCheckFailed)
-	if !strings.Contains(out, "no .wat/ directory found") {
+	if !strings.Contains(out, "no .wat.json found") {
 		t.Fatalf("output: %s", out)
 	}
 }
 
 func TestRunDoctor_invalidConfig(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
-	if err := os.WriteFile(filepath.Join(project, ".wat", "nosuch.toml"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	writeWatConfig(t, project, `{"nosuch": {}}`)
 	deps := doctorTestDeps(project, watAbs)
 
 	out := checkedDoctor(t, deps, exitCheckFailed)
@@ -61,9 +59,7 @@ func TestRunDoctor_allPass(t *testing.T) {
 
 func TestRunDoctor_emptyProject(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".wat"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	writeWatConfig(t, dir, `{"demo": {"enabled": false}}`)
 	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
 
 	outBuf := captureStdout(t)
@@ -99,9 +95,7 @@ func TestRunDoctor_missingInstallEntry(t *testing.T) {
 
 func TestRunDoctor_staleEntryOfDisabledModule(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
-	if err := os.Remove(filepath.Join(project, ".wat", "demo.toml")); err != nil {
-		t.Fatal(err)
-	}
+	writeWatConfig(t, project, `{"demo": {"enabled": false}}`)
 	deps := doctorTestDeps(project, watAbs)
 
 	out := checkedDoctor(t, deps, exitCheckFailed)
@@ -179,7 +173,7 @@ type doctorProjectOpts struct {
 	skipInstall bool
 }
 
-// doctorTestProject creates a repository whose .wat/ enables the demo module
+// doctorTestProject creates a repository whose .wat.json enables the demo module
 // and installs its hooks for every agent.
 func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs string) {
 	t.Helper()

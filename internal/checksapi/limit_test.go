@@ -1,11 +1,9 @@
 package checksapi
 
-import "github.com/sviatsviatsviat/wat/internal/setting"
-
-// kibKey is the key of limit.
-const kibKey = "kib"
-
 // limit is the settings of the checks of these tests.
-type limit struct{ KiB int64 }
+type limit struct {
+	KiB int64 `json:"kib"`
+}
 
-func (l *limit) Bind(b *setting.Binder) { b.Int(kibKey, &l.KiB, 5, "The limit.") }
+// defaultLimit returns the settings of a check that is not configured.
+func defaultLimit() limit { return limit{KiB: 5} }

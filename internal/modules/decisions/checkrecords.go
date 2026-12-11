@@ -19,7 +19,7 @@ import (
 // directory passes, unless a record is kept elsewhere. Findings come in the
 // order of the rules: location, names, numbering, then each record's own, in
 // file name order.
-func checkRecords(ctx context.Context, repo *checksapi.Repo, s *recordsSettings) error {
+func checkRecords(ctx context.Context, repo *checksapi.Repo, s recordsSettings) error {
 	dir := s.dir()
 	if err := checkLocation(ctx, repo, dir); err != nil {
 		return err

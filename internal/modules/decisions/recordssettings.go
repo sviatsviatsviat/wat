@@ -9,19 +9,17 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// defaultDir is the default of the dir setting of the records check.
-const defaultDir = "docs/decisions"
-
 // recordsSettings are the settings of the records check.
 type recordsSettings struct {
 	// Dir is the directory that holds the decision records: slash-separated,
 	// relative to the repository root and inside it.
-	Dir string
+	Dir string `json:"dir"`
 }
 
-// Bind declares the keys of the records check's table.
-func (s *recordsSettings) Bind(b *setting.Binder) {
-	b.String("dir", &s.Dir, defaultDir, "The directory that holds the decision records, relative to the repository root.", checkDir)
+// Validate rejects a dir that is empty, the repository root itself, absolute
+// or outside the repository.
+func (s recordsSettings) Validate() error {
+	return setting.Field("dir", checkDir(s.Dir))
 }
 
 // checkDir rejects a dir that is empty, the repository root itself, absolute
@@ -42,6 +40,6 @@ func checkDir(dir string) error {
 }
 
 // dir returns Dir cleaned, with no trailing slash.
-func (s *recordsSettings) dir() string {
+func (s recordsSettings) dir() string {
 	return path.Clean(filepath.ToSlash(s.Dir))
 }

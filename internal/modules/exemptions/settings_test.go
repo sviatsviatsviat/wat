@@ -5,26 +5,18 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
-const (
-	keyGlob    = "glob"
-	keyCompare = "compare"
-	keyInline  = "inline"
-	keyCode    = "code"
-)
-
 func TestSettings_defaultsProtectWat(t *testing.T) {
-	s := settingtest.New[settings]()
-	if err := settingtest.Read(settingtest.New[settings](), "hooks", nil); err != nil {
+	s := defaultSettings()
+	if _, err := settingtest.Read("exemptions.hooks", defaultSettings(), ""); err != nil {
 		t.Fatalf("Read of no table: %v", err)
 	}
 	if s.Base != mainBranch || s.Cite != "" {
 		t.Errorf("base = %q, cite = %q, want main and empty", s.Base, s.Cite)
 	}
-	wantGlobs := []string{".wat/*.toml", claudeSettings, ".github/hooks/wat.json", ".cursor/hooks.json"}
+	wantGlobs := []string{watConfig, claudeSettings, ".github/hooks/wat.json", ".cursor/hooks.json"}
 	var globs []string
 	for _, c := range s.Config {
 		globs = append(globs, c.Glob)
@@ -32,39 +24,56 @@ func TestSettings_defaultsProtectWat(t *testing.T) {
 	if !reflect.DeepEqual(globs, wantGlobs) {
 		t.Errorf("config globs = %q, want %q", globs, wantGlobs)
 	}
+	if want := []string{`"enabled"\s*:\s*false`}; !reflect.DeepEqual(s.Weakening, want) {
+		t.Errorf("weakening = %q, want %q", s.Weakening, want)
+	}
+	if s.Config[0].Compare != compareLines {
+		t.Errorf("the entry of %s compares %q, want %q", watConfig, s.Config[0].Compare, compareLines)
+	}
 }
 
-func TestSettings_Read(t *testing.T) {
-	config := func(entries ...map[string]any) setting.Table {
-		tables := make([]any, len(entries))
-		for i, e := range entries {
-			tables[i] = e
-		}
-		return setting.Table{"config": tables}
+func TestSettings_defaultsAreNew(t *testing.T) {
+	s := defaultSettings()
+	s.Weakening[0], s.Config[0].Glob = "x", "x"
+	if again := defaultSettings(); again.Weakening[0] == "x" || again.Config[0].Glob == "x" {
+		t.Fatal("defaultSettings shares its arrays between calls")
 	}
+}
+
+func TestSettings_Validate(t *testing.T) {
 	tests := []struct {
 		name    string
-		table   setting.Table
+		table   string
 		wantErr []string
 	}{
-		{name: "a JavaScript repository", table: setting.Table{keyCode: []any{"*.js", "*.ts"}, keyInline: []any{`@ts-(ignore|expect-error|nocheck)`}, "skip-lists": []any{`\bignores\s*:`}}},
-		{name: "an empty base", table: setting.Table{"base": ""}, wantErr: []string{"hooks.base: must not be empty"}},
-		{name: "a lookahead is not RE2", table: setting.Table{keyInline: []any{`a(?=b)`}}, wantErr: []string{`hooks.inline: bad pattern "a(?=b)"`}},
-		{name: "a backreference is not RE2", table: setting.Table{"weakening": []any{`(a)\1`}}, wantErr: []string{"hooks.weakening: bad pattern"}},
-		{name: "a bad skip list pattern", table: setting.Table{"skip-lists": []any{`(`}}, wantErr: []string{"hooks.skip-lists: bad pattern"}},
-		{name: "a bad code glob", table: setting.Table{keyCode: []any{"a/[b"}}, wantErr: []string{`hooks.code: bad glob "a/[b"`}},
-		{name: "a bad ignore glob", table: setting.Table{"ignore-files": []any{"["}}, wantErr: []string{`hooks.ignore-files: bad glob "["`}},
-		{name: "a config entry without a glob", table: config(map[string]any{}), wantErr: []string{"hooks.config[1].glob: must not be empty"}},
-		{name: "a bad config glob", table: config(map[string]any{keyGlob: "["}), wantErr: []string{`hooks.config[1].glob: bad glob "["`}},
-		{name: "an unknown compare", table: config(map[string]any{keyGlob: "a", keyCompare: "words"}), wantErr: []string{`hooks.config[1].compare: must be "quoted" or "lines", not "words"`}},
-		{name: "both compare values", table: config(map[string]any{keyGlob: "a", keyCompare: "quoted"}, map[string]any{keyGlob: "b", keyCompare: "lines"})},
-		{name: "a bad protect pattern", table: config(map[string]any{keyGlob: "a"}, map[string]any{keyGlob: "b", "protect": "["}), wantErr: []string{"hooks.config[2].protect: bad pattern"}},
-		{name: "a typo inside a config entry", table: config(map[string]any{keyGlob: "a", "protec": "x"}), wantErr: []string{"unknown key hooks.config[1].protec"}},
-		{name: "a typo", table: setting.Table{"weaken": []any{}}, wantErr: []string{"unknown key hooks.weaken"}},
-		{name: "every problem is reported", table: setting.Table{"base": "", keyInline: []any{"("}}, wantErr: []string{"hooks.base: must not be empty", "hooks.inline: bad pattern"}},
+		{name: "a JavaScript repository", table: `{"code": ["*.js", "*.ts"], "inline": ["@ts-(ignore|expect-error|nocheck)"], "skip-lists": ["\\bignores\\s*:"]}`},
+		{name: "an empty base", table: `{"base": ""}`, wantErr: []string{"exemptions.hooks.base: must not be empty"}},
+		{name: "a lookahead is not RE2", table: `{"inline": ["a(?=b)"]}`, wantErr: []string{`exemptions.hooks.inline: bad pattern "a(?=b)"`}},
+		{name: "a backreference is not RE2", table: `{"weakening": ["(a)\\1"]}`, wantErr: []string{"exemptions.hooks.weakening: bad pattern"}},
+		{name: "a bad skip list pattern", table: `{"skip-lists": ["("]}`, wantErr: []string{"exemptions.hooks.skip-lists: bad pattern"}},
+		{name: "a bad code glob", table: `{"code": ["a/[b"]}`, wantErr: []string{`exemptions.hooks.code: bad glob "a/[b"`}},
+		{name: "a bad ignore glob", table: `{"ignore-files": ["["]}`, wantErr: []string{`exemptions.hooks.ignore-files: bad glob "["`}},
+		{name: "a config entry without a glob", table: `{"config": [{}]}`, wantErr: []string{"exemptions.hooks.config[1].glob: must not be empty"}},
+		{name: "a bad config glob", table: `{"config": [{"glob": "["}]}`, wantErr: []string{`exemptions.hooks.config[1].glob: bad glob "["`}},
+		{name: "an unknown compare", table: `{"config": [{"glob": "a", "compare": "words"}]}`, wantErr: []string{`exemptions.hooks.config[1].compare: must be "quoted" or "lines", not "words"`}},
+		{name: "both compare values", table: `{"config": [{"glob": "a", "compare": "quoted"}, {"glob": "b", "compare": "lines"}]}`},
+		{name: "a bad protect pattern", table: `{"config": [{"glob": "a"}, {"glob": "b", "protect": "["}]}`, wantErr: []string{"exemptions.hooks.config[2].protect: bad pattern"}},
+		{name: "a typo inside a config entry", table: `{"config": [{"glob": "a", "protec": "x"}]}`, wantErr: []string{"unknown key exemptions.hooks.config[1].protec"}},
+		{name: "a typo", table: `{"weaken": []}`, wantErr: []string{"unknown key exemptions.hooks.weaken"}},
+		{name: "every problem is reported", table: `{"base": "", "inline": ["("]}`, wantErr: []string{"exemptions.hooks.base: must not be empty", "exemptions.hooks.inline: bad pattern"}},
 	}
 	for _, tt := range tests {
-		consenttest.AssertValidate(t, tt.name, settingtest.Read(settingtest.New[settings](), "hooks", tt.table), tt.wantErr)
+		_, err := settingtest.Read("exemptions.hooks", defaultSettings(), tt.table)
+		consenttest.AssertValidate(t, tt.name, err, tt.wantErr)
+	}
+}
+
+func TestSettings_configElementsStartFromZero(t *testing.T) {
+	// The defaults' entries protect wat's hook commands; a file's own entry for
+	// the same position must not inherit that.
+	got, err := settingtest.Read("exemptions.hooks", defaultSettings(), `{"config": [{"glob": "a"}]}`)
+	if err != nil || !reflect.DeepEqual(got.Config, []configEntry{{Glob: "a"}}) {
+		t.Fatalf("config = %+v, %v, want the one entry with zero values", got.Config, err)
 	}
 }
 

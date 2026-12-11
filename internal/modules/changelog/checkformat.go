@@ -15,7 +15,7 @@ import (
 // checkFormat reports where CHANGELOG.md departs from Keep a Changelog 1.1.0
 // and, as version-source asks, where it disagrees with package.json or the git
 // tags. A missing CHANGELOG.md is a finding, not an error.
-func checkFormat(ctx context.Context, repo *checksapi.Repo, opts *formatSettings) error {
+func checkFormat(ctx context.Context, repo *checksapi.Repo, opts formatSettings) error {
 	data, err := fs.ReadFile(repo.FS, changelogFile)
 	if errors.Is(err, fs.ErrNotExist) {
 		repo.Fail(changelogFile, "is missing")

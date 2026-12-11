@@ -265,7 +265,7 @@ func TestGit_StateDir_outsideRepository(t *testing.T) {
 	}
 }
 
-// subRoot is the directory of the repository that holds .wat/ in the tests of
+// subRoot is the directory of the repository that holds .wat.json in the tests of
 // a project below the top of the working tree.
 const subRoot = "proj"
 

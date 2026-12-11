@@ -12,10 +12,11 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
+	projectpkg "github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/setting"
 
@@ -557,15 +558,17 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 	}
 }
 
-// writeWatProjectFixture creates a project whose empty .wat/demo.toml enables
-// every hook of the demo module.
+// writeWatProjectFixture creates a project whose .wat.json leaves every module
+// at its default, which enables every hook of the demo module.
 func writeWatProjectFixture(t *testing.T, project string) {
 	t.Helper()
-	watDir := filepath.Join(project, ".wat")
-	if err := os.MkdirAll(watDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(watDir, "demo.toml"), nil, 0o644); err != nil {
+	writeWatConfig(t, project, "{}")
+}
+
+// writeWatConfig writes config as the .wat.json of project.
+func writeWatConfig(t *testing.T, project, config string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(project, projectpkg.FileName), []byte(config), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -575,41 +578,30 @@ func installTestDeps(dir string, mods ...hooktest.Module) *cli {
 	return fixtureCLI(dir, hooktest.Build(hooktest.Agents(), mods...))
 }
 
-func fixtureCLI(dir string, build func(setting.Store) *modules.Registry) *cli {
-	c := &cli{}
-	root, err := configtest.Root(dir)
-	var r *modules.Registry
-	var configErr error
-	if err == nil {
-		r, configErr = configtest.Load(project.Dir(root), build)
+// fixtureCLI returns the commands wired to the modules that build registers,
+// which discover the project from dir with no WAT_PROJECT_DIR override.
+func fixtureCLI(dir string, build func(setting.Config) *modules.Registry) *cli {
+	location := projectpkg.DefaultDeps()
+	location.Getenv = func(string) string { return "" }
+	location.Getwd = func() (string, error) { return dir, nil }
+	load := loader{location: location, disk: config.DefaultDeps(), build: build}
+	return &cli{
+		Init:    initCmd{loader: load, deps: initproj.DefaultDeps()},
+		Install: installCmd{loader: load, deps: installcfg.DefaultDeps()},
+		Hook:    hookCmd{loader: load, deps: hookcmd.Deps{Stdout: stdout, Stderr: stderr}},
+		Check:   checkCmd{loader: load, deps: checkrun.Deps{Stdout: stdout, Stderr: stderr}},
+		Doctor:  doctorCmd{loader: load, deps: doctor.DefaultDeps()},
 	}
-	loadErr := errors.Join(err, configErr)
-	c.Check.deps = checkrun.Deps{Root: root, ProjectErr: loadErr, Stdout: stdout, Stderr: stderr}
-	c.Hook.deps = hookcmd.Deps{Root: root, ProjectErr: loadErr, Stdout: stdout, Stderr: stderr}
-	c.Install.deps = installcfg.DefaultDeps()
-	c.Install.projectErr = loadErr
-	c.Install.config.Root = root
-	c.Doctor.deps = doctor.DefaultDeps()
-	c.Doctor.project = doctor.Context{WatErr: err, ConfigErr: configErr}
-	if err == nil {
-		c.Doctor.project.WatDir = project.Dir(root)
-	}
-	if loadErr == nil {
-		c.Check.deps.Checks = r.Checks()
-		hooks := r.Hooks()
-		c.Hook.deps.Hooks = hooks
-		c.Install.config.Hooks = hooks
-		c.Doctor.project.Hooks = hooks
-	}
-	return c
 }
 
+// installWithFixture runs wat install's behavior for commands, which load their
+// project as the command does, with the options of cfg.
 func installWithFixture(cfg installcfg.Config, commands *cli) error {
-	if commands.Install.projectErr != nil {
-		return commands.Install.projectErr
+	project, err := commands.Install.loader.discover()
+	if err != nil {
+		return err
 	}
-	cfg.Root = commands.Install.config.Root
-	cfg.Hooks = commands.Install.config.Hooks
+	cfg.Root, cfg.Hooks = project.root, project.hooks
 	return installcfg.Install(cfg, commands.Install.deps)
 }
 
@@ -685,10 +677,10 @@ func testInstallCLI(project string) *cli {
 }
 
 func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
-	project := hooktest.Project(t, map[string]string{"on.toml": ""})
+	project := hooktest.Project(t, `{"on": {"enabled": true}}`)
 	mods := []hooktest.Module{
-		{Name: "off", Hooks: []common.Hook{cursorPreToolHook()}},
-		{Name: "on", Hooks: []common.Hook{claudePreToolHook()}},
+		{Name: "off", Off: true, Hooks: []common.Hook{cursorPreToolHook()}},
+		{Name: "on", Off: true, Hooks: []common.Hook{claudePreToolHook()}},
 	}
 
 	watAbs := filepath.Join(project, "bin", watBinary)
@@ -714,9 +706,7 @@ func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := os.Remove(filepath.Join(project, ".wat", "demo.toml")); err != nil {
-		t.Fatal(err)
-	}
+	writeWatConfig(t, project, `{"demo": {"enabled": false}}`)
 	if err := installWithFixture(cfg, installTestDeps(project, installTestModules()...)); err != nil {
 		t.Fatal(err)
 	}
@@ -735,7 +725,7 @@ func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
 }
 
 func TestInstallProject_invalidConfigWritesNothing(t *testing.T) {
-	project := hooktest.Project(t, map[string]string{"nosuch.toml": ""})
+	project := hooktest.Project(t, `{"nosuch": {}}`)
 
 	err := installWithFixture(installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true},
@@ -792,7 +782,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 		if code := run([]string{cmdInstall, "--wat-path", watBinary}, testInstallCLI(t.TempDir())); code != exitRuntimeFailure {
 			t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 		}
-		if !strings.Contains(errBuf.String(), "no .wat/ directory found") {
+		if !strings.Contains(errBuf.String(), "no .wat.json found") {
 			t.Fatalf("stderr = %q", errBuf.String())
 		}
 	})

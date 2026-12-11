@@ -5,12 +5,12 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
 	mainBranch     = "main"
-	enabledTrue    = "enabled = true\n"
+	enabledTrue    = "\"enabled\": true,\n"
+	enabledFalse   = "\"enabled\": false,\n"
 	eslintConfig   = "eslint.config.js"
 	hooksJSON      = "plugin/hooks/hooks.json"
 	prettierIgnore = ".prettierignore"
@@ -22,17 +22,23 @@ const (
 	enabledPlugin  = `{ "enabledPlugins": { "lint@tools": true } }`
 )
 
+// newSettings returns the defaults as the pointer the hooks run with.
+func newSettings() *settings {
+	s := defaultSettings()
+	return &s
+}
+
 // jsSettings are a JavaScript repository's patterns, written for RE2 as the README
 // shows them, with the defaults for everything else.
 func jsSettings() *settings {
-	s := settingtest.New[settings]()
+	s := newSettings()
 	s.Code = []string{"*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs", "*.mts", "*.cts"}
 	s.Inline = []string{`(//|/\*)\s*eslint-disable`, `@ts-(ignore|expect-error|nocheck)`, `\b(it|test|describe|suite)(\.\w+)*\.(skip|only|todo)\b`, `\bx(it|describe)\(`}
 	s.IgnoreFiles = []string{prettierIgnore, ".eslintignore"}
 	s.Weakening = append(s.Weakening, `["']off["']`, `["']warn["']`, `disableTypeChecked`, `--max-warnings[= ]+[1-9]`, `:\s*false\b`, `--no-verify`, `--passWithNoTests`)
 	s.SkipLists = []string{`\bignores\s*:`}
 	s.Config = []configEntry{
-		{Glob: ".wat/*.toml", Compare: compareLines},
+		{Glob: watConfig, Compare: compareLines},
 		{Glob: claudeSettings},
 		{Glob: eslintConfig},
 		{Glob: "tsconfig*.json"},
@@ -117,25 +123,26 @@ other: 1,`},
 }
 
 func TestRule_suppression_defaults(t *testing.T) {
-	r := mustRule(t, settingtest.New[settings]())
+	r := mustRule(t, newSettings())
 	const (
-		walEnabled = "[checks.size]\nenabled = true\nmax-kib = 512\n"
+		walEnabled = "\"size\": {\n  \"enabled\": true,\n  \"max-kib\": 512\n}\n"
 		hookConfig = `{"hooks":{"Stop":[{"hooks":[{"command":"wat hook --agent claude --event Stop"}]}]}}`
 		// installcfg.WatHookCommand quotes a path with a backslash, and JSON stores the quotes and backslashes escaped.
 		winHookConfig = `{"hooks":{"Stop":[{"hooks":[{"command":"\"C:\\\\bin\\\\wat.exe\" hook --agent claude --event Stop"}]}]}}`
 	)
 	tests := []suppressionCase{
-		{name: "a check switched off", path: filesTOML, removed: walEnabled, added: "[checks.size]\nenabled = false\nmax-kib = 512\n", want: "a weakening value in .wat/files.toml: enabled = false"},
-		{name: "a check switched off with other spacing", path: filesTOML, removed: "enabled = true", added: "  enabled=false", want: "a weakening value"},
-		{name: "a deleted module file", path: filesTOML, removed: walEnabled, want: "the change removes \"[checks.size]\", \"enabled = true\", \"max-kib = 512\" from .wat/files.toml"},
-		{name: "a changed limit is a removed line", path: filesTOML, removed: walEnabled, added: "[checks.size]\nenabled = true\nmax-kib = 9999\n", want: `removes "max-kib = 512"`},
-		{name: "a new module file", path: filesTOML, added: walEnabled},
+		{name: "a check switched off", path: watConfig, removed: walEnabled, added: "\"size\": {\n  \"enabled\": false,\n  \"max-kib\": 512\n}\n", want: `a weakening value in .wat.json: "enabled": false,`},
+		{name: "a check switched off with other spacing", path: watConfig, removed: enabledTrue, added: "  \"enabled\":false", want: "a weakening value"},
+		{name: "a module switched off", path: watConfig, removed: "\"files\": {\n\"enabled\": true,", added: "\"files\": {\n\"enabled\": false,", want: "a weakening value"},
+		{name: "a deleted block", path: watConfig, removed: walEnabled, want: `the change removes "\"size\": {", "\"enabled\": true,", "\"max-kib\": 512" from .wat.json`},
+		{name: "a changed limit is a removed line", path: watConfig, removed: walEnabled, added: "\"size\": {\n  \"enabled\": true,\n  \"max-kib\": 9999\n}\n", want: `removes "\"max-kib\": 512"`},
+		{name: "a new block", path: watConfig, added: walEnabled},
 		{name: "a removed wat hook", path: claudeSettings, removed: hookConfig, added: "{}", want: "removes"},
 		{name: "a removed wat hook in the Copilot file", path: ".github/hooks/wat.json", removed: hookConfig, added: "{}", want: "from .github/hooks/wat.json"},
 		{name: "a removed wat hook in the Cursor file", path: ".cursor/hooks.json", removed: hookConfig, added: "{}", want: "from .cursor/hooks.json"},
 		{name: "a removed quoted Windows wat hook", path: claudeSettings, removed: winHookConfig, added: "{}", want: "wat.exe"},
 		{name: "a settings value that is not a wat hook", path: claudeSettings, removed: `{"model":"x"}`, added: "{}"},
-		{name: "a file that is not configuration", path: "docs/a.md", removed: "enabled = true", added: "enabled = false"},
+		{name: "a file that is not configuration", path: "docs/a.md", removed: enabledTrue, added: enabledFalse},
 	}
 	checkSuppression(t, r, tests)
 }
@@ -150,8 +157,8 @@ func TestRule_empty(t *testing.T) {
 		s     *settings
 		empty bool
 	}{
-		{name: "the defaults", s: settingtest.New[settings]()},
-		{name: "no config and no patterns", s: none(settingtest.New[settings]()), empty: true},
+		{name: "the defaults", s: newSettings()},
+		{name: "no config and no patterns", s: none(newSettings()), empty: true},
 		{name: "inline patterns without code files", s: none(&settings{Inline: []string{"x"}}), empty: true},
 		{name: "code files without inline patterns", s: none(&settings{Code: []string{"*.go"}}), empty: true},
 		{name: "inline patterns and code files", s: none(&settings{Code: []string{"*.go"}, Inline: []string{"x"}})},
@@ -171,9 +178,9 @@ func TestRule_findings(t *testing.T) {
 	got := r.findings([]branch.Change{
 		{Path: srcFile, New: eslintDisable, NewExists: true},
 		{Path: "README.md", New: "text", NewExists: true},
-		{Path: filesTOML, Old: enabledTrue, OldExists: true},
+		{Path: watConfig, Old: enabledTrue, OldExists: true},
 	})
-	want := []string{"an inline check exemption in src/a.ts", `the change removes "enabled = true" from .wat/files.toml`}
+	want := []string{"an inline check exemption in src/a.ts", `the change removes "\"enabled\": true," from .wat.json`}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("findings = %q, want %q", got, want)
 	}

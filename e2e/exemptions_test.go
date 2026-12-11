@@ -9,22 +9,25 @@ import (
 )
 
 const (
-	exemptionsTOML = "exemptions.toml"
 	// jsExemptions holds the JavaScript patterns of the README, with the
 	// defaults for everything else.
-	jsExemptions = "[hooks]\ncite = '(AGENTS.md \"Exemptions\")'\ncode = [\"*.ts\"]\ninline = ['(//|/\\*)\\s*eslint-disable']\n"
+	jsExemptions = `{"hooks": {"cite": "(AGENTS.md \"Exemptions\")", "code": ["*.ts"], "inline": ["(//|/\\*)\\s*eslint-disable"]}}`
 	eslintLine   = "// eslint-disable-next-line\nrun();\n"
-	weakFiles    = "[checks.size]\nenabled = false\n"
-	hookStop     = "Stop"
-	toolEdit     = "Edit"
-	filePathKey  = "file_path"
-	toolNameKey  = "tool_name"
-	newStringKey = "new_string"
-	oldStringKey = "old_string"
-	toolInputKey = "tool_input"
-	eventKey     = "hook_event_name"
-	hookPreTool  = "PreToolUse"
-	decisionAsk  = "ask"
+	// filesSizeOn and filesSizeOff are the files module with its size check on
+	// and off, on lines of their own so that the switch is one changed line.
+	filesSizeOn   = "{\n\"size\": {\n\"enabled\": true\n}\n}"
+	filesSizeOff  = "{\n\"size\": {\n\"enabled\": false\n}\n}"
+	watConfigFile = ".wat.json"
+	hookStop      = "Stop"
+	toolEdit      = "Edit"
+	filePathKey   = "file_path"
+	toolNameKey   = "tool_name"
+	newStringKey  = "new_string"
+	oldStringKey  = "old_string"
+	toolInputKey  = "tool_input"
+	eventKey      = "hook_event_name"
+	hookPreTool   = "PreToolUse"
+	decisionAsk   = "ask"
 	// stopActiveKey and decisionBlock are the Stop payload field and the
 	// decision of the block that answers it.
 	stopActiveKey = "stop_hook_active"
@@ -35,18 +38,18 @@ const (
 // TypeScript file.
 func exemptionsRepo(t *testing.T, settings string) string {
 	t.Helper()
-	return branchRepo(t, exemptionsTOML, settings, map[string]string{"src/a.ts": "run();\n"})
+	return branchRepo(t, map[string]string{moduleExemptions: settings, moduleFiles: filesSizeOn}, map[string]string{"src/a.ts": "run();\n"})
 }
 
-// branchRepo returns a git repository whose main branch holds the module file
-// .wat/<tomlName> with settings and the files, and whose checkout is on a
-// branch of its own. The environment keeps git from reading the developer's
+// branchRepo returns a git repository whose main branch holds the project of
+// moduleProject(modules) and the files, and whose checkout is on a branch of
+// its own. The environment keeps git from reading the developer's
 // configuration.
-func branchRepo(t *testing.T, tomlName, settings string, files map[string]string) string {
+func branchRepo(t *testing.T, modules, files map[string]string) string {
 	t.Helper()
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	dir := moduleProject(t, map[string]string{tomlName: settings})
+	dir := moduleProject(t, modules)
 	writeTree(t, dir, files)
 	gitRepo(t, dir, "init", "--quiet", "-b", "main")
 	gitRepo(t, dir, "add", ".")
@@ -146,8 +149,8 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 	binary := buildWat(t)
 	dir := exemptionsRepo(t, jsExemptions)
 	writeTree(t, dir, map[string]string{
-		"src/b.ts":        eslintLine,
-		".wat/files.toml": weakFiles,
+		"src/b.ts":    eslintLine,
+		watConfigFile: watConfig(t, map[string]string{moduleExemptions: jsExemptions, moduleFiles: filesSizeOff}),
 	})
 	stop := func(active bool) (string, string, int) {
 		return claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: active})
@@ -157,7 +160,7 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 	decision, reason := blockOf(t, stdout, stderr, code)
 	wantLines := []string{
 		"Exemption check: since main, this branch has changes that need the user's consent:",
-		"- a weakening value in .wat/files.toml: enabled = false",
+		`- a weakening value in .wat.json: "enabled": false`,
 		"- an inline check exemption in src/b.ts",
 	}
 	if decision != decisionBlock || !strings.HasPrefix(reason, strings.Join(wantLines, "\n")+"\n") || !strings.HasSuffix(reason, `(AGENTS.md "Exemptions")`) {
@@ -174,7 +177,7 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 
 func TestWatHook_exemptionsStopNeedsTheBase(t *testing.T) {
 	binary := buildWat(t)
-	dir := exemptionsRepo(t, "[hooks]\nbase = \"nosuch\"\n")
+	dir := exemptionsRepo(t, `{"hooks": {"base": "nosuch"}}`)
 	payload := claudePayload(t, dir, map[string]any{eventKey: hookStop})
 
 	stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(payload), cmdHook, flagAgent, agentClaude, flagEvent, hookStop)

@@ -12,7 +12,7 @@ const (
 	pathKey       = "path"
 	agentCopilot  = "copilot"
 	agentCursor   = "cursor"
-	goExemptions  = "[hooks]\ncite = '(AGENTS.md \"Exemptions\")'\ncode = [\"*.go\"]\ninline = ['//\\s*nolint']\n"
+	goExemptions  = `{"hooks": {"cite": "(AGENTS.md \"Exemptions\")", "code": ["*.go"], "inline": ["//\\s*nolint"]}}`
 	goModRequire  = "go 1.24\n\nrequire github.com/google/uuid v1.6.0\n"
 	nolintLine    = "run() //nolint\n"
 	exemptionAsk  = "Exemption guard: an inline check exemption in a.go. Suppressing or weakening a check needs the user's consent. (AGENTS.md \"Exemptions\")"
@@ -115,7 +115,7 @@ func TestWatHook_cursorWriteIsGuarded(t *testing.T) {
 func guardedProject(t *testing.T) (binary, dir string) {
 	t.Helper()
 	binary = buildWat(t)
-	dir = moduleProject(t, map[string]string{exemptionsTOML: goExemptions, dependenciesTOML: pnpmAndGoDependencies})
+	dir = moduleProject(t, map[string]string{moduleExemptions: goExemptions, moduleDependencies: pnpmAndGoDependencies})
 	writeTree(t, dir, map[string]string{"a.go": "run()\n", goModName: goMod})
 	return binary, dir
 }

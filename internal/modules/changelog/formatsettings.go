@@ -15,20 +15,25 @@ var releaseHeading = regexp.MustCompile(`^\[(v?)(` + versionPattern + `)\] - \d{
 type formatSettings struct {
 	// VersionSource names what the changelog's releases must also agree with:
 	// sourceNone, sourcePackageJSON or sourceGitTags.
-	VersionSource string
+	VersionSource string `json:"version-source"`
 	// VPrefix reports whether release headings write the version with a "v",
 	// as in "## [v1.2.3] - 2026-01-02". False means no "v".
-	VPrefix bool
+	VPrefix bool `json:"v-prefix"`
 }
 
-// Bind declares the keys of the format check's table.
-func (s *formatSettings) Bind(b *setting.Binder) {
-	b.Enum("version-source", &s.VersionSource, sourceNone, `What the releases must also agree with: "none" checks only the format, "package-json" requires the version of package.json to equal the newest release, "git-tags" requires a release section for every vX.Y.Z tag reachable from HEAD.`, sourceNone, sourcePackageJSON, sourceGitTags)
-	b.Bool("v-prefix", &s.VPrefix, false, `Write release headings as "## [vX.Y.Z] - YYYY-MM-DD" instead of "## [X.Y.Z] - YYYY-MM-DD".`)
+// defaultFormatSettings returns the settings of a repository that configures
+// nothing: the format only, with no "v" before the version.
+func defaultFormatSettings() formatSettings {
+	return formatSettings{VersionSource: sourceNone}
+}
+
+// Validate rejects a version-source that is none of the three.
+func (s formatSettings) Validate() error {
+	return setting.Field("version-source", setting.OneOf(s.VersionSource, sourceNone, sourcePackageJSON, sourceGitTags))
 }
 
 // pattern returns the release heading, without "## ", that s accepts.
-func (s *formatSettings) pattern() string {
+func (s formatSettings) pattern() string {
 	if s.VPrefix {
 		return "[vX.Y.Z] - YYYY-MM-DD"
 	}
@@ -38,7 +43,7 @@ func (s *formatSettings) pattern() string {
 // version returns the version, without the "v", of the section titled title,
 // and false when the title is not a release heading in the form s.VPrefix
 // asks for.
-func (s *formatSettings) version(title string) (string, bool) {
+func (s formatSettings) version(title string) (string, bool) {
 	m := releaseHeading.FindStringSubmatch(title)
 	if m == nil || (m[1] == "v") != s.VPrefix {
 		return "", false

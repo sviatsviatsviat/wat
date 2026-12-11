@@ -1,7 +1,7 @@
 package exemptions
 
 import (
-	"fmt"
+	"errors"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/setting"
@@ -13,72 +13,46 @@ const (
 	compareLines  = "lines"
 )
 
-// protectWat is the protect pattern of the entries for the hook commands that
-// wat install writes. It is the part of "<wat> hook --agent ..." that holds
-// for every spelling of the program, including a quoted Windows path, which
-// the JSON stores escaped.
-const protectWat = "hook --agent "
-
-// settings are the hook settings of the exemptions module: the [hooks] table
-// of .wat/exemptions.toml. Every pattern is a Go RE2 regular expression, so
-// there is no lookaround, and every glob is read by consent.GlobMatch.
+// settings are the hook settings of the exemptions module: its "hooks" object
+// in .wat.json. Every pattern is a Go RE2 regular expression, so there is no
+// lookaround, and every glob is read by consent.GlobMatch.
 type settings struct {
 	// Base is the branch whose merge base with HEAD the Stop scan measures from.
 	// It is not empty.
-	Base string
+	Base string `json:"base"`
 	// Cite is text appended to the guard's reasons, such as a pointer to the
 	// rule that asks for consent. Empty appends nothing.
-	Cite string
+	Cite string `json:"cite"`
 	// Code lists globs of the source files whose inline exemptions count. Empty
 	// means no file does.
-	Code []string
+	Code []string `json:"code"`
 	// Inline lists RE2 patterns of an inline exemption: text in a code file
 	// that switches a check off for some code. An empty list finds none.
-	Inline []string
+	Inline []string `json:"inline"`
 	// IgnoreFiles lists globs of the files whose every added line, other than
 	// a blank line or a # comment, widens a skip list. Empty means no file.
-	IgnoreFiles []string
+	IgnoreFiles []string `json:"ignore-files"`
 	// Weakening lists RE2 patterns of an added line in a config file that
 	// weakens a check. An empty list finds none.
-	Weakening []string
+	Weakening []string `json:"weakening"`
 	// SkipLists lists RE2 patterns of a line in a config file that holds a
 	// skip list. An empty list finds none.
-	SkipLists []string
+	SkipLists []string `json:"skip-lists"`
 	// Config lists the files that configure checks. An empty list means no
 	// file is a config file.
-	Config []configEntry
+	Config []configEntry `json:"config"`
 }
 
-// Bind declares the keys of the module's [hooks] table. The defaults protect
-// wat's own configuration and nothing else.
-func (s *settings) Bind(b *setting.Binder) {
-	b.String("base", &s.Base, "main", "The branch the Stop scan compares the working tree with.", setting.NotEmpty)
-	b.String("cite", &s.Cite, "", "Text the guard's reasons end with, such as the repository rule that asks for consent. Empty adds nothing.")
-	b.Strings("code", &s.Code, []string{}, `Globs of source files whose inline exemptions count, such as "*.ts".`, consent.GlobCheck)
-	b.Strings("inline", &s.Inline, []string{}, `RE2 patterns of an inline exemption in an added text, such as "@ts-ignore".`, consent.PatternCheck)
-	b.Strings("ignore-files", &s.IgnoreFiles, []string{}, `Globs of files in which every added non-blank line that does not start with # widens a skip list, such as ".prettierignore".`, consent.GlobCheck)
-	b.Strings("weakening", &s.Weakening, []string{`^enabled\s*=\s*false`}, "RE2 patterns of an added line in a config file that weakens a check.", consent.PatternCheck)
-	b.Strings("skip-lists", &s.SkipLists, []string{}, "RE2 patterns of a line in a config file that holds a skip list, near which an added value counts.", consent.PatternCheck)
-	setting.Tables(b, "config", &s.Config, []configEntry{
-		{Glob: ".wat/*.toml", Compare: compareLines},
-		{Glob: ".claude/settings.json", Protect: protectWat},
-		{Glob: ".github/hooks/wat.json", Protect: protectWat},
-		{Glob: ".cursor/hooks.json", Protect: protectWat},
-	}, `Files that configure checks; repeatable. compare is "quoted" (the default) to compare quoted values or "lines" to compare trimmed non-blank lines. When protect (RE2) is set, only removed values that match it count.`, bindConfigEntry)
-}
-
-// bindConfigEntry declares the keys of one [[hooks.config]] table.
-func bindConfigEntry(b *setting.Binder, e *configEntry) {
-	b.String("glob", &e.Glob, "", "", setting.NotEmpty, consent.GlobCheck)
-	b.String("compare", &e.Compare, "", "", checkCompare)
-	b.String("protect", &e.Protect, "", "", consent.PatternCheck)
-}
-
-// checkCompare rejects a compare other than "quoted", "lines" and the empty
-// default.
-func checkCompare(compare string) error {
-	if compare != "" && compare != compareQuoted && compare != compareLines {
-		return fmt.Errorf("must be %q or %q, not %q", compareQuoted, compareLines, compare)
-	}
-	return nil
+// Validate rejects an empty base, a bad glob, a pattern that is not RE2 and an
+// invalid config entry.
+func (s *settings) Validate() error {
+	return errors.Join(
+		setting.Field("base", setting.NotEmpty(s.Base)),
+		setting.Field("code", setting.Each(s.Code, consent.GlobCheck)),
+		setting.Field("inline", setting.Each(s.Inline, consent.PatternCheck)),
+		setting.Field("ignore-files", setting.Each(s.IgnoreFiles, consent.GlobCheck)),
+		setting.Field("weakening", setting.Each(s.Weakening, consent.PatternCheck)),
+		setting.Field("skip-lists", setting.Each(s.SkipLists, consent.PatternCheck)),
+		setting.Elems("config", s.Config, configEntry.validate),
+	)
 }

@@ -7,11 +7,10 @@ import (
 )
 
 type installCmd struct {
-	deps       installcfg.Deps
-	config     installcfg.Config
-	projectErr error
-	Agent      string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
-	WatPath    string `help:"path to wat executable (defaults to resolving wat from PATH)"`
+	loader  loader
+	deps    installcfg.Deps
+	Agent   string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
+	WatPath string `help:"path to wat executable (defaults to resolving wat from PATH)"`
 }
 
 func (c installCmd) Run() error {
@@ -20,13 +19,13 @@ func (c installCmd) Run() error {
 		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
 		return exitStatus(exitUsage)
 	}
-	c.config.Agents = plan
-	c.config.WatPath = c.WatPath
-	if c.projectErr != nil {
-		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", c.projectErr)
+	project, err := c.loader.discover()
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
 		return exitStatus(exitRuntimeFailure)
 	}
-	if err := installcfg.Install(c.config, c.deps); err != nil {
+	config := installcfg.Config{Root: project.root, Hooks: project.hooks, Agents: plan, WatPath: c.WatPath}
+	if err := installcfg.Install(config, c.deps); err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
 		return exitStatus(exitRuntimeFailure)
 	}
@@ -36,7 +35,7 @@ func (c installCmd) Run() error {
 // installHelp is what "wat install --help" prints below the summary.
 const installHelp = `Reconcile hook configuration entries for Claude Code (.claude/settings.json), GitHub Copilot
 (.github/hooks/wat.json), and Cursor (.cursor/hooks.json) with the hooks of the modules that the
-repository's .wat/<module>.toml files enable.
+repository's .wat.json enables.
 
 Only native events that an enabled module handles are installed, one "wat hook --agent A --event E"
 command per event however many hooks handle it. Stale wat-managed entries are removed or

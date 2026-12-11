@@ -1,3 +1,3 @@
-// Package initproj implements wat init: it creates the .wat/ directory and a
-// configuration file for every module compiled into wat.
+// Package initproj implements wat init: it writes the effective configuration
+// of every module compiled into wat to .wat.json under a directory.
 package initproj

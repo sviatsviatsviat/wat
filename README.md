@@ -1,17 +1,17 @@
 # wat
 
-`wat` ships repository checks and agent hooks as modules compiled into the CLI and installs them into Claude Code, GitHub Copilot, and Cursor. A repository turns modules on with TOML files in `.wat/`; the same checks run in CI and locally. Its CLI initializes, installs, runs, checks, and diagnoses a repository's modules. wat's Go packages are internal: modules are added to wat itself rather than imported from outside.
+`wat` ships repository checks and agent hooks as modules compiled into the CLI and installs them into Claude Code, GitHub Copilot, and Cursor. A repository configures them in one `.wat.json` file at its root; the same checks run in CI and locally. Its CLI initializes, installs, runs, checks, and diagnoses a repository's modules. wat's Go packages are internal: modules are added to wat itself rather than imported from outside.
 
 wat ships these modules, with checks or hooks:
 
 - `agent-context`: `agents-import` requires `CLAUDE.md` to import `@AGENTS.md`; `skills` checks the skills in `.agents/skills` and that `.claude/skills` is a symlink to them.
 - `docs`: `links` reports relative links in Markdown files that point to no file of the repository.
 - `files`: `size` reports regular files git tracks that are larger than `max-kib` KiB (default 512), except those matching a glob in `exempt`.
-- `decisions`: `records` checks that architecture decision records in `dir` (default `docs/decisions`) follow the MADR minimal template with pros and cons, are numbered without gaps and name no source code. Its hooks ask the user before an agent edits an accepted record, one that `base` (default `main`) already holds, and before the agent finishes report a record the branch modified or deleted since `base`. On Cursor, which does not enforce an ask, the first hook only informs and the second still reports. The `[hooks]` table of `.wat/decisions.toml` sets `base`, `records` (globs, default `docs/decisions/*.md`; empty switches the guard off) and `cite`.
+- `decisions`: `records` checks that architecture decision records in `dir` (default `docs/decisions`) follow the MADR minimal template with pros and cons, are numbered without gaps and name no source code. Its hooks ask the user before an agent edits an accepted record, one that `base` (default `main`) already holds, and before the agent finishes report a record the branch modified or deleted since `base`. On Cursor, which does not enforce an ask, the first hook only informs and the second still reports. The `hooks` object of the module in `.wat.json` sets `base`, `records` (globs, default `docs/decisions/*.md`; empty switches the guard off) and `cite`.
 - `changelog`: `format` reports where `CHANGELOG.md` departs from Keep a Changelog 1.1.0. `version-source` (default `none`) also compares the releases with `package.json` or the git tags, and `v-prefix` (default `false`) makes release headings `## [vX.Y.Z] - YYYY-MM-DD`.
 - `ci-pins`: `actions` reports GitHub Actions workflow steps whose `uses:` does not pin an exact `@vN.N.N` tag.
-- `exemptions`: hooks that ask the user before an agent suppresses or weakens a check, in an Edit or Write and, before the agent finishes, in anything the branch changed since `base` (default `main`). What counts comes from the `[hooks]` table of `.wat/exemptions.toml`, which wat ships with no language patterns, so a repository lists its own inline exemptions, ignore files and config files; the defaults protect wat's own `.wat/*.toml` and hook entries. On Cursor the PreTool guard only informs, since Cursor does not enforce an ask; the Stop scan still reports the change.
-- `dependencies`: a hook that asks the user before an agent adds a dependency, with a shell command that matches one of `commands` or with an Edit or Write that adds a name to a `[[hooks.manifest]]` file. Both lists are in the `[hooks]` table of `.wat/dependencies.toml`, which wat ships empty, so the hook does nothing until a repository names its commands and manifests. On Cursor, which does not enforce an ask, it only informs.
+- `exemptions`: hooks that ask the user before an agent suppresses or weakens a check, in an Edit or Write and, before the agent finishes, in anything the branch changed since `base` (default `main`). What counts comes from the `hooks` object of the module in `.wat.json`, which wat ships with no language patterns, so a repository lists its own inline exemptions, ignore files and config files; the defaults protect wat's own `.wat.json` and hook entries. On Cursor the PreTool guard only informs, since Cursor does not enforce an ask; the Stop scan still reports the change.
+- `dependencies`: a hook that asks the user before an agent adds a dependency, with a shell command that matches one of `commands` or with an Edit or Write that adds a name to a `manifest` file. Both lists are in the `hooks` object of the module in `.wat.json`, which wat ships empty, so the hook does nothing until a repository names its commands and manifests. On Cursor, which does not enforce an ask, it only informs.
 
 The checks read the repository through git, so run them in a git checkout.
 
@@ -39,18 +39,23 @@ From the repository where you want hooks and checks:
 wat init
 ```
 
-`wat init` creates `.wat/` with one `<module>.toml` for every module compiled into wat. A file's presence enables its module and all of its hooks, and each check is turned on or off in it. A check's table also holds the options that check declares, which `wat init` writes with their defaults; a key the table omits keeps its default, and an unknown key or an invalid value is a configuration error:
+`wat init` writes `.wat.json` with every module compiled into wat and the settings in effect, and rewrites an existing valid file with the values it holds merged into the defaults; it leaves an invalid file untouched. The top-level keys of the file are module names. Every module is on and every check of a module is on until the file sets `"enabled": false` for it. A check's object also holds the settings that check declares; a key the object omits keeps its default, and an unknown key or an invalid value is a configuration error. The hooks of a module share the settings in its `hooks` object, which follows the same rules:
 
-```toml
-[checks.size]
-enabled = true
-max-kib = 1024
-exempt = ["pnpm-lock.yaml", "testdata/**"]
+```json
+{
+  "files": {
+    "size": {
+      "max-kib": 1024,
+      "exempt": ["pnpm-lock.yaml", "testdata/**"]
+    }
+  },
+  "docs": {
+    "enabled": false
+  }
+}
 ```
 
-The hooks of a module share the settings in the file's `[hooks]` table, which `wat init` writes for a module whose hooks take settings; it follows the same rules.
-
-Edit the files, or delete one to disable its module, then install the hooks and verify the setup:
+Edit the file, then install the hooks and verify the setup:
 
 ```bash
 wat install
@@ -65,7 +70,7 @@ Run the checks, for example in CI:
 wat check
 ```
 
-Run commands from a directory inside the target repository, or set `WAT_PROJECT_DIR` to its root.
+Run commands from a directory inside the target repository, or set `WAT_PROJECT_DIR` to the directory that holds its `.wat.json`.
 
 ## Commands
 
@@ -86,4 +91,4 @@ The repository also provides a pinned Linux development environment in [`.devcon
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE). The binary includes [Kong](https://github.com/alecthomas/kong) and [TOML](https://github.com/BurntSushi/toml), both under the MIT License; see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+Apache License 2.0. See [LICENSE](LICENSE). The binary includes [Kong](https://github.com/alecthomas/kong), under the MIT License; see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).

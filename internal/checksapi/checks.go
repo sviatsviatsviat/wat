@@ -7,19 +7,15 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// New returns the check name with the settings type S, whose pointer P
-// implements setting.Settings: the keys of its [checks.<name>] table other than
-// enabled are the keys that S.Bind declares. New declares the check to src,
-// the Source of the check's module, binds the settings once through it, and
-// run receives them, never nil, and must not modify them. The check's Name is
-// name qualified by the module that src names, and it is enabled when src
-// switches it on.
-func New[S any, P interface {
-	*S
-	setting.Settings
-}](src setting.Source, name, summary string, run func(ctx context.Context, repo *Repo, s P) error) Check {
-	s := P(new(S))
-	on := src.Check(name, s)
+// New returns the check name with the settings type S. def holds the settings
+// at their defaults; New declares the check to src, the Source of the check's
+// module, which merges the module's table for the check over a copy of def, and
+// run receives the result. The keys of the table other than enabled are the
+// keys of S's json tags. The check's Name is name qualified by the module that
+// src names, and it is enabled when src switches it on.
+func New[S any](src setting.Source, name, summary string, def S, run func(ctx context.Context, repo *Repo, s S) error) Check {
+	s := def
+	on := src.Check(name, &s)
 	return Check{
 		Name:    qualified(src, name),
 		Summary: summary,
@@ -41,8 +37,8 @@ type Finding struct {
 	Message string
 }
 
-// Plain returns the check name without settings: its [checks.<name>] table
-// holds only enabled, and wat calls run with the repository alone. It is the
+// Plain returns the check name without settings: its table in the module's
+// object holds only enabled, and wat calls run with the repository alone. It is the
 // counterpart of New for a check that has nothing to configure, and like New
 // declares itself to src and takes its qualified Name and whether it is
 // enabled from it. A nil run makes a check that panics when run.

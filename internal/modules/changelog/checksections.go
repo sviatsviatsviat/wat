@@ -10,7 +10,7 @@ import (
 
 // checkSections reports the problems of each section and returns the versions
 // of the release sections, in the order written.
-func checkSections(repo *checksapi.Repo, opts *formatSettings, sections []section) []string {
+func checkSections(repo *checksapi.Repo, opts formatSettings, sections []section) []string {
 	var releases []string
 	for i, s := range sections {
 		where := fmt.Sprintf("%s:%d", changelogFile, s.line)

@@ -8,10 +8,10 @@ import (
 
 // Deps holds the injectable dependencies of Run.
 type Deps struct {
-	// Root is the absolute path of the directory containing .wat/.
+	// Root is the absolute path of the directory containing .wat.json.
 	Root string
-	// Checks are in run order. They include disabled checks of enabled
-	// modules for selector diagnostics. Nil holds none.
+	// Checks are in run order: those of every module, enabled or not, so that
+	// selectors can tell a disabled check from a missing one. Nil holds none.
 	Checks []checksapi.Check
 	// ProjectErr is why the project or its configuration could not be loaded.
 	// Run reports it before using Root or Checks.

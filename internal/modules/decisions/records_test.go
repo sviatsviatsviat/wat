@@ -14,7 +14,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
@@ -111,7 +110,7 @@ func recordTree(records map[string]string) fstest.MapFS {
 
 // problems runs the records check with settings opts on tree, as if git listed
 // every file of the tree, and returns each finding as "where: message".
-func problems(t *testing.T, tree fstest.MapFS, opts *recordsSettings) []string {
+func problems(t *testing.T, tree fstest.MapFS, opts recordsSettings) []string {
 	t.Helper()
 	repo := checksapi.NewRepo("/r", "decisions"+"/"+nameRecords)
 	repo.FS = tree
@@ -139,7 +138,7 @@ func at(name, message string) string { return fmt.Sprintf("%s/%s: %s", decisions
 
 func recordProblems(t *testing.T, records map[string]string) []string {
 	t.Helper()
-	return problems(t, recordTree(records), settingtest.New[recordsSettings]())
+	return problems(t, recordTree(records), defaultRecordsSettings())
 }
 
 // replaceAll replaces each match of pattern in text with repl.
@@ -155,11 +154,11 @@ func wantProblems(t *testing.T, got, want []string) {
 }
 
 func TestRegister(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]setting.Table{
-		"checks.records": {keyDir: "adr/"},
-		"hooks":          {"records": []any{}},
+	src := &settingtest.Source{Tables: map[string]string{
+		"records": `{"dir": "adr/"}`,
+		"hooks":   `{"records": []}`,
 	}}
-	r := hooktest.Registered(t, Register, settingtest.Store{moduleName: src}, moduleName)
+	r := hooktest.Registered(t, Register, settingtest.Config{moduleName: src}, moduleName)
 	checks := r.Checks()
 	if len(checks) != 1 || checks[0].Name != "decisions/records" {
 		t.Fatalf("checks = %+v, want one valid check named records", checks)
@@ -190,7 +189,7 @@ func fillTemplate(text string) string {
 }
 
 func TestCheckRecords_projectWithoutRecords(t *testing.T) {
-	wantProblems(t, problems(t, fstest.MapFS{"README.md": {Data: []byte("# Readme\n")}}, settingtest.New[recordsSettings]()), nil)
+	wantProblems(t, problems(t, fstest.MapFS{"README.md": {Data: []byte("# Readme\n")}}, defaultRecordsSettings()), nil)
 }
 
 func TestCheckRecords_recordKeptElsewhere(t *testing.T) {
@@ -206,14 +205,14 @@ func TestCheckRecords_recordKeptElsewhere(t *testing.T) {
 		"NOTES.md: a decision record belongs in docs/decisions",
 		"docs/adr/0001-a.md: a decision record belongs in docs/decisions",
 	}
-	wantProblems(t, problems(t, tree, settingtest.New[recordsSettings]()), want)
+	wantProblems(t, problems(t, tree, defaultRecordsSettings()), want)
 }
 
 func TestCheckRecords_listedFileDeleted(t *testing.T) {
 	repo := checksapi.NewRepo("/r", "decisions"+"/"+nameRecords)
 	repo.FS = fstest.MapFS{}
 	repo.UnignoredFiles = func(context.Context) ([]string, error) { return []string{"gone.md"}, nil }
-	if err := checkRecords(context.Background(), repo, settingtest.New[recordsSettings]()); err != nil || repo.Findings() != nil {
+	if err := checkRecords(context.Background(), repo, defaultRecordsSettings()); err != nil || repo.Findings() != nil {
 		t.Fatalf("err = %v, findings = %v, want neither", err, repo.Findings())
 	}
 }
@@ -228,7 +227,7 @@ func TestCheckRecords_customDir(t *testing.T) {
 		"docs/decisions/0001.md: a decision record belongs in docs/adr",
 		"docs/adr/notes.md: " + badFileName,
 	}
-	wantProblems(t, problems(t, tree, &recordsSettings{Dir: "docs/adr/"}), want)
+	wantProblems(t, problems(t, tree, recordsSettings{Dir: "docs/adr/"}), want)
 }
 
 func TestCheckRecords_valid(t *testing.T) {
@@ -280,7 +279,7 @@ func TestCheckRecords_names(t *testing.T) {
 		at("Sessions.md", badFileName),
 		at("backend", badFileName),
 	}
-	wantProblems(t, problems(t, tree, settingtest.New[recordsSettings]()), want)
+	wantProblems(t, problems(t, tree, defaultRecordsSettings()), want)
 }
 
 func TestCheckRecords_numbering(t *testing.T) {
@@ -379,7 +378,7 @@ func TestCheckRecords_errors(t *testing.T) {
 	t.Run("git cannot list the files", func(t *testing.T) {
 		repo := checksapi.NewRepo("/r", "decisions"+"/"+nameRecords)
 		repo.UnignoredFiles = func(context.Context) ([]string, error) { return nil, fmt.Errorf("git failed") }
-		if err := checkRecords(context.Background(), repo, settingtest.New[recordsSettings]()); err == nil || err.Error() != "git failed" {
+		if err := checkRecords(context.Background(), repo, defaultRecordsSettings()); err == nil || err.Error() != "git failed" {
 			t.Fatalf("err = %v, want git failed", err)
 		}
 	})
@@ -387,7 +386,7 @@ func TestCheckRecords_errors(t *testing.T) {
 		repo := checksapi.NewRepo("/r", "decisions"+"/"+nameRecords)
 		repo.FS = fstest.MapFS{"docs": {Data: []byte("x")}}
 		repo.UnignoredFiles = func(context.Context) ([]string, error) { return nil, nil }
-		if err := checkRecords(context.Background(), repo, &recordsSettings{Dir: "docs"}); err == nil {
+		if err := checkRecords(context.Background(), repo, recordsSettings{Dir: "docs"}); err == nil {
 			t.Fatal("err = nil, want the read error")
 		}
 	})

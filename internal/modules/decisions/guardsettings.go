@@ -1,6 +1,7 @@
 package decisions
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
@@ -8,28 +9,28 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// guardSettings are the hook settings of the decisions module: the [hooks]
-// table of .wat/decisions.toml. They are independent of the settings of the
-// records check.
+// guardSettings are the hook settings of the decisions module: its "hooks"
+// object in .wat.json. They are independent of the settings of the records
+// check.
 type guardSettings struct {
 	// Base is the branch whose records are accepted, and whose merge base with
 	// HEAD the Stop scan measures from. It is not empty.
-	Base string
+	Base string `json:"base"`
 	// Records lists the globs, read by consent.GlobMatch, of the files that are
 	// decision records. Empty switches the guard off: it has no opinion and
 	// runs no git.
-	Records []string
+	Records []string `json:"records"`
 	// Cite is text appended to the guard's reasons, such as a pointer to the
 	// rule that asks for consent. Empty appends nothing.
-	Cite string
+	Cite string `json:"cite"`
 }
 
-// Bind declares the keys of the module's [hooks] table. The defaults guard the
-// records of docs/decisions that the main branch holds.
-func (s *guardSettings) Bind(b *setting.Binder) {
-	b.String("base", &s.Base, "main", "The branch whose decision records are accepted.", setting.NotEmpty)
-	b.Strings("records", &s.Records, []string{defaultDir + "/*.md"}, "Globs of the decision records; empty switches the guard off.", consent.GlobCheck)
-	b.String("cite", &s.Cite, "", "Text the guard's reasons end with, such as the repository rule that asks for consent. Empty adds nothing.")
+// Validate rejects an empty base and a bad glob.
+func (s *guardSettings) Validate() error {
+	return errors.Join(
+		setting.Field("base", setting.NotEmpty(s.Base)),
+		setting.Field("records", setting.Each(s.Records, consent.GlobCheck)),
+	)
 }
 
 // isRecord reports whether the slash-separated path, relative to the

@@ -13,15 +13,15 @@ const (
 )
 
 const (
-	flagHelp    = "--help"
-	cmdHook     = "hook"
-	cmdCheck    = "check"
-	cmdDoctor   = "doctor"
-	cmdInit     = "init"
-	cmdInstall  = "install"
-	cmdVersion  = "version"
-	errNoWatDir = "no .wat/ directory found"
-	flagAgent   = "--agent"
+	flagHelp     = "--help"
+	cmdHook      = "hook"
+	cmdCheck     = "check"
+	cmdDoctor    = "doctor"
+	cmdInit      = "init"
+	cmdInstall   = "install"
+	cmdVersion   = "version"
+	errNoWatFile = "no .wat.json found"
+	flagAgent    = "--agent"
 )
 
 func TestWat_usage(t *testing.T) {
@@ -44,7 +44,7 @@ func TestWat_help(t *testing.T) {
 	}{
 		{name: "root --help", args: []string{flagHelp}, want: []string{"Commands:", cmdInit, cmdInstall, cmdHook, cmdCheck, cmdDoctor, cmdVersion, "Exit codes:", "WAT_PROJECT_DIR"}},
 		{name: "root -h", args: []string{"-h"}, want: []string{"Commands:", cmdVersion}},
-		{name: cmdInit, args: []string{cmdInit, "-h"}, want: []string{"Usage: wat init [<path>]", ".wat/<module>.toml", "never overwritten"}},
+		{name: cmdInit, args: []string{cmdInit, "-h"}, want: []string{"Usage: wat init [<path>]", ".wat.json"}},
 		{name: cmdInstall, args: []string{cmdInstall, "-h"}, want: []string{"Usage: wat install"}},
 		{name: cmdHook, args: []string{cmdHook, "-h"}, want: []string{"Usage: wat hook", flagAgent, flagEvent, "--fail-closed", "both are required"}},
 		{name: cmdCheck, args: []string{cmdCheck, "-h"}, want: []string{"Usage: wat check [<module | module/check> ...]", "Exit codes"}},
@@ -123,7 +123,7 @@ var usageCases = []usageCase{
 		args:         []string{cmdHook, flagAgent, agentClaude, flagEvent, stopEvent},
 		wantErr:      true,
 		wantCode:     1,
-		wantOutput:   errNoWatDir,
+		wantOutput:   errNoWatFile,
 		emptyWorkDir: true,
 	},
 	{
@@ -131,7 +131,7 @@ var usageCases = []usageCase{
 		args:         []string{cmdInstall},
 		wantErr:      true,
 		wantCode:     3,
-		wantOutput:   errNoWatDir,
+		wantOutput:   errNoWatFile,
 		emptyWorkDir: true,
 	},
 	{
@@ -139,7 +139,7 @@ var usageCases = []usageCase{
 		args:         []string{cmdDoctor},
 		wantErr:      true,
 		wantCode:     4,
-		wantOutput:   errNoWatDir,
+		wantOutput:   errNoWatFile,
 		wantOnStdout: true,
 		emptyWorkDir: true,
 	},

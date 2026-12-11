@@ -10,10 +10,11 @@ import (
 // Module is a module of a test, which Register adds to a modules.Registry as
 // the Register of a module package does.
 type Module struct {
-	// Name is the name of the module, which Register asks the Store for.
+	// Name is the name of the module, which Register asks the Config for.
 	Name string
-	// Header is the summary of the module's config header. Empty sets none.
-	Header string
+	// Off makes the module disabled unless the configuration enables it, as a
+	// module's own default can; false enables it by default.
+	Off bool
 	// Checks builds the checks of the module from its Source. Nil builds
 	// none.
 	Checks func(src setting.Source) []checksapi.Check
@@ -21,17 +22,18 @@ type Module struct {
 	Hooks []common.Hook
 }
 
-// Register adds m to r when the Source of m in the store of r enables it: its
-// header, its checks and its hooks.
+// Register adds m to r as a module that is enabled by default, unless Off is
+// set: its checks and its hooks, which r drops when the Source of m in the Config of r does not
+// enable the module.
 func (m Module) Register(r *modules.Registry) {
-	r.Module(setting.Template{Name: m.Name, Header: m.Header}, func(src setting.Source) {
+	r.Module(m.Name, !m.Off, func(src setting.Source) {
 		if m.Checks != nil {
 			for _, c := range m.Checks(src) {
 				r.AddCheck(c)
 			}
 		}
 		for _, h := range m.Hooks {
-			r.AddHook(m.Name, h)
+			r.AddHook(src, h)
 		}
 	})
 }

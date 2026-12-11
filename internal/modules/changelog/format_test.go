@@ -11,12 +11,10 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
-	keyVersionSource  = "version-source"
 	unreleasedHeading = "## [Unreleased]"
 	firstSectionError = `CHANGELOG.md: the first section must be "## [Unreleased]"`
 )
@@ -63,10 +61,10 @@ func findings(repo *checksapi.Repo) []string {
 
 // Settings of the format check that formatCases use.
 var (
-	bare        = &formatSettings{VersionSource: sourceNone}
-	prefixed    = &formatSettings{VersionSource: sourceNone, VPrefix: true}
-	packageJSON = &formatSettings{VersionSource: sourcePackageJSON}
-	gitTags     = &formatSettings{VersionSource: sourceGitTags, VPrefix: true}
+	bare        = formatSettings{VersionSource: sourceNone}
+	prefixed    = formatSettings{VersionSource: sourceNone, VPrefix: true}
+	packageJSON = formatSettings{VersionSource: sourcePackageJSON}
+	gitTags     = formatSettings{VersionSource: sourceGitTags, VPrefix: true}
 )
 
 const pattern = `must be "## [X.Y.Z] - YYYY-MM-DD"`
@@ -75,7 +73,7 @@ const pattern = `must be "## [X.Y.Z] - YYYY-MM-DD"`
 var formatCases = []struct {
 	name           string
 	changelog      string
-	opts           *formatSettings
+	opts           formatSettings
 	packageVersion string
 	tags           []string
 	want           []string
@@ -183,7 +181,7 @@ var formatCases = []struct {
 	{
 		name:           "the package version is compared without a prefix",
 		changelog:      lines([]string{unreleasedHeading}, release("v1.0.0")),
-		opts:           &formatSettings{VersionSource: sourcePackageJSON, VPrefix: true},
+		opts:           formatSettings{VersionSource: sourcePackageJSON, VPrefix: true},
 		packageVersion: "v1.0.0",
 		want:           []string{"package.json: version v1.0.0 must equal the newest release 1.0.0 of CHANGELOG.md"},
 	},
@@ -226,15 +224,15 @@ func TestCheckFormat_cannotCompare(t *testing.T) {
 	changelog := lines([]string{unreleasedHeading}, release("1.0.0"))
 	tests := []struct {
 		name        string
-		opts        *formatSettings
+		opts        formatSettings
 		pkg         string
 		wantErr     string
 		wantFinding string
 	}{
-		{name: "package.json is missing", opts: &formatSettings{VersionSource: sourcePackageJSON}, wantErr: "package.json"},
-		{name: "package.json is not JSON", opts: &formatSettings{VersionSource: sourcePackageJSON}, pkg: "{", wantErr: "package.json:"},
-		{name: "package.json has no version", opts: &formatSettings{VersionSource: sourcePackageJSON}, pkg: "{}", wantFinding: `package.json: has no "version"`},
-		{name: "git fails", opts: &formatSettings{VersionSource: sourceGitTags}, wantErr: errGit.Error()},
+		{name: "package.json is missing", opts: formatSettings{VersionSource: sourcePackageJSON}, wantErr: "package.json"},
+		{name: "package.json is not JSON", opts: formatSettings{VersionSource: sourcePackageJSON}, pkg: "{", wantErr: "package.json:"},
+		{name: "package.json has no version", opts: formatSettings{VersionSource: sourcePackageJSON}, pkg: "{}", wantFinding: `package.json: has no "version"`},
+		{name: "git fails", opts: formatSettings{VersionSource: sourceGitTags}, wantErr: errGit.Error()},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -254,24 +252,23 @@ func TestCheckFormat_cannotCompare(t *testing.T) {
 	}
 }
 
-func TestFormatSettings_Read(t *testing.T) {
+func TestFormatSettings_Validate(t *testing.T) {
 	tests := []struct {
 		name  string
-		table setting.Table
+		table string
 		want  formatSettings
 		err   string
 	}{
 		{name: "defaults", want: formatSettings{VersionSource: sourceNone}},
-		{name: "package-json", table: setting.Table{keyVersionSource: sourcePackageJSON, "v-prefix": true}, want: formatSettings{VersionSource: sourcePackageJSON, VPrefix: true}},
-		{name: "git-tags", table: setting.Table{keyVersionSource: sourceGitTags}, want: formatSettings{VersionSource: sourceGitTags}},
-		{name: "empty", table: setting.Table{keyVersionSource: ""}, err: `checks.format.version-source: must be "none", "package-json" or "git-tags", not ""`},
-		{name: "unknown", table: setting.Table{keyVersionSource: "npm"}, err: `checks.format.version-source: must be "none", "package-json" or "git-tags", not "npm"`},
-		{name: "a typo", table: setting.Table{"vprefix": true}, err: "unknown key checks.format.vprefix"},
+		{name: "package-json", table: `{"version-source": "package-json", "v-prefix": true}`, want: formatSettings{VersionSource: sourcePackageJSON, VPrefix: true}},
+		{name: "git-tags", table: `{"version-source": "git-tags"}`, want: formatSettings{VersionSource: sourceGitTags}},
+		{name: "empty", table: `{"version-source": ""}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not ""`},
+		{name: "unknown", table: `{"version-source": "npm"}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not "npm"`},
+		{name: "a typo", table: `{"vprefix": true}`, err: "unknown key changelog.format.vprefix"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var got formatSettings
-			err := settingtest.Read(&got, "checks.format", tt.table)
+			got, err := settingtest.Read("changelog.format", defaultFormatSettings(), tt.table)
 			switch {
 			case tt.err == "" && (err != nil || got != tt.want):
 				t.Fatalf("Read = %+v, %v, want %+v", got, err, tt.want)
@@ -301,8 +298,8 @@ func TestCompareVersions(t *testing.T) {
 }
 
 func TestRegister(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]setting.Table{"checks.format": {"v-prefix": true}}}
-	r := hooktest.Registered(t, Register, settingtest.Store{moduleName: src}, moduleName)
+	src := &settingtest.Source{Tables: map[string]string{"format": `{"v-prefix": true}`}}
+	r := hooktest.Registered(t, Register, settingtest.Config{moduleName: src}, moduleName)
 	checks := r.Checks()
 	if len(checks) != 1 || checks[0].Name != "changelog/format" || len(r.Hooks()) != 0 || len(src.Errs) != 0 {
 		t.Fatalf("checks = %+v, hooks = %v with errors %v, want the format check alone", checks, r.Hooks(), src.Errs)

@@ -1,12 +1,8 @@
 package cipins
 
-import (
-	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
-)
+import "github.com/sviatsviatsviat/wat/internal/modules"
 
-// Register declares the module’s config template and adds its runtime entries
-// when the repository enables the module.
+// Register adds the module's check, which is enabled by default, to r.
 func Register(r *modules.Registry) {
-	r.PlainCheck(setting.Template{Name: "ci-pins", Header: "The actions that CI runs are pinned to exact versions."}, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", checkActions)
+	r.PlainCheck("ci-pins", true, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", checkActions)
 }

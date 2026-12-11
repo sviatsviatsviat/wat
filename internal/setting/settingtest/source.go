@@ -1,26 +1,29 @@
 package settingtest
 
 import (
+	"encoding/json/jsontext"
+	"fmt"
 	"slices"
 
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Source is a setting.Source for tests: it reads the table of each path of
-// Tables, such as "checks.size" or "hooks", with setting.Read and appends the
-// problems to Errs. A path that Tables omits, and the zero Source, yield the
+// Source is a setting.Source for tests: it merges the JSON object of each of
+// Tables over the settings it is given, with setting.Decode, and appends the
+// problems to Errs. A table that Tables omits, and the zero Source, yield the
 // defaults. The zero Source enables its module and every check.
 type Source struct {
-	// Module is the name of the module. Store.Module sets it to the name it
+	// Module is the name of the module. Config.Module sets it to the name it
 	// is given when it is empty.
 	Module string
-	// Tables holds the table of each path. Nil holds none.
-	Tables map[string]setting.Table
+	// Tables holds the JSON object of each table, by the name of its check or
+	// "hooks". Nil holds none.
+	Tables map[string]string
 	// Off holds the names of the checks that are not enabled. Nil holds none.
 	Off []string
 	// Disabled is true for a module that is not enabled, with all its checks.
 	Disabled bool
-	// Errs collects every problem that a read reported, in order.
+	// Errs collects every problem that a decode reported, in order.
 	Errs []error
 }
 
@@ -34,20 +37,26 @@ func (src *Source) Enabled() bool {
 	return !src.Disabled
 }
 
-// Check reads the table at "checks.<name>" into s, unless s is nil, and
+// Check merges the table of the check name over s, unless s is nil, and
 // reports whether the module is enabled and Off omits name.
-func (src *Source) Check(name string, s setting.Settings) bool {
+func (src *Source) Check(name string, s any) bool {
 	if s != nil {
-		src.read("checks."+name, s)
+		src.decode(name, s)
 	}
 	return !src.Disabled && !slices.Contains(src.Off, name)
 }
 
-// Hooks reads the table at "hooks" into s.
-func (src *Source) Hooks(s setting.Settings) {
-	src.read("hooks", s)
+// Hooks merges the table "hooks" over s.
+func (src *Source) Hooks(s any) {
+	src.decode("hooks", s)
 }
 
-func (src *Source) read(path string, s setting.Settings) {
-	src.Errs = append(src.Errs, setting.Read(s, path, src.Tables[path])...)
+func (src *Source) decode(key string, s any) {
+	path := key
+	if src.Module != "" {
+		path = fmt.Sprintf("%s.%s", src.Module, key)
+	}
+	if err := setting.Decode(path, jsontext.Value(src.Tables[key]), s); err != nil {
+		src.Errs = append(src.Errs, err)
+	}
 }

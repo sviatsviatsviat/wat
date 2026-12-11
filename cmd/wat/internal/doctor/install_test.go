@@ -250,7 +250,6 @@ func TestValidateWatCommand(t *testing.T) {
 
 func TestInstall_reusesCachedStats(t *testing.T) {
 	root := t.TempDir()
-	watDir := filepath.Join(root, ".wat")
 	claudePath := filepath.Join(root, ".claude", "settings.json")
 	if err := os.MkdirAll(filepath.Join(root, ".claude"), 0o755); err != nil {
 		t.Fatal(err)
@@ -278,7 +277,7 @@ func TestInstall_reusesCachedStats(t *testing.T) {
 		return nil, os.ErrNotExist
 	}
 
-	_ = Install(deps, Context{WatDir: watDir, Hooks: hooksForEvents("claude", preToolUseEvent)})
+	_ = Install(deps, Context{Root: root, Hooks: hooksForEvents("claude", preToolUseEvent)})
 	// One Stat from the presence scan, one from disableAllHooks — not a third from the install loop.
 	if n := statCalls[claudePath]; n != 2 {
 		t.Fatalf("stat(%s) called %d times, want 2", claudePath, n)

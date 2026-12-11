@@ -66,11 +66,11 @@ func hookModule() []hooktest.Module {
 func TestRunHook_exitCodes(t *testing.T) {
 	for _, tt := range runHookExitCodesCases {
 		t.Run(tt.name, func(t *testing.T) {
-			files := map[string]string{}
+			config := `{"demo": {"enabled": false}}`
 			if tt.enabled {
-				files["demo.toml"] = ""
+				config = ""
 			}
-			root := hooktest.Project(t, files)
+			root := hooktest.Project(t, config)
 			outBuf, errBuf := captureStreams(t)
 			stdin := tt.stdin
 			if stdin == "" {
@@ -196,7 +196,7 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			root := t.TempDir() // no .wat/
+			root := t.TempDir() // no .wat.json
 			outBuf, errBuf := captureStreams(t)
 			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, `{}`))
 

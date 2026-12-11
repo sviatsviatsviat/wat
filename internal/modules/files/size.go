@@ -13,7 +13,7 @@ import (
 // checkSize reports each regular file git tracks that is larger than the
 // max-kib setting and not exempt. Symlinks, submodules and tracked files
 // deleted from the checkout are not files of the checkout to measure.
-func checkSize(ctx context.Context, repo *checksapi.Repo, s *sizeSettings) error {
+func checkSize(ctx context.Context, repo *checksapi.Repo, s sizeSettings) error {
 	paths, err := repo.TrackedFiles(ctx)
 	if err != nil {
 		return err

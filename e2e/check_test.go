@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,15 +12,48 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-// Config files of the modules.
+// Names of the modules that the tests of hooks configure.
 const (
-	filesTOML     = "files.toml"
-	changelogTOML = "changelog.toml"
+	moduleFiles        = "files"
+	moduleDecisions    = "decisions"
+	moduleExemptions   = "exemptions"
+	moduleDependencies = "dependencies"
 )
 
-func moduleProject(t *testing.T, files map[string]string) string {
+// moduleNames are the modules of wat in the order of the configuration file.
+var moduleNames = []string{"agent-context", "docs", moduleFiles, moduleDecisions, "changelog", "ci-pins", moduleExemptions, moduleDependencies}
+
+// moduleProject returns a project whose .wat.json is watConfig(t, modules).
+func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
-	return hooktest.Project(t, files)
+	return hooktest.Project(t, watConfig(t, modules))
+}
+
+// watConfig returns the text of a .wat.json that holds the JSON object of each
+// module in modules, keyed by module name, and switches off every module it
+// does not list. Each module is on lines of its own.
+func watConfig(t *testing.T, modules map[string]string) string {
+	t.Helper()
+	var config strings.Builder
+	config.WriteString("{\n")
+	listed := 0
+	for i, name := range moduleNames {
+		if i > 0 {
+			config.WriteString(",\n")
+		}
+		body, ok := modules[name]
+		if ok {
+			listed++
+		} else {
+			body = `{"enabled": false}`
+		}
+		fmt.Fprintf(&config, "%q:%s", name, body)
+	}
+	config.WriteString("\n}\n")
+	if listed != len(modules) {
+		t.Fatalf("modules %v name a module that does not exist", modules)
+	}
+	return config.String()
 }
 
 func TestWatCheck_emptyProject(t *testing.T) {
@@ -37,7 +71,7 @@ func TestWatCheck_emptyProject(t *testing.T) {
 
 func TestWatCheck_unknownModuleConfig(t *testing.T) {
 	binary := buildWat(t)
-	dir := moduleProject(t, map[string]string{"nosuchmodule.toml": "[checks.x]\nenabled = true\n"})
+	dir := hooktest.Project(t, `{"nosuchmodule": {"x": {"enabled": true}}}`)
 
 	stdout, stderr, code := runWat(t, binary, dir, "check")
 	if code != 3 {
@@ -103,7 +137,7 @@ func writeTree(t *testing.T, dir string, files map[string]string) {
 func TestWatCheck_filesSizeOptions(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{
-		filesTOML: "[checks.size]\nenabled = true\nmax-kib = 2\nexempt = [\"pnpm-lock.yaml\", \"testdata/**\"]\n",
+		moduleFiles: `{"size": {"max-kib": 2, "exempt": ["pnpm-lock.yaml", "testdata/**"]}}`,
 	})
 	writeTree(t, dir, map[string]string{
 		"big.bin":            strings.Repeat("x", 3*1024),
@@ -129,15 +163,15 @@ func TestWatCheck_invalidCheckOptions(t *testing.T) {
 		table   string
 		wantErr string
 	}{
-		{name: "unknown key", table: "enabled = true\nmaxkib = 2\n", wantErr: "unknown key checks.size.maxkib"},
-		{name: "wrong type", table: "enabled = true\nmax-kib = \"big\"\n", wantErr: "checks.size.max-kib: want an integer, got a string"},
-		{name: "rejected value", table: "enabled = false\nmax-kib = 0\n", wantErr: "checks.size.max-kib: must be at least 1"},
-		{name: "bad glob", table: "enabled = true\nexempt = [\"a/[b\"]\n", wantErr: `checks.size.exempt: bad glob "a/[b"`},
+		{name: "unknown key", table: `{"maxkib": 2}`, wantErr: "unknown key files.size.maxkib"},
+		{name: "wrong type", table: `{"max-kib": "big"}`, wantErr: "files.size.max-kib: want an integer, got a string"},
+		{name: "rejected value", table: `{"enabled": false, "max-kib": 0}`, wantErr: "files.size.max-kib: must be at least 1"},
+		{name: "bad glob", table: `{"exempt": ["a/[b"]}`, wantErr: `files.size.exempt: bad glob "a/[b"`},
 	}
 	binary := buildWat(t)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := moduleProject(t, map[string]string{filesTOML: "[checks.size]\n" + tt.table})
+			dir := moduleProject(t, map[string]string{moduleFiles: fmt.Sprintf(`{"size": %s}`, tt.table)})
 			stdout, stderr, code := runWat(t, binary, dir, "check")
 			if code != 3 || stdout != "" || !strings.Contains(stderr, tt.wantErr) {
 				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 3 and %q", code, stdout, stderr, tt.wantErr)
@@ -149,8 +183,8 @@ func TestWatCheck_invalidCheckOptions(t *testing.T) {
 func TestWatCheck_docsAndFilesModules(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{
-		"docs.toml": "[checks.links]\nenabled = true\n",
-		filesTOML:   "[checks.size]\nenabled = true\n",
+		"docs":      "{}",
+		moduleFiles: "{}",
 	})
 	files := map[string]string{
 		"README.md":        "See [the guide](docs/guide.md) and [the plan](docs/plan.md).\n",
@@ -179,7 +213,7 @@ files/size: fixture.bin: 513 KiB is over the 512 KiB limit
 
 func TestWatCheck_changelogFormatOptions(t *testing.T) {
 	dir := moduleProject(t, map[string]string{
-		changelogTOML: "[checks.format]\nenabled = true\nv-prefix = true\n",
+		"changelog": `{"format": {"v-prefix": true}}`,
 	})
 	writeTree(t, dir, map[string]string{
 		"CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n## [v1.0.0] - 2026-01-02\n\n## [0.9.0] - 2026-01-01\n\n### Added\n\n- A thing.\n",
@@ -208,9 +242,9 @@ func wantFindings(t *testing.T, dir, want string) {
 func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{
-		"agent-context.toml": "[checks.agents-import]\nenabled = true\n[checks.skills]\nenabled = true\n",
-		"decisions.toml":     "[checks.records]\nenabled = true\n",
-		"ci-pins.toml":       "[checks.actions]\nenabled = true\n",
+		"agent-context": "{}",
+		moduleDecisions: "{}",
+		"ci-pins":       "{}",
 	})
 	record := strings.Join([]string{
 		"# Use files", "", "## Context and Problem Statement", "", "Where?", "",

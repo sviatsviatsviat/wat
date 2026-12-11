@@ -1,54 +1,39 @@
 package config
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
-	"strings"
 
-	"github.com/BurntSushi/toml"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 )
 
-// Read decodes the module files in watDir once. Bind module settings through
-// the returned store, then call Validate to report malformed or unknown entries.
-func Read(watDir string, deps Deps) (*Files, error) {
-	entries, err := deps.ReadDir(watDir)
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", watDir, err)
+// Read decodes root/.wat.json once. A missing file reads as {}, so every module
+// has its defaults. Register the modules through the returned File, then call
+// Validate to report unknown or malformed entries. The error is non-nil when
+// the file cannot be read or is not a JSON object.
+func Read(root string, deps Deps) (*File, error) {
+	path := filepath.Join(root, project.FileName)
+	data, err := deps.ReadFile(path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		data = []byte("{}")
+	case err != nil:
+		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	files, sources := readFiles(watDir, entries, deps)
-	return &Files{store: sources, files: files}, nil
-}
-
-// readFiles reads and decodes the module files among entries, the entries of
-// watDir, in order, and returns them with the store of those that decoded.
-func readFiles(watDir string, entries []os.DirEntry, deps Deps) ([]file, store) {
-	var files []file
-	sources := store{}
-	for _, e := range entries {
-		name := e.Name()
-		if e.IsDir() || !strings.HasSuffix(name, Ext) {
-			continue
-		}
-		f := file{name: name, stem: strings.TrimSuffix(name, Ext)}
-		data, err := deps.ReadFile(filepath.Join(watDir, name))
-		var keys map[string]any
-		if err == nil {
-			keys, err = decode(data)
-		}
-		if f.err = err; err == nil {
-			sources[f.stem] = newFileSource(f.stem, keys, true)
-		}
-		files = append(files, f)
+	var whole jsontext.Value
+	if err := json.Unmarshal(data, &whole); err != nil {
+		return nil, fmt.Errorf("%s: %w", project.FileName, err)
 	}
-	return files, sources
-}
-
-// decode returns the keys of a module file's TOML text.
-func decode(data []byte) (map[string]any, error) {
-	var file map[string]any
-	if _, err := toml.Decode(string(data), &file); err != nil {
-		return nil, err
+	if whole.Kind() != '{' {
+		return nil, fmt.Errorf("%s: want an object, got %s", project.FileName, describe(whole))
 	}
-	return file, nil
+	var modules map[string]jsontext.Value
+	if err := json.Unmarshal(whole, &modules); err != nil {
+		return nil, fmt.Errorf("%s: %w", project.FileName, err)
+	}
+	return &File{modules: modules, sources: map[string]*fileSource{}}, nil
 }

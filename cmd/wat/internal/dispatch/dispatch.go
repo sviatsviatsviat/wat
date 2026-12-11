@@ -8,7 +8,7 @@ import (
 
 // Request identifies one hook invocation.
 type Request struct {
-	// Root is the absolute path of the directory that contains .wat/. Hooks
+	// Root is the absolute path of the directory that contains .wat.json. Hooks
 	// see it as Env.Root.
 	Root string
 	// Hooks are the enabled hooks in invocation order. Nil holds none.

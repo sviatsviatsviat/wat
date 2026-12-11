@@ -7,21 +7,20 @@ import (
 )
 
 const (
-	decisionsTOML = "decisions.toml"
-	record        = "docs/decisions/0001-x.md"
-	recordText    = "# X\n"
+	record     = "docs/decisions/0001-x.md"
+	recordText = "# X\n"
 )
 
 // decisionsRepo returns a branchRepo whose main branch holds an accepted
 // decision record, with the settings of the decisions module.
 func decisionsRepo(t *testing.T, settings string) string {
 	t.Helper()
-	return branchRepo(t, decisionsTOML, settings, map[string]string{record: recordText})
+	return branchRepo(t, map[string]string{moduleDecisions: settings}, map[string]string{record: recordText})
 }
 
 func TestWatHook_decisionsAsksBeforeAnEditOfAnAcceptedRecord(t *testing.T) {
 	binary := buildWat(t)
-	dir := decisionsRepo(t, "[hooks]\ncite = '(AGENTS.md \"Decisions\")'\n")
+	dir := decisionsRepo(t, `{"hooks": {"cite": "(AGENTS.md \"Decisions\")"}}`)
 	edit := func(name string) (string, string, int) {
 		return claudeHook(t, binary, dir, hookPreTool, map[string]any{
 			toolNameKey:  toolEdit,
@@ -44,7 +43,7 @@ func TestWatHook_decisionsAsksBeforeAnEditOfAnAcceptedRecord(t *testing.T) {
 
 func TestWatHook_decisionsStopBlocksOnce(t *testing.T) {
 	binary := buildWat(t)
-	dir := decisionsRepo(t, "")
+	dir := decisionsRepo(t, "{}")
 	writeTree(t, dir, map[string]string{record: "# Y\n", "docs/decisions/0002-y.md": recordText})
 	stop := func() (string, string, int) {
 		return claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: false})
@@ -63,8 +62,8 @@ func TestWatHook_decisionsStopBlocksOnce(t *testing.T) {
 
 func TestWatHook_decisionsAndExemptionsStopJoinTheirReasonsInOneBlock(t *testing.T) {
 	binary := buildWat(t)
-	dir := branchRepo(t, decisionsTOML, "", map[string]string{record: recordText, ".wat/" + exemptionsTOML: jsExemptions})
-	writeTree(t, dir, map[string]string{record: "# Y\n", ".wat/files.toml": weakFiles})
+	dir := branchRepo(t, map[string]string{moduleDecisions: "{}", moduleExemptions: jsExemptions, moduleFiles: filesSizeOn}, map[string]string{record: recordText})
+	writeTree(t, dir, map[string]string{record: "# Y\n", watConfigFile: watConfig(t, map[string]string{moduleDecisions: "{}", moduleExemptions: jsExemptions, moduleFiles: filesSizeOff})})
 
 	stdout, stderr, code := claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: false})
 	decision, reason := blockOf(t, stdout, stderr, code)
@@ -73,7 +72,7 @@ func TestWatHook_decisionsAndExemptionsStopJoinTheirReasonsInOneBlock(t *testing
 	if decision != decisionBlock || decisionsAt != 0 || exemptionsAt < 0 || !strings.Contains(reason, "\n\nExemption check:") {
 		t.Fatalf("decision = %q, reason = %q, want one block with the decisions message, a blank line, then the exemptions message", decision, reason)
 	}
-	if !strings.Contains(reason, record) || !strings.Contains(reason, "a weakening value in .wat/files.toml") {
+	if !strings.Contains(reason, record) || !strings.Contains(reason, "a weakening value in .wat.json") {
 		t.Fatalf("reason = %q, want both findings", reason)
 	}
 }

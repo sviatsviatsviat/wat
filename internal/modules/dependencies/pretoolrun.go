@@ -36,10 +36,9 @@ func ask(s *settings, judge func(*rule) (string, error)) (*pretool.Result, error
 	return pretool.Ask(consent.Reason(fmt.Sprintf("Dependency guard: %s. A new dependency needs the user's approval.", why), s.Cite)), nil
 }
 
-// newRule compiles s, whose patterns the checks of its Bind accepted when
-// setting.Read loaded it. It fails for a pattern that is not RE2, so settings
-// that were not read through Bind are an error, not a rule that quietly
-// matches nothing.
+// newRule compiles s, whose patterns its Validate accepted when it was loaded
+// from .wat.json. It fails for a pattern that is not RE2, so settings that were
+// not validated are an error, not a rule that quietly matches nothing.
 func newRule(s *settings) (*rule, error) {
 	commands, err := consent.CompileAll(s.Commands)
 	if err != nil {

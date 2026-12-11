@@ -6,24 +6,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 func TestNew_bindsItsSettingsThroughTheSource(t *testing.T) {
 	tests := []struct {
 		name  string
-		table setting.Table
+		table string
 		want  int64
 	}{
 		{name: "defaults", want: 5},
-		{name: "configured", table: setting.Table{kibKey: int64(9)}, want: 9},
+		{name: "configured", table: `{"kib": 9}`, want: 9},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			src := &settingtest.Source{Module: "m", Tables: map[string]setting.Table{"checks.size": tt.table}}
+			src := &settingtest.Source{Module: "m", Tables: map[string]string{"size": tt.table}}
 			var got int64
-			c := New(src, "size", "Sizes", func(_ context.Context, _ *Repo, l *limit) error {
+			c := New(src, "size", "Sizes", defaultLimit(), func(_ context.Context, _ *Repo, l limit) error {
 				got = l.KiB
 				return nil
 			})
@@ -41,9 +40,9 @@ func TestNew_bindsItsSettingsThroughTheSource(t *testing.T) {
 }
 
 func TestNew_unknownKey(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]setting.Table{"checks.size": {"nope": true}}}
-	New(src, "size", "", func(context.Context, *Repo, *limit) error { return nil })
-	if len(src.Errs) != 1 || src.Errs[0].Error() != "unknown key checks.size.nope" {
+	src := &settingtest.Source{Module: "m", Tables: map[string]string{"size": `{"nope": true}`}}
+	New(src, "size", "", defaultLimit(), func(context.Context, *Repo, limit) error { return nil })
+	if len(src.Errs) != 1 || src.Errs[0].Error() != "unknown key m.size.nope" {
 		t.Fatalf("errors = %v, want one unknown key", src.Errs)
 	}
 }
@@ -55,8 +54,8 @@ func TestCheck_Run(t *testing.T) {
 		check   Check
 		wantErr error
 	}{
-		{name: "New", check: New(&settingtest.Source{}, "size", "", func(context.Context, *Repo, *limit) error { return nil })},
-		{name: "New error", check: New(&settingtest.Source{}, "size", "", func(context.Context, *Repo, *limit) error { return boom }), wantErr: boom},
+		{name: "New", check: New(&settingtest.Source{}, "size", "", defaultLimit(), func(context.Context, *Repo, limit) error { return nil })},
+		{name: "New error", check: New(&settingtest.Source{}, "size", "", defaultLimit(), func(context.Context, *Repo, limit) error { return boom }), wantErr: boom},
 		{name: "Plain", check: Plain(&settingtest.Source{}, "plain", "", func(context.Context, *Repo) error { return nil })},
 		{name: "Plain error", check: Plain(&settingtest.Source{}, "plain", "", func(context.Context, *Repo) error { return boom }), wantErr: boom},
 	}
@@ -84,7 +83,7 @@ func TestCheck_takesItsNameAndEnabledFromTheSource(t *testing.T) {
 		return Plain(src, name, "", func(context.Context, *Repo) error { ran = append(ran, name); return nil })
 	}
 	settings := func(name string) Check {
-		return New(src, name, "", func(context.Context, *Repo, *limit) error { ran = append(ran, name); return nil })
+		return New(src, name, "", defaultLimit(), func(context.Context, *Repo, limit) error { ran = append(ran, name); return nil })
 	}
 	tests := []struct {
 		check Check

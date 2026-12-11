@@ -133,7 +133,6 @@ linters:
         cmd-imports-only-internal:
           files:
             - "**/cmd/wat/**"
-            - "!**/cmd/wat/internal/config/**"
             - "!**/cmd/wat/*.go"
           list-mode: strict
           allow:
@@ -149,15 +148,6 @@ linters:
             - github.com/sviatsviatsviat/wat/internal
             - github.com/sviatsviatsviat/wat/cmd/wat
             - github.com/alecthomas/kong
-        config-imports-internal-and-toml:
-          files:
-            - "**/cmd/wat/internal/config/**"
-          list-mode: strict
-          allow:
-            - $gostd
-            - github.com/sviatsviatsviat/wat/internal
-            - github.com/sviatsviatsviat/wat/cmd/wat
-            - github.com/BurntSushi/toml
         kong-only-in-command:
           files:
             - "$all"
@@ -165,13 +155,6 @@ linters:
           deny:
             - pkg: github.com/alecthomas/kong
               desc: only the command package parses the command line
-        toml-only-in-config:
-          files:
-            - "$all"
-            - "!**/cmd/wat/internal/config/**"
-          deny:
-            - pkg: github.com/BurntSushi/toml
-              desc: the TOML parser is imported only by cmd/wat/internal/config
     dupl:
       threshold: 80
     revive:

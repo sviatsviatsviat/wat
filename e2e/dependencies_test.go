@@ -6,22 +6,18 @@ import (
 )
 
 const (
-	dependenciesTOML = "dependencies.toml"
 	// pnpmAndGoDependencies holds an npm command pattern of a JavaScript repository and a
 	// go.mod manifest, with the defaults for everything else.
-	pnpmAndGoDependencies = `[hooks]
-commands = ['\bp?npm\s+(install|i|add|in)\b[^&|;]*\s[^-\s&|;][^\s&|;]*']
-
-[[hooks.manifest]]
-glob = "go.mod"
-line = '^\s*(?:require\s+)?([\w.~-]+(?:/[\w.~-]+)+)\s+v\S+'
-`
+	pnpmAndGoDependencies = `{"hooks": {
+  "commands": ["\\bp?npm\\s+(install|i|add|in)\\b[^&|;]*\\s[^-\\s&|;][^\\s&|;]*"],
+  "manifest": [{"glob": "go.mod", "line": "^\\s*(?:require\\s+)?([\\w.~-]+(?:/[\\w.~-]+)+)\\s+v\\S+"}]
+}}`
 	goMod = "module example.com/app\n\ngo 1.24\n"
 )
 
 func TestWatHook_dependenciesAsks(t *testing.T) {
 	binary := buildWat(t)
-	dir := moduleProject(t, map[string]string{dependenciesTOML: pnpmAndGoDependencies})
+	dir := moduleProject(t, map[string]string{moduleDependencies: pnpmAndGoDependencies})
 	writeTree(t, dir, map[string]string{"go.mod": goMod})
 	goModPath := filepath.Join(dir, "go.mod")
 

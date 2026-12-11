@@ -13,6 +13,8 @@ import (
 
 const (
 	demoModuleName = "demo"
+	// dirtyOff leaves only the clean check of the demo module on.
+	dirtyOff = `{"demo": {"dirty": {"enabled": false}}}`
 )
 
 // The check behavior is covered in the checkrun package; these tests cover
@@ -30,11 +32,7 @@ func TestRunCheck_exitCodes(t *testing.T) {
 
 	for _, tt := range runCheckExitCodesCases {
 		t.Run(tt.name, func(t *testing.T) {
-			files := map[string]string{}
-			if tt.config != "" {
-				files["demo.toml"] = tt.config
-			}
-			root := hooktest.Project(t, files)
+			root := hooktest.Project(t, tt.config)
 
 			outBuf, errBuf := captureStreams(t)
 			commands := fixtureCLI(root, hooktest.Build(hooktest.Agents(), mods...))
@@ -67,23 +65,23 @@ type runCheckExitCodesCase struct {
 }
 
 var runCheckExitCodesCases = []runCheckExitCodesCase{
-	{name: "clean", config: "[checks.clean]\nenabled = true\n", wantCode: exitOK},
+	{name: "clean", config: dirtyOff, wantCode: exitOK},
 	{
 		name:       "findings",
-		config:     "[checks.dirty]\nenabled = true\n",
+		config:     `{"demo": {"clean": {"enabled": false}}}`,
 		wantCode:   exitUsage,
 		wantStdout: "demo/dirty: x.md:2: broken\n",
 	},
 	{
 		name:       "invalid usage",
-		config:     "[checks.clean]\nenabled = true\n",
+		config:     dirtyOff,
 		args:       []string{"demo/nope"},
 		wantCode:   exitUsage,
 		wantStderr: `module "demo" has no check "nope"`,
 	},
 	{
 		name:       "invalid configuration",
-		config:     "[checks.nope]\nenabled = true\n",
+		config:     `{"demo": {"nope": {"enabled": true}}}`,
 		wantCode:   exitRuntimeFailure,
 		wantStderr: `module "demo" has no check "nope"`,
 	},

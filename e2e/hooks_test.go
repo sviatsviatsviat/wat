@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const (
@@ -17,40 +19,75 @@ const (
 	flagFailClosed = "--fail-closed"
 )
 
-func TestWatInit_createsOnlyTheWatDirectory(t *testing.T) {
+func TestWatInit_writesOneConfigFile(t *testing.T) {
 	binary := buildWat(t)
 	dir := t.TempDir()
 
 	stdout, stderr, code := runWat(t, binary, dir, "init")
-	if code != 0 {
-		t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
-	}
-	if stdout != "created .wat/\ncreated .wat/agent-context.toml\ncreated .wat/docs.toml\ncreated .wat/files.toml\ncreated .wat/decisions.toml\ncreated .wat/changelog.toml\ncreated .wat/ci-pins.toml\ncreated .wat/exemptions.toml\ncreated .wat/dependencies.toml\n" || stderr != "" {
-		t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
+	if code != 0 || stdout != "created .wat.json\n" || stderr != "" {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout, stderr)
 	}
 
 	top, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(top) != 1 || top[0].Name() != ".wat" || !top[0].IsDir() {
-		t.Fatalf("project holds %v, want only .wat/", top)
+	if len(top) != 1 || top[0].Name() != ".wat.json" || top[0].IsDir() {
+		t.Fatalf("project holds %v, want only .wat.json", top)
 	}
-	inner, err := os.ReadDir(filepath.Join(dir, ".wat"))
+	written, err := os.ReadFile(filepath.Join(dir, ".wat.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var names []string
-	for _, entry := range inner {
-		names = append(names, entry.Name())
+	var modules []string
+	for _, line := range strings.Split(string(written), "\n") {
+		if name, ok := strings.CutSuffix(strings.TrimPrefix(line, "  \""), "\": {"); ok && !strings.HasPrefix(line, "   ") {
+			modules = append(modules, name)
+		}
 	}
-	if want := []string{"agent-context.toml", changelogTOML, "ci-pins.toml", "decisions.toml", "dependencies.toml", "docs.toml", "exemptions.toml", filesTOML}; !slices.Equal(names, want) {
-		t.Fatalf(".wat/ holds %v, want %v", names, want)
+	if !slices.Equal(modules, moduleNames) {
+		t.Fatalf(".wat.json holds the modules %v, want %v\n%s", modules, moduleNames, written)
 	}
 
-	stdout, _, code = runWat(t, binary, dir, "init")
-	if code != 0 || stdout != "kept .wat/\nkept .wat/agent-context.toml\nkept .wat/docs.toml\nkept .wat/files.toml\nkept .wat/decisions.toml\nkept .wat/changelog.toml\nkept .wat/ci-pins.toml\nkept .wat/exemptions.toml\nkept .wat/dependencies.toml\n" {
-		t.Fatalf("re-run: exit = %d, stdout = %q", code, stdout)
+	stdout, stderr, code = runWat(t, binary, dir, "init")
+	if code != 0 || stdout != "updated .wat.json\n" || stderr != "" {
+		t.Fatalf("re-run: exit = %d, stdout = %q, stderr = %q", code, stdout, stderr)
+	}
+	again, err := os.ReadFile(filepath.Join(dir, ".wat.json"))
+	if err != nil || string(again) != string(written) {
+		t.Fatalf("re-run changed .wat.json (err = %v):\n%s", err, again)
+	}
+}
+
+func TestWatInit_keepsTheValuesOfAnExistingFile(t *testing.T) {
+	binary := buildWat(t)
+	dir := hooktest.Project(t, `{"files": {"size": {"max-kib": 7}}}`)
+
+	stdout, stderr, code := runWat(t, binary, dir, "init")
+	if code != 0 || stdout != "updated .wat.json\n" || stderr != "" {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout, stderr)
+	}
+	written, err := os.ReadFile(filepath.Join(dir, ".wat.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(written), `"max-kib": 7`) || !strings.Contains(string(written), `"agent-context"`) {
+		t.Fatalf(".wat.json:\n%s", written)
+	}
+}
+
+func TestWatInit_leavesAnInvalidFileUntouched(t *testing.T) {
+	binary := buildWat(t)
+	const invalid = `{"files": {"size": {"maxkib": 7}}}`
+	dir := hooktest.Project(t, invalid)
+
+	stdout, stderr, code := runWat(t, binary, dir, "init")
+	if code != 3 || stdout != "" || !strings.Contains(stderr, "unknown key files.size.maxkib") {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 3 naming the key", code, stdout, stderr)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, ".wat.json"))
+	if err != nil || string(got) != invalid {
+		t.Fatalf(".wat.json = %q (err = %v), want it unchanged", got, err)
 	}
 }
 
@@ -100,7 +137,7 @@ func TestWatHook_withoutEnabledHooksWritesNoResponse(t *testing.T) {
 
 func TestWatHook_projectErrorsFailClosed(t *testing.T) {
 	binary := buildWat(t)
-	dir := t.TempDir() // no .wat/
+	dir := t.TempDir() // no .wat.json
 
 	for _, tt := range []struct {
 		name     string
@@ -120,7 +157,7 @@ func TestWatHook_projectErrorsFailClosed(t *testing.T) {
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, stdout, stderr)
 			}
-			if stdout != "" || !strings.Contains(stderr, "does not contain a .wat/ directory") {
+			if stdout != "" || !strings.Contains(stderr, "does not contain a .wat.json file") {
 				t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
 			}
 		})

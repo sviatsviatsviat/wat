@@ -31,7 +31,7 @@ func runCheck(t *testing.T, checkName string, run func(context.Context, *checksa
 }
 
 func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, settingtest.Store{}, moduleName)
+	r := hooktest.Registered(t, Register, settingtest.Config{}, moduleName)
 	var names []string
 	for _, c := range r.Checks() {
 		names = append(names, c.Name)

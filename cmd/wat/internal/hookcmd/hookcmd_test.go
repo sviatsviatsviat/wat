@@ -17,7 +17,6 @@ import (
 	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	claudestop "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/stop/stopevent"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
@@ -40,12 +39,12 @@ func portableFollowUp(text string) hooktest.Module {
 	run := func(context.Context, common.Env, portablestop.Event) (*portablestop.Result, error) {
 		return portablestop.FollowUp(text), nil
 	}
-	return hooktest.Module{Name: "alpha", Hooks: []common.Hook{portablestop.Hook{Run: run}}}
+	return hooktest.Module{Name: "alpha", Off: true, Hooks: []common.Hook{portablestop.Hook{Run: run}}}
 }
 
 // nativeFollowUp asks Claude Code to follow up with text through a native hook.
 func nativeFollowUp(name, text string) hooktest.Module {
-	return hooktest.Module{Name: name, Hooks: []common.Hook{
+	return hooktest.Module{Name: name, Off: true, Hooks: []common.Hook{
 		common.ResultHook[claudestop.Event, claudestop.Output]{Run: func(context.Context, common.Env, claudestop.Event) (claudestop.Output, error) {
 			return claudestop.FollowUp(text), nil
 		}},
@@ -54,31 +53,27 @@ func nativeFollowUp(name, text string) hooktest.Module {
 
 // shellDenier blocks a shell command through a Cursor hook, which exits 2.
 func shellDenier(name string) hooktest.Module {
-	return hooktest.Module{Name: name, Hooks: []common.Hook{
+	return hooktest.Module{Name: name, Off: true, Hooks: []common.Hook{
 		common.ResultHook[cursorpre.Event, common.Output]{Run: func(context.Context, common.Env, cursorpre.Event) (common.Output, error) {
 			return hooktest.BlockOutput("keep out"), nil
 		}},
 	}}
 }
 
-// newProject creates a repository whose .wat/ holds the module files, a map
-// from module name to the content of its config file.
-func newProject(t *testing.T, files map[string]string) string {
+// newProject creates a repository whose .wat.json holds config.
+func newProject(t *testing.T, config string) string {
 	t.Helper()
-	configs := make(map[string]string, len(files))
-	for name, content := range files {
-		configs[name+".toml"] = content
-	}
-	return hooktest.Project(t, configs)
+	return hooktest.Project(t, config)
 }
 
-// hooksOn is the files map that enables each named module.
-func hooksOn(modules ...string) map[string]string {
-	files := make(map[string]string, len(modules))
-	for _, m := range modules {
-		files[m] = ""
+// hooksOn is the configuration that enables each named module, which the test
+// modules leave off by default.
+func hooksOn(modules ...string) string {
+	enabled := make([]string, len(modules))
+	for i, m := range modules {
+		enabled[i] = fmt.Sprintf("%q: {\"enabled\": true}", m)
 	}
-	return files
+	return fmt.Sprintf("{%s}", strings.Join(enabled, ", "))
 }
 
 type result struct {
@@ -93,7 +88,7 @@ func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...hooktes
 	root, err := configtest.Root(dir)
 	var hooks []common.Hook
 	if err == nil {
-		registry, loadErr := configtest.Load(project.Dir(root), build)
+		registry, loadErr := configtest.Load(root, build)
 		err = loadErr
 		if err == nil {
 			hooks = registry.Hooks()
@@ -151,7 +146,7 @@ func TestRun_noEnabledHooks(t *testing.T) {
 		{"native hook without config", nativeFollowUp("alpha", "one")},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got := runHook(t, newProject(t, nil), claudeStop, stopPayload, tt.mod)
+			got := runHook(t, newProject(t, ""), claudeStop, stopPayload, tt.mod)
 			if got.code != 0 || got.stdout != "" {
 				t.Fatalf("exit = %d, stdout = %q, want 0 and no response", got.code, got.stdout)
 			}
@@ -163,10 +158,10 @@ func TestRun_noEnabledHooks(t *testing.T) {
 }
 
 func TestRun_hookTableInConfigFails(t *testing.T) {
-	dir := newProject(t, map[string]string{"alpha": "[hooks.ctx]\nenabled = true\n"})
+	dir := newProject(t, `{"alpha": {"enabled": true, "hooks": {}}}`)
 	for failClosed, want := range map[bool]int{false: ExitError, true: 2} {
 		got := runHook(t, dir, Config{Agent: agentClaude, Event: stopEvent, FailClosed: failClosed}, stopPayload, nativeFollowUp("alpha", "one"))
-		if got.code != want || got.stdout != "" || !strings.Contains(got.stderr, "unknown key hooks") {
+		if got.code != want || got.stdout != "" || !strings.Contains(got.stderr, "unknown key alpha.hooks") {
 			t.Fatalf("fail-closed %v: exit = %d, stdout = %q, stderr = %q", failClosed, got.code, got.stdout, got.stderr)
 		}
 	}
@@ -252,11 +247,11 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 		{
 			name:       "no project",
 			dir:        func(t *testing.T) string { return t.TempDir() },
-			wantStderr: "no .wat/ directory found",
+			wantStderr: "no .wat.json found",
 		},
 		{
 			name:       "unknown module file",
-			dir:        func(t *testing.T) string { return newProject(t, map[string]string{"nosuch": ""}) },
+			dir:        func(t *testing.T) string { return newProject(t, `{"nosuch": {}}`) },
 			wantStderr: `no module named "nosuch"`,
 		},
 	}

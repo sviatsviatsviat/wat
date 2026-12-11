@@ -16,19 +16,16 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Register declares the module’s config template and adds its runtime entries
-// when the repository enables the module.
+// Register adds the module's check and hooks, which are enabled by default, to r.
 func Register(r *modules.Registry) {
 	recordsSummary := "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code."
-	file := setting.Template{Name: moduleName, Header: "Architecture decision records follow the MADR minimal template, with its pros and cons."}
-	file.Check("records", recordsSummary, &recordsSettings{})
-	modules.WithHookSettings(r, file, func(src setting.Source, s *guardSettings) {
-		r.AddCheck(checksapi.New(src, "records", recordsSummary, checkRecords))
+	modules.WithHookSettings(r, moduleName, true, defaultGuardSettings(), func(src setting.Source, s *guardSettings) {
+		r.AddCheck(checksapi.New(src, "records", recordsSummary, defaultRecordsSettings(), checkRecords))
 
-		r.AddHook(moduleName, pretool.Hook{Run: preToolRun(s, existsOnBase, onDisk)})
+		r.AddHook(src, pretool.Hook{Run: preToolRun(s, existsOnBase, onDisk)})
 		onStop, onSubagentStop := consent.StopHooks(stopRun(s, consent.Git))
-		r.AddHook(moduleName, onStop)
-		r.AddHook(moduleName, onSubagentStop)
+		r.AddHook(src, onStop)
+		r.AddHook(src, onSubagentStop)
 	})
 }
 
@@ -81,3 +78,19 @@ type existsFunc func(ctx context.Context, root, base, rel string) (bool, error)
 // onDiskFunc reports whether a file or directory exists at the slash-separated
 // path rel below root.
 type onDiskFunc func(root, rel string) bool
+
+// defaultGuardSettings returns the settings of a repository that configures
+// nothing: the guard of the records of docs/decisions that the main branch
+// holds.
+func defaultGuardSettings() guardSettings {
+	return guardSettings{Base: "main", Records: []string{defaultDir + "/*.md"}}
+}
+
+// defaultDir is the default of the dir setting of the records check.
+const defaultDir = "docs/decisions"
+
+// defaultRecordsSettings returns the settings of a repository that configures
+// nothing: the records are in docs/decisions.
+func defaultRecordsSettings() recordsSettings {
+	return recordsSettings{Dir: defaultDir}
+}

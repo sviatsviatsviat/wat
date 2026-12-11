@@ -6,16 +6,13 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Register declares the module’s config template and adds its runtime entries
-// when the repository enables the module.
+// Register adds the module's check, which is enabled by default, to r.
 func Register(r *modules.Registry) {
 	formatSummary := "CHANGELOG.md follows Keep a Changelog 1.1.0: [Unreleased] first, then releases newest first, each with an entry."
-	file := setting.Template{Name: moduleName, Header: "CHANGELOG.md follows Keep a Changelog."}
-	file.Check("format", formatSummary, &formatSettings{})
-	r.Module(file, func(src setting.Source) {
-		r.AddCheck(checksapi.New(src, "format", formatSummary, checkFormat))
+	r.Module(moduleName, true, func(src setting.Source) {
+		r.AddCheck(checksapi.New(src, "format", formatSummary, defaultFormatSettings(), checkFormat))
 	})
 }
 
-// moduleName names the module: the stem of its file in .wat/.
+// moduleName names the module: its key in .wat.json.
 const moduleName = "changelog"

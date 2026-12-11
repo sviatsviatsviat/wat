@@ -6,20 +6,22 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// sampleOptions are the settings of the size check of testModules.
+// sampleOptions are the settings of the size check of the test modules.
 type sampleOptions struct {
-	Limit int64
-	Names []string
-	Plain string
+	Limit int64    `json:"limit"`
+	Names []string `json:"names"`
+	Plain string   `json:"plain"`
 }
 
-func (o *sampleOptions) Bind(b *setting.Binder) {
-	b.Int("limit", &o.Limit, 10, "The limit,\nin KiB.", func(v int64) error {
-		if v < 0 {
-			return errors.New("must not be negative")
-		}
-		return nil
-	})
-	b.Strings("names", &o.Names, []string{}, "Names to skip.")
-	b.String("plain", &o.Plain, "p", "")
+func defaultSampleOptions() sampleOptions {
+	return sampleOptions{Limit: 10, Names: []string{}, Plain: "p"}
+}
+
+// Validate rejects a negative limit and an empty plain.
+func (o sampleOptions) Validate() error {
+	var negative error
+	if o.Limit < 0 {
+		negative = errors.New("must not be negative")
+	}
+	return errors.Join(setting.Field("limit", negative), setting.Field("plain", setting.NotEmpty(o.Plain)))
 }
