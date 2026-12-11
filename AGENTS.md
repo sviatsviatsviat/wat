@@ -1,6 +1,6 @@
 # Repository instructions
 
-wat is a Go 1.27.4 module (`github.com/sviatsviatsviat/wat`) and CLI that ships repository checks and agent hook handlers as built-in modules, which a repository enables with `.wat/<module>.toml` files, and installs the hooks into Claude Code, GitHub Copilot and Cursor. Its Go packages are all internal: the hook packages under `internal/hookapis` are what wat's modules are written with, and nothing outside the repository imports them. Its users are the people who run the CLI on a repository, and in its CI; they see the CLI and the hook output the agents receive.
+wat is a Go 1.27.5 module (`github.com/sviatsviatsviat/wat`) and CLI that ships repository checks and agent hook handlers as built-in modules, which a repository enables with `.wat/<module>.toml` files, and installs the hooks into Claude Code, GitHub Copilot and Cursor. Its Go packages are all internal: the hook packages under `internal/hookapis` are what wat's modules are written with, and nothing outside the repository imports them. Its users are the people who run the CLI on a repository, and in its CI; they see the CLI and the hook output the agents receive.
 
 Read these committed references before changing behavior:
 
