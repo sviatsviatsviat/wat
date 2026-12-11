@@ -53,19 +53,6 @@ func TestDecode_errors(t *testing.T) {
 		raw  string
 		want []string
 	}{
-		{name: "an unknown key", raw: `{"nope": 1}`, want: []string{"unknown key m.c.nope"}},
-		{name: "an unknown key in an element", raw: `{"items": [{"glob": "a"}, {"glbo": "b"}]}`, want: []string{"unknown key m.c.items[2].glbo"}},
-		{name: "a string for an integer", raw: `{"max": "x"}`, want: []string{"m.c.max: want an integer, got a string"}},
-		{name: "a fraction for an integer", raw: `{"max": 1.5}`, want: []string{"m.c.max: want an integer, got a number"}},
-		{name: "an integer for a string", raw: `{"name": 1}`, want: []string{"m.c.name: want a string, got a number"}},
-		{name: "a string for a boolean", raw: `{"on": "yes"}`, want: []string{"m.c.on: want a boolean, got a string"}},
-		{name: "an object for an array", raw: `{"globs": {}}`, want: []string{"m.c.globs: want an array, got an object"}},
-		{name: "a number in an array of strings", raw: `{"globs": ["a", 1]}`, want: []string{"m.c.globs[2]: want a string, got a number"}},
-		{name: "an array for an element", raw: `{"items": [[]]}`, want: []string{"m.c.items[1]: want an object, got an array"}},
-		{name: "a wrong type in an element", raw: `{"items": [{"glob": 1}]}`, want: []string{"m.c.items[1].glob: want a string, got a number"}},
-		{name: "a null for an array", raw: `{"globs": null}`, want: []string{"m.c.globs: must not be null"}},
-		{name: "a null in an element", raw: `{"items": [{"glob": "a"}, {"glob": null}]}`, want: []string{"m.c.items[2].glob: must not be null"}},
-		{name: "one problem of a table at a time", raw: `{"max": "x", "nope": 1}`, want: []string{"m.c.max: want an integer, got a string"}},
 		{name: "a rule of a key", raw: `{"max": 0}`, want: []string{"m.c.max: must be at least 1"}},
 		{name: "a rule of an enum", raw: `{"name": "z"}`, want: []string{`m.c.name: must be "n" or "m", not "z"`}},
 		{name: "a rule of an element", raw: `{"items": [{"glob": ""}]}`, want: []string{"m.c.items[1].glob: must not be empty"}},
@@ -80,6 +67,24 @@ func TestDecode_errors(t *testing.T) {
 			}
 			if got := strings.Split(err.Error(), "\n"); !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("errors = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDecode_decodeError(t *testing.T) {
+	// json/v2 words its messages differently from run to run, so only the
+	// path prefix and the place json names are stable.
+	tests := []struct{ name, raw, where string }{
+		{name: "an unknown key", raw: `{"nope": 1}`, where: `"nope"`},
+		{name: "a wrong type in an element", raw: `{"items": [{"glob": 1}]}`, where: `"/items/0/glob"`},
+		{name: "a decode problem skips the rules", raw: `{"max": "x", "name": "z"}`, where: `"/max"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := decode(tt.raw)
+			if err == nil || strings.Contains(err.Error(), "\n") || !strings.HasPrefix(err.Error(), "m.c: json: ") || !strings.Contains(err.Error(), tt.where) {
+				t.Fatalf("Decode = %v, want one json error at %s", err, tt.where)
 			}
 		})
 	}
@@ -102,15 +107,7 @@ func TestDecode_noValidateMethod(t *testing.T) {
 	if err := settings.Decode("m.c", jsontext.Value(`{"dir": "x"}`), &s); err != nil || s.Dir != "x" {
 		t.Fatalf("Decode = %v, dir = %q", err, s.Dir)
 	}
-	if err := settings.Decode("m.c", jsontext.Value(`{"nope": 1}`), &s); err == nil || err.Error() != "unknown key m.c.nope" {
+	if err := settings.Decode("m.c", jsontext.Value(`{"nope": 1}`), &s); err == nil || !strings.Contains(err.Error(), `unknown object member name "nope"`) {
 		t.Fatalf("Decode = %v, want an unknown key", err)
-	}
-}
-
-func TestDescribeKind(t *testing.T) {
-	for raw, want := range map[string]string{`"x"`: "a string", `1`: "a number", `true`: "a boolean", `false`: "a boolean", `null`: "null", `{}`: "an object", `[]`: "an array"} {
-		if got := settings.DescribeKind(jsontext.Value(raw).Kind()); got != want {
-			t.Errorf("DescribeKind(%s) = %q, want %q", raw, got, want)
-		}
 	}
 }

@@ -31,7 +31,7 @@ func TestWatDoctor_invalidConfig(t *testing.T) {
 	if code != 4 {
 		t.Fatalf("exit = %d, want 4\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	for _, want := range []string{"FAIL", "unknown key files.size.maxkib", "fix the problems named above in .wat.json"} {
+	for _, want := range []string{"FAIL", `unknown object member name "maxkib" within "/size"`, "fix the problems named above in .wat.json"} {
 		if !strings.Contains(stdout, want) {
 			t.Fatalf("stdout missing %q:\n%s", want, stdout)
 		}
