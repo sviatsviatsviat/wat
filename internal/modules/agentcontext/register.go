@@ -27,7 +27,7 @@ func defaultSettings() moduleSettings {
 // the module, enabled by default.
 func Register(r *modules.Registry, cfg settings.Config) {
 	s := defaultSettings()
-	cfg.Module(moduleName, &s)
+	cfg.BindSettings(moduleName, &s)
 	agentsImportSummary := "CLAUDE.md at the repository root has a line that is exactly " + agentsImport + "."
 	skillsSummary := "The skills in .agents/skills have a matching name and a description, and .claude/skills links to them."
 	r.AddCheck(checksapi.New(moduleName, "agents-import", agentsImportSummary, s.Enabled && s.AgentsImport.Enabled, checkAgentsImport))

@@ -20,7 +20,7 @@ import (
 // holds for the module, enabled by default.
 func Register(r *modules.Registry, cfg settings.Config) {
 	s := defaultSettings()
-	cfg.Module(moduleName, &s)
+	cfg.BindSettings(moduleName, &s)
 	recordsSummary := "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code."
 	r.AddCheck(checksapi.New(moduleName, "records", recordsSummary, s.Enabled && s.Records.Enabled, func(ctx context.Context, repo *checksapi.Repo) error {
 		return checkRecords(ctx, repo, s.Records)

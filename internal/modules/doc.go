@@ -5,7 +5,7 @@
 // internal/hookapis/common) of one area of repository policy, in a package
 // under internal/modules. The package's Register function takes the Registry,
 // the settings.Config and the module's other dependencies. It merges the
-// module's object of .wat.json over the module's settings with Config.Module,
+// module's object of .wat.json over the module's settings with Config.BindSettings,
 // adds each check, enabled or not, and adds each hook, which the Registry
 // resolves with the agents' common.Registry, only when the module is enabled.
 // The composition root calls the Register functions in the order wat runs the

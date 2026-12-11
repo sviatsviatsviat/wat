@@ -8,7 +8,7 @@
 //
 // The top-level keys of the file are module names, and each module's object is
 // the JSON of the module's own settings struct, which the module passes to
-// File.Module with its defaults: a key that the object omits keeps its
+// File.BindSettings with its defaults: a key that the object omits keeps its
 // default, and a module the file omits is read as an empty object, so a
 // missing file yields the defaults of every module. The File knows no key
 // of a module, neither enabled, nor the checks, nor hooks.
@@ -20,7 +20,7 @@
 // decoder stops at the first unknown key or value of the wrong type of each
 // module, so a module reports one such problem at a time.
 //
-// Encode writes the modules in the order they called Module, each as the JSON
+// Encode writes the modules in the order they called BindSettings, each as the JSON
 // of its settings struct, indented.
 //
 // This package imports no third-party package: the file is decoded with

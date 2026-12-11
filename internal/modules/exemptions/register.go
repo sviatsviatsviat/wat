@@ -18,7 +18,7 @@ import (
 // the module, enabled by default.
 func Register(r *modules.Registry, cfg settings.Config) {
 	s := defaultSettings()
-	cfg.Module(moduleName, &s)
+	cfg.BindSettings(moduleName, &s)
 	if !s.Enabled {
 		return
 	}

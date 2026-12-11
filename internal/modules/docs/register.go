@@ -18,7 +18,7 @@ type moduleSettings struct {
 // the module, enabled by default.
 func Register(r *modules.Registry, cfg settings.Config) {
 	s := moduleSettings{Enabled: true, Links: settings.Switch{Enabled: true}}
-	cfg.Module(moduleName, &s)
+	cfg.BindSettings(moduleName, &s)
 	r.AddCheck(checksapi.New(moduleName, "links", "Relative links in Markdown files point to files of the repository.", s.Enabled && s.Links.Enabled, checkLinks))
 }
 

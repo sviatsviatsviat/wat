@@ -25,7 +25,7 @@ type demoSettings struct {
 // buildDemo registers the demo module, whose sized check has settings.
 func buildDemo(cfg settings.Config) *modules.Registry {
 	s := demoSettings{Enabled: true, One: settings.Switch{Enabled: true}, Sized: sizedOptions{Enabled: true, KiB: 5}}
-	cfg.Module(demoModuleName, &s)
+	cfg.BindSettings(demoModuleName, &s)
 	noop := func(context.Context, *checksapi.Repo) error { return nil }
 	r := modules.NewRegistry(hooktest.Agents())
 	r.AddCheck(checksapi.New(demoModuleName, "one", "first", s.Enabled && s.One.Enabled, noop))
