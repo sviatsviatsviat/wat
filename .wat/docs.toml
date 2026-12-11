@@ -1,8 +1,0 @@
-# docs: Markdown documentation stays consistent with the repository's files.
-#
-# This file's presence enables the module and its hooks. A check without a table
-# here is off; set enabled = false to switch one off.
-
-# Relative links in Markdown files point to files of the repository.
-[checks.links]
-enabled = true

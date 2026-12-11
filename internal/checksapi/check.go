@@ -12,7 +12,7 @@ import (
 type Check struct {
 	// Name identifies the check among every check of wat, as the prefix of its
 	// findings and a "module/check" argument to wat check: the name of its
-	// module and the key of its [checks.<key>] table in the module's file,
+	// module and the key of its object in the module's object of .wat.json,
 	// joined by "/", such as "files/size". Both parts must be lower-case
 	// letters and digits in groups separated by single hyphens, and the key
 	// unique within the module.

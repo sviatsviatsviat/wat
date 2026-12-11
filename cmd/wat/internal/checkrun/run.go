@@ -84,12 +84,11 @@ func formatFinding(f checksapi.Finding) string {
 	return fmt.Sprintf("%s: %s: %s", f.Check, f.Where, f.Message)
 }
 
-// selectChecks resolves args against checks, which are those of
-// the enabled modules, by their names: "module/check" names one check, and
+// selectChecks resolves args against checks, which are those of every module,
+// enabled or not, by their names: "module/check" names one check, and
 // "module" every check whose name starts with "module/". A module with no
-// check there gets one message, whether it does not exist, the repository has
-// not enabled it or it has only hooks; a check that its enabled module has but
-// the repository has not enabled gets a message that says so.
+// check there gets one message, whether it does not exist or it has only
+// hooks; a check that is not enabled gets a message that says so.
 func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
 	wanted := map[string]bool{}
 	for _, arg := range args {
@@ -109,7 +108,7 @@ func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, e
 			return nil, fmt.Errorf("module %q has no check %q", modName, checkName)
 		}
 		if !checks[i].Enabled() {
-			return nil, fmt.Errorf("check %s is not enabled in .wat/%s.toml", arg, modName)
+			return nil, fmt.Errorf("check %s is not enabled in .wat.json", arg)
 		}
 	}
 

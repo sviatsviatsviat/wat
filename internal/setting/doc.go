@@ -1,34 +1,32 @@
-// Package setting lets a check or a module describe its settings once, in the
-// style of the standard flag package, and has wat use that one description to
-// set defaults, to read a configuration table and to write the table that
-// wat init creates.
+// Package setting is the contract between the modules and the configuration
+// file: how a module asks for the settings of its checks and hooks, and the
+// rules that a settings value shares with every other.
 //
-// A settings struct implements Settings. Its Bind method names each key with
-// the pointer it fills, its default, a one-line description and, when the
-// value has rules, the checks that reject it:
+// A settings struct is plain data. Each field carries a json tag with the key
+// of the setting, a default…() function in its package returns a new value
+// with every key at its default, and an optional Validate method holds the
+// rules that the keys must satisfy once the file is merged over the defaults:
 //
 //	type options struct {
-//		MaxKiB int64
-//		Exempt []string
+//		MaxKiB int64    `json:"max-kib"`
+//		Exempt []string `json:"exempt"`
 //	}
 //
-//	func (o *options) Bind(b *setting.Binder) {
-//		b.Int("max-kib", &o.MaxKiB, 512, "The largest size, in KiB.", setting.AtLeast(1))
-//		b.Strings("exempt", &o.Exempt, []string{}, "Globs that may be larger.", globCheck)
+//	func defaultOptions() options { return options{MaxKiB: 512, Exempt: []string{}} }
+//
+//	func (o options) Validate() error {
+//		return errors.Join(
+//			setting.Field("max-kib", setting.AtLeast(o.MaxKiB, 1)),
+//			setting.Field("exempt", setting.Each(o.Exempt, globCheck)),
+//		)
 //	}
 //
-// Bind runs in three modes that share its bindings, so reading and writing
-// cannot drift apart. Defaults sets every key to its default. Read
-// fills the struct from a Table and reports every key that Bind did not bind,
-// every value of the wrong type and every failed check. Write returns the Doc
-// of the struct's current values, which wat init renders as TOML.
+// A default function returns new slices on every call, so decoding a file
+// never writes into an array that another value shares.
 //
-// A rule that involves several keys goes in Bind after the bindings, as a
-// Binder.Check. An array of tables binds with Tables, which runs the element's
-// own bind function once for each element. The package uses only the standard
-// library; a TOML parser turns file text into a Table and renders a Doc, and
-// lives in the configuration loader.
-//
-// Source binds runtime settings read from a module file. Templates collects
-// the declarations that wat init writes, independently of any repository.
+// A module receives the Source of its module from the Config and passes it a
+// pointer to a value holding the defaults, through Source.Check for a check and
+// Source.Hooks for its hooks. The Source merges the file over that value with
+// Decode, which is also what a test of a settings struct calls through the
+// settingtest package.
 package setting

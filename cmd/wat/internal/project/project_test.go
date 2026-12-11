@@ -7,22 +7,34 @@ import (
 	"testing"
 )
 
-func TestDir(t *testing.T) {
-	if got := Dir("/project"); got != filepath.Join("/project", DirName) {
-		t.Fatalf("Dir = %q", got)
+func writeConfig(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, FileName), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 
+// noFile is the start of the error of a directory with no .wat.json above it.
+const noFile = "no .wat.json found from"
+
 func TestResolveRoot(t *testing.T) {
 	root := t.TempDir()
-	if err := os.MkdirAll(Dir(root), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	writeConfig(t, root)
 	nested := filepath.Join(root, "a", "b")
 	if err := os.MkdirAll(nested, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	empty := t.TempDir()
+	// A directory named like the file is not a configuration.
+	withDir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(withDir, FileName), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// The old layout is no longer a project.
+	legacy := t.TempDir()
+	if err := os.Mkdir(filepath.Join(legacy, ".wat"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 
 	tests := []struct {
 		name    string
@@ -33,9 +45,12 @@ func TestResolveRoot(t *testing.T) {
 	}{
 		{name: "walks up from a nested directory", cwd: nested, want: root},
 		{name: "found in the working directory", cwd: root, want: root},
-		{name: "env names the root", env: root, cwd: empty, want: root},
-		{name: "env without .wat", env: empty, cwd: root, wantErr: DirName},
-		{name: "no .wat above", cwd: empty, wantErr: "no .wat/ directory found"},
+		{name: "env names the directory that contains the file", env: root, cwd: empty, want: root},
+		{name: "env without the file", env: empty, cwd: root, wantErr: FileName},
+		{name: "no file above", cwd: empty, wantErr: noFile},
+		{name: "a directory named .wat.json", cwd: withDir, wantErr: noFile},
+		{name: "env names a directory named .wat.json", env: withDir, cwd: root, wantErr: "not a regular file"},
+		{name: "a .wat directory is not a project", cwd: legacy, wantErr: noFile},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62,19 +77,5 @@ func TestResolveRoot(t *testing.T) {
 				t.Fatalf("ResolveRoot = %q, want %q", got, tt.want)
 			}
 		})
-	}
-}
-
-func TestResolveRoot_dirIsAFile(t *testing.T) {
-	root := t.TempDir()
-	if err := os.WriteFile(Dir(root), []byte("x"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	deps := DefaultDeps()
-	deps.Getenv = func(string) string { return root }
-
-	_, err := ResolveRoot(deps)
-	if err == nil || !strings.Contains(err.Error(), "not a directory") {
-		t.Fatalf("ResolveRoot error = %v, want not a directory", err)
 	}
 }

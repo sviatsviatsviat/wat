@@ -96,7 +96,7 @@ func TestScan_FollowUp_errors(t *testing.T) {
 		{
 			name:    "the base is missing",
 			repo:    &fakeRepo{changesErr: branch.ErrNoBase},
-			wantErr: `compares with the branch "main", which does not exist; set base in .wat/guardx.toml`,
+			wantErr: `compares with the branch "main", which does not exist; set hooks.base of the guardx module in .wat.json`,
 			wantIs:  branch.ErrNoBase,
 		},
 		{name: "the state directory is unknown", repo: &fakeRepo{changes: changed("a"), stateErr: boom}, wantIs: boom},

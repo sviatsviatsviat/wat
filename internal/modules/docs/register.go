@@ -1,12 +1,8 @@
 package docs
 
-import (
-	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
-)
+import "github.com/sviatsviatsviat/wat/internal/modules"
 
-// Register declares the module’s config template and adds its runtime entries
-// when the repository enables the module.
+// Register adds the module's check, which is enabled by default, to r.
 func Register(r *modules.Registry) {
-	r.PlainCheck(setting.Template{Name: "docs", Header: "Markdown documentation stays consistent with the repository's files."}, "links", "Relative links in Markdown files point to files of the repository.", checkLinks)
+	r.PlainCheck("docs", true, "links", "Relative links in Markdown files point to files of the repository.", checkLinks)
 }

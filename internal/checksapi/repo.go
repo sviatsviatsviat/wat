@@ -13,7 +13,7 @@ import (
 // Repo is the repository a check inspects and the sink for its findings. A
 // Repo belongs to one check run and is not safe for concurrent use.
 type Repo struct {
-	// Root is the absolute path of the directory that contains .wat/.
+	// Root is the absolute path of the directory that contains .wat.json.
 	Root string
 	// FS reads the files under Root by slash-separated paths relative to it,
 	// such as the paths git lists. NewRepo sets os.DirFS(Root), which

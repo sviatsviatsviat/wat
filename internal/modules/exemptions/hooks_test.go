@@ -14,13 +14,12 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
 	repoRoot  = consenttest.RepoRoot
-	filesTOML = ".wat/files.toml"
+	watConfig = ".wat.json"
 	filePath  = "file_path"
 	content   = "content"
 	cite      = `(AGENTS.md "Exemptions need the user's consent")`
@@ -29,8 +28,8 @@ const (
 
 func TestPreToolRun(t *testing.T) {
 	current := func(_, rel string) (string, error) {
-		if rel == filesTOML {
-			return "[checks.size]\nenabled = true\n", nil
+		if rel == watConfig {
+			return "{\n  \"size\": {\n    \"enabled\": true,\n    \"exempt\": []\n  }\n}\n", nil
 		}
 		return "", nil
 	}
@@ -53,17 +52,17 @@ func TestPreToolRun(t *testing.T) {
 			want:  "Exemption guard: an inline check exemption in src/a.ts" + askTail + " " + cite,
 		},
 		{
-			name: "a check switched off in wat's own config", settings: settingtest.New[settings](),
-			event: consenttest.Edit(filesTOML, "enabled = true", "enabled = false"),
-			want:  "Exemption guard: a weakening value in .wat/files.toml: enabled = false" + askTail,
+			name: "a check switched off in wat's own config", settings: newSettings(),
+			event: consenttest.Edit(watConfig, `"enabled": true`, `"enabled": false`),
+			want:  `Exemption guard: a weakening value in .wat.json: "enabled": false` + askTail,
 		},
 		{
-			name: "a Write that drops the lines of a module file", settings: settingtest.New[settings](),
-			event: consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/" + filesTOML), content: ""}),
-			want:  `Exemption guard: the change removes "[checks.size]", "enabled = true" from .wat/files.toml` + askTail,
+			name: "a Write that drops the lines of a module file", settings: newSettings(),
+			event: consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/" + watConfig), content: ""}),
+			want:  `Exemption guard: the change removes "{", "\"size\": {", "\"enabled\": true," from .wat.json` + askTail,
 		},
 		{name: "a harmless edit", settings: jsSettings(), event: consenttest.Edit("src/a.ts", "a();", "b();")},
-		{name: "a Write that keeps the lines", settings: settingtest.New[settings](), event: consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/" + filesTOML), content: "[checks.size]\nenabled = true\nmax-kib = 1\n"})},
+		{name: "a Write that keeps the lines", settings: newSettings(), event: consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/" + watConfig), content: "{\n  \"size\": {\n    \"enabled\": true,\n    \"max-kib\": 1,\n    \"exempt\": []\n  }\n}\n"})},
 		{name: "a shell command", settings: jsSettings(), event: consenttest.ToolEvent("Bash", map[string]any{"command": "echo '// eslint-disable' >> src/a.ts"})},
 		{name: "a file outside the repository", settings: jsSettings(), event: consenttest.ToolEvent("Edit", map[string]any{filePath: consenttest.Abs("/elsewhere/a.ts"), "old_string": "a", "new_string": "// eslint-disable"})},
 		{name: "another tool", settings: jsSettings(), event: consenttest.ToolEvent("Read", map[string]any{filePath: consenttest.Abs(repoRoot + "/src/a.ts")})},
@@ -81,7 +80,7 @@ func TestPreToolRun_errors(t *testing.T) {
 	if _, err := preToolRun(jsSettings(), failing)(context.Background(), consenttest.Env{}, write); !errors.Is(err, boom) {
 		t.Errorf("a file that cannot be read: error = %v, want %v", err, boom)
 	}
-	bad := settingtest.New[settings]()
+	bad := newSettings()
 	bad.Inline = []string{"("}
 	if _, err := preToolRun(bad, failing)(context.Background(), consenttest.Env{}, write); err == nil {
 		t.Error("a pattern that does not compile: error = nil")
@@ -95,10 +94,10 @@ func TestPreToolRun_errors(t *testing.T) {
 
 func TestStopRun_blocksOnceThenStaysQuiet(t *testing.T) {
 	repo := &consenttest.Repo{State: t.TempDir(), Result: []branch.Change{
-		{Path: filesTOML, Old: enabledTrue, New: "enabled = false\n", OldExists: true, NewExists: true},
+		{Path: watConfig, Old: enabledTrue, New: enabledFalse, OldExists: true, NewExists: true},
 		{Path: "docs/a.md", New: "text\n", NewExists: true},
 	}}
-	s := settingtest.New[settings]()
+	s := newSettings()
 	s.Cite = cite
 	env := consenttest.Env{}
 	newRepo := func(root string) consent.Repo {
@@ -112,26 +111,26 @@ func TestStopRun_blocksOnceThenStaysQuiet(t *testing.T) {
 	event := stop.Event{Turn: &model.TurnEnd{}}
 
 	want := `Exemption check: since main, this branch has changes that need the user's consent:
-- a weakening value in .wat/files.toml: enabled = false
+- a weakening value in .wat.json: "enabled": false,
 Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report. ` + cite
-	consenttest.AssertBlocksOnce(t, run, event, repo, moduleName, want, "a weakening value in .wat/files.toml: enabled = false\n")
+	consenttest.AssertBlocksOnce(t, run, event, repo, moduleName, want, "a weakening value in .wat.json: \"enabled\": false,\n")
 
-	repo.Result = append(repo.Result, branch.Change{Path: ".wat/docs.toml", Old: "x = 1\n", OldExists: true})
+	repo.Result = append(repo.Result, branch.Change{Path: claudeSettings, Old: `{"command": "wat hook --agent claude --event Stop"}`, OldExists: true})
 	got, err := run(context.Background(), env, event)
-	if err != nil || got == nil || !strings.Contains(got.FollowUp, `- the change removes "x = 1" from .wat/docs.toml`) || strings.Contains(got.FollowUp, "enabled = false") {
+	if err != nil || got == nil || !strings.Contains(got.FollowUp, `- the change removes "wat hook --agent claude --event Stop" from .claude/settings.json`) || strings.Contains(got.FollowUp, "enabled") {
 		t.Fatalf("stop with a new finding = %+v, %v, want only the new finding", got, err)
 	}
 }
 
 func TestStopRun_noOpinion(t *testing.T) {
-	changes := []branch.Change{{Path: filesTOML, Old: enabledTrue, New: "enabled = false\n"}}
+	changes := []branch.Change{{Path: watConfig, Old: enabledTrue, New: enabledFalse}}
 	tests := []struct {
 		name  string
 		s     *settings
 		event stop.Event
 	}{
-		{name: "a stop that a hook already continued", s: settingtest.New[settings](), event: stop.Event{Turn: &model.TurnEnd{StopHookActive: true}}},
-		{name: "a stop in a Cursor loop", s: settingtest.New[settings](), event: stop.Event{Turn: &model.TurnEnd{LoopCount: 1}}},
+		{name: "a stop that a hook already continued", s: newSettings(), event: stop.Event{Turn: &model.TurnEnd{StopHookActive: true}}},
+		{name: "a stop in a Cursor loop", s: newSettings(), event: stop.Event{Turn: &model.TurnEnd{LoopCount: 1}}},
 		{name: "settings with nothing to look for", s: &settings{Base: mainBranch}, event: stop.Event{Turn: &model.TurnEnd{}}},
 	}
 	for _, tt := range tests {
@@ -142,13 +141,13 @@ func TestStopRun_noOpinion(t *testing.T) {
 
 func TestStopRun_missingBaseIsAnError(t *testing.T) {
 	consenttest.AssertMissingBase(t, func(newRepo func(string) consent.Repo) stop.Run {
-		return stopRun(settingtest.New[settings](), newRepo)
+		return stopRun(newSettings(), newRepo)
 	})
 }
 
 func TestRegister(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]setting.Table{"hooks": {keyCode: []any{srcFile}, keyInline: []any{"@ts-ignore"}}}}
-	r := hooktest.Registered(t, Register, settingtest.Store{moduleName: src}, moduleName)
+	src := &settingtest.Source{Tables: map[string]string{"hooks": `{"code": ["src/a.ts"], "inline": ["@ts-ignore"]}`}}
+	r := hooktest.Registered(t, Register, settingtest.Config{moduleName: src}, moduleName)
 	if len(r.Checks()) != 0 || len(src.Errs) != 0 {
 		t.Fatalf("checks = %+v with errors %v, want no checks", r.Checks(), src.Errs)
 	}

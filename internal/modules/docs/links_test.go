@@ -105,7 +105,7 @@ func TestCheckLinks_gitFails(t *testing.T) {
 }
 
 func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, settingtest.Store{}, moduleName)
+	r := hooktest.Registered(t, Register, settingtest.Config{}, moduleName)
 	if checks := r.Checks(); len(checks) != 1 || checks[0].Name != "docs/links" || len(r.Hooks()) != 0 {
 		t.Fatalf("checks = %+v and %d hooks, want one check named links and no hooks", checks, len(r.Hooks()))
 	}

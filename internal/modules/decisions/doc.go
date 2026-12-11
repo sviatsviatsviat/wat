@@ -4,6 +4,6 @@
 // its full template, and asks the user before an agent changes a record that
 // the base branch already holds; Cursor does not enforce an ask, so there the
 // PreTool hook only informs and the Stop scan still reports the change. The
-// hooks' settings are the [hooks] table of .wat/decisions.toml. Register adds
+// hooks' settings are the "hooks" object of the decisions module in .wat.json. Register adds
 // the module to the composition root's modules.Registry.
 package decisions

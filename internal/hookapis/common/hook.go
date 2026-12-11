@@ -9,7 +9,7 @@ import (
 // hook's settings are not part of it: the module binds them when it builds the
 // hook and hands them to it.
 type Env interface {
-	// Root is the absolute path of the directory that contains .wat/.
+	// Root is the absolute path of the directory that contains .wat.json.
 	Root() string
 }
 

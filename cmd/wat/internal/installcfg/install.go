@@ -46,7 +46,7 @@ func ParseAgentPlan(s string) (AgentPlan, error) {
 
 // Config holds options for Install.
 type Config struct {
-	// Root is the absolute path of the directory containing .wat/.
+	// Root is the absolute path of the directory containing .wat.json.
 	Root string
 	// Hooks are the enabled hooks that supply the expected native events.
 	// Nil means no managed entries should be installed.

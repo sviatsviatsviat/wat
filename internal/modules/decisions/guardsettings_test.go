@@ -5,36 +5,40 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
-const keyBase = "base"
+// newGuardSettings returns the defaults of the hooks as the pointer the hooks run with.
+func newGuardSettings() *guardSettings {
+	s := defaultGuardSettings()
+	return &s
+}
 
 func TestGuardSettings_defaults(t *testing.T) {
-	s := settingtest.New[guardSettings]()
+	s := defaultGuardSettings()
 	if s.Base != mainBranch || s.Cite != "" || !reflect.DeepEqual(s.Records, []string{"docs/decisions/*.md"}) {
 		t.Errorf("settings = %+v, want main, the docs/decisions records and no cite", s)
 	}
-	if err := settingtest.Read(settingtest.New[guardSettings](), "hooks", nil); err != nil {
+	if _, err := settingtest.Read("decisions.hooks", defaultGuardSettings(), ""); err != nil {
 		t.Errorf("Read of no table: %v", err)
 	}
 }
 
-func TestGuardSettings_Read(t *testing.T) {
+func TestGuardSettings_Validate(t *testing.T) {
 	tests := []struct {
 		name    string
-		table   setting.Table
+		table   string
 		wantErr []string
 	}{
-		{name: "records of two kinds", table: setting.Table{keyBase: mainBranch, nameRecords: []any{"docs/decisions/*.md", "adr/**/*.md"}}},
-		{name: "the guard switched off", table: setting.Table{nameRecords: []any{}}},
-		{name: "an empty base", table: setting.Table{keyBase: ""}, wantErr: []string{"hooks.base: must not be empty"}},
-		{name: "a bad glob", table: setting.Table{nameRecords: []any{"docs/[a"}}, wantErr: []string{`hooks.records: bad glob "docs/[a"`}},
-		{name: "every problem is reported", table: setting.Table{keyBase: "", nameRecords: []any{"["}}, wantErr: []string{"hooks.base: must not be empty", `hooks.records: bad glob "["`}},
-		{name: "a typo", table: setting.Table{"recods": []any{}}, wantErr: []string{"unknown key hooks.recods"}},
+		{name: "records of two kinds", table: `{"base": "main", "records": ["docs/decisions/*.md", "adr/**/*.md"]}`},
+		{name: "the guard switched off", table: `{"records": []}`},
+		{name: "an empty base", table: `{"base": ""}`, wantErr: []string{"decisions.hooks.base: must not be empty"}},
+		{name: "a bad glob", table: `{"records": ["docs/[a"]}`, wantErr: []string{`decisions.hooks.records: bad glob "docs/[a"`}},
+		{name: "every problem is reported", table: `{"base": "", "records": ["["]}`, wantErr: []string{"decisions.hooks.base: must not be empty", `decisions.hooks.records: bad glob "["`}},
+		{name: "a typo", table: `{"recods": []}`, wantErr: []string{"unknown key decisions.hooks.recods"}},
 	}
 	for _, tt := range tests {
-		consenttest.AssertValidate(t, tt.name, settingtest.Read(settingtest.New[guardSettings](), "hooks", tt.table), tt.wantErr)
+		_, err := settingtest.Read("decisions.hooks", defaultGuardSettings(), tt.table)
+		consenttest.AssertValidate(t, tt.name, err, tt.wantErr)
 	}
 }

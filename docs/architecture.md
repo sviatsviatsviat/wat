@@ -9,10 +9,10 @@ cmd/wat                         (the composition root)
   -> cmd/wat/internal/*
   -> internal/modules/<module>, internal/hookapis/<agent>/portable  (each registered by its Register)
   -> internal/**                (nothing in internal imports cmd)
-  -> the standard library       (and Kong, in cmd/wat only, and the TOML parser, in cmd/wat/internal/config only)
+  -> the standard library       (and Kong, in cmd/wat only)
 
-cmd/wat/internal/config, cmd/wat/internal/initproj
-  -> internal/setting             (config reads the settings store, initproj writes setting.Templates)
+cmd/wat/internal/config
+  -> internal/setting             (config supplies the setting.Config that the modules bind their settings from)
 
 cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
   -> internal/hookapis/common
@@ -25,7 +25,7 @@ internal/modules
 internal/modules/<module>
   -> internal/modules             (the Registry its Register adds checks and hooks to)
   -> internal/checksapi
-  -> internal/setting             (the settings a check or the module's hooks bind)
+  -> internal/setting             (the Source of the module, and the rules of its settings)
   -> internal/hookapis/common, internal/hookapis/portable/<event>
   -> internal/modules/internal/*  (what modules share: git and the guards' consent code)
 
@@ -49,13 +49,13 @@ internal/hookapis/{claude,copilot,cursor}
 
 `internal/hookapis` holds the packages that define hooks: `common`, the shared base; `portable`, the normalized model; and one package per agent. Every package in it may import `common`. Only `claude`, `copilot` and `cursor` may import `portable`; any other import between two of them is forbidden. `common` imports no other package of the repository.
 
-The third-party runtime dependencies are the TOML parser, imported by `cmd/wat/internal/config` alone, and [Kong](decisions/0001-parse-the-command-line-with-kong.md), imported by the command package `cmd/wat` alone. The nested module `tools/lint` requires the two packages its lint plugin needs and ships nothing. Apart from those two, `cmd/wat` and its packages import only `internal` and the standard library. Portable defines the model and how to adopt it, and imports no agent; each agent owns its adapter in its `portable` subpackage.
+The only third-party runtime dependency is [Kong](decisions/0001-parse-the-command-line-with-kong.md), imported by the command package `cmd/wat` alone. The nested module `tools/lint` requires the two packages its lint plugin needs and ships nothing. Apart from Kong, `cmd/wat` and its packages import only `internal` and the standard library. Portable defines the model and how to adopt it, and imports no agent; each agent owns its adapter in its `portable` subpackage.
 
 ## Package responsibilities
 
 ### `cmd/wat`
 
-The command root owns argument parsing, help text, and process exit codes, and it is the composition root: it creates the agents' `common.Registry` and the `modules.Registry`, and calls the `Register` of each agent and module it compiles in, the `modules.Registry` carrying the `setting.Store` that the modules bind their settings from. It knows no agent's protocol and no module's settings. Behavior lives in focused `cmd/wat/internal` packages, each described by its own package documentation, with filesystem, environment, process, and I/O dependencies injected so it can be tested without mutating the developer's machine. The root reads project settings once, registers the modules and validates the bound configuration. It supplies checks to checkrun and hooks to dispatch, install and doctor. For init the root collects the modules' templates and supplies those directly to initproj.
+The command root owns argument parsing, help text, and process exit codes, and it is the composition root: it creates the agents' `common.Registry` and the `modules.Registry`, and calls the `Register` of each agent and module it compiles in, the `modules.Registry` carrying the `setting.Config` that the modules bind their settings from. It knows no agent's protocol and no module's settings. Behavior lives in focused `cmd/wat/internal` packages, each described by its own package documentation, with filesystem, environment, process, and I/O dependencies injected so it can be tested without mutating the developer's machine. Every command that needs the project reads `.wat.json` once, registers the modules with it and validates the bound configuration; a missing file reads as an empty object, so every module has its defaults. The root supplies checks to checkrun and hooks to dispatch, install and doctor. For init the root encodes the effective configuration that the modules bound and supplies it directly to initproj.
 
 ### `e2e`
 
@@ -87,11 +87,11 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/setting`
 
-`internal/setting` is the contract between a settings struct and the configuration: a check, or a module for its hooks, owns the mapping of its struct to its TOML table through the struct's `Bind`, so the loader knows no field, and only `cmd/wat/internal/config` converts between TOML text and the package's `Table` and `Doc`. A module binds its tables through the `Source` of its file, which the composition root's `Store` supplies, while it builds its checks and hooks, and hands them the bound values. `go doc ./internal/setting` describes the bindings and modes.
+`internal/setting` is the contract between a settings struct and the configuration: a check, or a module for its hooks, owns its struct, whose json tags are the keys of its object in `.wat.json`, its defaults and its validation, so the loader knows no field. A module receives the `Source` of its module from the composition root's `Config` while it builds its checks and hooks; the `Source` merges the file over the struct's defaults. `go doc ./internal/setting` describes the settings structs and the rules.
 
 ### `internal/modules` and `internal/checksapi`
 
-Each module declares its config template during registration. The registry collects these declarations for init. When the disk store enables a module, its registration also binds the runtime settings and adds the individual checks and hooks in execution order. A check can report violations while completing successfully. An execution error means the check could not finish.
+Each module declares itself during registration and adds its individual checks and hooks in execution order, each made from the module's `Source`, which tells whether the repository left the module on. The registry drops the hooks of a module that is off, and each check reports whether it is enabled. A check can report violations while completing successfully. An execution error means the check could not finish.
 
 ### `internal/hookapis/common`
 
@@ -100,12 +100,11 @@ Each module declares its config template during registration. The registry colle
 ## Architectural invariants
 
 - Inside `internal/hookapis`, every package may import `common`, only `claude`, `copilot` and `cursor` may import `portable`, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
-- Nothing under `internal` imports `cmd`; apart from the two dependencies below, `cmd/wat` imports only `internal` and the standard library.
+- Nothing under `internal` imports `cmd`; apart from the dependency below, `cmd/wat` imports only `internal` and the standard library.
 - Native wire encoding stays inside the owning agent package.
 - `wat install` and `wat doctor` derive native events from the `Targets` of the enabled modules' hooks; the CLI keeps no event table of its own.
-- The only third-party runtime dependencies are the TOML parser, which only `cmd/wat/internal/config` imports, and Kong, which only the command package `cmd/wat` imports.
+- The only third-party runtime dependency is Kong, which only the command package `cmd/wat` imports.
 - `internal/checksapi` imports no `internal/hookapis` package, so checks run the same in CI.
-- `internal/setting` imports only the standard library and uses no reflection: only a settings struct's `Bind` maps a key to a field, and no struct tag does.
 - Portable APIs expose only behavior all three agents can represent.
 - An exported name has a use in non-test code, which `deadexport` in `scripts/check.sh` enforces.
 - Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's and module's `Register`.

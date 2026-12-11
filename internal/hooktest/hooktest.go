@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
@@ -27,9 +29,9 @@ func StopModule() Module {
 }
 
 // Build registers mods in order against the supplied test project settings.
-func Build(agents *common.Registry, mods ...Module) func(setting.Store) *modules.Registry {
-	return func(store setting.Store) *modules.Registry {
-		r := modules.NewRegistry(agents, store)
+func Build(agents *common.Registry, mods ...Module) func(setting.Config) *modules.Registry {
+	return func(cfg setting.Config) *modules.Registry {
+		r := modules.NewRegistry(agents, cfg)
 		for _, m := range mods {
 			m.Register(r)
 		}
@@ -38,26 +40,20 @@ func Build(agents *common.Registry, mods ...Module) func(setting.Store) *modules
 }
 
 // Registered returns the Registry that register fills with the settings it
-// binds from store, without agents, so a portable hook stays as the module
-// declared it, wrapped with its module's name. It fails the test unless the
-// module named module set a config header, gave each check a summary and
+// binds from cfg, without agents, so a portable hook stays as the module
+// declared it, wrapped with its module's name. It fails the test unless
+// register added exactly the module named module, gave each check a summary and
 // named each check and hook after itself.
-func Registered(t testing.TB, register func(*modules.Registry), store settingtest.Store, module string) *modules.Registry {
+func Registered(t testing.TB, register func(*modules.Registry), cfg settingtest.Config, module string) *modules.Registry {
 	t.Helper()
-	r := modules.NewRegistry(&common.Registry{}, store)
-	var templates setting.Templates
-	r.Templates = &templates
+	names := &namingConfig{inner: cfg}
+	r := modules.NewRegistry(&common.Registry{}, names)
 	register(r)
-	if len(templates) != 1 || templates[0].Name != module || templates[0].Header == "" {
-		t.Fatalf("module %s set no config header", module)
+	if !slices.Equal(names.names, []string{module}) {
+		t.Fatalf("Register registered the modules %q, want only %q", names.names, module)
 	}
-	checks := r.Checks()
-	declared := templates[0].Checks
-	if len(checks) != len(declared) {
-		t.Fatalf("module %s registered %d checks and declared %d in its template", module, len(checks), len(declared))
-	}
-	for i, c := range checks {
-		if c.Name != fmt.Sprintf("%s/%s", module, declared[i].Name) || c.Summary == "" || c.Summary != declared[i].Summary {
+	for _, c := range r.Checks() {
+		if !strings.HasPrefix(c.Name, module+"/") || c.Summary == "" {
 			t.Fatalf("check %s has no summary or is not of module %s", c.Name, module)
 		}
 	}
@@ -87,28 +83,16 @@ func Agents(manifests ...common.Manifest) *common.Registry {
 	return &r
 }
 
-// Project creates a temporary repository with a .wat directory. files maps
-// names relative to that directory to their contents. Nil creates an empty project.
-func Project(t testing.TB, files map[string]string) string {
+// Project creates a temporary repository whose .wat.json holds config. An empty
+// config creates a project with the file {}, which every module reads as its
+// defaults.
+func Project(t testing.TB, config string) string {
 	t.Helper()
-	root := t.TempDir()
-	dir := filepath.Join(root, ".wat")
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		t.Fatal(err)
+	if config == "" {
+		config = "{}"
 	}
-	for name, content := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return root
-}
-
-// ProjectWithConfigFile creates a temp project whose .wat path is a file.
-func ProjectWithConfigFile(t testing.TB) string {
-	t.Helper()
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, ".wat"), []byte("x"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".wat.json"), []byte(config), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return root

@@ -1,23 +1,16 @@
 package dependencies
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
-const (
-	keyGlob     = "glob"
-	keyLine     = "line"
-	keyJSONKeys = "json-keys"
-	keyCommands = "commands"
-)
-
 func TestSettings_defaultsAreEmpty(t *testing.T) {
-	defaults := settingtest.New[settings]()
-	if err := settingtest.Read(settingtest.New[settings](), "hooks", nil); err != nil {
+	defaults := defaultSettings()
+	if _, err := settingtest.Read("dependencies.hooks", defaultSettings(), ""); err != nil {
 		t.Fatalf("Read of no table: %v", err)
 	}
 	if defaults.Cite != "" || len(defaults.Commands) != 0 || len(defaults.Manifest) != 0 {
@@ -25,37 +18,38 @@ func TestSettings_defaultsAreEmpty(t *testing.T) {
 	}
 }
 
-func TestSettings_Read(t *testing.T) {
-	manifests := func(m ...map[string]any) setting.Table {
-		tables := make([]any, len(m))
-		for i, e := range m {
-			tables[i] = e
-		}
-		return setting.Table{"manifest": tables}
-	}
-	keys := []any{"dependencies", "devDependencies"}
+func TestSettings_Validate(t *testing.T) {
 	tests := []struct {
 		name    string
-		table   setting.Table
+		table   string
 		wantErr []string
 	}{
-		{name: "the examples", table: manifests(map[string]any{keyGlob: packageJSON, keyJSONKeys: keys}, map[string]any{keyGlob: goModFile, keyLine: goModLine})},
-		{name: "a lookahead is not RE2", table: setting.Table{keyCommands: []any{`a(?!b)`}}, wantErr: []string{`hooks.commands: bad pattern "a(?!b)"`}},
-		{name: "a manifest without a glob", table: manifests(map[string]any{keyJSONKeys: keys}), wantErr: []string{"hooks.manifest[1].glob: must not be empty"}},
-		{name: "a bad glob", table: manifests(map[string]any{keyGlob: "[", keyJSONKeys: keys}), wantErr: []string{`hooks.manifest[1].glob: bad glob "["`}},
-		{name: "neither json-keys nor line", table: manifests(map[string]any{keyGlob: goModFile}), wantErr: []string{"hooks.manifest[1]: set json-keys or line"}},
-		{name: "both json-keys and line", table: manifests(map[string]any{keyGlob: goModFile, keyJSONKeys: keys, keyLine: goModLine}), wantErr: []string{"hooks.manifest[1]: set json-keys or line, not both"}},
-		{name: "a bad line pattern", table: manifests(map[string]any{keyGlob: goModFile, keyLine: "("}), wantErr: []string{`hooks.manifest[1].line: bad pattern "("`}},
-		{name: "a line pattern without a group", table: manifests(map[string]any{keyGlob: goModFile, keyLine: `^require`}), wantErr: []string{"hooks.manifest[1].line: pattern", "has no group"}},
-		{name: "a typo inside a manifest", table: manifests(map[string]any{keyGlob: goModFile, keyLine: goModLine, "lines": "x"}), wantErr: []string{"unknown key hooks.manifest[1].lines"}},
-		{name: "a typo", table: setting.Table{"command": []any{}}, wantErr: []string{"unknown key hooks.command"}},
+		{name: "the examples", table: `{"manifest": [{"glob": "package.json", "json-keys": ["dependencies", "devDependencies"]}, {"glob": "go.mod", "line": "^\\s*([\\w.]+)\\s+v"}]}`},
+		{name: "a lookahead is not RE2", table: `{"commands": ["a(?!b)"]}`, wantErr: []string{`dependencies.hooks.commands: bad pattern "a(?!b)"`}},
+		{name: "a manifest without a glob", table: `{"manifest": [{"json-keys": ["dependencies"]}]}`, wantErr: []string{"dependencies.hooks.manifest[1].glob: must not be empty"}},
+		{name: "a bad glob", table: `{"manifest": [{"glob": "[", "json-keys": ["dependencies"]}]}`, wantErr: []string{`dependencies.hooks.manifest[1].glob: bad glob "["`}},
+		{name: "neither json-keys nor line", table: `{"manifest": [{"glob": "go.mod"}]}`, wantErr: []string{"dependencies.hooks.manifest[1]: set json-keys or line"}},
+		{name: "both json-keys and line", table: `{"manifest": [{"glob": "go.mod", "json-keys": ["a"], "line": "(a)"}]}`, wantErr: []string{"dependencies.hooks.manifest[1]: set json-keys or line, not both"}},
+		{name: "a bad line pattern", table: `{"manifest": [{"glob": "go.mod", "line": "("}]}`, wantErr: []string{`dependencies.hooks.manifest[1].line: bad pattern "("`}},
+		{name: "a line pattern without a group", table: `{"manifest": [{"glob": "go.mod", "line": "^require"}]}`, wantErr: []string{"dependencies.hooks.manifest[1].line: pattern", "has no group"}},
+		{name: "a typo inside a manifest", table: `{"manifest": [{"glob": "go.mod", "line": "(a)", "lines": "x"}]}`, wantErr: []string{"unknown key dependencies.hooks.manifest[1].lines"}},
+		{name: "a typo", table: `{"command": []}`, wantErr: []string{"unknown key dependencies.hooks.command"}},
 		{
 			name:    "every problem is reported",
-			table:   setting.Table{keyCommands: []any{"("}, "manifest": []any{map[string]any{keyGlob: goModFile}, map[string]any{keyGlob: "[", keyLine: `(a)`}}},
-			wantErr: []string{"hooks.commands: bad pattern", "hooks.manifest[1]: set json-keys or line", `hooks.manifest[2].glob: bad glob "["`},
+			table:   `{"commands": ["("], "manifest": [{"glob": "go.mod"}, {"glob": "[", "line": "(a)"}]}`,
+			wantErr: []string{"dependencies.hooks.commands: bad pattern", "dependencies.hooks.manifest[1]: set json-keys or line", `dependencies.hooks.manifest[2].glob: bad glob "["`},
 		},
 	}
 	for _, tt := range tests {
-		consenttest.AssertValidate(t, tt.name, settingtest.Read(settingtest.New[settings](), "hooks", tt.table), tt.wantErr)
+		_, err := settingtest.Read("dependencies.hooks", defaultSettings(), tt.table)
+		consenttest.AssertValidate(t, tt.name, err, tt.wantErr)
+	}
+}
+
+func TestSettings_manifestElementsStartFromZero(t *testing.T) {
+	got, err := settingtest.Read("dependencies.hooks", defaultSettings(), `{"manifest": [{"glob": "a", "json-keys": ["k"]}, {"glob": "b", "line": "(x)"}]}`)
+	want := []manifestEntry{{Glob: "a", JSONKeys: []string{"k"}}, {Glob: "b", Line: "(x)"}}
+	if err != nil || !reflect.DeepEqual(got.Manifest, want) {
+		t.Fatalf("manifest = %+v, %v, want %+v", got.Manifest, err, want)
 	}
 }

@@ -1,6 +1,7 @@
 package files
 
 import (
+	"errors"
 	"slices"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
@@ -14,20 +15,28 @@ const defaultMaxKiB = 512
 type sizeSettings struct {
 	// MaxKiB is the largest size, in KiB, of a regular file git tracks. It is
 	// at least 1.
-	MaxKiB int64
+	MaxKiB int64 `json:"max-kib"`
 	// Exempt lists globs, as consent.GlobMatch reads them, of tracked files that may be
 	// larger. Empty exempts none.
-	Exempt []string
+	Exempt []string `json:"exempt"`
 }
 
-// Bind declares the keys of the size check's table.
-func (s *sizeSettings) Bind(b *setting.Binder) {
-	b.Int("max-kib", &s.MaxKiB, defaultMaxKiB, "The largest size of a regular file git tracks, in KiB.", setting.AtLeast(1))
-	b.Strings("exempt", &s.Exempt, []string{}, `Globs of tracked files that may be larger, such as "pnpm-lock.yaml" or "testdata/**".`, consent.GlobCheck)
+// defaultSizeSettings returns the settings of a repository that configures
+// nothing: the default limit and no exemption.
+func defaultSizeSettings() sizeSettings {
+	return sizeSettings{MaxKiB: defaultMaxKiB, Exempt: []string{}}
+}
+
+// Validate rejects a limit below 1 KiB and a bad glob.
+func (s sizeSettings) Validate() error {
+	return errors.Join(
+		setting.Field("max-kib", setting.AtLeast(s.MaxKiB, 1)),
+		setting.Field("exempt", setting.Each(s.Exempt, consent.GlobCheck)),
+	)
 }
 
 // exempts reports whether the slash-separated path name, relative to the
 // repository root, matches one of the exempt globs.
-func (s *sizeSettings) exempts(name string) bool {
+func (s sizeSettings) exempts(name string) bool {
 	return slices.ContainsFunc(s.Exempt, func(p string) bool { return consent.GlobMatch(p, name) })
 }

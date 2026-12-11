@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
@@ -25,18 +26,17 @@ func Install(deps Deps, ctx Context) []Result {
 		return []Result{{
 			Group:   groupInstall,
 			Status:  Fail,
-			Message: "cannot verify install without a valid module configuration",
-			Fix:     "fix the .wat/*.toml files and re-run wat doctor",
+			Message: fmt.Sprintf("cannot verify install without a valid %s", project.FileName),
+			Fix:     fmt.Sprintf("fix %s and re-run wat doctor", project.FileName),
 		}}
 	}
 	watAbs, results := checkWatOnPath(deps)
-	if ctx.WatErr != nil {
+	if ctx.ProjectErr != nil {
 		// The project check already reported this failure.
 		return results
 	}
 
-	root := filepath.Dir(ctx.WatDir)
-	configs := paths.All(root)
+	configs := paths.All(ctx.Root)
 	present, statFailures := statConfigs(deps, configs)
 	results = append(results, statFailures...)
 	events := hookconfig.Events(ctx.Hooks)
@@ -56,7 +56,7 @@ func Install(deps Deps, ctx Context) []Result {
 		results = append(results, agentInstall(deps, cfg.Agent, cfg.Path, watAbs, expected)...)
 	}
 
-	results = append(results, disableAllHooks(deps, paths.ConfigPath(sdkclaude.Dialect, root))...)
+	results = append(results, disableAllHooks(deps, paths.ConfigPath(sdkclaude.Dialect, ctx.Root))...)
 	if len(events) == 0 && FailCount(results) == 0 {
 		results = append(results, Result{
 			Group:   groupInstall,

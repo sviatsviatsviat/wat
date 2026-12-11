@@ -3,6 +3,8 @@ package e2e_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestWatDoctor_freshInit(t *testing.T) {
@@ -18,5 +20,20 @@ func TestWatDoctor_freshInit(t *testing.T) {
 	}
 	if strings.Contains(stdout, "FAIL") {
 		t.Fatalf("stdout:\n%s", stdout)
+	}
+}
+
+func TestWatDoctor_invalidConfig(t *testing.T) {
+	binary := buildWat(t)
+	dir := hooktest.Project(t, `{"files": {"size": {"maxkib": 7}}}`)
+
+	stdout, stderr, code := runWat(t, binary, dir, "doctor")
+	if code != 4 {
+		t.Fatalf("exit = %d, want 4\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
+	}
+	for _, want := range []string{"FAIL", "unknown key files.size.maxkib", "fix the problems named above in .wat.json"} {
+		if !strings.Contains(stdout, want) {
+			t.Fatalf("stdout missing %q:\n%s", want, stdout)
+		}
 	}
 }

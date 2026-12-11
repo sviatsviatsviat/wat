@@ -1,2 +1,2 @@
-// Package project locates and validates .wat/ project directories.
+// Package project locates the .wat.json file that marks a wat project.
 package project

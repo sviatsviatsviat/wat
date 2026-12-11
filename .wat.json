@@ -1,0 +1,128 @@
+{
+  "agent-context": {
+    "enabled": true,
+    "agents-import": {
+      "enabled": true
+    },
+    "skills": {
+      "enabled": true
+    }
+  },
+  "docs": {
+    "enabled": true,
+    "links": {
+      "enabled": true
+    }
+  },
+  "files": {
+    "enabled": true,
+    "size": {
+      "enabled": true,
+      "max-kib": 512,
+      "exempt": []
+    }
+  },
+  "decisions": {
+    "enabled": true,
+    "records": {
+      "enabled": true,
+      "dir": "docs/decisions"
+    },
+    "hooks": {
+      "base": "main",
+      "records": [
+        "docs/decisions/*.md"
+      ],
+      "cite": "(AGENTS.md \"Decision records need the user's consent to change\")"
+    }
+  },
+  "changelog": {
+    "enabled": true,
+    "format": {
+      "enabled": true,
+      "version-source": "none",
+      "v-prefix": true
+    }
+  },
+  "ci-pins": {
+    "enabled": true,
+    "actions": {
+      "enabled": true
+    }
+  },
+  "exemptions": {
+    "enabled": true,
+    "hooks": {
+      "base": "main",
+      "cite": "(AGENTS.md \"Exemptions need the user's consent\")",
+      "code": [
+        "*.go"
+      ],
+      "inline": [
+        "//\\s*nolint",
+        "//lint:ignore",
+        "#nosec",
+        "\\bt\\.Skip(Now|f)?\\(",
+        "\\btesting\\.Short\\(\\)",
+        "//go:build"
+      ],
+      "ignore-files": [],
+      "weakening": [
+        "\"enabled\"\\s*:\\s*false",
+        "-short\\b"
+      ],
+      "skip-lists": [
+        "^\\s*(exclusions|paths|rules|presets|disable)\\s*:"
+      ],
+      "config": [
+        {
+          "glob": ".wat.json",
+          "compare": "lines"
+        },
+        {
+          "glob": ".claude/settings.json",
+          "protect": "hook --agent "
+        },
+        {
+          "glob": ".github/hooks/wat.json",
+          "protect": "hook --agent "
+        },
+        {
+          "glob": ".cursor/hooks.json",
+          "protect": "hook --agent "
+        },
+        {
+          "glob": ".golangci.yml",
+          "compare": "lines"
+        },
+        {
+          "glob": "scripts/check.sh",
+          "compare": "lines"
+        },
+        {
+          "glob": ".github/workflows/*.yml",
+          "compare": "lines"
+        },
+        {
+          "glob": ".jscpd.json",
+          "compare": "lines"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "enabled": true,
+    "hooks": {
+      "cite": "(AGENTS.md \"Dependencies\")",
+      "commands": [
+        "\\bgo\\s+get\\s"
+      ],
+      "manifest": [
+        {
+          "glob": "go.mod",
+          "line": "^\\s*(?:require\\s+)?([\\w.~-]+(?:/[\\w.~-]+)+)\\s+v\\S+"
+        }
+      ]
+    }
+  }
+}

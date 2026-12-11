@@ -57,7 +57,7 @@ type Scan struct {
 func (s Scan) FollowUp(ctx context.Context, repo Repo) (string, error) {
 	changes, err := repo.Changes(ctx, s.Base)
 	if errors.Is(err, branch.ErrNoBase) {
-		return "", fmt.Errorf("the %s guard compares with the branch %q, which does not exist; set base in .wat/%s.toml: %w", s.Module, s.Base, s.Module, err)
+		return "", fmt.Errorf("the %s guard compares with the branch %q, which does not exist; set hooks.base of the %s module in .wat.json: %w", s.Module, s.Base, s.Module, err)
 	}
 	if err != nil {
 		return "", err

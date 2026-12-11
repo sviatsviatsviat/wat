@@ -7,5 +7,5 @@ type repoEnv struct {
 	root string
 }
 
-// Root returns the absolute path of the directory that contains .wat/.
+// Root returns the absolute path of the directory that contains .wat.json.
 func (e repoEnv) Root() string { return e.root }

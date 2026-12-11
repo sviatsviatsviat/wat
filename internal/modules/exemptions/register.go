@@ -14,15 +14,13 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Register declares the module’s config template and adds its runtime entries
-// when the repository enables the module.
+// Register adds the module's hooks, which are enabled by default, to r.
 func Register(r *modules.Registry) {
-	file := setting.Template{Name: moduleName, Header: "An agent asks the user before it suppresses or weakens a check."}
-	modules.WithHookSettings(r, file, func(_ setting.Source, s *settings) {
-		r.AddHook(moduleName, pretool.Hook{Run: preToolRun(s, consent.ReadFile)})
+	modules.WithHookSettings(r, moduleName, true, defaultSettings(), func(src setting.Source, s *settings) {
+		r.AddHook(src, pretool.Hook{Run: preToolRun(s, consent.ReadFile)})
 		onStop, onSubagentStop := consent.StopHooks(stopRun(s, consent.Git))
-		r.AddHook(moduleName, onStop)
-		r.AddHook(moduleName, onSubagentStop)
+		r.AddHook(src, onStop)
+		r.AddHook(src, onSubagentStop)
 	})
 }
 
@@ -72,10 +70,10 @@ func stopRun(s *settings, newRepo func(root string) consent.Repo) stop.Run {
 // moduleName names the module, and so the state file of its Stop scan.
 const moduleName = "exemptions"
 
-// newRule compiles s, whose patterns the checks of its Bind accepted when
-// setting.Read loaded it. It fails for a pattern that is not RE2, so settings
-// that were not read through Bind are an error, not a rule that quietly
-// matches nothing.
+// newRule compiles s, whose patterns its Validate accepted when the
+// configuration loaded it. It fails for a pattern that is not RE2, so settings
+// that were not validated are an error, not a rule that quietly matches
+// nothing.
 func newRule(s *settings) (*rule, error) {
 	r := &rule{code: s.Code, ignoreFiles: s.IgnoreFiles}
 	var err error
@@ -98,3 +96,28 @@ func newRule(s *settings) (*rule, error) {
 	}
 	return r, nil
 }
+
+// defaultSettings returns the settings of a repository that configures
+// nothing: the defaults protect wat's own configuration and nothing else.
+func defaultSettings() settings {
+	return settings{
+		Base:        "main",
+		Code:        []string{},
+		Inline:      []string{},
+		IgnoreFiles: []string{},
+		Weakening:   []string{`"enabled"\s*:\s*false`},
+		SkipLists:   []string{},
+		Config: []configEntry{
+			{Glob: ".wat.json", Compare: compareLines},
+			{Glob: ".claude/settings.json", Protect: protectWat},
+			{Glob: ".github/hooks/wat.json", Protect: protectWat},
+			{Glob: ".cursor/hooks.json", Protect: protectWat},
+		},
+	}
+}
+
+// protectWat is the protect pattern of the entries for the hook commands that
+// wat install writes. It is the part of "<wat> hook --agent ..." that holds
+// for every spelling of the program, including a quoted Windows path, which
+// the JSON stores escaped.
+const protectWat = "hook --agent "

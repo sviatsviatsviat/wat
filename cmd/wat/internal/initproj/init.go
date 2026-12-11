@@ -7,61 +7,36 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Init creates root/.wat/ and writes the supplied templates in order. It
-// reports each created or existing file to out and preserves existing files.
-func Init(root string, files setting.Templates, deps Deps, out io.Writer) error {
+// Init writes content, the effective configuration, to root/.wat.json, which
+// replaces an existing file, and creates root when it does not exist. It
+// reports to out whether the file was created or updated. The caller has
+// already validated an existing file, so Init never overwrites a configuration
+// that could not be read.
+func Init(root string, content []byte, deps Deps, out io.Writer) error {
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
 		return fmt.Errorf("resolve path: %w", err)
 	}
-
-	watDir := project.Dir(absRoot)
-	created, err := ensureDir(watDir, deps)
+	path := filepath.Join(absRoot, project.FileName)
+	existed, err := pathExists(path, deps)
 	if err != nil {
 		return err
 	}
-	report(out, created, project.DirName+"/")
-
-	for _, file := range files {
-		name := file.Name + config.Ext
-		path := filepath.Join(watDir, name)
-		exists, err := pathExists(path, deps)
-		if err != nil {
-			return err
-		}
-		if !exists {
-			content, err := template(file)
-			if err != nil {
-				return fmt.Errorf("template for module %s: %w", file.Name, err)
-			}
-			if err := deps.WriteFile(path, []byte(content), 0o644); err != nil {
-				return fmt.Errorf("write %s: %w", path, err)
-			}
-		}
-		report(out, !exists, fmt.Sprintf("%s/%s", project.DirName, name))
+	if err := deps.MkdirAll(absRoot, 0o755); err != nil {
+		return fmt.Errorf("create %s: %w", absRoot, err)
 	}
+	if err := deps.WriteFile(path, content, 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", path, err)
+	}
+	verb := "created"
+	if existed {
+		verb = "updated"
+	}
+	_, _ = fmt.Fprintf(out, "%s %s\n", verb, project.FileName)
 	return nil
-}
-
-func ensureDir(dir string, deps Deps) (created bool, err error) {
-	info, err := deps.Stat(dir)
-	switch {
-	case err == nil && info.IsDir():
-		return false, nil
-	case err == nil:
-		return false, fmt.Errorf("%s exists and is not a directory", dir)
-	case !errors.Is(err, os.ErrNotExist):
-		return false, fmt.Errorf("stat %s: %w", dir, err)
-	}
-	if err := deps.MkdirAll(dir, 0o755); err != nil {
-		return false, fmt.Errorf("create %s: %w", dir, err)
-	}
-	return true, nil
 }
 
 func pathExists(path string, deps Deps) (bool, error) {
@@ -73,12 +48,4 @@ func pathExists(path string, deps Deps) (bool, error) {
 		return false, nil
 	}
 	return false, fmt.Errorf("stat %s: %w", path, err)
-}
-
-func report(out io.Writer, created bool, path string) {
-	verb := "kept"
-	if created {
-		verb = "created"
-	}
-	_, _ = fmt.Fprintf(out, "%s %s\n", verb, path)
 }

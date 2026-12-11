@@ -10,6 +10,7 @@ import (
 )
 
 type hookCmd struct {
+	loader     loader
 	deps       hookcmd.Deps
 	Agent      string `help:"agent that reported the event (claude, copilot, cursor); required"`
 	Event      string `help:"native event name the agent reported, for example PreToolUse; required"`
@@ -27,6 +28,8 @@ func (c hookCmd) Run() error {
 		_, _ = fmt.Fprintln(stderr, "wat hook: --agent and --event are required")
 		return exitStatus(exitUsage)
 	}
+	project, err := c.loader.discover()
+	c.deps.Root, c.deps.Hooks, c.deps.ProjectErr = project.root, project.hooks, err
 	return status(hookcmd.Run(context.Background(), hookcmd.Config{
 		Agent:      agent,
 		Event:      event,
@@ -35,7 +38,7 @@ func (c hookCmd) Run() error {
 }
 
 // hookHelp is what "wat hook --help" prints below the summary.
-const hookHelp = `Run the hooks of the modules that the repository's .wat/<module>.toml files enable, for
+const hookHelp = `Run the hooks of the modules that the repository's .wat.json enables, for
 one native event that an agent reports, reading the event payload from stdin.
 
 Installed commands pass --agent and --event, and both are required. wat reads the payload once,
@@ -44,7 +47,7 @@ response to stdout and exits with the agent's code. An event that no hook of an 
 no response, warns on stderr and exits 0.
 
 A hook, decode, merge or encode error exits 1, which Claude Code and Cursor treat as fail-open, and
-so does a missing .wat/ directory or invalid configuration. With --fail-closed these failures exit
+so does a missing .wat.json or invalid configuration. With --fail-closed these failures exit
 with the agent's deny code instead: 2 for Claude Code and Cursor. Copilot blocks on exit 1 and
 treats exit 2 as a warning, so for Copilot the flag changes nothing. The codes of a successful run
 are unchanged.`

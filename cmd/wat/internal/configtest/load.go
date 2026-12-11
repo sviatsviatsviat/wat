@@ -8,14 +8,15 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// Load registers test modules against watDir. An invalid configuration yields no registry.
-func Load(watDir string, build func(setting.Store) *modules.Registry) (*modules.Registry, error) {
-	files, err := config.Read(watDir, config.DefaultDeps())
+// Load registers test modules against the .wat.json of root. An invalid
+// configuration yields no registry.
+func Load(root string, build func(setting.Config) *modules.Registry) (*modules.Registry, error) {
+	file, err := config.Read(root, config.DefaultDeps())
 	if err != nil {
 		return nil, err
 	}
-	registry := build(files)
-	if err := files.Validate(); err != nil {
+	registry := build(file)
+	if err := file.Validate(); err != nil {
 		return nil, err
 	}
 	return registry, nil

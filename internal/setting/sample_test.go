@@ -2,34 +2,45 @@ package setting_test
 
 import (
 	"errors"
-	"strings"
+	"slices"
 
 	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
-// sample binds every kind of key, with an array of tables declared before the
-// last scalar to show that a Doc writes it last.
+// sample is a settings struct with a scalar, an array of strings, an array of
+// tables and a rule across keys, which the tests merge a table over.
 type sample struct {
-	Max     int64
-	On      bool
-	Name    string
-	Mode    string
-	Globs   []string
-	Entries []entry
-	After   string
+	Max   int64        `json:"max"`
+	Name  string       `json:"name"`
+	On    bool         `json:"on"`
+	Globs []string     `json:"globs"`
+	Items []sampleItem `json:"items"`
 }
 
-func (s *sample) Bind(b *setting.Binder) {
-	b.Int(keyMax, &s.Max, 5, "The limit.", setting.AtLeast(1))
-	b.Bool("on", &s.On, true, "Whether it is on.")
-	b.String(keyName, &s.Name, "n", "A name.", setting.NotEmpty)
-	b.Enum(keyMode, &s.Mode, "a", "The mode.", "a", "b", "c")
-	b.Strings(keyGlobs, &s.Globs, []string{"g"}, "The globs.", func(g string) error {
-		if strings.HasPrefix(g, "!") {
-			return errors.New("bad glob " + g)
-		}
-		return nil
-	})
-	setting.Tables(b, keyEntries, &s.Entries, []entry{{Glob: "d", Compare: compareLines}}, "The entries.", bindEntry)
-	b.String(keyAfter, &s.After, "z", "Declared after the array of tables.")
+func defaultSample() sample {
+	return sample{
+		Max:   10,
+		Name:  "n",
+		Globs: []string{"g"},
+		Items: []sampleItem{{Glob: "a", Mode: "lines"}, {Glob: "b"}},
+	}
+}
+
+// Validate has the rules of one key, of the elements and across keys.
+func (s sample) Validate() error {
+	return errors.Join(
+		setting.Field("max", setting.AtLeast(s.Max, 1)),
+		setting.Field("name", setting.OneOf(s.Name, "n", "m")),
+		setting.Elems("items", s.Items, func(i sampleItem) error {
+			return setting.Field("glob", setting.NotEmpty(i.Glob))
+		}),
+		s.across(),
+	)
+}
+
+func (s sample) across() error {
+	if s.On && !slices.Contains(s.Globs, "g") {
+		return errors.New("on needs the glob g")
+	}
+	return nil
 }

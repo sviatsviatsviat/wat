@@ -12,7 +12,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
@@ -137,6 +136,12 @@ func newSettings(t *testing.T) *settings {
 	return s
 }
 
+// emptySettings returns the defaults, which name no command or manifest.
+func emptySettings() *settings {
+	s := defaultSettings()
+	return &s
+}
+
 func TestPreToolRun_errors(t *testing.T) {
 	boom := errors.New("boom")
 	failing := func(string, string) (string, error) { return "", boom }
@@ -149,14 +154,14 @@ func TestPreToolRun_errors(t *testing.T) {
 		t.Error("a pattern that does not compile: error = nil")
 	}
 	// A guard with nothing to look for reads nothing.
-	if got, err := preToolRun(settingtest.New[settings](), failing)(context.Background(), consenttest.Env{}, event); got != nil || err != nil {
+	if got, err := preToolRun(emptySettings(), failing)(context.Background(), consenttest.Env{}, event); got != nil || err != nil {
 		t.Errorf("empty settings: result = %+v, error = %v, want no opinion", got, err)
 	}
 }
 
 func TestRegister(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]setting.Table{"hooks": {keyCommands: []any{`^npm install`}}}}
-	r := hooktest.Registered(t, Register, settingtest.Store{moduleName: src}, moduleName)
+	src := &settingtest.Source{Tables: map[string]string{"hooks": `{"commands": ["^npm install"]}`}}
+	r := hooktest.Registered(t, Register, settingtest.Config{moduleName: src}, moduleName)
 	hooks := r.Hooks()
 	if len(r.Checks()) != 0 || len(hooks) != 1 || len(src.Errs) != 0 {
 		t.Fatalf("checks = %+v, hooks = %v with errors %v, want one hook", r.Checks(), hooks, src.Errs)

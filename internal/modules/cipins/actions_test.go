@@ -23,7 +23,7 @@ func unpinned(where, ref string) checksapi.Finding {
 }
 
 func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, settingtest.Store{}, "ci-pins")
+	r := hooktest.Registered(t, Register, settingtest.Config{}, "ci-pins")
 	checks := r.Checks()
 	if len(checks) != 1 || checks[0].Name != "ci-pins/actions" || len(r.Hooks()) != 0 {
 		t.Fatalf("checks = %+v, want one check named actions", checks)
