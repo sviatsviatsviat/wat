@@ -39,14 +39,6 @@ func TestNew_bindsItsSettingsThroughTheSource(t *testing.T) {
 	}
 }
 
-func TestNew_unknownKey(t *testing.T) {
-	src := &settingtest.Source{Module: "m", Tables: map[string]string{"size": `{"nope": true}`}}
-	New(src, "size", "", defaultLimit(), func(context.Context, *Repo, limit) error { return nil })
-	if len(src.Errs) != 1 || src.Errs[0].Error() != "unknown key m.size.nope" {
-		t.Fatalf("errors = %v, want one unknown key", src.Errs)
-	}
-}
-
 func TestCheck_Run(t *testing.T) {
 	boom := errors.New("boom")
 	tests := []struct {

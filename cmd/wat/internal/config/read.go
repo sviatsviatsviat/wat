@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
@@ -15,9 +16,9 @@ import (
 // has its defaults. Register the modules through the returned File, then call
 // Validate to report unknown or malformed entries. The error is non-nil when
 // the file cannot be read or is not a JSON object.
-func Read(root string, deps Deps) (*File, error) {
+func Read(root string) (*File, error) {
 	path := filepath.Join(root, project.FileName)
-	data, err := deps.ReadFile(path)
+	data, err := os.ReadFile(filepath.Clean(path))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		data = []byte("{}")

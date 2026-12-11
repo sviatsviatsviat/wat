@@ -1,15 +1,15 @@
 package main
 
 import (
-	"os"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 // compiledModuleNames is the modules compiled into wat, in the order wat runs them.
@@ -43,7 +43,7 @@ func TestCompiledModules_aDisabledModuleRegistersChecksThatDoNothingAndNoHooks(t
 func TestLoadProject_emptyConfigurationReportsNoProblemAndEnablesEveryModule(t *testing.T) {
 	for _, config := range []string{"{}", ""} {
 		root := hooktest.Project(t, config)
-		got, err := loader{disk: configDeps(), build: compiledModules}.loadProject(root)
+		got, err := loader{build: compiledModules}.loadProject(root)
 		if err != nil {
 			t.Fatalf("loadProject(%q) = %v, want every default to pass its own validation", config, err)
 		}
@@ -67,10 +67,9 @@ func TestLoadProject_emptyConfigurationReportsNoProblemAndEnablesEveryModule(t *
 }
 
 // configDeps reads .wat.json from the file system.
-func configDeps() config.Deps { return config.DefaultDeps() }
 
 func TestLoadProject_aMissingFileReadsAsDefaults(t *testing.T) {
-	got, err := loader{disk: configDeps(), build: compiledModules}.loadProject(t.TempDir())
+	got, err := loader{build: compiledModules}.loadProject(t.TempDir())
 	if err != nil || len(got.checks) == 0 || got.config == nil {
 		t.Fatalf("loadProject of a directory without .wat.json = %+v, %v, want the defaults", got, err)
 	}
@@ -86,7 +85,7 @@ func TestLoadProject_errors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := loader{disk: configDeps(), build: compiledModules}.loadProject(hooktest.Project(t, tt.config))
+			got, err := loader{build: compiledModules}.loadProject(hooktest.Project(t, tt.config))
 			if err == nil || err.Error() != tt.want {
 				t.Fatalf("loadProject error = %v, want %q", err, tt.want)
 			}
@@ -101,30 +100,31 @@ func TestNewCLI_everyCommandLoadsTheProjectOnceAndVersionNone(t *testing.T) {
 	root := hooktest.Project(t, `{"files": {"size": {"max-kib": 1}}, "dependencies": {"hooks": {"commands": ["^x"]}}}`)
 	locate := project.DefaultDeps()
 	locate.Getenv = func(string) string { return root }
-	reads := 0
-	disk := config.Deps{ReadFile: func(path string) ([]byte, error) { reads++; return os.ReadFile(path) }}
-	if newCLI(locate, disk); reads != 0 {
-		t.Fatalf("newCLI read the configuration %d times, want it left to the commands", reads)
+	// Each load reads .wat.json and then registers the modules once.
+	loads := 0
+	load := loader{location: locate, build: func(cfg setting.Config) *modules.Registry { loads++; return compiledModules(cfg) }}
+	if newCLI(load); loads != 0 {
+		t.Fatalf("newCLI loaded the project %d times, want it left to the commands", loads)
 	}
 
 	outBuf, _ := captureStreams(t)
 	// Rebuild the commands now that the streams are captured.
-	commands := newCLI(locate, disk)
+	commands := newCLI(load)
 	tests := []struct {
 		args      []string
-		wantReads int
+		wantLoads int
 	}{
-		{args: []string{"version"}, wantReads: 0},
-		{args: []string{"check", "files"}, wantReads: 1},
-		{args: []string{"doctor"}, wantReads: 1},
-		{args: []string{"hook", "--agent", "claude", "--event", "NoSuchEvent"}, wantReads: 1},
+		{args: []string{"version"}, wantLoads: 0},
+		{args: []string{"check", "files"}, wantLoads: 1},
+		{args: []string{"doctor"}, wantLoads: 1},
+		{args: []string{"hook", "--agent", "claude", "--event", "NoSuchEvent"}, wantLoads: 1},
 	}
 	for _, tt := range tests {
-		reads = 0
+		loads = 0
 		outBuf.Reset()
 		run(tt.args, commands)
-		if reads != tt.wantReads {
-			t.Errorf("wat %s read .wat.json %d times, want %d", strings.Join(tt.args, " "), reads, tt.wantReads)
+		if loads != tt.wantLoads {
+			t.Errorf("wat %s loaded the project %d times, want %d", strings.Join(tt.args, " "), loads, tt.wantLoads)
 		}
 	}
 }
