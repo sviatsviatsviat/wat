@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
@@ -584,7 +583,7 @@ func fixtureCLI(dir string, build func(setting.Config) *modules.Registry) *cli {
 	location := projectpkg.DefaultDeps()
 	location.Getenv = func(string) string { return "" }
 	location.Getwd = func() (string, error) { return dir, nil }
-	load := loader{location: location, disk: config.DefaultDeps(), build: build}
+	load := loader{location: location, build: build}
 	return &cli{
 		Init:    initCmd{loader: load, deps: initproj.DefaultDeps()},
 		Install: installCmd{loader: load, deps: installcfg.DefaultDeps()},

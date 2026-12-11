@@ -13,8 +13,6 @@ import (
 type loader struct {
 	// location finds the project root of the commands that discover it.
 	location project.Deps
-	// disk reads .wat.json.
-	disk config.Deps
 	// build registers the modules, in the order wat runs them, against cfg.
 	build func(cfg setting.Config) *modules.Registry
 }
@@ -38,7 +36,7 @@ func (l loader) discover() (loaded, error) {
 // when the file cannot be read or decoded, or holds a problem; the loaded
 // project then has only the root.
 func (l loader) loadProject(root string) (loaded, error) {
-	cfg, err := config.Read(root, l.disk)
+	cfg, err := config.Read(root)
 	if err != nil {
 		return loaded{root: root}, err
 	}

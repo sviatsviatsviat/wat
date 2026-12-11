@@ -6,7 +6,6 @@ import (
 
 	"github.com/alecthomas/kong"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
@@ -15,7 +14,7 @@ import (
 )
 
 func main() {
-	os.Exit(run(os.Args[1:], newCLI(project.DefaultDeps(), config.DefaultDeps())))
+	os.Exit(run(os.Args[1:], newCLI(loader{location: project.DefaultDeps(), build: compiledModules})))
 }
 
 // rootDescription is what "wat --help" says about the CLI as a whole.
@@ -73,8 +72,7 @@ func run(args []string, commands *cli) int {
 // newCLI returns the commands wired to the operating system. Nothing is read
 // until a command runs: each loads the project through the same loader once
 // Kong has parsed its arguments, and version and --help load nothing.
-func newCLI(location project.Deps, disk config.Deps) *cli {
-	load := loader{location: location, disk: disk, build: compiledModules}
+func newCLI(load loader) *cli {
 	return &cli{
 		Init:    initCmd{deps: initproj.DefaultDeps(), loader: load},
 		Install: installCmd{deps: installcfg.DefaultDeps(), loader: load},

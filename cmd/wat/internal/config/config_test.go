@@ -93,7 +93,7 @@ func writeConfig(t *testing.T, config string) string {
 func load(t *testing.T, config string) (*modules.Registry, *File, error) {
 	t.Helper()
 	docsHookOptions = nil
-	file, err := Read(writeConfig(t, config), DefaultDeps())
+	file, err := Read(writeConfig(t, config))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -299,7 +299,7 @@ func TestRead_errors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := Read(writeConfig(t, tt.config), DefaultDeps())
+			_, err := Read(writeConfig(t, tt.config))
 			if err == nil || err.Error() != tt.want {
 				t.Fatalf("Read error = %v, want %q", err, tt.want)
 			}
@@ -308,16 +308,19 @@ func TestRead_errors(t *testing.T) {
 }
 
 func TestRead_readError(t *testing.T) {
-	deps := Deps{ReadFile: func(string) ([]byte, error) { return nil, os.ErrPermission }}
-	_, err := Read(t.TempDir(), deps)
+	// A directory where the file belongs cannot be read on any platform.
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".wat.json"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Read(root)
 	if err == nil || !strings.HasPrefix(err.Error(), "read ") {
 		t.Fatalf("Read error = %v, want a read error", err)
 	}
 }
 
 func TestRead_missingFileIsAnEmptyObject(t *testing.T) {
-	deps := Deps{ReadFile: func(string) ([]byte, error) { return nil, os.ErrNotExist }}
-	file, err := Read(t.TempDir(), deps)
+	file, err := Read(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +330,7 @@ func TestRead_missingFileIsAnEmptyObject(t *testing.T) {
 }
 
 func TestLoad_noModules(t *testing.T) {
-	file, err := Read(writeConfig(t, `{"gh": {}}`), DefaultDeps())
+	file, err := Read(writeConfig(t, `{"gh": {}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -358,7 +361,7 @@ func TestLoad_activeHookEvents(t *testing.T) {
 }
 
 func TestFile_Module_asksTwice(t *testing.T) {
-	file, err := Read(writeConfig(t, ghOff), DefaultDeps())
+	file, err := Read(writeConfig(t, ghOff))
 	if err != nil {
 		t.Fatal(err)
 	}
