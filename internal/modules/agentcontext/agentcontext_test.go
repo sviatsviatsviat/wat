@@ -10,13 +10,9 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
-const (
-	moduleName  = "agent-context"
-	importCheck = "agents-import"
-)
+const importCheck = "agents-import"
 
 // runCheck runs the named check of the module on tree and returns its
 // findings.
@@ -31,7 +27,7 @@ func runCheck(t *testing.T, checkName string, run func(context.Context, *checksa
 }
 
 func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, settingtest.Config{}, moduleName)
+	r := hooktest.Registered(t, Register, "", moduleName)
 	var names []string
 	for _, c := range r.Checks() {
 		names = append(names, c.Name)

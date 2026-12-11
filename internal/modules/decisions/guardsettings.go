@@ -6,7 +6,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // guardSettings are the hook settings of the decisions module: its "hooks"
@@ -28,8 +28,8 @@ type guardSettings struct {
 // Validate rejects an empty base and a bad glob.
 func (s *guardSettings) Validate() error {
 	return errors.Join(
-		setting.Field("base", setting.NotEmpty(s.Base)),
-		setting.Field("records", setting.Each(s.Records, consent.GlobCheck)),
+		settings.Field("base", settings.NotEmpty(s.Base)),
+		settings.Field("records", settings.Each(s.Records, consent.GlobCheck)),
 	)
 }
 

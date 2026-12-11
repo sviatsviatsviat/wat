@@ -6,13 +6,14 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
+	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 var validName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// Validate builds the modules with build and a Config that enables every
-// module and check, and reports why they are not usable: a module that asks
+// Validate builds the modules with build and an empty Config, which leaves
+// every module at its defaults, and reports why they are not usable: a module that asks
 // the Config for an invalid name or for a name another module asked for, a
 // check with an invalid name, a name repeated in its module or the name of a
 // key the module's object reserves (enabled and hooks), or a hook that
@@ -21,12 +22,12 @@ var validName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 // key and a "module/check" argument. These are mistakes in
 // the modules compiled into wat, so a test of the compiled modules catches
 // them before a release; wat does not check them when it runs.
-func Validate(build func(setting.Config) *modules.Registry) error {
-	cfg := &namingConfig{}
+func Validate(build func(settings.Config) *modules.Registry) error {
+	cfg := &settingstest.Config{}
 	r := build(cfg)
 
-	seen := make(map[string]bool, len(cfg.names))
-	for _, name := range cfg.names {
+	seen := make(map[string]bool, len(cfg.Asked))
+	for _, name := range cfg.Asked {
 		if !validName.MatchString(name) {
 			return fmt.Errorf("module name %q is invalid: use lower-case letters, digits and single hyphens", name)
 		}

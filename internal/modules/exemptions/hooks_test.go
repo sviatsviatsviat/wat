@@ -14,7 +14,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
@@ -37,7 +36,7 @@ func TestPreToolRun(t *testing.T) {
 	withCite.Cite = cite
 	tests := []struct {
 		name     string
-		settings *settings
+		settings *hookSettings
 		event    pretool.Event
 		want     string
 	}{
@@ -86,7 +85,7 @@ func TestPreToolRun_errors(t *testing.T) {
 		t.Error("a pattern that does not compile: error = nil")
 	}
 	// A guard with nothing to look for reads nothing.
-	empty := &settings{Base: mainBranch}
+	empty := &hookSettings{Base: mainBranch}
 	if got, err := preToolRun(empty, failing)(context.Background(), consenttest.Env{}, write); got != nil || err != nil {
 		t.Errorf("empty settings: result = %+v, error = %v, want no opinion", got, err)
 	}
@@ -126,12 +125,12 @@ func TestStopRun_noOpinion(t *testing.T) {
 	changes := []branch.Change{{Path: watConfig, Old: enabledTrue, New: enabledFalse}}
 	tests := []struct {
 		name  string
-		s     *settings
+		s     *hookSettings
 		event stop.Event
 	}{
 		{name: "a stop that a hook already continued", s: newSettings(), event: stop.Event{Turn: &model.TurnEnd{StopHookActive: true}}},
 		{name: "a stop in a Cursor loop", s: newSettings(), event: stop.Event{Turn: &model.TurnEnd{LoopCount: 1}}},
-		{name: "settings with nothing to look for", s: &settings{Base: mainBranch}, event: stop.Event{Turn: &model.TurnEnd{}}},
+		{name: "settings with nothing to look for", s: &hookSettings{Base: mainBranch}, event: stop.Event{Turn: &model.TurnEnd{}}},
 	}
 	for _, tt := range tests {
 		newRun := func(newRepo func(string) consent.Repo) stop.Run { return stopRun(tt.s, newRepo) }
@@ -146,10 +145,9 @@ func TestStopRun_missingBaseIsAnError(t *testing.T) {
 }
 
 func TestRegister(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]string{"hooks": `{"code": ["src/a.ts"], "inline": ["@ts-ignore"]}`}}
-	r := hooktest.Registered(t, Register, settingtest.Config{moduleName: src}, moduleName)
-	if len(r.Checks()) != 0 || len(src.Errs) != 0 {
-		t.Fatalf("checks = %+v with errors %v, want no checks", r.Checks(), src.Errs)
+	r := hooktest.Registered(t, Register, `{"hooks": {"code": ["src/a.ts"], "inline": ["@ts-ignore"]}}`, moduleName)
+	if len(r.Checks()) != 0 {
+		t.Fatalf("checks = %+v, want no checks", r.Checks())
 	}
 	hooks := r.Hooks()
 	consenttest.AssertHooks(t, hooks)

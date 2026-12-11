@@ -1,10 +1,10 @@
-package setting_test
+package settings_test
 
 import (
 	"errors"
 	"slices"
 
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // sample is a settings struct with a scalar, an array of strings, an array of
@@ -29,10 +29,10 @@ func defaultSample() sample {
 // Validate has the rules of one key, of the elements and across keys.
 func (s sample) Validate() error {
 	return errors.Join(
-		setting.Field("max", setting.AtLeast(s.Max, 1)),
-		setting.Field("name", setting.OneOf(s.Name, "n", "m")),
-		setting.Elems("items", s.Items, func(i sampleItem) error {
-			return setting.Field("glob", setting.NotEmpty(i.Glob))
+		settings.Field("max", settings.AtLeast(s.Max, 1)),
+		settings.Field("name", settings.OneOf(s.Name, "n", "m")),
+		settings.Elems("items", s.Items, func(i sampleItem) error {
+			return settings.Field("glob", settings.NotEmpty(i.Glob))
 		}),
 		s.across(),
 	)

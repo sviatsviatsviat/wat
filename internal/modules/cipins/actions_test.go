@@ -9,7 +9,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const ciFile = ".github/workflows/ci.yml"
@@ -23,7 +22,7 @@ func unpinned(where, ref string) checksapi.Finding {
 }
 
 func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, settingtest.Config{}, "ci-pins")
+	r := hooktest.Registered(t, Register, "", "ci-pins")
 	checks := r.Checks()
 	if len(checks) != 1 || checks[0].Name != "ci-pins/actions" || len(r.Hooks()) != 0 {
 		t.Fatalf("checks = %+v, want one check named actions", checks)

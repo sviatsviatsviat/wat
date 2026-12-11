@@ -9,7 +9,8 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
+	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 // compiledModuleNames is the modules compiled into wat, in the order wat runs them.
@@ -22,10 +23,13 @@ func TestCompiledModules_valid(t *testing.T) {
 }
 
 func TestCompiledModules_aDisabledModuleRegistersChecksThatDoNothingAndNoHooks(t *testing.T) {
-	var asked []string
-	r := compiledModules(disabledConfig{asked: &asked})
-	if !slices.Equal(asked, compiledModuleNames) {
-		t.Fatalf("modules asked for their settings = %v, want every module, in order: %v", asked, compiledModuleNames)
+	cfg := &settingstest.Config{Modules: map[string]string{}}
+	for _, name := range compiledModuleNames {
+		cfg.Modules[name] = `{"enabled": false}`
+	}
+	r := compiledModules(cfg)
+	if !slices.Equal(cfg.Asked, compiledModuleNames) {
+		t.Fatalf("modules asked for their settings = %v, want every module, in order: %v", cfg.Asked, compiledModuleNames)
 	}
 	if len(r.Checks()) == 0 {
 		t.Fatal("a disabled module must still register its checks")
@@ -36,7 +40,7 @@ func TestCompiledModules_aDisabledModuleRegistersChecksThatDoNothingAndNoHooks(t
 		}
 	}
 	if len(r.Hooks()) != 0 {
-		t.Fatalf("modules %v registered %d hooks while disabled, want none", asked, len(r.Hooks()))
+		t.Fatalf("modules %v registered %d hooks while disabled, want none", cfg.Asked, len(r.Hooks()))
 	}
 }
 
@@ -102,7 +106,7 @@ func TestNewCLI_everyCommandLoadsTheProjectOnceAndVersionNone(t *testing.T) {
 	locate.Getenv = func(string) string { return root }
 	// Each load reads .wat.json and then registers the modules once.
 	loads := 0
-	load := loader{location: locate, build: func(cfg setting.Config) *modules.Registry { loads++; return compiledModules(cfg) }}
+	load := loader{location: locate, build: func(cfg settings.Config) *modules.Registry { loads++; return compiledModules(cfg) }}
 	if newCLI(load); loads != 0 {
 		t.Fatalf("newCLI loaded the project %d times, want it left to the commands", loads)
 	}

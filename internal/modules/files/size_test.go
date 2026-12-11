@@ -11,7 +11,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
+	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 const (
@@ -121,11 +121,11 @@ func TestSizeSettings_Validate(t *testing.T) {
 		want  sizeSettings
 		errs  []string
 	}{
-		{name: "defaults", want: sizeSettings{MaxKiB: defaultMaxKiB, Exempt: []string{}}},
+		{name: "defaults", want: sizeSettings{Enabled: true, MaxKiB: defaultMaxKiB, Exempt: []string{}}},
 		{
 			name:  "valid globs",
 			table: `{"max-kib": 1, "exempt": ["a/**/b", "*.lock", "[a-c]?.txt"]}`,
-			want:  sizeSettings{MaxKiB: 1, Exempt: []string{"a/**/b", lockGlob, "[a-c]?.txt"}},
+			want:  sizeSettings{Enabled: true, MaxKiB: 1, Exempt: []string{"a/**/b", lockGlob, "[a-c]?.txt"}},
 		},
 		{name: "zero limit", table: `{"max-kib": 0}`, errs: []string{"files.size.max-kib: must be at least 1"}},
 		{name: "negative limit", table: `{"max-kib": -4}`, errs: []string{"files.size.max-kib: must be at least 1"}},
@@ -133,7 +133,7 @@ func TestSizeSettings_Validate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := settingtest.Read("files.size", defaultSizeSettings(), tt.table)
+			got, err := settingstest.Read("files.size", defaultSizeSettings(), tt.table)
 			if len(tt.errs) == 0 {
 				if err != nil || !reflect.DeepEqual(got, tt.want) {
 					t.Fatalf("Read = %+v, %v, want %+v", got, err, tt.want)
@@ -159,11 +159,10 @@ func TestCheckSize_gitFails(t *testing.T) {
 }
 
 func TestRegister(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]string{"size": `{"max-kib": 1}`}}
-	r := hooktest.Registered(t, Register, settingtest.Config{moduleName: src}, moduleName)
+	r := hooktest.Registered(t, Register, `{"size": {"max-kib": 1}}`, moduleName)
 	checks := r.Checks()
-	if len(checks) != 1 || checks[0].Name != "files/size" || len(r.Hooks()) != 0 || len(src.Errs) != 0 {
-		t.Fatalf("checks = %+v, hooks = %v with errors %v, want the size check alone", checks, r.Hooks(), src.Errs)
+	if len(checks) != 1 || checks[0].Name != "files/size" || len(r.Hooks()) != 0 {
+		t.Fatalf("checks = %+v, hooks = %v, want the size check alone", checks, r.Hooks())
 	}
 	// The size check runs with the limit its table set.
 	big := "big.bin"

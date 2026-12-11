@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
+	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 // newGuardSettings returns the defaults of the hooks as the pointer the hooks run with.
@@ -19,7 +19,7 @@ func TestGuardSettings_defaults(t *testing.T) {
 	if s.Base != mainBranch || s.Cite != "" || !reflect.DeepEqual(s.Records, []string{"docs/decisions/*.md"}) {
 		t.Errorf("settings = %+v, want main, the docs/decisions records and no cite", s)
 	}
-	if _, err := settingtest.Read("decisions.hooks", defaultGuardSettings(), ""); err != nil {
+	if _, err := settingstest.Read("decisions.hooks", defaultGuardSettings(), ""); err != nil {
 		t.Errorf("Read of no table: %v", err)
 	}
 }
@@ -37,7 +37,7 @@ func TestGuardSettings_Validate(t *testing.T) {
 		{name: "every problem is reported", table: `{"base": "", "records": ["["]}`, wantErr: []string{"decisions.hooks.base: must not be empty", `decisions.hooks.records: bad glob "["`}},
 	}
 	for _, tt := range tests {
-		_, err := settingtest.Read("decisions.hooks", defaultGuardSettings(), tt.table)
+		_, err := settingstest.Read("decisions.hooks", defaultGuardSettings(), tt.table)
 		consenttest.AssertValidate(t, tt.name, err, tt.wantErr)
 	}
 }

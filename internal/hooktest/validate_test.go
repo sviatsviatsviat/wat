@@ -8,7 +8,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 const moduleNameError = "module name"
@@ -19,15 +18,13 @@ func targeting() hooktest.Targeting {
 	return hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}
 }
 
-// plain returns the Checks of a module whose Plain checks are named names.
-func plain(names ...string) func(setting.Source) []checksapi.Check {
-	return func(src setting.Source) []checksapi.Check {
-		var out []checksapi.Check
-		for _, n := range names {
-			out = append(out, checksapi.Plain(src, n, "", noRun))
-		}
-		return out
+// plain returns the Checks of a module named names.
+func plain(names ...string) []hooktest.Check {
+	var out []hooktest.Check
+	for _, n := range names {
+		out = append(out, hooktest.Check{Name: n, Run: noRun})
 	}
+	return out
 }
 
 func TestValidate(t *testing.T) {

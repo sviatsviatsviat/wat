@@ -5,14 +5,13 @@ import (
 	"slices"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
-
-// defaultMaxKiB is the default of the max-kib setting of the size check.
-const defaultMaxKiB = 512
 
 // sizeSettings are the settings of the size check.
 type sizeSettings struct {
+	// Enabled is whether the check runs, when its module is enabled.
+	Enabled bool `json:"enabled"`
 	// MaxKiB is the largest size, in KiB, of a regular file git tracks. It is
 	// at least 1.
 	MaxKiB int64 `json:"max-kib"`
@@ -21,17 +20,11 @@ type sizeSettings struct {
 	Exempt []string `json:"exempt"`
 }
 
-// defaultSizeSettings returns the settings of a repository that configures
-// nothing: the default limit and no exemption.
-func defaultSizeSettings() sizeSettings {
-	return sizeSettings{MaxKiB: defaultMaxKiB, Exempt: []string{}}
-}
-
 // Validate rejects a limit below 1 KiB and a bad glob.
 func (s sizeSettings) Validate() error {
 	return errors.Join(
-		setting.Field("max-kib", setting.AtLeast(s.MaxKiB, 1)),
-		setting.Field("exempt", setting.Each(s.Exempt, consent.GlobCheck)),
+		settings.Field("max-kib", settings.AtLeast(s.MaxKiB, 1)),
+		settings.Field("exempt", settings.Each(s.Exempt, consent.GlobCheck)),
 	)
 }
 

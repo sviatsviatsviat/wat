@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // configEntry is one element of the config setting: a file that configures
@@ -28,12 +28,12 @@ type configEntry struct {
 func (e configEntry) validate() error {
 	var compare error
 	if e.Compare != "" {
-		compare = setting.OneOf(e.Compare, compareQuoted, compareLines)
+		compare = settings.OneOf(e.Compare, compareQuoted, compareLines)
 	}
 	return errors.Join(
-		setting.Field("glob", setting.NotEmpty(e.Glob)),
-		setting.Field("glob", consent.GlobCheck(e.Glob)),
-		setting.Field("compare", compare),
-		setting.Field("protect", consent.PatternCheck(e.Protect)),
+		settings.Field("glob", settings.NotEmpty(e.Glob)),
+		settings.Field("glob", consent.GlobCheck(e.Glob)),
+		settings.Field("compare", compare),
+		settings.Field("protect", consent.PatternCheck(e.Protect)),
 	)
 }

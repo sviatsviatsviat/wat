@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
+	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 const (
@@ -30,7 +30,7 @@ func TestRecordsSettings_Validate(t *testing.T) {
 		"./":               notSub,
 		"docs/decisions/.": "",
 	} {
-		_, err := settingtest.Read("decisions.records", defaultRecordsSettings(), fmt.Sprintf(`{"dir": %q}`, dir))
+		_, err := settingstest.Read("decisions.records", defaultRecordsSettings(), fmt.Sprintf(`{"dir": %q}`, dir))
 		switch {
 		case want == "" && err != nil:
 			t.Errorf("dir %q: Read = %v, want nil", dir, err)
@@ -49,7 +49,7 @@ func TestRecordsSettings_dir(t *testing.T) {
 }
 
 func TestRecordsSettings_Validate_defaults(t *testing.T) {
-	if s, err := settingtest.Read("decisions.records", defaultRecordsSettings(), ""); err != nil || s.Dir != defaultDir {
+	if s, err := settingstest.Read("decisions.records", defaultRecordsSettings(), ""); err != nil || s.Dir != defaultDir {
 		t.Errorf("Read of no table = %+v, %v, want the default dir", s, err)
 	}
 }

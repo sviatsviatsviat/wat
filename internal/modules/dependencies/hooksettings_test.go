@@ -4,12 +4,12 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
+	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 func TestSettings_defaultsAreEmpty(t *testing.T) {
-	defaults := defaultSettings()
-	if _, err := settingtest.Read("dependencies.hooks", defaultSettings(), ""); err != nil {
+	defaults := defaultHookSettings()
+	if _, err := settingstest.Read("dependencies.hooks", defaultHookSettings(), ""); err != nil {
 		t.Fatalf("Read of no table: %v", err)
 	}
 	if defaults.Cite != "" || len(defaults.Commands) != 0 || len(defaults.Manifest) != 0 {
@@ -38,7 +38,7 @@ func TestSettings_Validate(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		_, err := settingtest.Read("dependencies.hooks", defaultSettings(), tt.table)
+		_, err := settingstest.Read("dependencies.hooks", defaultHookSettings(), tt.table)
 		consenttest.AssertValidate(t, tt.name, err, tt.wantErr)
 	}
 }

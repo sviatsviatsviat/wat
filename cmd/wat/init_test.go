@@ -1,16 +1,13 @@
 package main
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 )
 
 const (
@@ -34,13 +31,7 @@ const (
 )
 
 func testInitCLI(dir string) *cli {
-	noop := func(context.Context, *checksapi.Repo) error { return nil }
-	return fixtureCLI(dir, hooktest.Build(hooktest.Agents(), hooktest.Module{Name: demoModuleName, Checks: func(src setting.Source) []checksapi.Check {
-		return []checksapi.Check{
-			checksapi.Plain(src, "one", "first", noop),
-			checksapi.New(src, "sized", "second", sizedOptions{KiB: 5}, func(context.Context, *checksapi.Repo, sizedOptions) error { return nil }),
-		}
-	}}))
+	return fixtureCLI(dir, buildDemo)
 }
 
 func writeConfigFile(t *testing.T, dir, content string) string {

@@ -11,7 +11,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
+	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 const (
@@ -259,15 +259,15 @@ func TestFormatSettings_Validate(t *testing.T) {
 		want  formatSettings
 		err   string
 	}{
-		{name: "defaults", want: formatSettings{VersionSource: sourceNone}},
-		{name: "package-json", table: `{"version-source": "package-json", "v-prefix": true}`, want: formatSettings{VersionSource: sourcePackageJSON, VPrefix: true}},
-		{name: "git-tags", table: `{"version-source": "git-tags"}`, want: formatSettings{VersionSource: sourceGitTags}},
+		{name: "defaults", want: formatSettings{Enabled: true, VersionSource: sourceNone}},
+		{name: "package-json", table: `{"version-source": "package-json", "v-prefix": true}`, want: formatSettings{Enabled: true, VersionSource: sourcePackageJSON, VPrefix: true}},
+		{name: "git-tags", table: `{"version-source": "git-tags"}`, want: formatSettings{Enabled: true, VersionSource: sourceGitTags}},
 		{name: "empty", table: `{"version-source": ""}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not ""`},
 		{name: "unknown", table: `{"version-source": "npm"}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not "npm"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := settingtest.Read("changelog.format", defaultFormatSettings(), tt.table)
+			got, err := settingstest.Read("changelog.format", defaultFormatSettings(), tt.table)
 			switch {
 			case tt.err == "" && (err != nil || got != tt.want):
 				t.Fatalf("Read = %+v, %v, want %+v", got, err, tt.want)
@@ -297,11 +297,10 @@ func TestCompareVersions(t *testing.T) {
 }
 
 func TestRegister(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]string{"format": `{"v-prefix": true}`}}
-	r := hooktest.Registered(t, Register, settingtest.Config{moduleName: src}, moduleName)
+	r := hooktest.Registered(t, Register, `{"format": {"v-prefix": true}}`, moduleName)
 	checks := r.Checks()
-	if len(checks) != 1 || checks[0].Name != "changelog/format" || len(r.Hooks()) != 0 || len(src.Errs) != 0 {
-		t.Fatalf("checks = %+v, hooks = %v with errors %v, want the format check alone", checks, r.Hooks(), src.Errs)
+	if len(checks) != 1 || checks[0].Name != "changelog/format" || len(r.Hooks()) != 0 {
+		t.Fatalf("checks = %+v, hooks = %v, want the format check alone", checks, r.Hooks())
 	}
 	// The format check runs with the v prefix its table set.
 	repo := formatRepo(lines([]string{unreleasedHeading}, release("1.0.0")), "", nil)

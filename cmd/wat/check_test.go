@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
@@ -20,14 +19,12 @@ const (
 // The check behavior is covered in the checkrun package; these tests cover
 // what the command layer adds: flag parsing, help and the exit-code mapping.
 func TestRunCheck_exitCodes(t *testing.T) {
-	mods := []hooktest.Module{{Name: demoModuleName, Checks: func(src setting.Source) []checksapi.Check {
-		return []checksapi.Check{
-			checksapi.Plain(src, "clean", "", func(context.Context, *checksapi.Repo) error { return nil }),
-			checksapi.Plain(src, "dirty", "", func(_ context.Context, repo *checksapi.Repo) error {
-				repo.Fail("x.md:2", "broken")
-				return nil
-			}),
-		}
+	mods := []hooktest.Module{{Name: demoModuleName, Checks: []hooktest.Check{
+		{Name: "clean", Run: func(context.Context, *checksapi.Repo) error { return nil }},
+		{Name: "dirty", Run: func(_ context.Context, repo *checksapi.Repo) error {
+			repo.Fail("x.md:2", "broken")
+			return nil
+		}},
 	}}}
 
 	for _, tt := range runCheckExitCodesCases {
@@ -81,9 +78,9 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 	},
 	{
 		name:       "invalid configuration",
-		config:     `{"demo": {"nope": {"enabled": true}}}`,
+		config:     `{"nope": {}}`,
 		wantCode:   exitRuntimeFailure,
-		wantStderr: `module "demo" has no check "nope"`,
+		wantStderr: `no module named "nope"`,
 	},
 	{
 		name:       unknownFlag,

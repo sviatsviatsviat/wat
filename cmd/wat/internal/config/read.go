@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // Read decodes root/.wat.json once. A missing file reads as {}, so every module
@@ -30,11 +31,11 @@ func Read(root string) (*File, error) {
 		return nil, fmt.Errorf("%s: %w", project.FileName, err)
 	}
 	if whole.Kind() != '{' {
-		return nil, fmt.Errorf("%s: want an object, got %s", project.FileName, describe(whole))
+		return nil, fmt.Errorf("%s: want an object, got %s", project.FileName, settings.DescribeKind(whole.Kind()))
 	}
-	var modules map[string]jsontext.Value
-	if err := json.Unmarshal(whole, &modules); err != nil {
+	var raw map[string]jsontext.Value
+	if err := json.Unmarshal(whole, &raw); err != nil {
 		return nil, fmt.Errorf("%s: %w", project.FileName, err)
 	}
-	return &File{modules: modules, sources: map[string]*fileSource{}}, nil
+	return &File{raw: raw}, nil
 }

@@ -14,7 +14,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 // valid is a decision record that satisfies every rule of the check.
@@ -154,19 +153,12 @@ func wantProblems(t *testing.T, got, want []string) {
 }
 
 func TestRegister(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]string{
-		"records": `{"dir": "adr/"}`,
-		"hooks":   `{"records": []}`,
-	}}
-	r := hooktest.Registered(t, Register, settingtest.Config{moduleName: src}, moduleName)
+	r := hooktest.Registered(t, Register, `{"records": {"dir": "adr/"}, "hooks": {"records": []}}`, moduleName)
 	checks := r.Checks()
 	if len(checks) != 1 || checks[0].Name != "decisions/records" {
 		t.Fatalf("checks = %+v, want one valid check named records", checks)
 	}
 	consenttest.AssertHooks(t, r.Hooks())
-	if len(src.Errs) != 0 {
-		t.Fatalf("binding the module's tables: %v", src.Errs)
-	}
 	// The check runs with the dir its table set, so it judges a file in adr.
 	misnamed := "adr/x.md"
 	repo := checksapi.NewRepo("/r", moduleName+"/"+nameRecords)

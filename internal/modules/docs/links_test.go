@@ -11,13 +11,11 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
-	moduleName = "docs"
-	checkName  = "links"
-	docFile    = "docs/doc.md"
+	checkName = "links"
+	docFile   = "docs/doc.md"
 )
 
 // finding is a finding of the links check in docFile at line.
@@ -105,7 +103,7 @@ func TestCheckLinks_gitFails(t *testing.T) {
 }
 
 func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, settingtest.Config{}, moduleName)
+	r := hooktest.Registered(t, Register, "", moduleName)
 	if checks := r.Checks(); len(checks) != 1 || checks[0].Name != "docs/links" || len(r.Hooks()) != 0 {
 		t.Fatalf("checks = %+v and %d hooks, want one check named links and no hooks", checks, len(r.Hooks()))
 	}

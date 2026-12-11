@@ -1,54 +1,57 @@
 package config
 
 import (
+	"bytes"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // File holds the module objects read from a repository's .wat.json and the
-// settings the modules bound while they registered. It is the setting.Config
-// of the project.
+// settings the modules merged them into while they registered. It is the
+// settings.Config of the project.
 type File struct {
-	// modules holds the raw object of each top-level key of the file.
-	modules map[string]jsontext.Value
-	// sources holds the Source of each module that asked for one, by name;
-	// order lists them in the order they asked.
-	sources map[string]*fileSource
-	order   []*fileSource
+	// raw holds the raw object of each top-level key of the file.
+	raw map[string]jsontext.Value
+	// asked lists the modules that called Module, in order.
+	asked []asked
+	// errs holds each problem that decoding the modules reported, in order.
+	errs []error
 }
 
-// Module returns the Source of the module named name, which reads the module's
-// object of the file, or the defaults when the file omits it, and records that
-// the module asked for it. A module that asks twice gets the first Source.
-func (f *File) Module(name string, on bool) setting.Source {
-	if src, ok := f.sources[name]; ok {
-		return src
+// Module merges the module's object of the file, or nothing when the file
+// omits it, over s with settings.Decode, and records the call. The problems
+// are recorded, each on its own, for Validate.
+func (f *File) Module(name string, s any) {
+	f.asked = append(f.asked, asked{name: name, s: s})
+	err := settings.Decode(name, f.raw[name], s)
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		f.errs = append(f.errs, joined.Unwrap()...)
+	} else if err != nil {
+		f.errs = append(f.errs, err)
 	}
-	src := newFileSource(name, on, f.modules[name])
-	f.sources[name] = src
-	f.order = append(f.order, src)
-	return src
 }
 
 // Validate returns every problem of the file, one per line and in sorted
-// order, each prefixed with the file name: the keys that name no module, and
-// for each module that registered its own problems (see fileSource.problems).
-// Call it after registration and before execution.
+// order, each prefixed with the file name: the top-level keys that no module
+// asked for, and the problems of decoding the modules. Call it after
+// registration and before execution.
 func (f *File) Validate() error {
 	var problems []string
-	for _, name := range slices.Sorted(maps.Keys(f.modules)) {
-		if _, ok := f.sources[name]; !ok {
+	for _, name := range slices.Sorted(maps.Keys(f.raw)) {
+		if !slices.ContainsFunc(f.asked, func(a asked) bool { return a.name == name }) {
 			problems = append(problems, fmt.Sprintf("no module named %q", name))
 		}
 	}
-	for _, src := range f.order {
-		problems = append(problems, src.problems()...)
+	for _, err := range f.errs {
+		problems = append(problems, err.Error())
 	}
 	slices.Sort(problems)
 	errs := make([]error, len(problems))
@@ -59,26 +62,28 @@ func (f *File) Validate() error {
 }
 
 // Encode returns the effective configuration of the modules that registered:
-// the file merged over the defaults, as JSON that Read reads back to the same
+// the settings of each, in the order they asked, as JSON indented by two
+// spaces that ends with a newline, which Read reads back to the same
 // settings. Call it only after Validate found no problem.
 func (f *File) Encode() ([]byte, error) {
-	return encode(f.order)
-}
-
-// newFileSource returns the fileSource of the module named name, whose object
-// in the file is raw, nil when the file omits it. The module is enabled when
-// the object says so, and otherwise when on is true. An object that is not
-// one is a problem, and the module then has its defaults.
-func newFileSource(name string, on bool, raw jsontext.Value) *fileSource {
-	f := &fileSource{name: name, enabled: on}
-	if raw == nil {
-		return f
+	var buf bytes.Buffer
+	buf.WriteByte('{')
+	for i, a := range f.asked {
+		raw, err := json.Marshal(a.s)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", a.name, err)
+		}
+		if i > 0 {
+			buf.WriteByte(',')
+		}
+		fmt.Fprintf(&buf, "%s:%s", strconv.Quote(a.name), raw)
 	}
-	if f.members = f.object(name, raw); f.members == nil {
-		return f
+	buf.WriteByte('}')
+	out := jsontext.Value(buf.Bytes())
+	// Indent also rejects text that is not JSON, such as a name that
+	// strconv.Quote escaped the Go way.
+	if err := out.Indent(jsontext.WithIndent("  ")); err != nil {
+		return nil, err
 	}
-	if b, present := f.members[enabledKey]; present {
-		f.enabled = f.boolean(fmt.Sprintf("%s.%s", name, enabledKey), b, on)
-	}
-	return f
+	return append(out, '\n'), nil
 }

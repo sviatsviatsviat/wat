@@ -22,7 +22,7 @@ var jsKeys = []string{"dependencies", "devDependencies", "peerDependencies", "op
 // newTestRule returns the rule of the JavaScript and Go examples.
 func newTestRule(t *testing.T) *rule {
 	t.Helper()
-	r, err := newRule(&settings{
+	r, err := newRule(&hookSettings{
 		Commands: []string{npmAdd, pkgSet, goGet},
 		Manifest: []manifestEntry{
 			{Glob: packageJSON, JSONKeys: jsKeys},
@@ -153,7 +153,7 @@ func TestManifest_names_sortsAndDeduplicates(t *testing.T) {
 }
 
 func TestNewRule_rejectsAPatternThatSkippedValidate(t *testing.T) {
-	for _, s := range []*settings{
+	for _, s := range []*hookSettings{
 		{Commands: []string{"("}},
 		{Manifest: []manifestEntry{{Glob: goModFile, Line: "("}}},
 	} {

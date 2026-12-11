@@ -4,28 +4,31 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// Register adds the module's hook, which is enabled by default, to r.
-func Register(r *modules.Registry) {
-	modules.WithHookSettings(r, moduleName, true, defaultSettings(), guardOf(r))
-}
-
-// guardOf returns the function that adds the module's hook to r once its
-// settings are read.
-func guardOf(r *modules.Registry) func(setting.Source, *settings) {
-	return func(src setting.Source, s *settings) {
-		r.AddHook(src, pretool.Hook{Run: preToolRun(s, consent.ReadFile)})
+// Register adds the module's hook to r, with the settings that cfg holds for
+// the module, enabled by default.
+func Register(r *modules.Registry, cfg settings.Config) {
+	s := defaultSettings()
+	cfg.Module(moduleName, &s)
+	if s.Enabled {
+		r.AddHook(moduleName, pretool.Hook{Run: preToolRun(&s.Hooks, consent.ReadFile)})
 	}
 }
 
 // moduleName names the module: its key in .wat.json.
 const moduleName = "dependencies"
 
-// defaultSettings returns the settings of a repository that configures
+// defaultHookSettings returns the settings of a repository that configures
 // nothing: the lists are empty, so the guard has no opinion until a repository
 // names its commands and manifests.
-func defaultSettings() settings {
-	return settings{Commands: []string{}, Manifest: []manifestEntry{}}
+func defaultHookSettings() hookSettings {
+	return hookSettings{Commands: []string{}, Manifest: []manifestEntry{}}
+}
+
+// defaultSettings returns the settings of a repository that configures
+// nothing: the module is enabled.
+func defaultSettings() moduleSettings {
+	return moduleSettings{Enabled: true, Hooks: defaultHookSettings()}
 }

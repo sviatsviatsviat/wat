@@ -1,4 +1,4 @@
-package setting
+package settings
 
 import (
 	"errors"
@@ -66,7 +66,7 @@ func Elems[T any](key string, vs []T, check func(T) error) error {
 // err joins is reported on its own, as "key: <message>", and one that Field
 // already named a key of its own with is reported at "key.<that key>". It
 // returns nil for a nil err. A settings struct's Validate names its keys with
-// it, and the Source then names the table.
+// it, and Decode, through Config.Module, then names the module.
 func Field(key string, err error) error {
 	if err == nil {
 		return nil

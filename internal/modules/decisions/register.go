@@ -13,20 +13,25 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// Register adds the module's check and hooks, which are enabled by default, to r.
-func Register(r *modules.Registry) {
+// Register adds the module's check and hooks to r, with the settings that cfg
+// holds for the module, enabled by default.
+func Register(r *modules.Registry, cfg settings.Config) {
+	s := defaultSettings()
+	cfg.Module(moduleName, &s)
 	recordsSummary := "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code."
-	modules.WithHookSettings(r, moduleName, true, defaultGuardSettings(), func(src setting.Source, s *guardSettings) {
-		r.AddCheck(checksapi.New(src, "records", recordsSummary, defaultRecordsSettings(), checkRecords))
-
-		r.AddHook(src, pretool.Hook{Run: preToolRun(s, existsOnBase, onDisk)})
-		onStop, onSubagentStop := consent.StopHooks(stopRun(s, consent.Git))
-		r.AddHook(src, onStop)
-		r.AddHook(src, onSubagentStop)
-	})
+	r.AddCheck(checksapi.New(moduleName, "records", recordsSummary, s.Enabled && s.Records.Enabled, func(ctx context.Context, repo *checksapi.Repo) error {
+		return checkRecords(ctx, repo, s.Records)
+	}))
+	if !s.Enabled {
+		return
+	}
+	r.AddHook(moduleName, pretool.Hook{Run: preToolRun(&s.Hooks, existsOnBase, onDisk)})
+	onStop, onSubagentStop := consent.StopHooks(stopRun(&s.Hooks, consent.Git))
+	r.AddHook(moduleName, onStop)
+	r.AddHook(moduleName, onSubagentStop)
 }
 
 // stopRun returns the Run of the Stop and SubagentStop hooks: before an agent
@@ -79,18 +84,5 @@ type existsFunc func(ctx context.Context, root, base, rel string) (bool, error)
 // path rel below root.
 type onDiskFunc func(root, rel string) bool
 
-// defaultGuardSettings returns the settings of a repository that configures
-// nothing: the guard of the records of docs/decisions that the main branch
-// holds.
-func defaultGuardSettings() guardSettings {
-	return guardSettings{Base: "main", Records: []string{defaultDir + "/*.md"}}
-}
-
 // defaultDir is the default of the dir setting of the records check.
 const defaultDir = "docs/decisions"
-
-// defaultRecordsSettings returns the settings of a repository that configures
-// nothing: the records are in docs/decisions.
-func defaultRecordsSettings() recordsSettings {
-	return recordsSettings{Dir: defaultDir}
-}
