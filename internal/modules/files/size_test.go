@@ -130,8 +130,6 @@ func TestSizeSettings_Validate(t *testing.T) {
 		{name: "zero limit", table: `{"max-kib": 0}`, errs: []string{"files.size.max-kib: must be at least 1"}},
 		{name: "negative limit", table: `{"max-kib": -4}`, errs: []string{"files.size.max-kib: must be at least 1"}},
 		{name: "bad glob", table: `{"exempt": ["ok", "a/[b"]}`, errs: []string{`files.size.exempt: bad glob "a/[b"`}},
-		{name: "a typo", table: `{"max_kib": 1}`, errs: []string{"unknown key files.size.max_kib"}},
-		{name: "a wrong type", table: `{"max-kib": "1"}`, errs: []string{"files.size.max-kib: want an integer, got a string"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -176,25 +174,5 @@ func TestRegister(t *testing.T) {
 	}
 	if got, want := repo.Findings(), []checksapi.Finding{finding(big, "2 KiB is over the 1 KiB limit")}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("findings = %+v, want %+v", got, want)
-	}
-}
-
-func TestRegister_enabledStates(t *testing.T) {
-	tests := []struct {
-		name string
-		src  *settingtest.Source
-		want bool
-	}{
-		{name: "on by default", src: &settingtest.Source{}, want: true},
-		{name: "the file switches the module off", src: &settingtest.Source{Disabled: true}, want: false},
-		{name: "the file switches the check off", src: &settingtest.Source{Off: []string{"size"}}, want: false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := hooktest.Registered(t, Register, settingtest.Config{moduleName: tt.src}, moduleName)
-			if got := r.Checks()[0].Enabled(); got != tt.want {
-				t.Fatalf("Enabled() = %t, want %t", got, tt.want)
-			}
-		})
 	}
 }

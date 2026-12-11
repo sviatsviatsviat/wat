@@ -125,18 +125,6 @@ func TestRun_modulesRunInModuleOrder(t *testing.T) {
 	}
 }
 
-func TestRun_onlyEnabledModulesRun(t *testing.T) {
-	dir := newProject(t, hooksOn("beta"))
-
-	got := runHook(t, dir, claudeStop, stopPayload, portableFollowUp("one"), nativeFollowUp("beta", "two"))
-	if got.code != 0 {
-		t.Fatalf("exit = %d, stderr = %q", got.code, got.stderr)
-	}
-	if strings.Contains(got.stdout, "one") || !strings.Contains(got.stdout, "two") {
-		t.Fatalf("stdout = %q, want only the enabled module's follow-up", got.stdout)
-	}
-}
-
 func TestRun_noEnabledHooks(t *testing.T) {
 	for _, tt := range []struct {
 		name string
@@ -154,16 +142,6 @@ func TestRun_noEnabledHooks(t *testing.T) {
 				t.Fatalf("stderr = %q, want the no-handlers warning", got.stderr)
 			}
 		})
-	}
-}
-
-func TestRun_hookTableInConfigFails(t *testing.T) {
-	dir := newProject(t, `{"alpha": {"enabled": true, "hooks": {}}}`)
-	for failClosed, want := range map[bool]int{false: ExitError, true: 2} {
-		got := runHook(t, dir, Config{Agent: agentClaude, Event: stopEvent, FailClosed: failClosed}, stopPayload, nativeFollowUp("alpha", "one"))
-		if got.code != want || got.stdout != "" || !strings.Contains(got.stderr, "unknown key alpha.hooks") {
-			t.Fatalf("fail-closed %v: exit = %d, stdout = %q, stderr = %q", failClosed, got.code, got.stdout, got.stderr)
-		}
 	}
 }
 

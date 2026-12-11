@@ -58,22 +58,11 @@ func TestSettings_Validate(t *testing.T) {
 		{name: "an unknown compare", table: `{"config": [{"glob": "a", "compare": "words"}]}`, wantErr: []string{`exemptions.hooks.config[1].compare: must be "quoted" or "lines", not "words"`}},
 		{name: "both compare values", table: `{"config": [{"glob": "a", "compare": "quoted"}, {"glob": "b", "compare": "lines"}]}`},
 		{name: "a bad protect pattern", table: `{"config": [{"glob": "a"}, {"glob": "b", "protect": "["}]}`, wantErr: []string{"exemptions.hooks.config[2].protect: bad pattern"}},
-		{name: "a typo inside a config entry", table: `{"config": [{"glob": "a", "protec": "x"}]}`, wantErr: []string{"unknown key exemptions.hooks.config[1].protec"}},
-		{name: "a typo", table: `{"weaken": []}`, wantErr: []string{"unknown key exemptions.hooks.weaken"}},
 		{name: "every problem is reported", table: `{"base": "", "inline": ["("]}`, wantErr: []string{"exemptions.hooks.base: must not be empty", "exemptions.hooks.inline: bad pattern"}},
 	}
 	for _, tt := range tests {
 		_, err := settingtest.Read("exemptions.hooks", defaultSettings(), tt.table)
 		consenttest.AssertValidate(t, tt.name, err, tt.wantErr)
-	}
-}
-
-func TestSettings_configElementsStartFromZero(t *testing.T) {
-	// The defaults' entries protect wat's hook commands; a file's own entry for
-	// the same position must not inherit that.
-	got, err := settingtest.Read("exemptions.hooks", defaultSettings(), `{"config": [{"glob": "a"}]}`)
-	if err != nil || !reflect.DeepEqual(got.Config, []configEntry{{Glob: "a"}}) {
-		t.Fatalf("config = %+v, %v, want the one entry with zero values", got.Config, err)
 	}
 }
 

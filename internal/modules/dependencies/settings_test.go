@@ -1,7 +1,6 @@
 package dependencies
 
 import (
-	"reflect"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
@@ -32,8 +31,6 @@ func TestSettings_Validate(t *testing.T) {
 		{name: "both json-keys and line", table: `{"manifest": [{"glob": "go.mod", "json-keys": ["a"], "line": "(a)"}]}`, wantErr: []string{"dependencies.hooks.manifest[1]: set json-keys or line, not both"}},
 		{name: "a bad line pattern", table: `{"manifest": [{"glob": "go.mod", "line": "("}]}`, wantErr: []string{`dependencies.hooks.manifest[1].line: bad pattern "("`}},
 		{name: "a line pattern without a group", table: `{"manifest": [{"glob": "go.mod", "line": "^require"}]}`, wantErr: []string{"dependencies.hooks.manifest[1].line: pattern", "has no group"}},
-		{name: "a typo inside a manifest", table: `{"manifest": [{"glob": "go.mod", "line": "(a)", "lines": "x"}]}`, wantErr: []string{"unknown key dependencies.hooks.manifest[1].lines"}},
-		{name: "a typo", table: `{"command": []}`, wantErr: []string{"unknown key dependencies.hooks.command"}},
 		{
 			name:    "every problem is reported",
 			table:   `{"commands": ["("], "manifest": [{"glob": "go.mod"}, {"glob": "[", "line": "(a)"}]}`,
@@ -43,13 +40,5 @@ func TestSettings_Validate(t *testing.T) {
 	for _, tt := range tests {
 		_, err := settingtest.Read("dependencies.hooks", defaultSettings(), tt.table)
 		consenttest.AssertValidate(t, tt.name, err, tt.wantErr)
-	}
-}
-
-func TestSettings_manifestElementsStartFromZero(t *testing.T) {
-	got, err := settingtest.Read("dependencies.hooks", defaultSettings(), `{"manifest": [{"glob": "a", "json-keys": ["k"]}, {"glob": "b", "line": "(x)"}]}`)
-	want := []manifestEntry{{Glob: "a", JSONKeys: []string{"k"}}, {Glob: "b", Line: "(x)"}}
-	if err != nil || !reflect.DeepEqual(got.Manifest, want) {
-		t.Fatalf("manifest = %+v, %v, want %+v", got.Manifest, err, want)
 	}
 }

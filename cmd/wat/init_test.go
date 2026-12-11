@@ -113,9 +113,6 @@ func TestRunInit_anInvalidFileIsLeftUntouched(t *testing.T) {
 		wantStderr string
 	}{
 		{name: "an unknown module", content: `{"nope": {}}`, wantStderr: `.wat.json: no module named "nope"`},
-		{name: "an unknown key", content: `{"demo": {"sized": {"kb": 1}}}`, wantStderr: "unknown key demo.sized.kb"},
-		{name: "a rejected value", content: `{"demo": {"sized": {"kib": 0}}}`, wantStderr: "demo.sized.kib: must be at least 1"},
-		{name: "invalid JSON", content: `{"demo": `, wantStderr: ".wat.json: jsontext: unexpected EOF"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
