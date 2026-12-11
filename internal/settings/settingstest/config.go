@@ -13,14 +13,14 @@ import (
 type Config struct {
 	// Modules holds the JSON object of each module, by name. Nil holds none.
 	Modules map[string]string
-	// Asked lists the name of each call of Module, in order, repeats included.
+	// Asked lists the name of each call of BindSettings, in order, repeats included.
 	Asked []string
 	// Errs collects every problem that a decode reported, in order.
 	Errs []error
 }
 
-// Module appends name to Asked and merges the object of name over s.
-func (c *Config) Module(name string, s any) {
+// BindSettings appends name to Asked and merges the object of name over s.
+func (c *Config) BindSettings(name string, s any) {
 	c.Asked = append(c.Asked, name)
 	if err := settings.Decode(name, jsontext.Value(c.Modules[name]), s); err != nil {
 		c.Errs = append(c.Errs, err)

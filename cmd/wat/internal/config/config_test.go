@@ -30,8 +30,8 @@ func registered(t *testing.T, config string) (*File, sample, sample) {
 		t.Fatal(err)
 	}
 	a, b := defaultSample(), defaultSample()
-	file.Module("a", &a)
-	file.Module("b", &b)
+	file.BindSettings("a", &a)
+	file.BindSettings("b", &b)
 	return file, a, b
 }
 

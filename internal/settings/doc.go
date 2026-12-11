@@ -30,7 +30,7 @@
 // and then the check's settings, or Switch for a check without settings, and
 // last a hooks field when the module has hook settings. A module-level
 // Validate calls the Validate of the nested structs with Field. The module
-// passes a pointer to a value holding the defaults to Config.Module, which
+// passes a pointer to a value holding the defaults to Config.BindSettings, which
 // merges the file over it with Decode, which is also what a test of a
 // settings struct calls through the settingstest package.
 package settings

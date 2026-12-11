@@ -18,7 +18,7 @@ type moduleSettings struct {
 // the module, enabled by default.
 func Register(r *modules.Registry, cfg settings.Config) {
 	s := moduleSettings{Enabled: true, Actions: settings.Switch{Enabled: true}}
-	cfg.Module(moduleName, &s)
+	cfg.BindSettings(moduleName, &s)
 	r.AddCheck(checksapi.New(moduleName, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", s.Enabled && s.Actions.Enabled, checkActions))
 }
 

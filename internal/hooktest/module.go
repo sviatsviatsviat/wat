@@ -26,7 +26,7 @@ type Module struct {
 // set: its checks and, when the configuration enables the module, its hooks.
 func (m Module) Register(r *modules.Registry, cfg settings.Config) {
 	s := moduleSettings{Enabled: !m.Off}
-	cfg.Module(m.Name, &s)
+	cfg.BindSettings(m.Name, &s)
 	for _, c := range m.Checks {
 		on := s.Enabled
 		if sw, ok := s.Checks[c.Name]; ok {

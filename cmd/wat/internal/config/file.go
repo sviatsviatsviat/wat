@@ -20,16 +20,16 @@ import (
 type File struct {
 	// raw holds the raw object of each top-level key of the file.
 	raw map[string]jsontext.Value
-	// asked lists the modules that called Module, in order.
+	// asked lists the modules that called BindSettings, in order.
 	asked []asked
 	// errs holds each problem that decoding the modules reported, in order.
 	errs []error
 }
 
-// Module merges the module's object of the file, or nothing when the file
+// BindSettings merges the module's object of the file, or nothing when the file
 // omits it, over s with settings.Decode, and records the call. The problems
 // are recorded, each on its own, for Validate.
-func (f *File) Module(name string, s any) {
+func (f *File) BindSettings(name string, s any) {
 	f.asked = append(f.asked, asked{name: name, s: s})
 	err := settings.Decode(name, f.raw[name], s)
 	if joined, ok := err.(interface{ Unwrap() []error }); ok {
