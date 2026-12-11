@@ -65,7 +65,7 @@ func TestWatInit_leavesAnInvalidFileUntouched(t *testing.T) {
 	dir := hooktest.Project(t, invalid)
 
 	stdout, stderr, code := runWat(t, binary, dir, "init")
-	if code != 3 || stdout != "" || !strings.Contains(stderr, "unknown key files.size.maxkib") {
+	if code != 3 || stdout != "" || !strings.Contains(stderr, `unknown object member name "maxkib" within "/size"`) {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 3 naming the key", code, stdout, stderr)
 	}
 	got, err := os.ReadFile(filepath.Join(dir, ".wat.json"))
