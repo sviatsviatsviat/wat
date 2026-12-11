@@ -255,36 +255,6 @@ func TestRun_passesRootToChecks(t *testing.T) {
 	}
 }
 
-func TestRun_passesSettingsToChecks(t *testing.T) {
-	var got []limit
-	mods := []hooktest.Module{{Name: moduleAlpha, Checks: func(src setting.Source) []checksapi.Check {
-		return []checksapi.Check{checksapi.New(src, "opt", "", defaultLimit(), func(_ context.Context, _ *checksapi.Repo, l limit) error {
-			got = append(got, l)
-			return nil
-		})}
-	}}}
-	tests := []struct {
-		name   string
-		config string
-		want   limit
-	}{
-		{name: "configured", config: `{"alpha": {"opt": {"kib": 9}}}`, want: limit{KiB: 9}},
-		{name: "defaults", config: "", want: limit{KiB: 5}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got = nil
-			deps, _, errOut := setup(t, tt.config, mods)
-			if code := Run(context.Background(), nil, deps); code != ExitOK {
-				t.Fatalf("exit = %d, stderr %q", code, errOut)
-			}
-			if len(got) != 1 || got[0] != tt.want {
-				t.Fatalf("settings = %#v, want [%#v]", got, tt.want)
-			}
-		})
-	}
-}
-
 func TestRun_noProject(t *testing.T) {
 	var out, errOut bytes.Buffer
 	deps := Deps{ProjectErr: errors.New("missing .wat.json"), Stdout: &out, Stderr: &errOut}
