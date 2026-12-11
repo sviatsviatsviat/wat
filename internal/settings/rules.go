@@ -40,8 +40,7 @@ func OneOf(v string, allowed ...string) error {
 	return fmt.Errorf("must be %s, not %q", list, v)
 }
 
-// Each applies check to every element of vs and joins the errors, so that each
-// failing element is reported. It returns nil when every element passes.
+// Each joins the errors of check on every element of vs; nil when all pass.
 func Each[T any](vs []T, check func(T) error) error {
 	var errs []error
 	for _, v := range vs {
@@ -50,10 +49,7 @@ func Each[T any](vs []T, check func(T) error) error {
 	return errors.Join(errs...)
 }
 
-// Elems applies check to every element of vs, the array of tables named key,
-// and names the failing element in each error as "key[<n>]", counting from 1.
-// An error that check names a key of the element with is reported at that
-// key, as "key[<n>].<key>". It returns nil when every element passes.
+// Elems is Each that reports each error at "key[<n>]", n counting from 1.
 func Elems[T any](key string, vs []T, check func(T) error) error {
 	var errs []error
 	for i, v := range vs {
@@ -62,11 +58,8 @@ func Elems[T any](key string, vs []T, check func(T) error) error {
 	return errors.Join(errs...)
 }
 
-// Field reports err at key, the name of a key of the settings: each error that
-// err joins is reported on its own, as "key: <message>", and one that Field
-// already named a key of its own with is reported at "key.<that key>". It
-// returns nil for a nil err. A settings struct's Validate names its keys with
-// it, and Decode, through Config.BindSettings, then names the module.
+// Field prefixes each error that err joins with key, as "key: <message>" or
+// "key.<inner key>: <message>"; nil for a nil err.
 func Field(key string, err error) error {
 	if err == nil {
 		return nil

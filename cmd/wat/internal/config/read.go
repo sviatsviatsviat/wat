@@ -12,10 +12,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 )
 
-// Read decodes root/.wat.json once. A missing file reads as {}, so every module
-// has its defaults. Register the modules through the returned File, then call
-// Validate to report unknown or malformed entries. The error is non-nil when
-// the file cannot be read or is not a JSON object. A null file reads as {}.
+// Read decodes root/.wat.json. A missing or null file reads as {}.
 func Read(root string) (*File, error) {
 	path := filepath.Join(root, project.FileName)
 	data, err := os.ReadFile(filepath.Clean(path))
