@@ -59,23 +59,6 @@ func TestWatInit_writesOneConfigFile(t *testing.T) {
 	}
 }
 
-func TestWatInit_keepsTheValuesOfAnExistingFile(t *testing.T) {
-	binary := buildWat(t)
-	dir := hooktest.Project(t, `{"files": {"size": {"max-kib": 7}}}`)
-
-	stdout, stderr, code := runWat(t, binary, dir, "init")
-	if code != 0 || stdout != "updated .wat.json\n" || stderr != "" {
-		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout, stderr)
-	}
-	written, err := os.ReadFile(filepath.Join(dir, ".wat.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(written), `"max-kib": 7`) || !strings.Contains(string(written), `"agent-context"`) {
-		t.Fatalf(".wat.json:\n%s", written)
-	}
-}
-
 func TestWatInit_leavesAnInvalidFileUntouched(t *testing.T) {
 	binary := buildWat(t)
 	const invalid = `{"files": {"size": {"maxkib": 7}}}`

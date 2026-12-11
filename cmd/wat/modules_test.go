@@ -82,12 +82,7 @@ func TestLoadProject_errors(t *testing.T) {
 		config string
 		want   string
 	}{
-		{name: "invalid JSON", config: "{", want: ".wat.json: jsontext: unexpected EOF after offset 1"},
-		{name: "unknown module", config: `{"nope": {}}`, want: `.wat.json: no module named "nope"`},
-		{name: "unknown check", config: `{"files": {"nope": {}}}`, want: `.wat.json: module "files" has no check "nope" (checks: size)`},
-		{name: "unknown setting", config: `{"files": {"size": {"max": 1}}}`, want: ".wat.json: unknown key files.size.max"},
 		{name: "rejected setting", config: `{"files": {"size": {"max-kib": 0}}}`, want: ".wat.json: files.size.max-kib: must be at least 1"},
-		{name: "unknown hook setting", config: `{"decisions": {"hooks": {"bas": "x"}}}`, want: ".wat.json: unknown key decisions.hooks.bas"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

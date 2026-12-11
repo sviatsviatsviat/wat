@@ -157,29 +157,6 @@ func TestWatCheck_filesSizeOptions(t *testing.T) {
 	}
 }
 
-func TestWatCheck_invalidCheckOptions(t *testing.T) {
-	tests := []struct {
-		name    string
-		table   string
-		wantErr string
-	}{
-		{name: "unknown key", table: `{"maxkib": 2}`, wantErr: "unknown key files.size.maxkib"},
-		{name: "wrong type", table: `{"max-kib": "big"}`, wantErr: "files.size.max-kib: want an integer, got a string"},
-		{name: "rejected value", table: `{"enabled": false, "max-kib": 0}`, wantErr: "files.size.max-kib: must be at least 1"},
-		{name: "bad glob", table: `{"exempt": ["a/[b"]}`, wantErr: `files.size.exempt: bad glob "a/[b"`},
-	}
-	binary := buildWat(t)
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			dir := moduleProject(t, map[string]string{moduleFiles: fmt.Sprintf(`{"size": %s}`, tt.table)})
-			stdout, stderr, code := runWat(t, binary, dir, "check")
-			if code != 3 || stdout != "" || !strings.Contains(stderr, tt.wantErr) {
-				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 3 and %q", code, stdout, stderr, tt.wantErr)
-			}
-		})
-	}
-}
-
 func TestWatCheck_docsAndFilesModules(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{

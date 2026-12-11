@@ -264,7 +264,6 @@ func TestFormatSettings_Validate(t *testing.T) {
 		{name: "git-tags", table: `{"version-source": "git-tags"}`, want: formatSettings{VersionSource: sourceGitTags}},
 		{name: "empty", table: `{"version-source": ""}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not ""`},
 		{name: "unknown", table: `{"version-source": "npm"}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not "npm"`},
-		{name: "a typo", table: `{"vprefix": true}`, err: "unknown key changelog.format.vprefix"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

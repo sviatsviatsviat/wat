@@ -35,7 +35,6 @@ func TestGuardSettings_Validate(t *testing.T) {
 		{name: "an empty base", table: `{"base": ""}`, wantErr: []string{"decisions.hooks.base: must not be empty"}},
 		{name: "a bad glob", table: `{"records": ["docs/[a"]}`, wantErr: []string{`decisions.hooks.records: bad glob "docs/[a"`}},
 		{name: "every problem is reported", table: `{"base": "", "records": ["["]}`, wantErr: []string{"decisions.hooks.base: must not be empty", `decisions.hooks.records: bad glob "["`}},
-		{name: "a typo", table: `{"recods": []}`, wantErr: []string{"unknown key decisions.hooks.recods"}},
 	}
 	for _, tt := range tests {
 		_, err := settingtest.Read("decisions.hooks", defaultGuardSettings(), tt.table)

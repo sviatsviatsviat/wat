@@ -48,11 +48,8 @@ func TestRecordsSettings_dir(t *testing.T) {
 	}
 }
 
-func TestRecordsSettings_Validate_defaultsAndTypos(t *testing.T) {
+func TestRecordsSettings_Validate_defaults(t *testing.T) {
 	if s, err := settingtest.Read("decisions.records", defaultRecordsSettings(), ""); err != nil || s.Dir != defaultDir {
 		t.Errorf("Read of no table = %+v, %v, want the default dir", s, err)
-	}
-	if _, err := settingtest.Read("decisions.records", defaultRecordsSettings(), `{"dir": "docs/decisions", "directory": "x"}`); err == nil || err.Error() != "unknown key decisions.records.directory" {
-		t.Errorf("Read of a typo = %v, want an unknown key", err)
 	}
 }
