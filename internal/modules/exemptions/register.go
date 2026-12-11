@@ -11,17 +11,21 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// Register adds the module's hooks, which are enabled by default, to r.
-func Register(r *modules.Registry) {
-	modules.WithHookSettings(r, moduleName, true, defaultSettings(), func(src setting.Source, s *settings) {
-		r.AddHook(src, pretool.Hook{Run: preToolRun(s, consent.ReadFile)})
-		onStop, onSubagentStop := consent.StopHooks(stopRun(s, consent.Git))
-		r.AddHook(src, onStop)
-		r.AddHook(src, onSubagentStop)
-	})
+// Register adds the module's hooks to r, with the settings that cfg holds for
+// the module, enabled by default.
+func Register(r *modules.Registry, cfg settings.Config) {
+	s := defaultSettings()
+	cfg.Module(moduleName, &s)
+	if !s.Enabled {
+		return
+	}
+	r.AddHook(moduleName, pretool.Hook{Run: preToolRun(&s.Hooks, consent.ReadFile)})
+	onStop, onSubagentStop := consent.StopHooks(stopRun(&s.Hooks, consent.Git))
+	r.AddHook(moduleName, onStop)
+	r.AddHook(moduleName, onSubagentStop)
 }
 
 // preToolRun returns the Run of the PreTool hook: it asks the user before an
@@ -30,7 +34,7 @@ func Register(r *modules.Registry) {
 // supplies the current text of a file that a call replaces. A rule that s
 // cannot compile is the hook's error, so the guard never runs on a rule that
 // quietly matches nothing.
-func preToolRun(s *settings, read consent.ReadFunc) pretool.Run {
+func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
 	return func(_ context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
 		r, err := newRule(s)
 		if err != nil || r.empty() {
@@ -51,7 +55,7 @@ func preToolRun(s *settings, read consent.ReadFunc) pretool.Run {
 // stopRun returns the Run of the Stop and SubagentStop hooks: before an agent
 // finishes, it reports once each suppression or weakening that the branch made
 // since it left its base. newRepo opens the git repository at a root.
-func stopRun(s *settings, newRepo func(root string) consent.Repo) stop.Run {
+func stopRun(s *hookSettings, newRepo func(root string) consent.Repo) stop.Run {
 	return consent.StopRun(newRepo, func() (*consent.Scan, error) {
 		r, err := newRule(s)
 		if err != nil || r.empty() {
@@ -74,7 +78,7 @@ const moduleName = "exemptions"
 // configuration loaded it. It fails for a pattern that is not RE2, so settings
 // that were not validated are an error, not a rule that quietly matches
 // nothing.
-func newRule(s *settings) (*rule, error) {
+func newRule(s *hookSettings) (*rule, error) {
 	r := &rule{code: s.Code, ignoreFiles: s.IgnoreFiles}
 	var err error
 	for _, set := range []struct {
@@ -97,10 +101,10 @@ func newRule(s *settings) (*rule, error) {
 	return r, nil
 }
 
-// defaultSettings returns the settings of a repository that configures
+// defaultHookSettings returns the settings of a repository that configures
 // nothing: the defaults protect wat's own configuration and nothing else.
-func defaultSettings() settings {
-	return settings{
+func defaultHookSettings() hookSettings {
+	return hookSettings{
 		Base:        "main",
 		Code:        []string{},
 		Inline:      []string{},
@@ -121,3 +125,9 @@ func defaultSettings() settings {
 // for every spelling of the program, including a quoted Windows path, which
 // the JSON stores escaped.
 const protectWat = "hook --agent "
+
+// defaultSettings returns the settings of a repository that configures
+// nothing: the module is enabled.
+func defaultSettings() moduleSettings {
+	return moduleSettings{Enabled: true, Hooks: defaultHookSettings()}
+}

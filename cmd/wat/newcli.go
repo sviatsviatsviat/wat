@@ -14,27 +14,27 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/docs"
 	"github.com/sviatsviatsviat/wat/internal/modules/exemptions"
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // compiledModules registers the checks and hooks of the modules compiled into
 // wat, in the order wat runs them. Each agent wat supports registers its
 // Manifest, and each module registers its checks and hooks with the settings it
-// binds from cfg, enabled or not, its portable hooks adopted by those agents.
-func compiledModules(cfg setting.Config) *modules.Registry {
+// merges from cfg, enabled or not, its portable hooks adopted by those agents.
+func compiledModules(cfg settings.Config) *modules.Registry {
 	var agents common.Registry
 	claudeportable.Register(&agents)
 	copilotportable.Register(&agents)
 	cursorportable.Register(&agents)
 
-	r := modules.NewRegistry(&agents, cfg)
-	agentcontext.Register(r)
-	docs.Register(r)
-	files.Register(r)
-	decisions.Register(r)
-	changelog.Register(r)
-	cipins.Register(r)
-	exemptions.Register(r)
-	dependencies.Register(r)
+	r := modules.NewRegistry(&agents)
+	agentcontext.Register(r, cfg)
+	docs.Register(r, cfg)
+	files.Register(r, cfg)
+	decisions.Register(r, cfg)
+	changelog.Register(r, cfg)
+	cipins.Register(r, cfg)
+	exemptions.Register(r, cfg)
+	dependencies.Register(r, cfg)
 	return r
 }

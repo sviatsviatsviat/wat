@@ -1,4 +1,4 @@
-package setting_test
+package settings_test
 
 import (
 	"encoding/json/jsontext"
@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 func decode(raw string) (sample, error) {
 	s := defaultSample()
-	return s, setting.Decode("m.c", jsontext.Value(raw), &s)
+	return s, settings.Decode("m.c", jsontext.Value(raw), &s)
 }
 
 func TestDecode_mergesOverTheDefaults(t *testing.T) {
@@ -99,17 +99,17 @@ func TestDecode_noValidateMethod(t *testing.T) {
 		Dir string `json:"dir"`
 	}
 	s := plain{Dir: "d"}
-	if err := setting.Decode("m.c", jsontext.Value(`{"dir": "x"}`), &s); err != nil || s.Dir != "x" {
+	if err := settings.Decode("m.c", jsontext.Value(`{"dir": "x"}`), &s); err != nil || s.Dir != "x" {
 		t.Fatalf("Decode = %v, dir = %q", err, s.Dir)
 	}
-	if err := setting.Decode("m.c", jsontext.Value(`{"nope": 1}`), &s); err == nil || err.Error() != "unknown key m.c.nope" {
+	if err := settings.Decode("m.c", jsontext.Value(`{"nope": 1}`), &s); err == nil || err.Error() != "unknown key m.c.nope" {
 		t.Fatalf("Decode = %v, want an unknown key", err)
 	}
 }
 
 func TestDescribeKind(t *testing.T) {
 	for raw, want := range map[string]string{`"x"`: "a string", `1`: "a number", `true`: "a boolean", `false`: "a boolean", `null`: "null", `{}`: "an object", `[]`: "an array"} {
-		if got := setting.DescribeKind(jsontext.Value(raw).Kind()); got != want {
+		if got := settings.DescribeKind(jsontext.Value(raw).Kind()); got != want {
 			t.Errorf("DescribeKind(%s) = %q, want %q", raw, got, want)
 		}
 	}

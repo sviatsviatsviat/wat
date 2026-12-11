@@ -4,7 +4,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // loader is the one path that every command loads a project through: it finds
@@ -14,7 +14,7 @@ type loader struct {
 	// location finds the project root of the commands that discover it.
 	location project.Deps
 	// build registers the modules, in the order wat runs them, against cfg.
-	build func(cfg setting.Config) *modules.Registry
+	build func(cfg settings.Config) *modules.Registry
 }
 
 // resolve finds the project root as project.ResolveRoot does.

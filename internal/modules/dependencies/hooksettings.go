@@ -4,13 +4,13 @@ import (
 	"errors"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// settings are the hook settings of the dependencies module: its "hooks"
+// hookSettings are the hook settings of the dependencies module: its "hooks"
 // object in .wat.json. Every pattern is a Go RE2 regular expression, so there
 // is no lookaround, and every glob is read by consent.GlobMatch.
-type settings struct {
+type hookSettings struct {
 	// Cite is text appended to the guard's reasons, such as a pointer to the
 	// rule that asks for approval. Empty appends nothing.
 	Cite string `json:"cite"`
@@ -23,9 +23,9 @@ type settings struct {
 }
 
 // Validate rejects a pattern that is not RE2 and an invalid manifest entry.
-func (s *settings) Validate() error {
+func (s *hookSettings) Validate() error {
 	return errors.Join(
-		setting.Field("commands", setting.Each(s.Commands, consent.PatternCheck)),
-		setting.Elems("manifest", s.Manifest, manifestEntry.validate),
+		settings.Field("commands", settings.Each(s.Commands, consent.PatternCheck)),
+		settings.Elems("manifest", s.Manifest, manifestEntry.validate),
 	)
 }

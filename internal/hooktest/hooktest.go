@@ -14,8 +14,8 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
+	"github.com/sviatsviatsviat/wat/internal/settings"
+	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
@@ -29,28 +29,29 @@ func StopModule() Module {
 }
 
 // Build registers mods in order against the supplied test project settings.
-func Build(agents *common.Registry, mods ...Module) func(setting.Config) *modules.Registry {
-	return func(cfg setting.Config) *modules.Registry {
-		r := modules.NewRegistry(agents, cfg)
+func Build(agents *common.Registry, mods ...Module) func(settings.Config) *modules.Registry {
+	return func(cfg settings.Config) *modules.Registry {
+		r := modules.NewRegistry(agents)
 		for _, m := range mods {
-			m.Register(r)
+			m.Register(r, cfg)
 		}
 		return r
 	}
 }
 
-// Registered returns the Registry that register fills with the settings it
-// binds from cfg, without agents, so a portable hook stays as the module
+// Registered returns the Registry that register fills with the module named
+// module, whose object in the configuration is the JSON text table, empty for
+// the defaults. It has no agents, so a portable hook stays as the module
 // declared it, wrapped with its module's name. It fails the test unless
-// register added exactly the module named module, gave each check a summary and
-// named each check and hook after itself.
-func Registered(t testing.TB, register func(*modules.Registry), cfg settingtest.Config, module string) *modules.Registry {
+// register asked for exactly the module named module and table has no problem,
+// gave each check a summary and named each check and hook after itself.
+func Registered(t testing.TB, register func(*modules.Registry, settings.Config), table, module string) *modules.Registry {
 	t.Helper()
-	names := &namingConfig{inner: cfg}
-	r := modules.NewRegistry(&common.Registry{}, names)
-	register(r)
-	if !slices.Equal(names.names, []string{module}) {
-		t.Fatalf("Register registered the modules %q, want only %q", names.names, module)
+	cfg := &settingstest.Config{Modules: map[string]string{module: table}}
+	r := modules.NewRegistry(&common.Registry{})
+	register(r, cfg)
+	if !slices.Equal(cfg.Asked, []string{module}) || len(cfg.Errs) != 0 {
+		t.Fatalf("Register asked for the modules %q with the problems %v, want only %q and none", cfg.Asked, cfg.Errs, module)
 	}
 	for _, c := range r.Checks() {
 		if !strings.HasPrefix(c.Name, module+"/") || c.Summary == "" {

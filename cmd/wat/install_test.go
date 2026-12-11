@@ -17,7 +17,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	projectpkg "github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
@@ -579,7 +579,7 @@ func installTestDeps(dir string, mods ...hooktest.Module) *cli {
 
 // fixtureCLI returns the commands wired to the modules that build registers,
 // which discover the project from dir with no WAT_PROJECT_DIR override.
-func fixtureCLI(dir string, build func(setting.Config) *modules.Registry) *cli {
+func fixtureCLI(dir string, build func(settings.Config) *modules.Registry) *cli {
 	location := projectpkg.DefaultDeps()
 	location.Getenv = func(string) string { return "" }
 	location.Getwd = func() (string, error) { return dir, nil }

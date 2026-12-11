@@ -6,7 +6,7 @@ import (
 	"regexp"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // manifestEntry is one element of the manifest setting: a file that declares
@@ -34,9 +34,9 @@ func (m manifestEntry) validate() error {
 		both = errors.New("set json-keys or line")
 	}
 	return errors.Join(
-		setting.Field("glob", setting.NotEmpty(m.Glob)),
-		setting.Field("glob", consent.GlobCheck(m.Glob)),
-		setting.Field("line", checkLine(m.Line)),
+		settings.Field("glob", settings.NotEmpty(m.Glob)),
+		settings.Field("glob", consent.GlobCheck(m.Glob)),
+		settings.Field("line", checkLine(m.Line)),
 		both,
 	)
 }

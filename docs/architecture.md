@@ -12,28 +12,26 @@ cmd/wat                         (the composition root)
   -> the standard library       (and Kong, in cmd/wat only)
 
 cmd/wat/internal/config
-  -> internal/setting             (config supplies the setting.Config that the modules bind their settings from)
+  -> internal/settings            (config is the settings.Config that the modules merge their settings from)
 
 cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
   -> internal/hookapis/common
 
 internal/modules
   -> internal/checksapi
-  -> internal/setting
   -> internal/hookapis/common
 
 internal/modules/<module>
   -> internal/modules             (the Registry its Register adds checks and hooks to)
   -> internal/checksapi
-  -> internal/setting             (the Source of the module, and the rules of its settings)
+  -> internal/settings            (the Config of the module, and the rules of its settings)
   -> internal/hookapis/common, internal/hookapis/portable/<event>
   -> internal/modules/internal/*  (what modules share: git and the guards' consent code)
 
 internal/checksapi
-  -> internal/setting
   -> (no hookapis package)
 
-internal/setting
+internal/settings
   -> the standard library       (nothing else in the repository)
 
 internal/hookapis/common
@@ -55,7 +53,7 @@ The only third-party runtime dependency is [Kong](decisions/0001-parse-the-comma
 
 ### `cmd/wat`
 
-The command root owns argument parsing, help text, and process exit codes, and it is the composition root: it creates the agents' `common.Registry` and the `modules.Registry`, and calls the `Register` of each agent and module it compiles in, the `modules.Registry` carrying the `setting.Config` that the modules bind their settings from. It knows no agent's protocol and no module's settings. Behavior lives in focused `cmd/wat/internal` packages, each described by its own package documentation, with filesystem, environment, process, and I/O dependencies injected so it can be tested without mutating the developer's machine. Every command that needs the project reads `.wat.json` once, registers the modules with it and validates the bound configuration; a missing file reads as an empty object, so every module has its defaults. The root supplies checks to checkrun and hooks to dispatch, install and doctor. For init the root encodes the effective configuration that the modules bound and supplies it directly to initproj.
+The command root owns argument parsing, help text, and process exit codes, and it is the composition root: it creates the agents' `common.Registry` and the `modules.Registry`, and calls the `Register` of each agent and module it compiles in, passing each module the `settings.Config` that it merges its settings from. It knows no agent's protocol and no module's settings. Behavior lives in focused `cmd/wat/internal` packages, each described by its own package documentation, with filesystem, environment, process, and I/O dependencies injected so it can be tested without mutating the developer's machine. Every command that needs the project reads `.wat.json` once, registers the modules with it and validates what they merged; a missing file reads as an empty object, so every module has its defaults. The root supplies checks to checkrun and hooks to dispatch, install and doctor. For init the root encodes the effective configuration that the modules merged and supplies it directly to initproj.
 
 ### `e2e`
 
@@ -85,13 +83,13 @@ Canonical tool names and typed portable inputs live in `internal/hookapis/portab
 
 Portable APIs expose only behavior that all three agents can represent honestly. Agent-specific behavior, such as Cursor's exit code for a denied permission, remains in the native agent packages.
 
-### `internal/setting`
+### `internal/settings`
 
-`internal/setting` is the contract between a settings struct and the configuration: a check, or a module for its hooks, owns its struct, whose json tags are the keys of its object in `.wat.json`, its defaults and its validation, so the loader knows no field. A module receives the `Source` of its module from the composition root's `Config` while it builds its checks and hooks; the `Source` merges the file over the struct's defaults. `go doc ./internal/setting` describes the settings structs and the rules.
+`internal/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module receives the `Config` from the composition root and passes it a pointer to its defaults, which the `Config` merges the file over. `go doc ./internal/settings` describes the settings structs and the rules.
 
 ### `internal/modules` and `internal/checksapi`
 
-Each module declares itself during registration and adds its individual checks and hooks in execution order, each made from the module's `Source`, which tells whether the repository left the module on. The registry drops the hooks of a module that is off, and each check reports whether it is enabled. A check can report violations while completing successfully. An execution error means the check could not finish.
+Each module merges its settings during registration and adds its individual checks and hooks in execution order. A check is made with whether its module and the check are enabled, and a module that is off adds no hooks. A check can report violations while completing successfully. An execution error means the check could not finish.
 
 ### `internal/hookapis/common`
 
@@ -108,5 +106,5 @@ Each module declares itself during registration and adds its individual checks a
 - Portable APIs expose only behavior all three agents can represent.
 - An exported name has a use in non-test code, which `deadexport` in `scripts/check.sh` enforces.
 - Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's and module's `Register`.
-- A check or hook gets its settings only as a typed value its module bound through the `setting.Source` it was given; `common.Env` carries no settings.
+- A check or hook gets its settings only as a typed value its module merged through the `settings.Config` it was given; `common.Env` carries no settings.
 - Merge helpers do not mutate caller-owned maps or slices.

@@ -23,14 +23,14 @@ const (
 )
 
 // newSettings returns the defaults as the pointer the hooks run with.
-func newSettings() *settings {
-	s := defaultSettings()
+func newSettings() *hookSettings {
+	s := defaultHookSettings()
 	return &s
 }
 
 // jsSettings are a JavaScript repository's patterns, written for RE2 as the README
 // shows them, with the defaults for everything else.
-func jsSettings() *settings {
+func jsSettings() *hookSettings {
 	s := newSettings()
 	s.Code = []string{"*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs", "*.mts", "*.cts"}
 	s.Inline = []string{`(//|/\*)\s*eslint-disable`, `@ts-(ignore|expect-error|nocheck)`, `\b(it|test|describe|suite)(\.\w+)*\.(skip|only|todo)\b`, `\bx(it|describe)\(`}
@@ -49,7 +49,7 @@ func jsSettings() *settings {
 	return s
 }
 
-func mustRule(t *testing.T, s *settings) *rule {
+func mustRule(t *testing.T, s *hookSettings) *rule {
 	t.Helper()
 	r, err := newRule(s)
 	if err != nil {
@@ -148,21 +148,21 @@ func TestRule_suppression_defaults(t *testing.T) {
 }
 
 func TestRule_empty(t *testing.T) {
-	none := func(s *settings) *settings {
+	none := func(s *hookSettings) *hookSettings {
 		s.Base, s.Weakening, s.Config = mainBranch, nil, nil
 		return s
 	}
 	tests := []struct {
 		name  string
-		s     *settings
+		s     *hookSettings
 		empty bool
 	}{
 		{name: "the defaults", s: newSettings()},
 		{name: "no config and no patterns", s: none(newSettings()), empty: true},
-		{name: "inline patterns without code files", s: none(&settings{Inline: []string{"x"}}), empty: true},
-		{name: "code files without inline patterns", s: none(&settings{Code: []string{"*.go"}}), empty: true},
-		{name: "inline patterns and code files", s: none(&settings{Code: []string{"*.go"}, Inline: []string{"x"}})},
-		{name: "an ignore file", s: none(&settings{IgnoreFiles: []string{".ignore"}})},
+		{name: "inline patterns without code files", s: none(&hookSettings{Inline: []string{"x"}}), empty: true},
+		{name: "code files without inline patterns", s: none(&hookSettings{Code: []string{"*.go"}}), empty: true},
+		{name: "inline patterns and code files", s: none(&hookSettings{Code: []string{"*.go"}, Inline: []string{"x"}})},
+		{name: "an ignore file", s: none(&hookSettings{IgnoreFiles: []string{".ignore"}})},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

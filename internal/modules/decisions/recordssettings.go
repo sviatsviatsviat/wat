@@ -6,11 +6,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // recordsSettings are the settings of the records check.
 type recordsSettings struct {
+	// Enabled is whether the check runs, when its module is enabled.
+	Enabled bool `json:"enabled"`
 	// Dir is the directory that holds the decision records: slash-separated,
 	// relative to the repository root and inside it.
 	Dir string `json:"dir"`
@@ -19,7 +21,7 @@ type recordsSettings struct {
 // Validate rejects a dir that is empty, the repository root itself, absolute
 // or outside the repository.
 func (s recordsSettings) Validate() error {
-	return setting.Field("dir", checkDir(s.Dir))
+	return settings.Field("dir", checkDir(s.Dir))
 }
 
 // checkDir rejects a dir that is empty, the repository root itself, absolute

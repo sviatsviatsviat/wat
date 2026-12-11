@@ -9,7 +9,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/setting"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
@@ -43,13 +42,9 @@ func fixture(o *order) []hooktest.Module {
 		return errors.New("disk on fire")
 	}
 	return []hooktest.Module{
-		{Name: moduleAlpha, Off: true, Checks: func(src setting.Source) []checksapi.Check {
-			return []checksapi.Check{o.check(src, checkPass, nil), o.check(src, checkFail, failing), o.check(src, "error", erroring)}
-		}},
-		{Name: "beta", Off: true, Checks: func(src setting.Source) []checksapi.Check {
-			return []checksapi.Check{o.check(src, checkPass, nil), o.check(src, checkFail, failing)}
-		}},
-		{Name: moduleGamma, Off: true, Checks: func(src setting.Source) []checksapi.Check { return []checksapi.Check{o.check(src, checkPass, nil)} }},
+		{Name: moduleAlpha, Off: true, Checks: []hooktest.Check{o.check(checkPass, nil), o.check(checkFail, failing), o.check("error", erroring)}},
+		{Name: "beta", Off: true, Checks: []hooktest.Check{o.check(checkPass, nil), o.check(checkFail, failing)}},
+		{Name: moduleGamma, Off: true, Checks: []hooktest.Check{o.check(checkPass, nil)}},
 		{Name: "hooks-only", Off: true, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "Stop"}}}},
 	}
 }
@@ -228,22 +223,14 @@ var runCases = []runCase{
 		wantCode: ExitError,
 		wantErr:  []string{"wat check:", `no module named "nope"`},
 	},
-	{
-		name:     "configuration naming an unknown check",
-		config:   `{"alpha": {"nope": {"enabled": true}}}`,
-		wantCode: ExitError,
-		wantErr:  []string{`module "alpha" has no check "nope"`},
-	},
 }
 
 func TestRun_passesRootToChecks(t *testing.T) {
 	var gotRoot string
-	mods := []hooktest.Module{{Name: moduleAlpha, Off: true, Checks: func(src setting.Source) []checksapi.Check {
-		return []checksapi.Check{checksapi.Plain(src, "root", "", func(_ context.Context, repo *checksapi.Repo) error {
-			gotRoot = repo.Root
-			return nil
-		})}
-	}}}
+	mods := []hooktest.Module{{Name: moduleAlpha, Off: true, Checks: []hooktest.Check{{Name: "root", Run: func(_ context.Context, repo *checksapi.Repo) error {
+		gotRoot = repo.Root
+		return nil
+	}}}}}
 	deps, _, errOut := setup(t, enableAlpha, mods)
 	root := deps.Root
 

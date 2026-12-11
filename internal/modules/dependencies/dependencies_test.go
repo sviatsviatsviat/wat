@@ -12,7 +12,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
 )
 
 const (
@@ -127,9 +126,9 @@ func TestPreToolRun_citeEndsTheReason(t *testing.T) {
 }
 
 // newSettings returns the settings of the JavaScript and Go examples.
-func newSettings(t *testing.T) *settings {
+func newSettings(t *testing.T) *hookSettings {
 	t.Helper()
-	s := &settings{
+	s := &hookSettings{
 		Commands: []string{npmAdd, pkgSet, goGet},
 		Manifest: []manifestEntry{{Glob: packageJSON, JSONKeys: jsKeys}, {Glob: goModFile, Line: goModLine}},
 	}
@@ -137,8 +136,8 @@ func newSettings(t *testing.T) *settings {
 }
 
 // emptySettings returns the defaults, which name no command or manifest.
-func emptySettings() *settings {
-	s := defaultSettings()
+func emptySettings() *hookSettings {
+	s := defaultHookSettings()
 	return &s
 }
 
@@ -150,7 +149,7 @@ func TestPreToolRun_errors(t *testing.T) {
 	if _, err := preToolRun(newSettings(t), failing)(context.Background(), consenttest.Env{}, event); !errors.Is(err, boom) {
 		t.Errorf("a manifest that cannot be read: error = %v, want %v", err, boom)
 	}
-	if _, err := preToolRun(&settings{Commands: []string{"("}}, failing)(context.Background(), consenttest.Env{}, event); err == nil {
+	if _, err := preToolRun(&hookSettings{Commands: []string{"("}}, failing)(context.Background(), consenttest.Env{}, event); err == nil {
 		t.Error("a pattern that does not compile: error = nil")
 	}
 	// A guard with nothing to look for reads nothing.
@@ -160,11 +159,10 @@ func TestPreToolRun_errors(t *testing.T) {
 }
 
 func TestRegister(t *testing.T) {
-	src := &settingtest.Source{Tables: map[string]string{"hooks": `{"commands": ["^npm install"]}`}}
-	r := hooktest.Registered(t, Register, settingtest.Config{moduleName: src}, moduleName)
+	r := hooktest.Registered(t, Register, `{"hooks": {"commands": ["^npm install"]}}`, moduleName)
 	hooks := r.Hooks()
-	if len(r.Checks()) != 0 || len(hooks) != 1 || len(src.Errs) != 0 {
-		t.Fatalf("checks = %+v, hooks = %v with errors %v, want one hook", r.Checks(), hooks, src.Errs)
+	if len(r.Checks()) != 0 || len(hooks) != 1 {
+		t.Fatalf("checks = %+v, hooks = %v, want one hook", r.Checks(), hooks)
 	}
 	// The PreTool hook guards with the commands its table set.
 	run := hooktest.Unwrapped(hooks[0]).(pretool.Hook).Run

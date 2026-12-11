@@ -5,12 +5,12 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/setting"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // Load registers test modules against the .wat.json of root. An invalid
 // configuration yields no registry.
-func Load(root string, build func(setting.Config) *modules.Registry) (*modules.Registry, error) {
+func Load(root string, build func(settings.Config) *modules.Registry) (*modules.Registry, error) {
 	file, err := config.Read(root)
 	if err != nil {
 		return nil, err

@@ -5,12 +5,12 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/setting/settingtest"
+	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 func TestSettings_defaultsProtectWat(t *testing.T) {
-	s := defaultSettings()
-	if _, err := settingtest.Read("exemptions.hooks", defaultSettings(), ""); err != nil {
+	s := defaultHookSettings()
+	if _, err := settingstest.Read("exemptions.hooks", defaultHookSettings(), ""); err != nil {
 		t.Fatalf("Read of no table: %v", err)
 	}
 	if s.Base != mainBranch || s.Cite != "" {
@@ -33,10 +33,10 @@ func TestSettings_defaultsProtectWat(t *testing.T) {
 }
 
 func TestSettings_defaultsAreNew(t *testing.T) {
-	s := defaultSettings()
+	s := defaultHookSettings()
 	s.Weakening[0], s.Config[0].Glob = "x", "x"
-	if again := defaultSettings(); again.Weakening[0] == "x" || again.Config[0].Glob == "x" {
-		t.Fatal("defaultSettings shares its arrays between calls")
+	if again := defaultHookSettings(); again.Weakening[0] == "x" || again.Config[0].Glob == "x" {
+		t.Fatal("defaultHookSettings shares its arrays between calls")
 	}
 }
 
@@ -61,16 +61,16 @@ func TestSettings_Validate(t *testing.T) {
 		{name: "every problem is reported", table: `{"base": "", "inline": ["("]}`, wantErr: []string{"exemptions.hooks.base: must not be empty", "exemptions.hooks.inline: bad pattern"}},
 	}
 	for _, tt := range tests {
-		_, err := settingtest.Read("exemptions.hooks", defaultSettings(), tt.table)
+		_, err := settingstest.Read("exemptions.hooks", defaultHookSettings(), tt.table)
 		consenttest.AssertValidate(t, tt.name, err, tt.wantErr)
 	}
 }
 
 func TestNewRule_rejectsWhatValidateWould(t *testing.T) {
-	if _, err := newRule(&settings{Inline: []string{"("}}); err == nil {
+	if _, err := newRule(&hookSettings{Inline: []string{"("}}); err == nil {
 		t.Error("newRule with a bad inline pattern = nil error")
 	}
-	if _, err := newRule(&settings{Config: []configEntry{{Glob: "a", Protect: "("}}}); err == nil {
+	if _, err := newRule(&hookSettings{Config: []configEntry{{Glob: "a", Protect: "("}}}); err == nil {
 		t.Error("newRule with a bad protect pattern = nil error")
 	}
 }
