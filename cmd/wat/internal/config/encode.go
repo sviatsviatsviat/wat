@@ -1,65 +1,61 @@
 package config
 
 import (
-	"bytes"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
+	"strconv"
+	"strings"
 )
 
-// encode returns the JSON object of the effective configuration of sources, in
-// order: each module as its enabled key, then its checks, each as its enabled
-// key followed by the check's settings, then its hooks. The result ends with a
-// newline.
+// encode returns the JSON object of the effective configuration of sources,
+// indented by two spaces and ending with a newline, in order: each module as
+// its enabled key, then its checks, each as its enabled key followed by the
+// keys of the check's settings, then its hooks.
 func encode(sources []*fileSource) ([]byte, error) {
-	var buf bytes.Buffer
-	enc := jsontext.NewEncoder(&buf, jsontext.WithIndent("  "))
-	if err := enc.WriteToken(jsontext.BeginObject); err != nil {
-		return nil, err
-	}
+	var modules []string
 	for _, src := range sources {
-		if err := enc.WriteToken(jsontext.String(src.name)); err != nil {
-			return nil, err
+		members := []string{member(enabledKey, strconv.FormatBool(src.enabled))}
+		for _, c := range src.checks {
+			check := []string{member(enabledKey, strconv.FormatBool(c.enabled))}
+			if c.settings != nil {
+				raw, err := json.Marshal(c.settings)
+				if err != nil {
+					return nil, fmt.Errorf("%s.%s: %w", src.name, c.name, err)
+				}
+				// raw is a compact object, so its keys are the text between
+				// the braces, which joins the check's enabled key.
+				if keys := string(raw[1 : len(raw)-1]); keys != "" {
+					check = append(check, keys)
+				}
+			}
+			members = append(members, member(c.name, object(check)))
 		}
-		if err := encodeModule(enc, src); err != nil {
-			return nil, fmt.Errorf("%s: %w", src.name, err)
+		if src.hooks != nil {
+			raw, err := json.Marshal(src.hooks)
+			if err != nil {
+				return nil, fmt.Errorf("%s.%s: %w", src.name, hooksKey, err)
+			}
+			members = append(members, member(hooksKey, string(raw)))
 		}
+		modules = append(modules, member(src.name, object(members)))
 	}
-	if err := enc.WriteToken(jsontext.EndObject); err != nil {
+	out := jsontext.Value(object(modules))
+	// Indent also rejects text that is not JSON, such as a key that
+	// strconv.Quote escaped the Go way.
+	if err := out.Indent(jsontext.WithIndent("  ")); err != nil {
 		return nil, err
 	}
-	return buf.Bytes(), nil
+	return append(out, '\n'), nil
 }
 
-func encodeModule(enc *jsontext.Encoder, src *fileSource) error {
-	if err := enc.WriteToken(jsontext.BeginObject); err != nil {
-		return err
-	}
-	if err := writeMember(enc, enabledKey, src.enabled); err != nil {
-		return err
-	}
-	for _, c := range src.checks {
-		if err := enc.WriteToken(jsontext.String(c.name)); err != nil {
-			return err
-		}
-		if err := encodeCheck(enc, c); err != nil {
-			return fmt.Errorf("%s: %w", c.name, err)
-		}
-	}
-	if src.hooks != nil {
-		if err := enc.WriteToken(jsontext.String(hooksKey)); err != nil {
-			return err
-		}
-		if err := json.MarshalEncode(enc, src.hooks); err != nil {
-			return fmt.Errorf("%s: %w", hooksKey, err)
-		}
-	}
-	return enc.WriteToken(jsontext.EndObject)
+// member returns the object member of key, the name of a module, check or
+// key that wat declares, and value, which is JSON text.
+func member(key, value string) string {
+	return fmt.Sprintf("%s:%s", strconv.Quote(key), value)
 }
 
-func writeMember(enc *jsontext.Encoder, key string, value bool) error {
-	if err := enc.WriteToken(jsontext.String(key)); err != nil {
-		return err
-	}
-	return enc.WriteToken(jsontext.Bool(value))
+// object returns the JSON object of members.
+func object(members []string) string {
+	return fmt.Sprintf("{%s}", strings.Join(members, ","))
 }
