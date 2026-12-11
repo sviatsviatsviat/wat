@@ -14,21 +14,18 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// File holds the module objects read from a repository's .wat.json and the
-// settings the modules merged them into while they registered. It is the
-// settings.Config of the project.
+// File is a decoded .wat.json and the settings bound to it.
 type File struct {
-	// raw holds the raw object of each top-level key of the file.
+	// raw holds each module object by name.
 	raw map[string]jsontext.Value
-	// asked lists the modules that called BindSettings, in order.
+	// asked lists the BindSettings calls, in order.
 	asked []asked
-	// errs holds each problem that decoding the modules reported, in order.
+	// errs holds their problems.
 	errs []error
 }
 
-// BindSettings merges the module's object of the file, or nothing when the file
-// omits it, over s with settings.Decode, and records the call. The problems
-// are recorded, each on its own, for Validate.
+// BindSettings decodes the module's object over s and records the call and
+// each of its problems.
 func (f *File) BindSettings(name string, s any) {
 	f.asked = append(f.asked, asked{name: name, s: s})
 	err := settings.Decode(name, f.raw[name], s)
@@ -39,10 +36,8 @@ func (f *File) BindSettings(name string, s any) {
 	}
 }
 
-// Validate returns every problem of the file, one per line and in sorted
-// order, each prefixed with the file name: the top-level keys that no module
-// asked for, and the problems of decoding the modules. Call it after
-// registration and before execution.
+// Validate returns every problem, sorted, one per line: unbound modules and
+// decode errors. Nil means the file is valid.
 func (f *File) Validate() error {
 	var problems []string
 	for _, name := range slices.Sorted(maps.Keys(f.raw)) {
@@ -61,10 +56,8 @@ func (f *File) Validate() error {
 	return errors.Join(errs...)
 }
 
-// Encode returns the effective configuration of the modules that registered:
-// the settings of each, in the order they asked, as JSON indented by two
-// spaces that ends with a newline, which Read reads back to the same
-// settings. Call it only after Validate found no problem.
+// Encode returns the bound settings as indented JSON, in binding order. Call
+// it only after Validate returns nil.
 func (f *File) Encode() ([]byte, error) {
 	var buf bytes.Buffer
 	buf.WriteByte('{')
@@ -80,8 +73,7 @@ func (f *File) Encode() ([]byte, error) {
 	}
 	buf.WriteByte('}')
 	out := jsontext.Value(buf.Bytes())
-	// Indent also rejects text that is not JSON, such as a name that
-	// strconv.Quote escaped the Go way.
+	// Indent also rejects a name that strconv.Quote escaped the Go way.
 	if err := out.Indent(jsontext.WithIndent("  ")); err != nil {
 		return nil, err
 	}
