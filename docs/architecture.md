@@ -6,14 +6,22 @@
 
 ```text
 cmd/wat                         (the composition root)
-  -> cmd/wat/internal/*
+  -> cmd/wat/internal/*           (the command packages and shared)
   -> internal/modules/<module>, internal/hookapis/<agent>/portable  (each registered by its Register)
   -> internal/**                (nothing in internal imports cmd)
-  -> internal/settings            (cmd/wat reads .wat.json into the settings.Config that modules merge their settings from)
+  -> internal/settings            (the Config that the module list hands to the registry)
   -> the standard library       (and Kong, in cmd/wat only)
 
-cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
+cmd/wat/internal/<command>cmd   (one package per command)
+  -> cmd/wat/internal/shared      (never another command package)
+
+cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcmd, cmd/wat/internal/shared
   -> internal/hookapis/common
+  -> internal/hookapis/{claude,copilot,cursor}   (dialect names and fail-closed exit codes)
+
+cmd/wat/internal/shared
+  -> internal/modules, internal/checksapi
+  -> internal/settings            (shared reads .wat.json into the settings.Config that modules merge their settings from)
 
 internal/modules
   -> internal/checksapi
@@ -52,15 +60,19 @@ The only third-party runtime dependency is [Kong](decisions/0001-parse-the-comma
 
 ### `cmd/wat`
 
-`cmd/wat` is the composition root: it decides which agents and modules make up the CLI, and connects them to the repository's configuration and to the process. It owns the command tree, its parsing and the process exit code, and knows no agent's protocol and no module's settings. It alone loads the project; what a command then does lives in a `cmd/wat/internal` package, which is handed what it needs and so can be tested without touching the developer's machine. Such a package may also declare the command's arguments, help and exit status.
+`cmd/wat` is the composition root: it decides which agents and modules make up the CLI, wires the commands and initializes their dependencies. It owns the command names and summaries, the parsing and the process exit code, and knows no agent's protocol and no module's settings. It holds no command's behavior: each command is a package of its own under `cmd/wat/internal`, which is handed what it needs and so can be tested without touching the developer's machine.
+
+### `cmd/wat/internal`
+
+It holds one package per command, named `<command>cmd`, and `shared`, and nothing else. A command package declares its command's arguments, help and exit status, and owns everything only that command needs. `shared` owns what two or more commands need: exit statuses, agent dialects, the hook config files and the command line written into them, and loading the project from `.wat.json`.
 
 ### `e2e`
 
 The [`e2e`](../e2e/) package owns public end-to-end coverage.
 
-### `cmd/wat/internal/dispatch`
+### `cmd/wat/internal/hookcmd`
 
-`dispatch` is the process boundary of `wat hook`: for one agent and native event it selects the hooks of the enabled modules that target it, in module and hook order, decodes the payload once, invokes each hook with the repository's `common.Env`, folds the outputs and encodes once. The same `common.Target` lists that it selects by are what `wat install` and `wat doctor` derive from their supplied hooks, so which events are installed is never maintained in a separate CLI table.
+`hookcmd` is the process boundary of `wat hook`: for one agent and native event it selects the hooks of the enabled modules that target it, in module and hook order, decodes the payload once, invokes each hook with the repository's `common.Env`, folds the outputs and encodes once. The same `common.Target` lists that it selects by are what `wat install` and `wat doctor` derive from their supplied hooks, so which events are installed is never maintained in a separate CLI table.
 
 ### Per-agent packages
 
@@ -97,6 +109,7 @@ Each module merges its settings during registration and adds its individual chec
 ## Architectural invariants
 
 - Inside `internal/hookapis`, every package may import `common`, only `claude`, `copilot` and `cursor` may import `portable`, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
+- `cmd/wat/internal` holds only the command packages and `shared`. A command package imports no other command package, and `shared` imports none. `depguard` in `.golangci.yml` enforces these two import rules, not which packages exist.
 - Nothing under `internal` imports `cmd`; apart from the dependency below, `cmd/wat` imports only `internal` and the standard library.
 - Native wire encoding stays inside the owning agent package.
 - `wat install` and `wat doctor` derive native events from the `Targets` of the enabled modules' hooks; the CLI keeps no event table of its own.

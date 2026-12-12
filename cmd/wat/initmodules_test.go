@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
@@ -30,5 +31,51 @@ func TestInitModules_aDisabledModuleRegistersNothing(t *testing.T) {
 	}
 	if len(r.Hooks()) != 0 {
 		t.Fatalf("modules %v registered %d hooks while disabled, want none", cfg.Asked, len(r.Hooks()))
+	}
+}
+
+func TestInitModules_emptyConfigurationEnablesEveryModule(t *testing.T) {
+	for _, config := range []string{"{}", ""} {
+		root := hooktest.Project(t, config)
+		got := shared.OpenProject(func() (string, error) { return root, nil }, initModules)
+		if got.Err != nil {
+			t.Fatalf("OpenProject(%q) = %v, want every default to pass its own validation", config, got.Err)
+		}
+		var checks []string
+		for _, c := range got.Checks {
+			checks = append(checks, c.Name)
+		}
+		want := []string{
+			"agentContext.agentsImport", "agentContext.skills", "docs.links", "files.size", "decisions.records",
+			"changelog.format", "ciPins.actions",
+		}
+		if !slices.Equal(checks, want) {
+			t.Errorf("enabled checks = %v, want every module on by default: %v", checks, want)
+		}
+		if len(got.Hooks) != 3+3+1 {
+			t.Errorf("%d hooks, want the decisions (3), exemptions (3) and dependencies (1) hooks", len(got.Hooks))
+		}
+	}
+}
+
+func TestInitModules_aRejectedSettingIsReported(t *testing.T) {
+	tests := []struct {
+		name   string
+		config string
+		want   string
+	}{
+		{name: "rejected setting", config: `{"files": {"size": {"maxKib": 0}}}`, want: ".wat.json: files.size.maxKib: must be at least 1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := hooktest.Project(t, tt.config)
+			got := shared.OpenProject(func() (string, error) { return root, nil }, initModules)
+			if got.Err == nil || got.Err.Error() != tt.want {
+				t.Fatalf("OpenProject error = %v, want %q", got.Err, tt.want)
+			}
+			if len(got.Checks) != 0 || len(got.Hooks) != 0 {
+				t.Fatalf("OpenProject of an invalid configuration returned %+v, want only the root", got)
+			}
+		})
 	}
 }

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/exitstatus"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
@@ -64,9 +64,9 @@ func exitCode(t *testing.T, err error) int {
 	if err == nil {
 		return exitOK
 	}
-	var code exitstatus.Status
+	var code shared.Status
 	if !errors.As(err, &code) {
-		t.Fatalf("Run() = %v, want an exitstatus.Status", err)
+		t.Fatalf("Run() = %v, want a shared.Status", err)
 	}
 	return int(code)
 }
@@ -128,7 +128,7 @@ var runCases = []runCase{
 	{
 		name:     "a check error exits 3, keeps its findings and does not stop later checks",
 		config:   `{"alpha": {"enabled": true}, "beta": {"enabled": true, "pass": {"enabled": false}}}`,
-		wantCode: exitError,
+		wantCode: shared.ExitRuntimeFailure,
 		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\nalpha.error: partial: seen before the error\nbeta.fail: a.md:1: bad\nbeta.fail: worse\n",
 		wantErr:  []string{"alpha.error: could not check: disk on fire"},
 	},
@@ -162,70 +162,70 @@ var runCases = []runCase{
 		name:     "unknown module",
 		config:   "",
 		args:     []string{"nope.*"},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "nope.*"`},
 	},
 	{
 		name:     "module name alone",
 		config:   enableAlpha,
 		args:     []string{moduleAlpha},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha"`},
 	},
 	{
 		name:     "disabled module matches nothing",
 		config:   "",
 		args:     []string{alphaAll},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.*"`},
 	},
 	{
 		name:     "enabled module without checks",
 		config:   `{"hooksOnly": {"enabled": true}}`,
 		args:     []string{"hooksOnly.*"},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "hooksOnly.*"`},
 	},
 	{
 		name:     "enabled module whose checks are all off matches nothing",
 		config:   `{"alpha": {"enabled": true, "pass": {"enabled": false}, "fail": {"enabled": false}, "error": {"enabled": false}}}`,
 		args:     []string{alphaAll},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.*"`},
 	},
 	{
 		name:     "unknown check",
 		config:   enableAlpha,
 		args:     []string{"alpha.nope"},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.nope"`},
 	},
 	{
 		name:     "disabled check",
 		config:   alphaPassOnly,
 		args:     []string{alphaFail},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.fail"`},
 	},
 	{
 		name:     "a bad argument runs nothing",
 		config:   enableAlpha,
 		args:     []string{alphaFail, "nope.*"},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "nope.*"`},
 	},
 	{
 		name:     "a wildcard stands only for a whole check name",
 		config:   enableAlpha,
 		args:     []string{"alpha.f*"},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.f*"`},
 	},
 	{
 		name:     "a bare wildcard",
 		config:   enableAlpha,
 		args:     []string{"*"},
-		wantCode: exitUsage,
+		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "*"`},
 	},
 }
@@ -252,8 +252,8 @@ func TestCmd_Run_projectError(t *testing.T) {
 	deps := Deps{ProjectErr: errors.New("permission denied"), Stdout: &out, Stderr: &errOut}
 
 	code := exitCode(t, New(deps).Run())
-	if code != exitError {
-		t.Fatalf("exit = %d, want %d", code, exitError)
+	if code != shared.ExitRuntimeFailure {
+		t.Fatalf("exit = %d, want %d", code, shared.ExitRuntimeFailure)
 	}
 	if out.Len() != 0 || !strings.Contains(errOut.String(), "permission denied") {
 		t.Fatalf("stdout %q, stderr %q", out.String(), errOut.String())
