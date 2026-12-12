@@ -95,16 +95,6 @@ func Project(t testing.TB, config string) string {
 	return root
 }
 
-// Unmarshal decodes a fixture as T and fails the test on invalid JSON.
-func Unmarshal[T any](t testing.TB, raw []byte) T {
-	t.Helper()
-	var result T
-	if err := json.Unmarshal(raw, &result); err != nil {
-		t.Fatal(err)
-	}
-	return result
-}
-
 // Targeting is a hook that declares native targets for fixture validation and
 // produces no response if invoked.
 type Targeting []common.Target
@@ -141,28 +131,6 @@ func AssertDecodeError(t testing.TB, target common.Target, raw []byte, want erro
 	t.Helper()
 	if event, err := target.Decode(raw); event != nil || !errors.Is(err, want) {
 		t.Fatalf("Decode() = (%v, %v), want no event and an error wrapping %v", event, err, want)
-	}
-}
-
-// BindToolFixture decodes a native tool fixture and binds its tool input.
-func BindToolFixture[T any, P interface {
-	*T
-	BindToolInput([]byte) error
-}](t testing.TB, payload string) T {
-	t.Helper()
-	raw := []byte(payload)
-	event := Unmarshal[T](t, raw)
-	if err := P(&event).BindToolInput(raw); err != nil {
-		t.Fatal(err)
-	}
-	return event
-}
-
-// AssertToolPayload checks the native tool name and input JSON.
-func AssertToolPayload(t testing.TB, input common.Input, name, raw string) {
-	t.Helper()
-	if input.Name() != name || string(input.Raw()) != raw {
-		t.Fatalf("bound tool = %q with input %s, want %q with input %s", input.Name(), input.Raw(), name, raw)
 	}
 }
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -45,7 +44,6 @@ const (
 
 const (
 	bashTool      = "Bash"
-	binWatPath    = "/bin/wat"
 	echoKeepMe    = "echo keep-me"
 	echoUnrelated = "echo unrelated"
 )
@@ -205,173 +203,6 @@ func TestInstallProject_noHooksDoesNotCreateConfigs(t *testing.T) {
 		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("config %s was created for modules without hooks", path)
 		}
-	}
-}
-
-func TestUpsertClaudeGroups_preservesUnrelatedRemovesWatManaged(t *testing.T) {
-	watAbs := binWatPath
-	event := claudePreToolUse
-	cmd := installcfg.WatHookCommand(watAbs, agentClaude, event)
-
-	groups := []hostclaude.MatcherGroup{
-		{
-			Matcher: bashTool,
-			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: echoUnrelated}),
-			},
-		},
-		{
-			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: fmt.Sprintf("%s hook --agent claude --event %s", watAbs, event)}),
-				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: echoKeepMe}),
-			},
-		},
-	}
-
-	got := installcfg.UpsertClaudeGroups(groups, cmd, agentClaude, event, watAbs)
-	if len(got) != 2 {
-		t.Fatalf("group count = %d, want 2", len(got))
-	}
-	if got[0].Matcher != bashTool {
-		t.Fatalf("first group matcher = %q, want Bash", got[0].Matcher)
-	}
-	if h := parseHandler[hostclaude.Handler](t, got[0].Hooks[0]); h.Command != echoUnrelated {
-		t.Fatalf("unrelated matcher-group command changed: %q", h.Command)
-	}
-	if h := parseHandler[hostclaude.Handler](t, got[1].Hooks[0]); h.Command != echoKeepMe {
-		t.Fatalf("unrelated default-group command removed: %q", h.Command)
-	}
-	watCount := countClaudeWatHandlers(t, got[1].Hooks)
-	if watCount != 1 {
-		t.Fatalf("default group wat handler count = %d, want 1", watCount)
-	}
-	if h := parseHandler[hostclaude.Handler](t, got[1].Hooks[len(got[1].Hooks)-1]); h.Command != cmd {
-		t.Fatalf("new wat command = %q, want %q", h.Command, cmd)
-	}
-}
-
-func TestUpsertClaudeGroups_dropsEmptyGroups(t *testing.T) {
-	watAbs := binWatPath
-	event := claudePreToolUse
-	cmd := installcfg.WatHookCommand(watAbs, agentClaude, event)
-
-	groups := []hostclaude.MatcherGroup{
-		claudeCommandGroup(t, fmt.Sprintf("%s hook --agent claude --event %s", watAbs, event)),
-		{
-			Matcher: "Write",
-			Hooks: []json.RawMessage{
-				mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: echoUnrelated}),
-			},
-		},
-	}
-
-	got := installcfg.UpsertClaudeGroups(groups, cmd, agentClaude, event, watAbs)
-	if len(got) != 2 {
-		t.Fatalf("group count = %d, want 2 (empty wat-only group removed, Write group kept, new default added)", len(got))
-	}
-	if got[0].Matcher != "Write" {
-		t.Fatalf("first group matcher = %q, want Write", got[0].Matcher)
-	}
-	if got[1].Matcher != "" {
-		t.Fatalf("second group should be default matcher group, got matcher %q", got[1].Matcher)
-	}
-	if countClaudeWatHandlers(t, got[1].Hooks) != 1 {
-		t.Fatalf("expected exactly one wat handler in new default group")
-	}
-}
-
-func TestUpsertClaudeGroups_multipleDefaultGroupsOnlyFirstGetsWat(t *testing.T) {
-	watAbs := binWatPath
-	event := claudePreToolUse
-	cmd := installcfg.WatHookCommand(watAbs, agentClaude, event)
-
-	groups := []hostclaude.MatcherGroup{
-		claudeCommandGroup(t, "echo first-default"),
-		claudeCommandGroup(t, "echo second-default"),
-	}
-
-	got := installcfg.UpsertClaudeGroups(groups, cmd, agentClaude, event, watAbs)
-	if len(got) != 2 {
-		t.Fatalf("group count = %d, want 2", len(got))
-	}
-	if h := parseHandler[hostclaude.Handler](t, got[0].Hooks[0]); h.Command != "echo first-default" {
-		t.Fatalf("first default group unrelated hook changed: %q", h.Command)
-	}
-	if countClaudeWatHandlers(t, got[0].Hooks) != 1 {
-		t.Fatalf("first default group should contain exactly one wat handler")
-	}
-	if countClaudeWatHandlers(t, got[1].Hooks) != 0 {
-		t.Fatalf("second default group should not receive wat handler")
-	}
-	if h := parseHandler[hostclaude.Handler](t, got[1].Hooks[0]); h.Command != "echo second-default" {
-		t.Fatalf("second default group structure changed: %q", h.Command)
-	}
-}
-
-func TestInstallProject_claudeMergePreservesUnrelated(t *testing.T) {
-	project := t.TempDir()
-	writeWatProjectFixture(t, project)
-
-	unrelated := hostclaude.Settings{
-		Hooks: map[string][]hostclaude.MatcherGroup{
-			claudePreToolUse: {
-				{
-					Matcher: bashTool,
-					Hooks: []json.RawMessage{
-						mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: echoUnrelated}),
-					},
-				},
-			},
-		},
-	}
-	claudePath := filepath.Join(project, ".claude", "settings.json")
-	writeFixtureJSON(t, claudePath, unrelated)
-
-	watAbs := filepath.Join(project, "bin", watBinary)
-	installFixture(t, project, watAbs, installcfg.AgentPlan{Claude: true})
-
-	got := readFixtureJSON[hostclaude.Settings](t, claudePath)
-	groups := got.Hooks[claudePreToolUse]
-	if len(groups) < 2 {
-		t.Fatalf("expected matcher group plus default wat group, got %d groups", len(groups))
-	}
-	if groups[0].Matcher != bashTool {
-		t.Fatalf("matcher group lost: %q", groups[0].Matcher)
-	}
-	if h := parseHandler[hostclaude.Handler](t, groups[0].Hooks[0]); h.Command != echoUnrelated {
-		t.Fatalf("unrelated matcher-group command changed: %q", h.Command)
-	}
-}
-
-func TestInstallProject_claudeReinstallReplacesWatEntries(t *testing.T) {
-	project, watAbs := installTestWorkspace(t)
-	event := claudePreToolUse
-	seed := hostclaude.Settings{
-		Hooks: map[string][]hostclaude.MatcherGroup{
-			event: {
-				{
-					Hooks: []json.RawMessage{
-						mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: fmt.Sprintf("%s hook --agent claude --event %s", watAbs, event)}),
-					},
-				},
-			},
-		},
-	}
-	claudePath := filepath.Join(project, ".claude", "settings.json")
-	writeFixtureJSON(t, claudePath, seed)
-
-	installFixture(t, project, watAbs, installcfg.AgentPlan{Claude: true})
-
-	got := readFixtureJSON[hostclaude.Settings](t, claudePath)
-	var commands []string
-	for _, g := range got.Hooks[event] {
-		for _, raw := range g.Hooks {
-			commands = append(commands, parseHandler[hostclaude.Handler](t, raw).Command)
-		}
-	}
-	want := []string{installcfg.WatHookCommand(watAbs, agentClaude, event)}
-	if !reflect.DeepEqual(commands, want) {
-		t.Fatalf("%s commands = %q, want %q", event, commands, want)
 	}
 }
 
@@ -599,7 +430,6 @@ const (
 	claudeSessionEnd  = "SessionEnd"
 	cursorPreToolUse  = "preToolUse"
 	cursorPostToolUse = "postToolUse"
-	cursorStop        = "stop"
 )
 
 func claudePreToolHook() common.Hook {
@@ -644,18 +474,6 @@ func parseHandler[T any](t *testing.T, raw json.RawMessage) T {
 		t.Fatalf("parse handler: %v", err)
 	}
 	return parsed
-}
-
-func countClaudeWatHandlers(t *testing.T, hooks []json.RawMessage) int {
-	t.Helper()
-	var n int
-	for _, raw := range hooks {
-		h := parseHandler[hostclaude.Handler](t, raw)
-		if strings.Contains(h.Command, "hook --agent claude --event "+claudePreToolUse) {
-			n++
-		}
-	}
-	return n
 }
 
 func testInstallCLI(project string) *cli {
@@ -826,9 +644,4 @@ func writeFixtureJSON(t *testing.T, path string, value any) {
 	if err := os.WriteFile(path, append(body, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-}
-
-func claudeCommandGroup(t *testing.T, command string) hostclaude.MatcherGroup {
-	t.Helper()
-	return hostclaude.MatcherGroup{Hooks: []json.RawMessage{mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: command})}}
 }

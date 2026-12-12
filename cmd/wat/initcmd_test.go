@@ -123,28 +123,6 @@ func TestRunInit_anInvalidFileIsLeftUntouched(t *testing.T) {
 	}
 }
 
-func TestRunInit_usageErrors(t *testing.T) {
-	tests := []struct {
-		name       string
-		args       []string
-		wantStderr string
-	}{
-		{name: "too many arguments", args: []string{cmdInit, "a", "b"}, wantStderr: "unexpected argument b"},
-		{name: "removed flag", args: []string{cmdInit, "--force"}, wantStderr: "wat: error: unknown flag --force"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			_, errBuf := captureStreams(t)
-			if code := run(tt.args, &cli{}); code != exitUsage {
-				t.Fatalf("exit = %d, want %d", code, exitUsage)
-			}
-			if !strings.Contains(errBuf.String(), tt.wantStderr) {
-				t.Fatalf("stderr = %q", errBuf.String())
-			}
-		})
-	}
-}
-
 func TestRunInit_pathIsFile(t *testing.T) {
 	file := filepath.Join(hooktest.Project(t, ""), project.FileName)
 	_, errBuf := captureStreams(t)

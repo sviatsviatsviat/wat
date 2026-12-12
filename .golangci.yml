@@ -33,6 +33,7 @@ linters:
     - noconcat
     - commentsize
     - privatedoc
+    - testpair
     - godoclint
   settings:
     custom:
@@ -48,6 +49,9 @@ linters:
       privatedoc:
         type: module
         description: an unexported declaration has no comment
+      testpair:
+        type: module
+        description: a test file with tests is named after a source file beside it
     # Only the package-overview rule: the other godoclint rules would add
     # style checks on top of the comment rules above.
     godoclint:
