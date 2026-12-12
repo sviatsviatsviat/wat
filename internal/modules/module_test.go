@@ -12,12 +12,12 @@ type ghSettings struct {
 	settings.Switch
 }
 
-func TestRegistrarModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
+func TestRegistryModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 	for table, want := range map[string]int{`{}`: 1, `{"enabled": false}`: 0} {
 		cfg := &settingstest.Config{Modules: map[string]string{"gh": table}}
-		r := NewRegistry(&common.Registry{})
+		r := NewRegistry(&common.Registry{}, cfg)
 
-		s, m := NewRegistrar(cfg, r).Module("gh", ghSettings{Switch: settings.Switch{Enabled: true}})
+		s, m := r.Module("gh", ghSettings{Switch: settings.Switch{Enabled: true}})
 		m.AddCheck(true, "size", "", nil)
 		m.AddCheck(false, "off", "", nil)
 		m.AddHook(stubHook{})

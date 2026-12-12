@@ -8,17 +8,19 @@ import (
 )
 
 // Module adds the checks and hooks of one module, under its name and subject to
-// its switch. Registrar.Module makes it.
+// its switch. Registry.Module makes it.
 type Module struct {
-	to   Collector
-	name string
-	on   bool
+	registry *Registry
+	name     string
+	on       bool
 }
 
-// AddCheck adds the check "<module>.<name>", which is enabled if both enabled
-// and the module's switch are on.
+// AddCheck adds the check "<module>.<name>" if both enabled and the module's
+// switch are on. A check that is off is, to wat check, one that does not exist.
 func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx context.Context, repo *checksapi.Repo) error) {
-	m.to.AddCheck(m.on && enabled, checksapi.New(m.name, name, summary, run))
+	if m.on && enabled {
+		m.registry.checks = append(m.registry.checks, checksapi.New(m.name, name, summary, run))
+	}
 }
 
 // AddHook adds hooks, in order, unless the module is off.
@@ -27,6 +29,6 @@ func (m Module) AddHook(hooks ...common.Hook) {
 		return
 	}
 	for _, h := range hooks {
-		m.to.AddHook(m.name, h)
+		m.registry.addHook(m.name, h)
 	}
 }

@@ -30,30 +30,22 @@ func StopModule() Module {
 
 // Build registers mods in order against the supplied test project settings.
 func Build(agents *common.Registry, mods ...Module) func(settings.Config) *modules.Registry {
-	register := RegisterAll(mods...)
 	return func(cfg settings.Config) *modules.Registry {
-		r := modules.NewRegistry(agents)
-		register(modules.NewRegistrar(cfg, r))
-		return r
-	}
-}
-
-// RegisterAll returns a function that registers mods in order.
-func RegisterAll(mods ...Module) func(modules.Registrar) {
-	return func(r modules.Registrar) {
+		r := modules.NewRegistry(agents, cfg)
 		for _, m := range mods {
 			m.Register(r)
 		}
+		return r
 	}
 }
 
 // Registered returns the Registry that register fills for module from the JSON
 // table, failing the test on a wrong module, a bad table or misnamed entries.
-func Registered(t testing.TB, register func(modules.Registrar), table, module string) *modules.Registry {
+func Registered(t testing.TB, register func(*modules.Registry), table, module string) *modules.Registry {
 	t.Helper()
 	cfg := &settingstest.Config{Modules: map[string]string{module: table}}
-	r := modules.NewRegistry(&common.Registry{})
-	register(modules.NewRegistrar(cfg, r))
+	r := modules.NewRegistry(&common.Registry{}, cfg)
+	register(r)
 	if !slices.Equal(cfg.Asked, []string{module}) || len(cfg.Errs) != 0 {
 		t.Fatalf("Register asked for the modules %q with the problems %v, want only %q and none", cfg.Asked, cfg.Errs, module)
 	}

@@ -8,6 +8,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 const (
@@ -65,7 +67,7 @@ func TestValidate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := hooktest.Validate(hooktest.Agents(), hooktest.RegisterAll(tt.mods...))
+			err := hooktest.Validate(hooktest.Build(hooktest.Agents(), tt.mods...))
 			if tt.wantErr == "" {
 				if err != nil {
 					t.Fatalf("Validate = %v, want nil", err)
@@ -76,5 +78,22 @@ func TestValidate(t *testing.T) {
 				t.Fatalf("Validate = %v, want error containing %q", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestValidate_aCheckThatIsOffByDefault(t *testing.T) {
+	type moduleSettings struct {
+		settings.Switch
+		Check settings.Switch
+	}
+	build := func(cfg settings.Config) *modules.Registry {
+		r := modules.NewRegistry(hooktest.Agents(), cfg)
+		s, m := r.Module("gh", moduleSettings{})
+		m.AddCheck(s.Check.Enabled, "pr-title", "", nil)
+		return r
+	}
+
+	if err := hooktest.Validate(build); err == nil || !strings.Contains(err.Error(), checkNameError) {
+		t.Fatalf("Validate = %v, want error containing %q", err, checkNameError)
 	}
 }

@@ -21,9 +21,9 @@ type demoSettings struct {
 }
 
 func buildDemo(cfg settings.Config) *modules.Registry {
-	r := modules.NewRegistry(hooktest.Agents())
+	r := modules.NewRegistry(hooktest.Agents(), cfg)
 	on := settings.Switch{Enabled: true}
-	s, m := modules.NewRegistrar(cfg, r).Module(demoModuleName, demoSettings{Switch: on, One: on, Sized: sizedOptions{Enabled: true, KiB: 5}})
+	s, m := r.Module(demoModuleName, demoSettings{Switch: on, One: on, Sized: sizedOptions{Enabled: true, KiB: 5}})
 	noop := func(context.Context, *checksapi.Repo) error { return nil }
 	m.AddCheck(s.One.Enabled, "one", "first", noop)
 	m.AddCheck(s.Sized.Enabled, "sized", "second", noop)

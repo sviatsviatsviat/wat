@@ -17,7 +17,7 @@ import (
 
 // Register adds the module's check and hooks to r, with the settings .wat.json
 // holds for the module, enabled by default.
-func Register(r modules.Registrar) {
+func Register(r *modules.Registry) {
 	s, m := r.Module(moduleName, defaultSettings())
 	recordsSummary := "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code."
 	m.AddCheck(s.Records.Enabled, "records", recordsSummary, func(ctx context.Context, repo *checksapi.Repo) error {
