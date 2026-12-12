@@ -2,24 +2,22 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"io"
 	"os"
 
 	"github.com/alecthomas/kong"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/exitstatus"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctorcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/settings"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 )
 
 func main() {
-	found := openProject(os.Getwd, initModules)
-	commands := newCLI(found, initModules, os.Stdout, os.Stderr)
+	found := shared.OpenProject(os.Getwd, initModules)
+	commands := newCLI(found, os.Stdout, os.Stderr)
 	os.Exit(run(os.Args[1:], commands, os.Stdout, os.Stderr))
 }
 
@@ -40,12 +38,12 @@ Exit codes:
 	4  at least one wat doctor check failed`
 
 type cli struct {
-	Init    initCmd      `cmd:"" help:"create or update .wat.json with every module's effective settings"`
-	Install installCmd   `cmd:"" help:"install the enabled modules' hooks into agent configs"`
-	Hook    hookCmd      `cmd:"" help:"run the enabled modules' hooks for one agent event"`
-	Check   checkcmd.Cmd `cmd:"" help:"run the checks enabled in .wat.json"`
-	Doctor  doctorCmd    `cmd:"" help:"verify the .wat.json project and the installed hook entries"`
-	Version versionCmd   `cmd:"" help:"print the wat module / CLI version"`
+	Init    initcmd.Cmd    `cmd:"" help:"create or update .wat.json with every module's effective settings"`
+	Install installcmd.Cmd `cmd:"" help:"install the enabled modules' hooks into agent configs"`
+	Hook    hookcmd.Cmd    `cmd:"" help:"run the enabled modules' hooks for one agent event"`
+	Check   checkcmd.Cmd   `cmd:"" help:"run the checks enabled in .wat.json"`
+	Doctor  doctorcmd.Cmd  `cmd:"" help:"verify the .wat.json project and the installed hook entries"`
+	Version versioncmd.Cmd `cmd:"" help:"print the wat module / CLI version"`
 }
 
 func run(args []string, commands *cli, stdout, stderr io.Writer) int {
@@ -58,48 +56,40 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 	if err != nil {
 		// Not FatalIfErrorf: Kong exits with 80 on a parse error.
 		parser.Errorf("%v", err)
-		return exitUsage
+		return shared.ExitUsage
 	}
 	err = parsed.Run()
-	var code exitstatus.Status
+	var code shared.Status
 	switch {
 	case errors.As(err, &code):
 		return int(code)
 	case err != nil:
 		parser.Errorf("%v", err)
-		return exitRuntimeFailure
+		return shared.ExitRuntimeFailure
 	}
-	return exitOK
+	return 0
 }
 
-func newCLI(found loaded, build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
+func newCLI(found shared.Project, stdout, stderr io.Writer) *cli {
 	return &cli{
-		Init:    initCmd{deps: initproj.DefaultDeps(), build: build, stdout: stdout, stderr: stderr},
-		Install: installCmd{deps: installcfg.DefaultDeps(), project: found, stderr: stderr},
-		Hook: hookCmd{deps: hookcmd.Deps{
-			Root:       found.root,
-			Hooks:      found.hooks,
-			ProjectErr: found.err,
+		Init:    initcmd.New(initcmd.DefaultDeps(), found, stdout, stderr),
+		Install: installcmd.New(installcmd.DefaultDeps(), found, stderr),
+		Hook: hookcmd.New(hookcmd.Deps{
+			Root:       found.Root,
+			Hooks:      found.Hooks,
+			ProjectErr: found.Err,
 			Stdin:      os.Stdin,
 			Stdout:     stdout,
 			Stderr:     stderr,
-		}},
+		}),
 		Check: checkcmd.New(checkcmd.Deps{
-			Root:       found.root,
-			Checks:     found.checks,
-			ProjectErr: found.err,
+			Root:       found.Root,
+			Checks:     found.Checks,
+			ProjectErr: found.Err,
 			Stdout:     stdout,
 			Stderr:     stderr,
 		}),
-		Doctor:  doctorCmd{deps: doctor.DefaultDeps(), project: found, stdout: stdout},
-		Version: versionCmd{stdout: stdout, stderr: stderr},
+		Doctor:  doctorcmd.New(doctorcmd.DefaultDeps(), found, stdout),
+		Version: versioncmd.New(stdout, stderr),
 	}
-}
-
-func openProject(getwd func() (string, error), build func(settings.Config) *modules.Registry) loaded {
-	dir, err := getwd()
-	if err != nil {
-		return loaded{err: fmt.Errorf("getwd: %w", err)}
-	}
-	return loadProject(dir, build)
 }

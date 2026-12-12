@@ -1,0 +1,131 @@
+package hookcmd
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+)
+
+type request struct {
+	Root  string
+	Hooks []common.Hook
+	Agent string
+	Event string
+}
+
+type streams struct {
+	In  io.Reader
+	Out io.Writer
+	Err io.Writer
+}
+
+func dispatch(ctx context.Context, req request, s streams) int {
+	hooks := selectHooks(req)
+	if len(hooks) == 0 {
+		// Drain stdin so the agent's write of the payload never meets a closed pipe.
+		_, _ = io.Copy(io.Discard, s.In)
+		_, _ = fmt.Fprintf(s.Err, "wat hook: %s: warning: no handlers for %q\n", req.Agent, req.Event)
+		return 0
+	}
+
+	raw, err := io.ReadAll(s.In)
+	if err != nil {
+		_, _ = fmt.Fprintf(s.Err, "wat hook: read stdin: %v\n", err)
+		return 1
+	}
+	if len(raw) == 0 {
+		_, _ = fmt.Fprintln(s.Err, "wat hook: empty stdin")
+		return 1
+	}
+	ev, err := hooks[0].target.Decode(raw)
+	if err != nil {
+		_, _ = fmt.Fprintf(s.Err, "wat hook: %s: decode: %v\n", req.Agent, err)
+		return 1
+	}
+
+	acc, code := invokeAll(ctx, req.Agent, hooks, ev, s.Err)
+	if code != 0 {
+		return code
+	}
+	return write(s, req.Agent, acc)
+}
+
+type selected struct {
+	hook   common.Hook
+	target common.Target
+	env    common.Env
+}
+
+func selectHooks(req request) []selected {
+	env := repoEnv{root: req.Root}
+	var out []selected
+	for _, h := range req.Hooks {
+		for _, t := range h.Targets() {
+			if t.Agent == req.Agent && t.Event == req.Event {
+				out = append(out, selected{hook: h, target: t, env: env})
+				break
+			}
+		}
+	}
+	return out
+}
+
+func invokeAll(ctx context.Context, agent string, hooks []selected, ev common.Event, errw io.Writer) (common.Output, int) {
+	var acc common.Output
+	for _, h := range hooks {
+		out, err := h.hook.Invoke(ctx, h.env, h.target, ev)
+		if err != nil {
+			// The hook's error names its module and event (modules.Registry.AddHook).
+			_, _ = fmt.Fprintf(errw, "wat hook: %s: %v\n", agent, err)
+			return nil, 1
+		}
+		if out == nil || out.IsZero() {
+			continue
+		}
+		if acc == nil || acc.IsZero() {
+			acc = out
+		} else {
+			merged, warnings, err := acc.Merge(out)
+			if err != nil {
+				_, _ = fmt.Fprintf(errw, "wat hook: %s: merge: %v\n", agent, err)
+				return nil, 1
+			}
+			for _, w := range warnings {
+				_, _ = fmt.Fprintf(errw, "wat hook: %s: merge: %s\n", agent, w)
+			}
+			acc = merged
+		}
+		if acc.Stop() {
+			break
+		}
+	}
+	return acc, 0
+}
+
+func write(s streams, agent string, acc common.Output) int {
+	if acc == nil || acc.IsZero() {
+		return 0
+	}
+	body, exit, err := acc.Encode()
+	if err != nil {
+		_, _ = fmt.Fprintf(s.Err, "wat hook: %s: encode: %v\n", agent, err)
+		return 1
+	}
+	if len(body) == 0 {
+		return exit
+	}
+	if toStderr, ok := acc.(common.BodyOnStderr); ok && toStderr.BodyOnStderr() {
+		if _, err := fmt.Fprintln(s.Err, strings.TrimRight(string(body), "\r\n")); err != nil {
+			return 1
+		}
+		return exit
+	}
+	if _, err := s.Out.Write(body); err != nil {
+		_, _ = fmt.Fprintf(s.Err, "wat hook: write stdout: %v\n", err)
+		return 1
+	}
+	return exit
+}

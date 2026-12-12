@@ -1,0 +1,66 @@
+package shared
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+const (
+	watHookCommand = "wat hook"
+)
+
+func TestParseHandler(t *testing.T) {
+	t.Parallel()
+	type handler struct {
+		Command string `json:"command"`
+	}
+	got, err := ParseHandler[handler](json.RawMessage(`{"command":"wat hook"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Command != watHookCommand {
+		t.Fatalf("Command = %q", got.Command)
+	}
+	empty, err := ParseHandler[handler](nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if empty.Command != "" {
+		t.Fatal("empty raw should yield zero value")
+	}
+}
+
+func TestParseFlatCommand(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		raw    string
+		want   string
+		wantOK bool
+	}{
+		{name: "command type", raw: `{"type":"command","command":"wat hook"}`, want: watHookCommand, wantOK: true},
+		{name: "empty type", raw: `{"command":"wat hook"}`, want: watHookCommand, wantOK: true},
+		{name: "prompt type", raw: `{"type":"prompt","command":"ignored"}`, want: "", wantOK: false},
+		{name: "invalid json", raw: `{`, want: "", wantOK: false},
+		{name: "nil raw", raw: "", want: "", wantOK: false},
+		{name: "json null", raw: `null`, want: "", wantOK: false},
+		{name: "whitespace-padded json null", raw: "  null\n", want: "", wantOK: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, ok := ParseFlatCommand(json.RawMessage(tt.raw))
+			if ok != tt.wantOK || got != tt.want {
+				t.Fatalf("ParseFlatCommand() = (%q, %v), want (%q, %v)", got, ok, tt.want, tt.wantOK)
+			}
+		})
+	}
+}
+
+func TestParseFlatCommand_nilRaw(t *testing.T) {
+	t.Parallel()
+	got, ok := ParseFlatCommand(nil)
+	if ok || got != "" {
+		t.Fatalf("ParseFlatCommand(nil) = (%q, %v), want (\"\", false)", got, ok)
+	}
+}

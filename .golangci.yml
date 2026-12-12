@@ -153,6 +153,22 @@ linters:
           deny:
             - pkg: github.com/sviatsviatsviat/wat/cmd
               desc: internal is below the CLI
+        commands-import-no-command:
+          files:
+            - "**/cmd/wat/internal/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd
+              desc: a command package imports no other; what two commands need is in shared
+            - pkg: github.com/sviatsviatsviat/wat/cmd/wat/internal/doctorcmd
+              desc: a command package imports no other; what two commands need is in shared
+            - pkg: github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd
+              desc: a command package imports no other; what two commands need is in shared
+            - pkg: github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd
+              desc: a command package imports no other; what two commands need is in shared
+            - pkg: github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd
+              desc: a command package imports no other; what two commands need is in shared
+            - pkg: github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd
+              desc: a command package imports no other; what two commands need is in shared
         cmd-imports-only-internal:
           files:
             - "**/cmd/wat/**"

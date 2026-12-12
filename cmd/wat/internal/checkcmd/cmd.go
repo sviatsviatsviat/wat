@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/exitstatus"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
@@ -22,17 +22,17 @@ func New(deps Deps) Cmd {
 	return Cmd{deps: deps}
 }
 
-// Run executes the selected checks. It returns nil, or an exitstatus.Status: 1
+// Run executes the selected checks. It returns nil, or a shared.Status: 1
 // for findings or a selector that matches no check, 3 for errors.
 func (c Cmd) Run() error {
 	if c.deps.ProjectErr != nil {
 		_, _ = fmt.Fprintf(c.deps.Stderr, "wat check: %v\n", c.deps.ProjectErr)
-		return exitstatus.Status(exitError)
+		return shared.Status(shared.ExitRuntimeFailure)
 	}
 	selected, err := selectChecks(c.deps.Checks, c.Selectors)
 	if err != nil {
 		_, _ = fmt.Fprintf(c.deps.Stderr, "wat check: %v\n", err)
-		return exitstatus.Status(exitUsage)
+		return shared.Status(shared.ExitUsage)
 	}
 
 	ctx := context.Background()
@@ -51,9 +51,9 @@ func (c Cmd) Run() error {
 	}
 	switch {
 	case failed:
-		return exitstatus.Status(exitError)
+		return shared.Status(shared.ExitRuntimeFailure)
 	case findings:
-		return exitstatus.Status(exitFindings)
+		return shared.Status(exitFindings)
 	}
 	return nil
 }
@@ -78,11 +78,7 @@ configuration.`
 // Help returns the long help of wat check, which Kong prints.
 func (Cmd) Help() string { return help }
 
-const (
-	exitFindings = 1
-	exitUsage    = 1
-	exitError    = 3
-)
+const exitFindings = 1
 
 func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
 	for _, arg := range args {
