@@ -63,3 +63,37 @@ type Doer interface {
 var table = []struct {
 	name string
 }{}
+
+func orphaned() {}
+
+// A detached comment before an exported declaration stays.
+
+func Kept() {}
+
+const (
+	first_ = 1
+
+	// A section heading before an exported spec stays.
+
+	Last = 2
+)
+
+// Record is documented.
+type Record struct {
+	id int
+
+	// A heading before an exported field stays.
+
+	ID int
+}
+
+var values = []int{
+	// A comment inside a literal stays.
+	1,
+}
+
+//go:generate true
+
+func generated() {}
+
+func last() {}

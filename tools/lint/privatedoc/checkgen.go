@@ -42,18 +42,7 @@ func checkGen(pass *analysis.Pass, d *ast.GenDecl) {
 }
 
 func checkMembers(pass *analysis.Pass, node ast.Node, private bool) {
-	ast.Inspect(node, func(n ast.Node) bool {
-		var fields *ast.FieldList
-		switch t := n.(type) {
-		case *ast.FuncLit, *ast.FuncType:
-			return false
-		case *ast.StructType:
-			fields = t.Fields
-		case *ast.InterfaceType:
-			fields = t.Methods
-		default:
-			return true
-		}
+	eachFieldList(node, func(fields *ast.FieldList) {
 		for _, field := range fields.List {
 			hidden := private || !exportedField(field)
 			if hidden {
@@ -61,13 +50,5 @@ func checkMembers(pass *analysis.Pass, node ast.Node, private bool) {
 			}
 			checkMembers(pass, field.Type, hidden)
 		}
-		return false
 	})
-}
-
-func exportedField(field *ast.Field) bool {
-	if len(field.Names) == 0 {
-		return ast.IsExported(typeName(field.Type))
-	}
-	return slices.ContainsFunc(field.Names, (*ast.Ident).IsExported)
 }

@@ -19,6 +19,7 @@ func (output) isOutput() {}
 
 func (output) IsZero() bool { return false }
 
-func (output) Stop() bool { return false }
-
-// A block keeps the agent working, so the other hooks still run.
+func (output) Stop() bool {
+	// A block keeps the agent working, so the other hooks still run.
+	return false
+}
