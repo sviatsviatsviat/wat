@@ -109,7 +109,7 @@ Each module merges its settings during registration and adds its individual chec
 ## Architectural invariants
 
 - Inside `internal/hookapis`, every package may import `common`, only `claude`, `copilot` and `cursor` may import `portable`, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
-- `cmd/wat/internal` holds only the command packages and `shared`. A command package imports no other command package, and `shared` imports none. `depguard` in `.golangci.yml` enforces these two import rules, not which packages exist.
+- `cmd/wat/internal` holds only the command packages and `shared`. A command package imports no other command package, and `shared` imports none. `depguard` in `.golangci.yml` enforces this: `cmd/wat/internal` can import only `shared` from `cmd/wat`, and the command package only `shared` and the command packages.
 - Nothing under `internal` imports `cmd`; apart from the dependency below, `cmd/wat` imports only `internal` and the standard library.
 - Native wire encoding stays inside the owning agent package.
 - `wat install` and `wat doctor` derive native events from the `Targets` of the enabled modules' hooks; the CLI keeps no event table of its own.
