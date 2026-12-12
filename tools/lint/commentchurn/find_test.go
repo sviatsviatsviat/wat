@@ -1,7 +1,9 @@
 package commentchurn_test
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/tools/lint/commentchurn"
@@ -16,7 +18,10 @@ func F() int { return 1 }
 func G() {}
 `
 
-const source = "a/a.go"
+const (
+	source   = "a/a.go"
+	overview = "a/doc.go"
+)
 
 const (
 	reworded  = "package p\n\n// F does the thing.\nfunc F() int { return 1 }\n\n// G stays.\nfunc G() {}\n"
@@ -57,7 +62,7 @@ var findCases = []struct {
 	{
 		name: "package overviews are listed together",
 		changes: []commentchurn.Change{
-			change("a/doc.go", "// Package a is one.\npackage a\n", "// Package a is two.\npackage a\n"),
+			change(overview, "// Package a is one.\npackage a\n", "// Package a is two.\npackage a\n"),
 			change("b/doc.go", "// Package b is one.\npackage b\n", "// Package b is two.\npackage b\n"),
 		},
 		want: []commentchurn.Finding{{
@@ -74,6 +79,22 @@ var findCases = []struct {
 		changes: []commentchurn.Change{change("a/a_test.go",
 			"package p\n\nfunc ExampleF() {\n\tprintln(1)\n\t// Output:\n\t// 1\n}\n",
 			"package p\n\nfunc ExampleF() {\n\tprintln(1)\n\t// Output:\n\t// 2\n}\n")},
+	},
+	{
+		name: "a changed overview with long sections",
+		changes: []commentchurn.Change{{Path: overview, New: []byte(fmt.Sprintf(
+			"// Package a %s\n//\n// # Use\n//\n// %s\n//\n//\t%s\n//\n// # Short\n//\n// Fine.\npackage a\n",
+			strings.Repeat("word ", 59), strings.Repeat("word ", 61), strings.Repeat("code ", 99)))}},
+		want: []commentchurn.Finding{
+			{Path: overview, Line: 1, Message: "opening section of the package overview has 61 words of prose, more than 60; cut it"},
+			{Path: overview, Line: 1, Message: `"Use" section of the package overview has 61 words of prose, more than 60; cut it`},
+		},
+	},
+	{
+		name: "an unchanged long overview",
+		changes: []commentchurn.Change{change(overview,
+			fmt.Sprintf("// Package a %s\npackage a\n", strings.Repeat("word ", 70)),
+			fmt.Sprintf("// Package a %s\npackage a\n\nfunc F() {}\n", strings.Repeat("word ", 70)))},
 	},
 	{
 		name:    "formatting alone",

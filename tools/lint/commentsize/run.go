@@ -1,12 +1,11 @@
 package commentsize
 
 import (
-	"go/ast"
 	"go/doc/comment"
-	"strings"
-	"unicode"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/sviatsviatsviat/wat/tools/lint/internal/prose"
 )
 
 // MaxWords is the most words of prose that one comment may hold.
@@ -18,29 +17,12 @@ func run(pass *analysis.Pass) (any, error) {
 			if group == file.Doc {
 				continue
 			}
-			if n := proseWords(group); n > MaxWords {
+			// Text drops the directive lines, which are not prose.
+			var parser comment.Parser
+			if n := prose.Words(parser.Parse(group.Text()).Content); n > MaxWords {
 				pass.Reportf(group.Pos(), "comment has %d words of prose, more than the limit of %d; keep what the code and the name cannot say", n, MaxWords)
 			}
 		}
 	}
 	return nil, nil
-}
-
-func proseWords(group *ast.CommentGroup) int {
-	var parser comment.Parser
-	doc := parser.Parse(group.Text())
-	prose := &comment.Doc{}
-	for _, block := range doc.Content {
-		if _, code := block.(*comment.Code); !code {
-			prose.Content = append(prose.Content, block)
-		}
-	}
-	var printer comment.Printer
-	words := 0
-	for _, field := range strings.Fields(string(printer.Text(prose))) {
-		if strings.IndexFunc(field, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) >= 0 {
-			words++
-		}
-	}
-	return words
 }

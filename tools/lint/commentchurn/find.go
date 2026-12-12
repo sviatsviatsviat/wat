@@ -3,11 +3,14 @@ package commentchurn
 import (
 	"cmp"
 	"fmt"
+	"go/doc/comment"
 	"go/parser"
 	"go/token"
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/sviatsviatsviat/wat/tools/lint/internal/prose"
 )
 
 const advice = "name what made the old wording wrong, or revert it"
@@ -29,6 +32,9 @@ func Find(changes []Change) ([]Finding, error) {
 			return nil, err
 		}
 		commentsOnly := change.Old != nil && change.New != nil && old.code == current.code && old.prose != current.prose
+		if current.overview != old.overview {
+			findings = append(findings, oversized(change.Path, current)...)
+		}
 		switch {
 		case !commentsOnly:
 			for key, d := range kept {
@@ -75,7 +81,48 @@ func read(name string, src []byte, decls map[string]declaration) (source, error)
 		})
 	}
 	code, prose := s.split(file.FileStart, file.FileEnd)
-	return source{code: code, prose: prose}, nil
+	whole := source{code: code, prose: prose}
+	if file.Doc != nil {
+		whole.overview, whole.line = file.Doc.Text(), fset.Position(file.Doc.Pos()).Line
+	}
+	return whole, nil
 }
 
-type source struct{ code, prose string }
+type source struct {
+	code, prose, overview string
+	line                  int
+}
+
+func oversized(path string, overview source) []Finding {
+	var parser comment.Parser
+	titles := []string{"opening"}
+	sections := [][]comment.Block{nil}
+	for _, block := range parser.Parse(overview.overview).Content {
+		if heading, ok := block.(*comment.Heading); ok {
+			titles = append(titles, fmt.Sprintf("%q", headingText(heading)))
+			sections = append(sections, nil)
+			continue
+		}
+		sections[len(sections)-1] = append(sections[len(sections)-1], block)
+	}
+	var findings []Finding
+	for i, section := range sections {
+		if n := prose.Words(section); n > maxSectionWords {
+			findings = append(findings, Finding{Path: path, Line: overview.line, Message: fmt.Sprintf(
+				"%s section of the package overview has %d words of prose, more than %d; cut it", titles[i], n, maxSectionWords)})
+		}
+	}
+	return findings
+}
+
+const maxSectionWords = 60
+
+func headingText(heading *comment.Heading) string {
+	var text strings.Builder
+	for _, part := range heading.Text {
+		if plain, ok := part.(comment.Plain); ok {
+			text.WriteString(string(plain))
+		}
+	}
+	return text.String()
+}
