@@ -4,13 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
@@ -24,10 +23,8 @@ import (
 	hostclaude "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 	claudepre "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/tool/pretooluse"
 	copilotpre "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 )
 
@@ -42,6 +39,7 @@ const (
 
 const (
 	bashTool      = "Bash"
+	claudePrefix  = `cd "$CLAUDE_PROJECT_DIR" && `
 	echoKeepMe    = "echo keep-me"
 	echoUnrelated = "echo unrelated"
 )
@@ -72,10 +70,7 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 			for _, raw := range g.Hooks {
 				h := parseHandler[hostclaude.Handler](t, raw)
 				if strings.Contains(h.Command, "hook --agent claude --event "+claudePreToolUse) {
-					want := configtest.HookCommand(watAbs, agentClaude, event)
-					if h.Command != want {
-						t.Fatalf("claude command = %q, want %q", h.Command, want)
-					}
+					assertClaudeCommand(t, h.Command, watAbs, event)
 					foundClaude = true
 				}
 			}
@@ -106,6 +101,27 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 		t.Fatalf("expected cursor hooks to be populated")
 	}
 	assertCwd(t, cursorFile, "")
+}
+
+func oldCommand(project, agent, event string) string {
+	return fmt.Sprintf("%s hook --agent %s --event %s", filepath.Join(project, "old", watBinary), agent, event)
+}
+
+func assertWatCommand(t *testing.T, command, watAbs, agent, event string) {
+	t.Helper()
+	// A quoted Windows path is written with each backslash doubled.
+	namesWat := strings.Contains(strings.ReplaceAll(command, `\\`, `\`), watAbs)
+	if !namesWat || !installcfg.IsWatManagedCommand(command, agent, event, watAbs) {
+		t.Fatalf("command = %q, want %s hook for --agent %s --event %s", command, watAbs, agent, event)
+	}
+}
+
+func assertClaudeCommand(t *testing.T, command, watAbs, event string) {
+	t.Helper()
+	if !strings.HasPrefix(command, claudePrefix) {
+		t.Fatalf("claude command = %q, want prefix %q", command, claudePrefix)
+	}
+	assertWatCommand(t, command, watAbs, agentClaude, event)
 }
 
 func assertCwd(t *testing.T, file flatHooksFile, want string) {
@@ -168,10 +184,10 @@ func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
 	for _, raw := range got.Hooks["preToolUse"] {
 		commands = append(commands, parseHandler[hookconfig.FlatCommandHandler](t, raw).Command)
 	}
-	want := []string{echoKeepMe, configtest.HookCommand(watAbs, "cursor", "preToolUse")}
-	if !reflect.DeepEqual(commands, want) {
-		t.Fatalf("preToolUse commands = %q, want %q", commands, want)
+	if len(commands) != 2 || commands[0] != echoKeepMe {
+		t.Fatalf("preToolUse commands = %q, want %q and one wat command", commands, echoKeepMe)
 	}
+	assertWatCommand(t, commands[1], watAbs, "cursor", "preToolUse")
 }
 
 func TestInstallProject_agentFiltering(t *testing.T) {
@@ -279,7 +295,7 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 		cursorPostToolUse: {
 			mustHandlerRaw(t, hookconfig.FlatCommandHandler{
 				Type:    handlerCommand,
-				Command: configtest.HookCommand(filepath.Join(project, "old", watBinary), cursor.Dialect, cursorPostToolUse),
+				Command: oldCommand(project, "cursor", cursorPostToolUse),
 			}),
 			mustHandlerRaw(t, hookconfig.FlatCommandHandler{
 				Type:    handlerCommand,
@@ -328,7 +344,7 @@ func seedStaleClaudeSettings(t *testing.T, project, claudePath string) {
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{
 						Type:    commandType,
-						Command: configtest.HookCommand(filepath.Join(project, "old", watBinary), claude.Dialect, claudePostToolUse),
+						Command: oldCommand(project, agentClaude, claudePostToolUse),
 					}),
 					mustHandlerRaw(t, hostclaude.Handler{
 						Type:    commandType,
@@ -340,7 +356,7 @@ func seedStaleClaudeSettings(t *testing.T, project, claudePath string) {
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{
 						Type:    commandType,
-						Command: configtest.HookCommand(filepath.Join(project, "old", watBinary), claude.Dialect, claudeSessionEnd),
+						Command: oldCommand(project, agentClaude, claudeSessionEnd),
 					}),
 				},
 			}},
@@ -553,19 +569,13 @@ func TestRunInstall_exitCodes(t *testing.T) {
 		if code != exitOK {
 			t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
 		}
-		data, err := os.ReadFile(filepath.Join(project, ".claude", "settings.json"))
-		if err != nil {
-			t.Fatal(err)
+		settings := readFixtureJSON[hostclaude.Settings](t, filepath.Join(project, ".claude", "settings.json"))
+		groups := settings.Hooks[claudePreToolUse]
+		if len(groups) != 1 || len(groups[0].Hooks) != 1 {
+			t.Fatalf("PreToolUse groups = %#v, want one wat handler", groups)
 		}
-		// settings.json holds the command JSON-encoded, which escapes the quotes
-		// and backslashes of a Windows path.
-		want, err := json.Marshal(configtest.HookCommand(watAbs, agentClaude, claudePreToolUse))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(string(data), string(want[1:len(want)-1])) {
-			t.Fatalf("settings.json lacks %s:\n%s", want, data)
-		}
+		handler := parseHandler[hostclaude.Handler](t, groups[0].Hooks[0])
+		assertClaudeCommand(t, handler.Command, watAbs, claudePreToolUse)
 	})
 
 	t.Run("unknown agent", func(t *testing.T) {
