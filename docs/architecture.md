@@ -62,7 +62,7 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 
 ### `cmd/wat/internal/dispatch`
 
-`dispatch` is the process boundary of `wat hook`: for one agent and native event it selects the hooks of the enabled modules that target it, in module and hook order, decodes the payload once, invokes each hook with the repository's `common.Env`, folds the outputs and encodes once. The package documentation describes the cycle and the merge order. The same `common.Target` lists that it selects by are what `wat install` and `wat doctor` derive from their supplied hooks, so which events are installed is never maintained in a separate CLI table.
+`dispatch` is the process boundary of `wat hook`: for one agent and native event it selects the hooks of the enabled modules that target it, in module and hook order, decodes the payload once, invokes each hook with the repository's `common.Env`, folds the outputs and encodes once. The same `common.Target` lists that it selects by are what `wat install` and `wat doctor` derive from their supplied hooks, so which events are installed is never maintained in a separate CLI table.
 
 ### Per-agent packages
 
