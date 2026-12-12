@@ -43,13 +43,17 @@ func deletions(pass *analysis.Pass, group *ast.CommentGroup) []analysis.TextEdit
 		if !prose.Is(c) && !blank {
 			continue
 		}
-		line := file.Line(c.Pos())
 		start, end := c.Pos(), c.End()
-		before := src[file.Offset(file.LineStart(line)):file.Offset(start)]
-		if len(bytes.TrimSpace(before)) == 0 && line < file.LineCount() {
-			start, end = file.LineStart(line), file.LineStart(file.Line(end)+1)
-		} else {
-			start -= token.Pos(len(before) - len(bytes.TrimRight(before, " \t")))
+		before := src[file.Offset(file.LineStart(file.Line(start))):file.Offset(start)]
+		after, _, _ := bytes.Cut(src[file.Offset(end):], []byte("\n"))
+		// Code on the comment's first or last line must survive.
+		if len(bytes.TrimSpace(after)) == 0 {
+			if len(bytes.TrimSpace(before)) == 0 {
+				start = file.LineStart(file.Line(start))
+				end = file.Pos(min(file.Offset(end)+len(after)+1, file.Size()))
+			} else {
+				start -= token.Pos(len(before) - len(bytes.TrimRight(before, " \t")))
+			}
 		}
 		edits = append(edits, analysis.TextEdit{Pos: start, End: end})
 	}
