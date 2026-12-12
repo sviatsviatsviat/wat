@@ -8,13 +8,15 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/sviatsviatsviat/wat/tools/lint/internal/prose"
 )
 
 const message = "comment on an unexported declaration; state a contract on the exported declaration that owns it, or a reason inside the body"
 
 func report(pass *analysis.Pass, groups ...*ast.CommentGroup) {
 	for _, group := range groups {
-		if group == nil || !slices.ContainsFunc(group.List, isProse) {
+		if group == nil || !slices.ContainsFunc(group.List, prose.Is) {
 			continue
 		}
 		pass.Report(analysis.Diagnostic{
@@ -29,11 +31,6 @@ func report(pass *analysis.Pass, groups ...*ast.CommentGroup) {
 	}
 }
 
-func isProse(c *ast.Comment) bool {
-	text := (&ast.CommentGroup{List: []*ast.Comment{c}}).Text()
-	return strings.TrimSpace(text) != "" && !strings.HasPrefix(strings.TrimSpace(text), "#nosec")
-}
-
 func deletions(pass *analysis.Pass, group *ast.CommentGroup) []analysis.TextEdit {
 	file := pass.Fset.File(group.Pos())
 	src, err := pass.ReadFile(file.Name())
@@ -43,7 +40,7 @@ func deletions(pass *analysis.Pass, group *ast.CommentGroup) []analysis.TextEdit
 	var edits []analysis.TextEdit
 	for _, c := range group.List {
 		blank := strings.TrimSpace(strings.TrimPrefix(c.Text, "//")) == ""
-		if !isProse(c) && !blank {
+		if !prose.Is(c) && !blank {
 			continue
 		}
 		line := file.Line(c.Pos())

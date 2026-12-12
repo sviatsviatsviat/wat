@@ -17,6 +17,8 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+          # The check compares comments with the merge base of the base branch.
+          fetch-depth: 0
 
       - name: Setup Go
         uses: actions/setup-go@v7.1.0

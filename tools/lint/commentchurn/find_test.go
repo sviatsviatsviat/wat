@@ -1,0 +1,106 @@
+package commentchurn_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/sviatsviatsviat/wat/tools/lint/commentchurn"
+)
+
+const base = `package p
+
+// F does a thing.
+func F() int { return 1 }
+
+// G stays.
+func G() {}
+`
+
+const source = "a/a.go"
+
+const (
+	reworded  = "package p\n\n// F does the thing.\nfunc F() int { return 1 }\n\n// G stays.\nfunc G() {}\n"
+	changed   = "package p\n\n// F does the thing.\nfunc F() int { return 1 }\n\n// G stays.\nfunc G() { F() }\n"
+	justified = "package p\n\n// F returns two.\nfunc F() int { return 2 }\n\n// G stays.\nfunc G() {}\n"
+)
+
+var findCases = []struct {
+	name    string
+	changes []commentchurn.Change
+	want    []commentchurn.Finding
+}{
+	{
+		name:    "only comments",
+		changes: []commentchurn.Change{change(source, base, reworded)},
+		want: []commentchurn.Finding{{Path: source, Line: 1,
+			Message: "only comments changed; name what made the old wording wrong, or revert it"}},
+	},
+	{
+		name:    "reworded beside a code change",
+		changes: []commentchurn.Change{change(source, base, changed)},
+		want: []commentchurn.Finding{{Path: source, Line: 3,
+			Message: "comment of F changed, its code did not; name what made the old wording wrong, or revert it"}},
+	},
+	{
+		name:    "reworded with its code",
+		changes: []commentchurn.Change{change(source, base, justified)},
+	},
+	{
+		name: "moved to another file and reworded",
+		changes: []commentchurn.Change{
+			{Path: source, Old: []byte("package p\n\n// F does a thing.\nfunc F() {}\n")},
+			{Path: "a/b.go", New: []byte("package p\n\n// F moved.\nfunc F() {}\n")},
+		},
+		want: []commentchurn.Finding{{Path: "a/b.go", Line: 3,
+			Message: "comment of F changed, its code did not; name what made the old wording wrong, or revert it"}},
+	},
+	{
+		name: "package overviews are listed together",
+		changes: []commentchurn.Change{
+			change("a/doc.go", "// Package a is one.\npackage a\n", "// Package a is two.\npackage a\n"),
+			change("b/doc.go", "// Package b is one.\npackage b\n", "// Package b is two.\npackage b\n"),
+		},
+		want: []commentchurn.Finding{{
+			Message: "only package overviews changed: a/doc.go, b/doc.go; name what made the old wording wrong, or revert it"}},
+	},
+	{
+		name: "a directive is code",
+		changes: []commentchurn.Change{change(source,
+			"package p\n\nimport _ \"embed\"\n\n//go:embed a.txt\nvar s string\n",
+			"package p\n\nimport _ \"embed\"\n\n//go:embed b.txt\nvar s string\n")},
+	},
+	{
+		name: "an example's output is code",
+		changes: []commentchurn.Change{change("a/a_test.go",
+			"package p\n\nfunc ExampleF() {\n\tprintln(1)\n\t// Output:\n\t// 1\n}\n",
+			"package p\n\nfunc ExampleF() {\n\tprintln(1)\n\t// Output:\n\t// 2\n}\n")},
+	},
+	{
+		name:    "formatting alone",
+		changes: []commentchurn.Change{change(source, "package p\nfunc F() {}\n", "package p\n\nfunc F() {\n}\n")},
+	},
+}
+
+func TestFind(t *testing.T) {
+	for _, tc := range findCases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := commentchurn.Find(tc.changes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("Find() = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestFind_reportsAFileThatDoesNotParse(t *testing.T) {
+	if _, err := commentchurn.Find([]commentchurn.Change{change("a.go", "package p\n", "package\n")}); err == nil {
+		t.Fatal("Find() accepted a file that does not parse")
+	}
+}
+
+func change(path, old, updated string) commentchurn.Change {
+	return commentchurn.Change{Path: path, Old: []byte(old), New: []byte(updated)}
+}
