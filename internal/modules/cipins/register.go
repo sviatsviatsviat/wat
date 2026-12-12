@@ -1,22 +1,20 @@
 package cipins
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 type moduleSettings struct {
-	Enabled bool            `json:"enabled"`
+	settings.Switch
 	Actions settings.Switch `json:"actions"`
 }
 
-// Register adds the module's check to r, with the settings that cfg holds for
+// Register adds the module's check to r, with the settings .wat.json holds for
 // the module, enabled by default.
-func Register(r modules.Registrar, cfg settings.Config) {
-	s := moduleSettings{Enabled: true, Actions: settings.Switch{Enabled: true}}
-	cfg.BindSettings(moduleName, &s)
-	r.AddCheck(s.Enabled && s.Actions.Enabled, checksapi.New(moduleName, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", checkActions))
+func Register(r modules.Registrar) {
+	s, m := modules.Open(r, moduleName, moduleSettings{Enabled: true, Actions: settings.Switch{Enabled: true}})
+	m.AddCheck(s.Actions.Enabled, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", checkActions)
 }
 
 const moduleName = "ciPins"

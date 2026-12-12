@@ -15,17 +15,17 @@ type sizedOptions struct {
 }
 
 type demoSettings struct {
-	Enabled bool            `json:"enabled"`
-	One     settings.Switch `json:"one"`
-	Sized   sizedOptions    `json:"sized"`
+	settings.Switch
+	One   settings.Switch `json:"one"`
+	Sized sizedOptions    `json:"sized"`
 }
 
 func buildDemo(cfg settings.Config) *modules.Registry {
-	s := demoSettings{Enabled: true, One: settings.Switch{Enabled: true}, Sized: sizedOptions{Enabled: true, KiB: 5}}
-	cfg.BindSettings(demoModuleName, &s)
+	r := modules.NewRegistry(hooktest.Agents(), cfg)
+	on := settings.Switch{Enabled: true}
+	s, m := modules.Open(r, demoModuleName, demoSettings{Switch: on, One: on, Sized: sizedOptions{Enabled: true, KiB: 5}})
 	noop := func(context.Context, *checksapi.Repo) error { return nil }
-	r := modules.NewRegistry(hooktest.Agents())
-	r.AddCheck(s.Enabled && s.One.Enabled, checksapi.New(demoModuleName, "one", "first", noop))
-	r.AddCheck(s.Enabled && s.Sized.Enabled, checksapi.New(demoModuleName, "sized", "second", noop))
+	m.AddCheck(s.One.Enabled, "one", "first", noop)
+	m.AddCheck(s.Sized.Enabled, "sized", "second", noop)
 	return r
 }

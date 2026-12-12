@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
@@ -34,9 +35,8 @@ func continuing(e stop.Event) bool {
 	return e.Subagent != nil && e.Subagent.LoopCount > 0
 }
 
-// StopHooks returns the Stop and the SubagentStop hook of a guard, which both
-// run run, so that the guard reports its scan before the main agent or a
-// subagent finishes.
-func StopHooks(run stop.Run) (stop.Hook, subagentstop.Hook) {
-	return stop.Hook{Run: run}, subagentstop.Hook{Run: run}
+// GuardHooks returns a guard's hooks: pre on PreTool, and run on Stop and
+// SubagentStop, so that it reports before the agent or a subagent finishes.
+func GuardHooks(pre pretool.Run, run stop.Run) []common.Hook {
+	return []common.Hook{pretool.Hook{Run: pre}, stop.Hook{Run: run}, subagentstop.Hook{Run: run}}
 }

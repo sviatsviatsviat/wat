@@ -3,8 +3,8 @@ package exemptions
 import "github.com/sviatsviatsviat/wat/internal/settings"
 
 type moduleSettings struct {
-	Enabled bool         `json:"enabled"`
-	Hooks   hookSettings `json:"hooks"`
+	settings.Switch
+	Hooks hookSettings `json:"hooks"`
 }
 
 func (s *moduleSettings) Validate() error {

@@ -7,7 +7,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
@@ -16,10 +15,10 @@ var validName = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 // Validate registers the modules at their defaults and reports invalid,
 // repeated or reserved names, of disabled checks too, and hooks that target no
 // native event of agents.
-func Validate(agents *common.Registry, register func(modules.Registrar, settings.Config)) error {
+func Validate(agents *common.Registry, register func(modules.Registrar)) error {
 	cfg := &settingstest.Config{}
-	r := &recorder{Registry: modules.NewRegistry(agents)}
-	register(r, cfg)
+	r := &recorder{Registry: modules.NewRegistry(agents, cfg)}
+	register(r)
 
 	seen := make(map[string]bool, len(cfg.Asked))
 	for _, name := range cfg.Asked {

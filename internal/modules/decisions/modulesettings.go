@@ -7,7 +7,7 @@ import (
 )
 
 type moduleSettings struct {
-	Enabled bool            `json:"enabled"`
+	settings.Switch
 	Records recordsSettings `json:"records"`
 	Hooks   guardSettings   `json:"hooks"`
 }
