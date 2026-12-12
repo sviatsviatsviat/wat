@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/alecthomas/kong"
@@ -11,13 +12,15 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/modver"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 func main() {
 	found := openProject(os.Getwd, initModules)
-	os.Exit(run(os.Args[1:], newCLI(found, initModules)))
+	commands := newCLI(found, initModules, os.Stdout, os.Stderr)
+	os.Exit(run(os.Args[1:], commands, os.Stdout, os.Stderr))
 }
 
 const rootDescription = `wat — repository checks and agent hooks for Claude Code, GitHub Copilot and Cursor.
@@ -45,7 +48,7 @@ type cli struct {
 	Version versionCmd `cmd:"" help:"print the wat module / CLI version"`
 }
 
-func run(args []string, commands *cli) int {
+func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 	parser := kong.Must(commands,
 		kong.Name("wat"),
 		kong.Description(rootDescription),
@@ -69,10 +72,10 @@ func run(args []string, commands *cli) int {
 	return exitOK
 }
 
-func newCLI(found loaded, build func(settings.Config) *modules.Registry) *cli {
+func newCLI(found loaded, build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
 	return &cli{
-		Init:    initCmd{deps: initproj.DefaultDeps(), build: build},
-		Install: installCmd{deps: installcfg.DefaultDeps(), project: found},
+		Init:    initCmd{deps: initproj.DefaultDeps(), build: build, stdout: stdout, stderr: stderr},
+		Install: installCmd{deps: installcfg.DefaultDeps(), project: found, stderr: stderr},
 		Hook: hookCmd{deps: hookcmd.Deps{
 			Root:       found.root,
 			Hooks:      found.hooks,
@@ -88,7 +91,8 @@ func newCLI(found loaded, build func(settings.Config) *modules.Registry) *cli {
 			Stdout:     stdout,
 			Stderr:     stderr,
 		}},
-		Doctor: doctorCmd{deps: doctor.DefaultDeps(), project: found},
+		Doctor:  doctorCmd{deps: doctor.DefaultDeps(), project: found, stdout: stdout},
+		Version: versionCmd{resolve: modver.Resolve, stdout: stdout, stderr: stderr},
 	}
 }
 

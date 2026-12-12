@@ -1,10 +1,15 @@
 package main
 
-import "github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
+import (
+	"io"
+
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
+)
 
 type doctorCmd struct {
 	deps    doctor.Deps
 	project loaded
+	stdout  io.Writer
 }
 
 func (c doctorCmd) Run() error {
@@ -14,10 +19,10 @@ func (c doctorCmd) Run() error {
 		return c.project.err
 	}
 	ctx := doctor.Context{Root: c.project.root, ConfigErr: c.project.err, Hooks: c.project.hooks}
-	return status(runDoctor(c.deps, ctx))
+	return status(runDoctor(c.deps, ctx, c.stdout))
 }
 
-func runDoctor(deps doctor.Deps, ctx doctor.Context) int {
+func runDoctor(deps doctor.Deps, ctx doctor.Context, stdout io.Writer) int {
 	results := doctor.Run(deps, ctx)
 
 	failCount := doctor.FailCount(results)

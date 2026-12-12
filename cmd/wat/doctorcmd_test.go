@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -91,8 +93,9 @@ func TestRunDoctor_noLongerChecksTheToolchain(t *testing.T) {
 		return lookPath(name)
 	}
 
-	outBuf := captureStdout(t)
-	if code := run([]string{cmdDoctor}, deps); code != exitOK {
+	outBuf := &strings.Builder{}
+	deps.Doctor.stdout = outBuf
+	if code := run([]string{cmdDoctor}, deps, outBuf, io.Discard); code != exitOK {
 		t.Fatalf("exit = %d\n%s", code, outBuf.String())
 	}
 	for _, gone := range []string{"toolchain", "script", "cache"} {
@@ -108,7 +111,7 @@ func doctorTestProject(t *testing.T) (project, watAbs string) {
 	writeWatProjectFixture(t, project)
 
 	watAbs = filepath.Join(project, "bin", watBinary)
-	deps := fixtureCLI(project, doctorTestModules)
+	deps := fixtureCLI(project, doctorTestModules, io.Discard, io.Discard)
 	cfg := installcfg.Config{
 		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
 		WatPath: watAbs,
@@ -120,7 +123,7 @@ func doctorTestProject(t *testing.T) (project, watAbs string) {
 }
 
 func doctorTestDeps(project, watAbs string) *cli {
-	deps := fixtureCLI(project, doctorTestModules)
+	deps := fixtureCLI(project, doctorTestModules, io.Discard, io.Discard)
 	deps.Doctor.deps.Getenv = func(string) string { return "" }
 	deps.Doctor.deps.LookupEnv = func(string) (string, bool) { return "", false }
 	deps.Doctor.deps.LookPath = func(name string) (string, error) {
@@ -132,29 +135,21 @@ func doctorTestDeps(project, watAbs string) *cli {
 	return deps
 }
 
-func captureStdout(t *testing.T) *strings.Builder {
-	t.Helper()
-	prevStdout := stdout
-	buf := &strings.Builder{}
-	stdout = buf
-	t.Cleanup(func() { stdout = prevStdout })
-	return buf
-}
-
 func checkedDoctor(t *testing.T, deps *cli, wantCode int) string {
 	t.Helper()
-	stdout := captureStdout(t)
-	if code := run([]string{cmdDoctor}, deps); code != wantCode {
+	stdout := &strings.Builder{}
+	deps.Doctor.stdout = stdout
+	if code := run([]string{cmdDoctor}, deps, stdout, io.Discard); code != wantCode {
 		t.Fatalf("exit = %d, want %d\n%s", code, wantCode, stdout.String())
 	}
 	return stdout.String()
 }
 
 func TestRunDoctor_noWorkingDirectory(t *testing.T) {
-	outBuf, errBuf := captureStreams(t)
+	outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 	found := openProject(func() (string, error) { return "", errors.New("boom") }, doctorTestModules)
 
-	code := run([]string{cmdDoctor}, newCLI(found, doctorTestModules))
+	code := run([]string{cmdDoctor}, newCLI(found, doctorTestModules, outBuf, errBuf), outBuf, errBuf)
 
 	if code != exitRuntimeFailure || outBuf.Len() != 0 || !strings.Contains(errBuf.String(), "getwd: boom") {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want only the getwd error", code, outBuf.String(), errBuf.String())

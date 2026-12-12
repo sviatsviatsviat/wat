@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"io"
 	"strings"
 	"testing"
 
@@ -32,17 +33,8 @@ const (
 	stopEvent      = "Stop"
 )
 
-func captureStreams(t *testing.T) (out, errOut *bytes.Buffer) {
-	t.Helper()
-	prevStdout, prevStderr := stdout, stderr
-	out, errOut = &bytes.Buffer{}, &bytes.Buffer{}
-	stdout, stderr = out, errOut
-	t.Cleanup(func() { stdout, stderr = prevStdout, prevStderr })
-	return out, errOut
-}
-
-func testHookCLI(root, stdin string) *cli {
-	commands := fixtureCLI(root, hooktest.Build(hooktest.Agents(), hookModule()...))
+func testHookCLI(root, stdin string, out, errOut io.Writer) *cli {
+	commands := fixtureCLI(root, hooktest.Build(hooktest.Agents(), hookModule()...), out, errOut)
 	commands.Hook.deps.Stdin = strings.NewReader(stdin)
 	return commands
 }
@@ -68,12 +60,12 @@ func TestRunHook_exitCodes(t *testing.T) {
 				config = ""
 			}
 			root := hooktest.Project(t, config)
-			outBuf, errBuf := captureStreams(t)
+			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 			stdin := tt.stdin
 			if stdin == "" {
 				stdin = cursorShellInput
 			}
-			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, stdin))
+			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, stdin, outBuf, errBuf), outBuf, errBuf)
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, outBuf.String(), errBuf.String())
@@ -194,8 +186,8 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			root := hooktest.Project(t, `{"nosuch": {}}`)
-			outBuf, errBuf := captureStreams(t)
-			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, `{}`))
+			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
+			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, `{}`, outBuf, errBuf), outBuf, errBuf)
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d", code, tt.wantCode)

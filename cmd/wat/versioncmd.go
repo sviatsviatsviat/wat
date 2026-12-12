@@ -1,9 +1,15 @@
 package main
 
-type versionCmd struct{}
+import "io"
 
-func (versionCmd) Run() error {
-	return status(runVersion())
+type versionCmd struct {
+	resolve func() string
+	stdout  io.Writer
+	stderr  io.Writer
+}
+
+func (c versionCmd) Run() error {
+	return status(runVersion(c.resolve, c.stdout, c.stderr))
 }
 
 const versionHelp = `Print the module version of this wat build.

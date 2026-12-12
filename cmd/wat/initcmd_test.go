@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,8 +29,8 @@ const (
 `
 )
 
-func testInitCLI(dir string) *cli {
-	return fixtureCLI(dir, buildDemo)
+func testInitCLI(dir string, out, errOut io.Writer) *cli {
+	return fixtureCLI(dir, buildDemo, out, errOut)
 }
 
 func writeConfigFile(t *testing.T, dir, content string) string {
@@ -40,17 +42,17 @@ func writeConfigFile(t *testing.T, dir, content string) string {
 	return path
 }
 
-func initIn(t *testing.T, dir string) int {
+func initIn(t *testing.T, dir string, out, errOut io.Writer) int {
 	t.Helper()
 	t.Chdir(dir)
-	return run([]string{cmdInit}, testInitCLI(dir))
+	return run([]string{cmdInit}, testInitCLI(dir, out, errOut), out, errOut)
 }
 
 func TestRunInit_writesTheDefaultsInTheWorkingDirectory(t *testing.T) {
 	dir := t.TempDir()
-	outBuf, errBuf := captureStreams(t)
+	outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 
-	code := initIn(t, dir)
+	code := initIn(t, dir, outBuf, errBuf)
 
 	if code != exitOK {
 		t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
@@ -70,9 +72,9 @@ func TestRunInit_writesTheDefaultsInTheWorkingDirectory(t *testing.T) {
 func TestRunInit_rewritesAnExistingFileWithTheEffectiveConfiguration(t *testing.T) {
 	dir := t.TempDir()
 	path := writeConfigFile(t, dir, `{"demo": {"enabled": false, "sized": {"kib": 9}}}`)
-	outBuf, errBuf := captureStreams(t)
+	outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 
-	code := initIn(t, dir)
+	code := initIn(t, dir, outBuf, errBuf)
 
 	if code != exitOK || errBuf.Len() != 0 {
 		t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
@@ -89,7 +91,7 @@ func TestRunInit_rewritesAnExistingFileWithTheEffectiveConfiguration(t *testing.
 
 	// Writing the effective configuration again changes nothing.
 	outBuf.Reset()
-	if code := initIn(t, dir); code != exitOK {
+	if code := initIn(t, dir, outBuf, errBuf); code != exitOK {
 		t.Fatalf("second exit = %d", code)
 	}
 	if data, err := os.ReadFile(path); err != nil || string(data) != want {
@@ -109,9 +111,9 @@ func TestRunInit_anInvalidFileIsLeftUntouched(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
 			path := writeConfigFile(t, dir, tt.content)
-			outBuf, errBuf := captureStreams(t)
+			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 
-			code := initIn(t, dir)
+			code := initIn(t, dir, outBuf, errBuf)
 
 			if code != exitRuntimeFailure {
 				t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
@@ -131,8 +133,8 @@ func TestRunInit_aDirectoryNamedLikeTheFile(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, paths.WatFile), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	_, errBuf := captureStreams(t)
-	if code := initIn(t, dir); code != exitRuntimeFailure {
+	outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
+	if code := initIn(t, dir, outBuf, errBuf); code != exitRuntimeFailure {
 		t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 	}
 	if !strings.Contains(errBuf.String(), "wat init:") {

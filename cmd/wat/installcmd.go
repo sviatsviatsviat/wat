@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 )
@@ -9,6 +10,7 @@ import (
 type installCmd struct {
 	deps    installcfg.Deps
 	project loaded
+	stderr  io.Writer
 	Agent   string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
 	WatPath string `help:"path to wat executable (defaults to resolving wat from PATH)"`
 }
@@ -16,16 +18,16 @@ type installCmd struct {
 func (c installCmd) Run() error {
 	plan, err := installcfg.ParseAgentPlan(c.Agent)
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
+		_, _ = fmt.Fprintf(c.stderr, "wat install: %v\n", err)
 		return exitStatus(exitUsage)
 	}
 	if c.project.err != nil {
-		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", c.project.err)
+		_, _ = fmt.Fprintf(c.stderr, "wat install: %v\n", c.project.err)
 		return exitStatus(exitRuntimeFailure)
 	}
 	cfg := installcfg.Config{Root: c.project.root, Hooks: c.project.hooks, Agents: plan, WatPath: c.WatPath}
 	if err := installcfg.Install(cfg, c.deps); err != nil {
-		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
+		_, _ = fmt.Fprintf(c.stderr, "wat install: %v\n", err)
 		return exitStatus(exitRuntimeFailure)
 	}
 	return nil
