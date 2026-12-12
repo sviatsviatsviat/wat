@@ -13,8 +13,6 @@ import (
 	claudeportable "github.com/sviatsviatsviat/wat/internal/hookapis/claude/portable"
 	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
 	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 )
 
 const demoOn = `{"demo": {"enabled": true}}`
@@ -104,7 +102,7 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, err := json.Marshal(map[string]any{hooksKey: map[string]any{"SessionEnd": []any{map[string]any{
-		hooksKey: []any{map[string]any{typeKey: commandType, commandType: configtest.HookCommand(filepath.Join(dir, "bin", "wat"), "claude", "SessionEnd")}},
+		hooksKey: []any{map[string]any{typeKey: commandType, commandType: filepath.Join(dir, "bin", "wat") + " hook --agent claude --event SessionEnd"}},
 	}}}})
 	if err != nil {
 		t.Fatal(err)

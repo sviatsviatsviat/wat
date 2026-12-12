@@ -2,12 +2,11 @@ package doctor
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
@@ -288,7 +287,7 @@ func claudeConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
 	events := []string{preToolUseEvent}
 	hooks := map[string][]map[string]any{}
 	for _, event := range events {
-		cmd := configtest.HookCommand(watAbs, "claude", event)
+		cmd := fmt.Sprintf("%s hook --agent claude --event %s", watAbs, event)
 		entries := []map[string]any{{
 			typeKey:     commandType,
 			commandType: cmd,
