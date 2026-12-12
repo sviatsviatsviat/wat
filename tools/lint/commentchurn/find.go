@@ -22,7 +22,8 @@ func Find(changes []Change) ([]Finding, error) {
 	var overviews []string
 	before, after := map[string]declaration{}, map[string]declaration{}
 	for _, change := range changes {
-		old, err := read(change.Path, change.Old, before)
+		was := map[string]declaration{}
+		old, err := read(change.Path, change.Old, was)
 		if err != nil {
 			return nil, err
 		}
@@ -37,9 +38,10 @@ func Find(changes []Change) ([]Finding, error) {
 		}
 		switch {
 		case !commentsOnly:
-			for key, d := range kept {
-				after[key] = after[key].join(d)
-			}
+			// A comments-only file is reported whole, so neither side of it
+			// is compared by declaration.
+			add(before, was)
+			add(after, kept)
 		case path.Base(change.Path) == "doc.go":
 			overviews = append(overviews, change.Path)
 		default:
@@ -61,6 +63,12 @@ func Find(changes []Change) ([]Finding, error) {
 		})
 	}
 	return findings, nil
+}
+
+func add(into, from map[string]declaration) {
+	for key, d := range from {
+		into[key] = into[key].join(d)
+	}
 }
 
 func read(name string, src []byte, decls map[string]declaration) (source, error) {
