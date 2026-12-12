@@ -7,14 +7,11 @@ import (
 
 const hookEventName = "stop"
 
-// Event is the stop hook event.
-//
-// Status is completed, aborted, or error. LoopCount is how many times this stop
-// hook has already triggered an automatic follow-up for the conversation
-// (starts at 0). Cursor caps auto follow-ups per script with the hooks.json
-// loop_limit option (default 5; null means unlimited); that option is not an
-// wat setting. The same loop_limit applies to subagentStop follow-ups. Authors
-// that return FollowUp should consult LoopCount against that budget.
+// Event is the stop hook event. Status is completed, aborted, or error.
+// LoopCount counts, from 0, the automatic follow-ups this hook has triggered
+// in the conversation. Cursor caps them, and subagentStop's, with the
+// hooks.json loop_limit option (default 5; null is unlimited), so check it
+// before returning FollowUp.
 type Event struct {
 	common.EventMetadata[cursorStopEvent] `json:"-"`
 	event.Envelope

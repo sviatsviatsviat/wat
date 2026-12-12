@@ -30,17 +30,12 @@ type Git struct {
 	Root string
 }
 
-// Changes returns the files the branch changed since it left base, sorted by
-// path. The branch is what HEAD and the checkout hold: a file counts when a
-// commit after the merge base of base and HEAD changed it, when it has
-// uncommitted changes, or when it is untracked and not ignored. Files whose
-// text equals the merge base's, binary files (a NUL byte in the first 8000
-// bytes, as git judges) and directories such as submodules are left out.
+// Changes returns the files the branch changed since it left base, committed
+// or not, untracked ones included, sorted by path. Ignored, unchanged and
+// binary files and directories are left out.
 //
-// The error wraps ErrNoBase when base does not name a commit or HEAD has no
-// commit yet. It is a different error when base is malformed, when base and
-// HEAD share no history, when a path holds a newline, or when git fails; a
-// git failure includes the command and git's standard error.
+// The error wraps ErrNoBase when base names no commit or HEAD has none; any
+// other failure is a different error.
 func (g Git) Changes(ctx context.Context, base string) ([]Change, error) {
 	if err := validateBase(base); err != nil {
 		return nil, err
@@ -196,13 +191,12 @@ func validatePath(path string) error {
 	return nil
 }
 
-// mergeBase returns the commit where head left base. head and base are commit
-// ids. It is head itself when base already contains it.
+// mergeBase returns the commit where head left base, or head itself when base
+// already contains it. Both are commit ids.
 //
-// git rev-list prints the boundary of "head ^base" with a "-" prefix: the
-// commits of base that the branch's commits descend from. One boundary commit
-// is the merge base. Several appear when the branch merged base in, and then
-// the ones that another boundary commit descends from are redundant.
+// git rev-list prefixes the boundary of "head ^base" with "-". Several
+// boundary commits appear when the branch merged base in; those that another
+// one descends from are redundant.
 func (g Git) mergeBase(ctx context.Context, head, base string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", "rev-list", "--stdin", "--boundary")
 	out, err := g.run(cmd, fmt.Sprintf("%s\n^%s\n", head, base))
@@ -256,12 +250,10 @@ func (g Git) reachableFromAny(ctx context.Context, commit string, others []strin
 	return strings.TrimSpace(string(out)) == "0", nil
 }
 
-// changedPaths returns the sorted, unique paths that differ between the
-// commit mergeBase and the checkout: committed up to head, uncommitted, and
-// untracked but not ignored. The paths are relative to Root and only files
-// under Root are listed: --relative restricts diff output to the subtree git
-// runs in and strips its prefix, as ls-files does without one. A path that
-// holds a newline is an error.
+// changedPaths returns the sorted, unique paths that differ between mergeBase
+// and the checkout, including uncommitted and unignored untracked files. Paths
+// are relative to Root, and only files under it are listed, because --relative
+// restricts diff to the subtree. A path holding a newline is an error.
 func (g Git) changedPaths(ctx context.Context, mergeBase, head string) ([]string, error) {
 	committed, err := g.run(
 		exec.CommandContext(ctx, "git", "diff-tree", "--stdin", "-r", "--no-renames", "--relative", "--name-only", "-z"),

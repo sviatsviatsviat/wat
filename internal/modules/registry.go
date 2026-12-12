@@ -8,11 +8,9 @@ import (
 )
 
 // Registry collects the checks and hooks of the modules compiled into wat, in
-// the order they were added, which is the order wat runs them. The composition
-// root creates it and hands it, with the settings.Config and the other
-// dependencies of the modules, to the Register function of each module
-// package, which adds the checks and hooks of its module; nothing registers
-// itself.
+// the order added, which is the order wat runs them. The composition root
+// creates it and hands it to the Register function of each module package;
+// nothing registers itself.
 type Registry struct {
 	agents *common.Registry
 	checks []checksapi.Check
@@ -32,13 +30,10 @@ func (r *Registry) AddCheck(c checksapi.Check) {
 	r.checks = append(r.checks, c)
 }
 
-// AddHook appends h, a hook of the module named module; a module that is not
-// enabled does not add its hooks. A hook that an agent adopts is replaced by
-// the common.Group of its native hooks, in the order the agents were added; a hook no agent adopts is kept: a native hook
-// as it is, and a portable hook then targets no native event, so wat never
-// selects or installs it; the test of the compiled modules (hooktest.Validate)
-// rejects it. The hook is added as a Hook of the module, whose error names the
-// module.
+// AddHook appends h, a hook of an enabled module; a disabled one adds none. An
+// agent that adopts a hook replaces it with the common.Group of its native
+// hooks, in agent order. An unadopted portable hook targets no native event,
+// so wat never installs it and hooktest.Validate rejects it.
 func (r *Registry) AddHook(module string, h common.Hook) {
 	if native := r.agents.Adopt(h); len(native) != 0 {
 		h = native

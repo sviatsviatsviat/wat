@@ -12,16 +12,11 @@ import (
 
 var validName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// Validate builds the modules with build and an empty Config, which leaves
-// every module at its defaults, and reports why they are not usable: a module that asks
-// the Config for an invalid name or for a name another module asked for, a
-// check with an invalid name, a name repeated in its module or the name of a
-// key the module's object reserves (enabled and hooks), or a hook that
-// targets no native event. A name is valid when it is lower-case letters and
-// digits in groups separated by single hyphens, which keeps it safe as a JSON
-// key and a "module/check" argument. These are mistakes in
-// the modules compiled into wat, so a test of the compiled modules catches
-// them before a release; wat does not check them when it runs.
+// Validate builds the modules at their defaults and reports why they are
+// unusable: an invalid or repeated module name, an invalid, repeated or
+// reserved (enabled, hooks) check name, or a hook targeting no native event.
+// Valid names are lower-case letters and digits in hyphen-separated groups.
+// wat does not check these at run time.
 func Validate(build func(settings.Config) *modules.Registry) error {
 	cfg := &settingstest.Config{}
 	r := build(cfg)

@@ -11,7 +11,9 @@ import (
 )
 
 // Repo is the repository a check inspects and the sink for its findings. A
-// Repo belongs to one check run and is not safe for concurrent use.
+// Repo belongs to one check run and is not safe for concurrent use. NewRepo's
+// list funcs run the git on PATH, and a test may replace them. Their error,
+// when git could not start or exited non-zero, includes git's standard error.
 type Repo struct {
 	// Root is the absolute path of the directory that contains .wat.json.
 	Root string
@@ -23,24 +25,15 @@ type Repo struct {
 	// TrackedFiles returns the files git tracks ("git ls-files -z"):
 	// slash-separated paths relative to Root, in git's order. A path may name
 	// a file no longer in the checkout. The result is empty when git lists
-	// nothing. The error is non-nil when git could not start or exited
-	// non-zero, and then includes git's standard error. NewRepo sets one that
-	// runs the git on PATH; a test may replace it.
+	// nothing.
 	TrackedFiles func(ctx context.Context) ([]string, error)
-	// UnignoredFiles returns the files git tracks plus the untracked files
-	// that .gitignore does not ignore ("git ls-files -z --cached --others
-	// --exclude-standard"): slash-separated paths relative to Root, in git's
-	// order. A path may name a file no longer in the checkout. The result is
-	// empty when git lists nothing. The error is non-nil when git could not
-	// start or exited non-zero, and then includes git's standard error.
-	// NewRepo sets one that runs the git on PATH; a test may replace it.
+	// UnignoredFiles is TrackedFiles plus the untracked files that .gitignore
+	// does not ignore ("git ls-files -z --cached --others
+	// --exclude-standard").
 	UnignoredFiles func(ctx context.Context) ([]string, error)
 	// Tags returns the names of the tags reachable from HEAD ("git tag
-	// --merged HEAD"): in git's order, which sorts by name. The result is empty
-	// when there are none. The error is non-nil when git could not start or
-	// exited non-zero, for example in a repository whose HEAD has no commit,
-	// and then includes git's standard error. NewRepo sets one that runs the
-	// git on PATH; a test may replace it.
+	// --merged HEAD"), sorted by name, empty when there are none. A HEAD with
+	// no commit is an error.
 	Tags func(ctx context.Context) ([]string, error)
 
 	check    string

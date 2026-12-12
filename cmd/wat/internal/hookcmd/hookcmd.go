@@ -25,12 +25,10 @@ type Config struct {
 	// Event is the native event name the agent reported, for example
 	// "PreToolUse". It must not be empty.
 	Event string
-	// FailClosed maps every failure, a project or configuration error or a
-	// hook, decode, merge or encode error, to the agent's fail-closed exit
-	// code instead of ExitError: 2 for Claude Code and Cursor, which deny on
-	// it, and 1 for Copilot, which blocks on any non-zero code but 2 and
-	// treats 2 as a warning, so the flag changes nothing there. Codes of a
-	// successful dispatch pass through.
+	// FailClosed maps every failure to the agent's fail-closed exit code
+	// instead of ExitError: 2 for Claude Code and Cursor, which deny on it,
+	// and 1 for Copilot, which treats 2 as a warning, so the flag changes
+	// nothing there. Codes of a successful dispatch pass through.
 	FailClosed bool
 }
 
@@ -53,15 +51,10 @@ type Deps struct {
 }
 
 // Run executes wat hook: it dispatches the native event cfg.Event of cfg.Agent
-// to the repository's enabled hooks in invocation order. A repository with no
-// enabled hook for the event is not an error: no response is written, a
-// warning goes to stderr and the exit code is 0.
-//
-// A project or configuration error writes a diagnostic to stderr and returns
-// ExitError, or the agent's fail-closed code with cfg.FailClosed, without
-// reading stdin. A hook, decode, merge or encode error exits the same way,
-// because dispatch.Run reports it as exit 1; no successful dispatch returns
-// that code.
+// to the repository's enabled hooks. With none enabled for the event, it warns
+// on stderr and returns 0. A project, configuration or dispatch failure
+// returns ExitError, or the agent's fail-closed code with cfg.FailClosed; the
+// first two do not read stdin.
 func Run(ctx context.Context, cfg Config, deps Deps) int {
 	fail := ExitError
 	if cfg.FailClosed {

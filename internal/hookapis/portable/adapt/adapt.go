@@ -24,12 +24,11 @@ func Emitting[N common.Event, E, R any, O common.Output](toEvent func(N) *E, toO
 	}
 }
 
-// Emit returns the Run of the native hook of N whose agent reads a response.
-// toEvent maps the decoded event to the portable one; a nil result means the
-// portable event does not cover this payload, so the hook has no opinion and
-// run is not called. toOutput maps a non-nil portable result to N's native
-// output, or fails when the result cannot be represented. A nil run makes the
-// returned function fail.
+// Emit returns the Run of the native hook of N whose agent reads a response. A
+// nil result from toEvent means the portable event does not cover this
+// payload, so the hook has no opinion. toOutput maps a non-nil portable result
+// to N's output, or fails when it cannot. A nil run makes the returned
+// function fail.
 func Emit[N common.Event, E, R any, O common.Output](toEvent func(N) *E, toOutput func(*R) (O, error), run Run[E, R]) func(context.Context, common.Env, N) (O, error) {
 	return func(ctx context.Context, env common.Env, n N) (O, error) {
 		var zero O

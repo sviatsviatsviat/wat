@@ -23,10 +23,9 @@ type Hook interface {
 	// native event package. It is never empty.
 	Targets() []Target
 	// Invoke runs the hook for one event of the Target t, which must be one of
-	// Targets, and ev, which must be the value t.Decode returned. A nil Output
-	// means the hook has no opinion. A non-nil error means the hook failed,
-	// including when ev is not the event type of t or the hook has no Run; the
-	// Output is then nil.
+	// Targets, and ev, which t.Decode returned. A nil Output means no opinion.
+	// An error means the hook failed, including when ev is not t's event type
+	// or the hook has no Run; the Output is then nil.
 	Invoke(ctx context.Context, env Env, t Target, ev Event) (Output, error)
 }
 

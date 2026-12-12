@@ -4,16 +4,14 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// Output is the response for SubagentStop events.
-// Construct via the builders in this package. A nil value is a no-op.
+// Output is the response for SubagentStop events; nil is a no-op.
 //
 // Copilot host rules for this event:
 //   - decision "block" with reason forces another subagent turn;
-//   - modifiedResponse replaces the text returned to the parent when the
-//     subagent is allowed to complete;
-//   - a valid block wins over modifiedResponse (rewrite is discarded);
-//   - rewrites do not compose: every handler sees the original response text,
-//     and the last non-empty modifiedResponse wins.
+//   - modifiedResponse replaces the text returned to the parent;
+//   - a valid block wins over modifiedResponse;
+//   - rewrites do not compose: every handler sees the original text, and
+//     the last non-empty one wins.
 type Output interface {
 	common.Output
 	isOutput()

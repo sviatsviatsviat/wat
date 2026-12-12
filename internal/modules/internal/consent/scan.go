@@ -45,15 +45,10 @@ type Scan struct {
 	Findings func(changes []branch.Change) []string
 }
 
-// FollowUp returns the instruction that asks the agent to report the
-// findings it has not yet reported, or "" when there are none. The findings
-// are a guard's view of the changes since Base. Every finding of a follow-up
-// is recorded in the module's state file, so that the next scan stays quiet
-// about them: the user is asked once. A scan without findings runs no more git
-// and writes nothing.
-//
-// The error is non-nil when Base names no commit, when git fails, or when the
-// state file cannot be read or written. It is never an empty follow-up.
+// FollowUp returns the instruction to report the findings not yet reported, or
+// "" when there are none. It records them in the module's state file, so the
+// user is asked once. An unresolvable Base, a git failure or an unusable state
+// file is an error, never an empty follow-up.
 func (s Scan) FollowUp(ctx context.Context, repo Repo) (string, error) {
 	changes, err := repo.Changes(ctx, s.Base)
 	if errors.Is(err, branch.ErrNoBase) {
