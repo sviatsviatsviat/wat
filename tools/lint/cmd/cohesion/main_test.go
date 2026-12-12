@@ -58,7 +58,6 @@ func TestRun_fix(t *testing.T) {
 	}
 }
 
-// borrowing is a module whose one finding is for -cross.
 var borrowing = map[string]string{
 	mainGo:       "package main\n\nimport \"m/lib\"\n\nfunc main() { lib.Run() }\n",
 	"lib/lib.go": "package lib\n\nfunc Run() {}\n",

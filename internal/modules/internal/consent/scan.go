@@ -18,11 +18,8 @@ func Git(root string) Repo {
 	return branch.Git{Root: root}
 }
 
-// stateSubdir is the directory of the state directory that holds the state
-// files, so they do not mix with git's own.
 const stateSubdir = "wat"
 
-// followUpTail is the last line of every follow-up, before the guard's cite.
 const followUpTail = "Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report."
 
 // Scan is one guard's check, before an agent finishes, of what its branch
@@ -93,8 +90,6 @@ func (s Scan) FollowUp(ctx context.Context, repo Repo) (string, error) {
 	return strings.Join(lines, "\n"), nil
 }
 
-// unique returns the strings of in without repeats, in the order of their
-// first appearance.
 func unique(in []string) []string {
 	seen := make(map[string]bool, len(in))
 	var out []string
@@ -107,9 +102,6 @@ func unique(in []string) []string {
 	return out
 }
 
-// readReported returns the findings recorded in the state file below state, one
-// per line.
-// A file that does not exist records none.
 func readReported(state *os.Root, file string) (map[string]bool, error) {
 	data, err := state.ReadFile(file)
 	if errors.Is(err, os.ErrNotExist) {

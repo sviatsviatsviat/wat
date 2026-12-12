@@ -10,10 +10,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// checkLinks reads every Markdown file (".md") that git tracks or would track
-// (untracked and not ignored), so that ignored output and dependencies are not
-// judged. Files are read in path order: git lists untracked files after
-// tracked ones.
 func checkLinks(ctx context.Context, repo *checksapi.Repo) error {
 	files, err := repo.UnignoredFiles(ctx)
 	if err != nil {

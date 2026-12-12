@@ -29,7 +29,6 @@ func (c initCmd) Run() error {
 	return nil
 }
 
-// initHelp is what "wat init --help" prints below the summary.
 const initHelp = `Write .wat.json under the optional path (default: current working directory) with the effective
 settings of every module compiled into wat: every module's "enabled" key, each of its checks with its
 "enabled" key and options, and the settings its hooks share, each at its default or, when the file

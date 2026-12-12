@@ -19,13 +19,10 @@ const (
 	firstSectionError = `CHANGELOG.md: the first section must be "## [Unreleased]"`
 )
 
-// release returns a release section with one entry, headed with the version
-// and a date.
 func release(version string) []string {
 	return []string{fmt.Sprintf("## [%s] - 2026-01-02", version), "", "### Added", "", "- A thing."}
 }
 
-// lines joins the groups of lines into one changelog, ending in a newline.
 func lines(groups ...[]string) string {
 	var all []string
 	for _, g := range groups {
@@ -34,8 +31,6 @@ func lines(groups ...[]string) string {
 	return strings.Join(all, "\n") + "\n"
 }
 
-// formatRepo returns the repository the format check reads: the changelog, if
-// it is not empty, and package.json with the content pkg, if it is not empty.
 func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
 	tree := fstest.MapFS{}
 	if changelog != "" {
@@ -50,7 +45,6 @@ func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
 	return repo
 }
 
-// findings returns what repo reported, one "where: message" per finding.
 func findings(repo *checksapi.Repo) []string {
 	var out []string
 	for _, f := range repo.Findings() {
@@ -59,7 +53,6 @@ func findings(repo *checksapi.Repo) []string {
 	return out
 }
 
-// Settings of the format check that formatCases use.
 var (
 	bare        = formatSettings{VersionSource: sourceNone}
 	prefixed    = formatSettings{VersionSource: sourceNone, VPrefix: true}
@@ -69,7 +62,6 @@ var (
 
 const pattern = `must be "## [X.Y.Z] - YYYY-MM-DD"`
 
-// formatCases are the changelogs the format check reads and what it reports.
 var formatCases = []struct {
 	name           string
 	changelog      string

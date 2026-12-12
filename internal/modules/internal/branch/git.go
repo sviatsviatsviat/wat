@@ -126,9 +126,6 @@ func (g Git) StateDir(ctx context.Context) (string, error) {
 	return filepath.FromSlash(strings.TrimRight(string(out), "\r\n")), nil
 }
 
-// run starts cmd in Root with stdin on its standard input and returns its
-// standard output. The error includes the command and git's trimmed standard
-// error. The caller builds cmd from string literals only.
 func (g Git) run(cmd *exec.Cmd, stdin string) ([]byte, error) {
 	cmd.Dir = g.Root
 	cmd.Stdin = strings.NewReader(stdin)
@@ -140,10 +137,8 @@ func (g Git) run(cmd *exec.Cmd, stdin string) ([]byte, error) {
 	return stdout.Bytes(), nil
 }
 
-// prefix returns the slash-separated path from the top of the working tree to
-// Root, with a trailing slash, or "" when Root is the top. A commit names
-// files from the top, so it goes before a Root-relative path in "<rev>:<path>".
 func (g Git) prefix(ctx context.Context) (string, error) {
+	// A commit names files from the top of the working tree in "<rev>:<path>".
 	cmd := exec.CommandContext(ctx, "git", "rev-parse", "--show-prefix")
 	out, err := g.run(cmd, "")
 	if err != nil {
@@ -152,8 +147,6 @@ func (g Git) prefix(ctx context.Context) (string, error) {
 	return strings.TrimRight(string(out), "\r\n"), nil
 }
 
-// resolveCommit returns the id of the commit that rev names, or an error
-// wrapping ErrNoBase when it names none. rev is a validated base or "HEAD".
 func (g Git) resolveCommit(ctx context.Context, rev string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", "cat-file", "--batch-check")
 	out, err := g.run(cmd, rev+"^{commit}\n")
@@ -167,8 +160,6 @@ func (g Git) resolveCommit(ctx context.Context, rev string) (string, error) {
 	return fields[0], nil
 }
 
-// validateBase refuses a base that git could read as an option or that cannot
-// be written as one line of standard input.
 func validateBase(base string) error {
 	if base == "" {
 		return errors.New("the base is empty")
@@ -182,8 +173,6 @@ func validateBase(base string) error {
 	return nil
 }
 
-// validatePath refuses a path that cannot be written as one line of standard
-// input.
 func validatePath(path string) error {
 	if strings.Contains(path, "\n") {
 		return fmt.Errorf("the path %q holds a newline, which git cannot read from a line", path)
@@ -191,12 +180,6 @@ func validatePath(path string) error {
 	return nil
 }
 
-// mergeBase returns the commit where head left base, or head itself when base
-// already contains it. Both are commit ids.
-//
-// git rev-list prefixes the boundary of "head ^base" with "-". Several
-// boundary commits appear when the branch merged base in; those that another
-// one descends from are redundant.
 func (g Git) mergeBase(ctx context.Context, head, base string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", "rev-list", "--stdin", "--boundary")
 	out, err := g.run(cmd, fmt.Sprintf("%s\n^%s\n", head, base))
@@ -232,8 +215,6 @@ func (g Git) mergeBase(ctx context.Context, head, base string) (string, error) {
 	return "", errors.New("no merge base among the boundary commits")
 }
 
-// reachableFromAny reports whether commit is an ancestor of one of the other
-// commits in others. All are commit ids.
 func (g Git) reachableFromAny(ctx context.Context, commit string, others []string) (bool, error) {
 	var in strings.Builder
 	in.WriteString(commit + "\n")
@@ -250,11 +231,8 @@ func (g Git) reachableFromAny(ctx context.Context, commit string, others []strin
 	return strings.TrimSpace(string(out)) == "0", nil
 }
 
-// changedPaths returns the sorted, unique paths that differ between mergeBase
-// and the checkout, including uncommitted and unignored untracked files. Paths
-// are relative to Root, and only files under it are listed, because --relative
-// restricts diff to the subtree. A path holding a newline is an error.
 func (g Git) changedPaths(ctx context.Context, mergeBase, head string) ([]string, error) {
+	// --relative limits the diff to Root, as ls-files does without it.
 	committed, err := g.run(
 		exec.CommandContext(ctx, "git", "diff-tree", "--stdin", "-r", "--no-renames", "--relative", "--name-only", "-z"),
 		fmt.Sprintf("%s %s\n", mergeBase, head))
@@ -288,9 +266,6 @@ func (g Git) changedPaths(ctx context.Context, mergeBase, head string) ([]string
 	return all, nil
 }
 
-// readBase returns, for each of paths in order, the snapshot of the file in
-// the commit at ref, reading them with one git process. The paths are
-// relative to Root and already validated to hold no newline.
 func (g Git) readBase(ctx context.Context, ref string, paths []string) ([]snapshot, error) {
 	if len(paths) == 0 {
 		return nil, nil
@@ -320,7 +295,6 @@ func (g Git) readBase(ctx context.Context, ref string, paths []string) ([]snapsh
 	return snapshots, nil
 }
 
-// splitNUL splits git's NUL-terminated output into its non-empty fields.
 func splitNUL(out []byte) []string {
 	var fields []string
 	for field := range strings.SplitSeq(string(out), "\x00") {
@@ -331,7 +305,6 @@ func splitNUL(out []byte) []string {
 	return fields
 }
 
-// newSnapshot returns the snapshot of content, which is skipped when binary.
 func newSnapshot(content []byte) snapshot {
 	head := content[:min(len(content), binarySniffLen)]
 	if bytes.IndexByte(head, 0) >= 0 {
@@ -340,13 +313,8 @@ func newSnapshot(content []byte) snapshot {
 	return snapshot{text: string(content), exists: true}
 }
 
-// binarySniffLen is how many leading bytes git inspects for a NUL byte to
-// call a file binary.
 const binarySniffLen = 8000
 
-// parseObject reads one answer of "git cat-file --batch" from the start of
-// out and returns it with the rest of out. An answer is either
-// "<name> missing\n" or "<id> <type> <size>\n<size bytes>\n".
 func parseObject(out []byte) (snapshot, []byte, error) {
 	header, rest, found := bytes.Cut(out, []byte("\n"))
 	if !found {
@@ -370,9 +338,6 @@ func parseObject(out []byte) (snapshot, []byte, error) {
 	return newSnapshot(content), rest, nil
 }
 
-// readCheckout returns the snapshot of the file at path in root as it is now.
-// A path that names nothing is absent. A symbolic link is read as its target,
-// which is what git stores for it. root confines the read to the working tree.
 func readCheckout(root *os.Root, path string) (snapshot, error) {
 	name := filepath.FromSlash(path)
 	info, err := root.Lstat(name)

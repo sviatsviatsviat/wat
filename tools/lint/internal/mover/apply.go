@@ -5,14 +5,11 @@ import (
 	"slices"
 )
 
-// result is the new state of one file a pass touches.
 type result struct {
 	content []byte
 	remove  bool
 }
 
-// apply computes the new content of every file the plan touches, then writes
-// them all, so a failure while computing leaves the tree as it was.
 func apply(p *Plan) error {
 	paths := map[string]bool{}
 	for path := range p.removals {
@@ -50,7 +47,6 @@ func write(path string, existing *parsedFile, r result) error {
 	return os.WriteFile(path, r.content, mode)
 }
 
-// sorted returns a sorted copy of the keys of m.
 func sorted[V any](m map[string]V) []string {
 	keys := make([]string, 0, len(m))
 	for k := range m {

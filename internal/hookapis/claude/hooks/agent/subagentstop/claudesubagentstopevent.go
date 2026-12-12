@@ -7,7 +7,6 @@ import (
 
 type claudeSubagentStopEvent struct{}
 
-// Target describes the native event without inspecting a decoded payload.
 func (claudeSubagentStopEvent) Target() common.Target {
 	return runtime.Codec.Target(hookEventName, common.EventDecoder[Event](runtime.Codec))
 }

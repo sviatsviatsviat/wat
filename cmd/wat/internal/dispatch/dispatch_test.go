@@ -20,7 +20,6 @@ const (
 	otherName = "other"
 )
 
-// decodes counts the calls of the decoder of the target made by target.
 var decodeCalls atomic.Int32
 
 func target(agent, event string) common.Target {
@@ -38,7 +37,6 @@ func hook(name string, run func(context.Context, common.Env, common.Event) (comm
 	return fakeHook{name: name, targets: []common.Target{target(fakeAgent, testEventName)}, run: run}
 }
 
-// hooksOf combines groups of hooks in order.
 func hooksOf(mods ...[]common.Hook) []common.Hook {
 	var hooks []common.Hook
 	for _, m := range mods {
@@ -47,8 +45,6 @@ func hooksOf(mods ...[]common.Hook) []common.Hook {
 	return hooks
 }
 
-// enabled returns the hooks of the module named name, as the
-// modules.Registry holds them.
 func enabled(name string, hooks ...common.Hook) []common.Hook {
 	out := make([]common.Hook, len(hooks))
 	for i, h := range hooks {
@@ -62,8 +58,6 @@ type result struct {
 	stdout, stderr string
 }
 
-// fakeAgent and testEventName are the agent dialect and event the dispatch
-// tests register their hooks under.
 const (
 	fakeAgent     = "fake"
 	testEventName = "TestEvent"

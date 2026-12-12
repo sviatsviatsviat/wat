@@ -16,12 +16,9 @@ import (
 
 // File is a decoded .wat.json and the settings bound to it.
 type File struct {
-	// raw holds each module object by name.
-	raw map[string]jsontext.Value
-	// asked lists the BindSettings calls, in order.
+	raw   map[string]jsontext.Value
 	asked []asked
-	// errs holds their problems.
-	errs []error
+	errs  []error
 }
 
 // BindSettings decodes the module's object over s and records the call and

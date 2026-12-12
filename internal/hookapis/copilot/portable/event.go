@@ -13,12 +13,10 @@ func envelope(env sdkcopilot.Envelope, name string) model.Envelope {
 	return model.NewEnvelope(sdkcopilot.Dialect, name, env.SessionID, env.Cwd, env.TranscriptPath)
 }
 
-// toolCall returns the portable tool call for a Copilot tool event. Copilot's
-// edit tools may send old_str, new_str, file_text or file_path, and be named
-// str_replace_editor or apply_patch; those calls are named edit, with input
-// from Copilot's normalization. An apply_patch patch has no portable field and
-// is dropped.
 func toolCall(native string, in tools.Input) *model.ToolCall {
+	// Copilot's edit tools may send old_str, new_str, file_text or file_path and
+	// be named str_replace_editor or apply_patch, which the portable tools model
+	// does not read, so an edit takes the name and input of its normalization.
 	call := model.NewToolCall(native, in.Raw(), "")
 	edit, ok := in.AsEdit()
 	if !ok || !in.HasRaw() {

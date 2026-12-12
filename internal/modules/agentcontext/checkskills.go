@@ -14,9 +14,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// checkSkills judges the skills in .agents/skills and the link from
-// .claude/skills to them. A repository without .agents/skills has no skills of
-// its own and passes, unless a .claude/skills is left behind.
 func checkSkills(_ context.Context, repo *checksapi.Repo) error {
 	entries, err := fs.ReadDir(repo.FS, skillsDir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -43,16 +40,12 @@ const claudeSkillsDir = ".claude/skills"
 
 const skillFile = "SKILL.md"
 
-// maxDescription is the longest skill description, in characters, that
-// Codex, Cline and Claude Code share.
 const maxDescription = 1024
 
 const claudeDir = ".claude"
 
 const linkWant = "../.agents/skills"
 
-// checkNoStrayLink reports a .claude/skills, even a broken link, when there is
-// no .agents/skills for it to point to.
 func checkNoStrayLink(repo *checksapi.Repo) error {
 	_, err := fs.Lstat(repo.FS, claudeSkillsDir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -65,8 +58,6 @@ func checkNoStrayLink(repo *checksapi.Repo) error {
 	return nil
 }
 
-// checkSkill reports what is wrong with the SKILL.md of the skill directory
-// dir, at that file.
 func checkSkill(repo *checksapi.Repo, dir string) error {
 	where := path.Join(skillsDir, dir, skillFile)
 	data, err := fs.ReadFile(repo.FS, where)
@@ -92,25 +83,20 @@ func checkSkill(repo *checksapi.Repo, dir string) error {
 	case description == "":
 		repo.Fail(where, "missing one-line description")
 	case utf8.RuneCountInString(description) > maxDescription:
+		// Codex, Cline and Claude Code all accept a description of this length.
 		repo.Fail(where, fmt.Sprintf("description exceeds %d characters", maxDescription))
 	}
 	return nil
 }
 
-// frontmatter is the leading "---" block of a skill file; its first group
-// is the block's text.
 var frontmatter = regexp.MustCompile(`(?s)^---\n(.*?)\n---\n`)
 
-// nameLine and descriptionLine are single-line YAML values; the first
-// group is the value.
 var nameLine = regexp.MustCompile(`(?m)^name:\s*(.+)$`)
 
 var descriptionLine = regexp.MustCompile(`(?m)^description:\s*(.+)$`)
 
 var kebabCase = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// valueOf returns the trimmed first group of the first match of re in text, or
-// "" when there is none.
 func valueOf(re *regexp.Regexp, text string) string {
 	if m := re.FindStringSubmatch(text); m != nil {
 		return strings.TrimSpace(m[1])
@@ -118,9 +104,6 @@ func valueOf(re *regexp.Regexp, text string) string {
 	return ""
 }
 
-// checkLink reports a .claude/skills that is not a symlink to .agents/skills.
-// The target is resolved against .claude and compared by its cleaned path, so
-// "../.agents/skills" and ".././.agents/skills/" both pass.
 func checkLink(repo *checksapi.Repo) error {
 	info, err := fs.Lstat(repo.FS, claudeSkillsDir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {

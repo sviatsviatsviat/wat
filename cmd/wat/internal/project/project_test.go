@@ -14,7 +14,6 @@ func writeConfig(t *testing.T, dir string) {
 	}
 }
 
-// noFile is the start of the error of a directory with no .wat.json above it.
 const noFile = "no .wat.json found from"
 
 func TestResolveRoot(t *testing.T) {

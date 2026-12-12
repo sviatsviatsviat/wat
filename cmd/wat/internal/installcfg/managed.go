@@ -64,15 +64,11 @@ func MentionsWatCommand(command string) bool {
 	return strings.Contains(command, hookCommand+" --agent ")
 }
 
-// commandBaseName returns the final path element, treating both / and \ as
-// separators so Windows install commands parse correctly on any GOOS.
 func commandBaseName(program string) string {
 	program = strings.ReplaceAll(program, "\\", "/")
 	return filepath.Base(program)
 }
 
-// splitCommandFields splits a shell-like command into arguments, honoring
-// simple single- and double-quoted segments used by wat install.
 func splitCommandFields(command string) []string {
 	var fields []string
 	var b strings.Builder

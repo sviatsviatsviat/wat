@@ -1,4 +1,4 @@
-package main
+package analyzercmd
 
 import (
 	"cmp"
@@ -10,16 +10,12 @@ import (
 	"slices"
 )
 
-// edit replaces the bytes from start to end of the file path with text.
 type edit struct {
 	path       string
 	start, end int
 	text       string
 }
 
-// apply makes the fixes of the findings and reports whether a file changed. A
-// fix that overlaps one already taken is left for the next pass; an edit that
-// two fixes share, such as an added import, is made once.
 func apply(findings []finding) (bool, error) {
 	taken := map[string][]edit{}
 	for _, f := range findings {
@@ -40,15 +36,12 @@ func apply(findings []finding) (bool, error) {
 	return len(taken) > 0, nil
 }
 
-// conflicts reports whether e touches the text of a different edit of taken. Two
-// insertions at one offset conflict, as their order is unknown.
 func conflicts(e edit, taken []edit) bool {
 	return slices.ContainsFunc(taken, func(t edit) bool {
 		return t != e && (e.start == t.start || e.start < t.end && t.start < e.end)
 	})
 }
 
-// rewrite applies the edits of one file, which do not overlap, and formats it.
 func rewrite(path string, edits []edit) (err error) {
 	// A root keeps the read and the write inside the file's directory.
 	root, err := os.OpenRoot(filepath.Dir(path))

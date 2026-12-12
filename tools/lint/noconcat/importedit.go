@@ -8,9 +8,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// importEdit inserts the import of the quoted path where gofmt and goimports keep it: in
-// order among the standard library imports, or in a group of its own above the
-// others.
 func importEdit(file *ast.File, path string) analysis.TextEdit {
 	if len(file.Imports) == 0 {
 		return insert(file.Name.End(), fmt.Sprintf("\n\nimport %s", path))
@@ -47,7 +44,6 @@ func importEdit(file *ast.File, path string) analysis.TextEdit {
 	return insert(decl.Specs[0].Pos(), fmt.Sprintf("%s\n\n\t", path))
 }
 
-// importSource returns the text of spec.
 func importSource(spec *ast.ImportSpec) string {
 	if spec.Name == nil {
 		return spec.Path.Value

@@ -18,7 +18,6 @@ func targeting() hooktest.Targeting {
 	return hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}
 }
 
-// plain returns the Checks of a module named names.
 func plain(names ...string) []hooktest.Check {
 	var out []hooktest.Check
 	for _, n := range names {

@@ -10,20 +10,12 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
-// preToolRun returns the Run of the PreTool hook: it asks the user before a
-// Bash command or an Edit or Write that adds a dependency. Other tools, files
-// outside the repository, files that are not manifests and calls the rule
-// finds nothing in get no opinion. read supplies the current text of a
-// manifest that a call changes.
 func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
 	return func(_ context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
 		return ask(s, func(r *rule) (string, error) { return r.addition(read, env.Root(), e) })
 	}
 }
 
-// ask returns the Ask result that words what judge finds in the rule of s, or
-// nil when it finds nothing. A rule that s cannot compile is the hook's error,
-// so the guard never runs on a rule that quietly matches nothing.
 func ask(s *hookSettings, judge func(*rule) (string, error)) (*pretool.Result, error) {
 	r, err := newRule(s)
 	if err != nil {
@@ -36,9 +28,6 @@ func ask(s *hookSettings, judge func(*rule) (string, error)) (*pretool.Result, e
 	return pretool.Ask(consent.Reason(fmt.Sprintf("Dependency guard: %s. A new dependency needs the user's approval.", why), s.Cite)), nil
 }
 
-// newRule compiles s, whose patterns its Validate accepted when it was loaded
-// from .wat.json. It fails for a pattern that is not RE2, so settings that were
-// not validated are an error, not a rule that quietly matches nothing.
 func newRule(s *hookSettings) (*rule, error) {
 	commands, err := consent.CompileAll(s.Commands)
 	if err != nil {

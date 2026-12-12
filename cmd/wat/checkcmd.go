@@ -18,7 +18,6 @@ func (c checkCmd) Run() error {
 	return status(checkrun.Run(context.Background(), c.Selectors, c.deps))
 }
 
-// checkHelp is what "wat check --help" prints below the summary.
 const checkHelp = `Run the checks that the repository's .wat.json enables, the same way in CI and locally.
 
 With no arguments every enabled check runs. "module" runs the enabled checks of one module and

@@ -75,7 +75,6 @@ func Field(key string, err error) error {
 	return errors.Join(errs...)
 }
 
-// leaves returns the errors that err joins, recursively, or err itself.
 func leaves(err error) []error {
 	joined, ok := err.(interface{ Unwrap() []error })
 	if !ok {

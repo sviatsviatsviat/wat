@@ -14,8 +14,6 @@ import (
 
 const importCheck = "agents-import"
 
-// runCheck runs the named check of the module on tree and returns its
-// findings.
 func runCheck(t *testing.T, checkName string, run func(context.Context, *checksapi.Repo) error, tree fstest.MapFS) []checksapi.Finding {
 	t.Helper()
 	repo := checksapi.NewRepo("/r", fmt.Sprintf("%s/%s", moduleName, checkName))

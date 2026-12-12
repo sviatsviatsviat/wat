@@ -2,7 +2,6 @@ package adapt_test
 
 import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
-// output is a pointer type, so its zero value means no opinion.
 type output struct{}
 
 func (*output) IsZero() bool { return false }

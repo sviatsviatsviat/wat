@@ -18,11 +18,9 @@ const (
 	fooGo      = "foo.go"
 	fakeTestGo = "fake_test.go"
 
-	// fooClass is a package p with the class Foo, correctly placed in foo.go.
 	fooClass = "package p\n\ntype Foo struct{}\n\nfunc (Foo) Bar() {}\n"
 )
 
-// writeTree writes files, relative to dir, and fails the test on an error.
 func writeTree(t *testing.T, dir string, files map[string]string) {
 	t.Helper()
 	for name, content := range files {
@@ -32,7 +30,6 @@ func writeTree(t *testing.T, dir string, files map[string]string) {
 	}
 }
 
-// readTree returns the files of dir by name.
 func readTree(t *testing.T, dir string) map[string]string {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
@@ -62,9 +59,6 @@ func sameTree(a, b map[string]string) bool {
 	return true
 }
 
-// checkCompiles type-checks each package of dir, so a fix that drops a needed
-// import or loses a declaration fails the test. Only the standard library may
-// be imported.
 func checkCompiles(t *testing.T, dir string) {
 	t.Helper()
 	fset := token.NewFileSet()

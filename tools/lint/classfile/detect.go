@@ -31,7 +31,6 @@ func Detect(fset *token.FileSet, files []*ast.File) []Finding {
 	return out
 }
 
-// wantFile is the file a class belongs in.
 func wantFile(c *class) string {
 	return fileName(c.spec.Name.Name, c.src.test)
 }
@@ -54,10 +53,6 @@ func misplacedClass(c *class) []Finding {
 	}}
 }
 
-// strayMethods reports the methods of c away from the file the class belongs
-// in. When the class is misplaced too, whole is the move of the class with all
-// its methods, which resolves each finding at once; otherwise a finding moves
-// its method alone.
 func strayMethods(c *class, whole []mover.Move) []Finding {
 	want := wantFile(c)
 	var out []Finding
@@ -78,8 +73,6 @@ func strayMethods(c *class, whole []mover.Move) []Finding {
 	return out
 }
 
-// sameKind reports whether the method must sit in the file of the class. A
-// method of a non-test class may be in a test file, as export_test.go does.
 func sameKind(c *class, m *methodDecl) bool {
 	return c.src.test == m.src.test
 }
@@ -120,14 +113,12 @@ func funcMove(m *methodDecl, target string) mover.Move {
 	return mover.Move{File: m.src.file, Func: m.decl, Target: target}
 }
 
-// source is a parsed file with the facts the rules need about it.
 type source struct {
 	file *ast.File
 	base string
 	test bool
 }
 
-// typeDecl is a package-level type.
 type typeDecl struct {
 	spec     *ast.TypeSpec
 	gen      *ast.GenDecl
@@ -135,13 +126,11 @@ type typeDecl struct {
 	isStruct bool
 }
 
-// methodDecl is a method, whatever its receiver names.
 type methodDecl struct {
 	decl *ast.FuncDecl
 	src  *source
 }
 
-// class is a struct type with at least one method.
 type class struct {
 	typeDecl
 	methods []*methodDecl
@@ -149,7 +138,6 @@ type class struct {
 
 const testSuffix = "_test.go"
 
-// fileName is the file that holds the class or type called name.
 func fileName(name string, test bool) string {
 	if test {
 		return strings.ToLower(name) + testSuffix

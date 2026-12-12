@@ -12,9 +12,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// formatFix rewrites chain, or the WriteString call around it, to a call of
-// fmt. It returns the end of the text it replaces, and false when no rewrite
-// keeps the behavior and the comments.
 func formatFix(pass *analysis.Pass, file *ast.File, chain *ast.BinaryExpr, ops []operand, stack []ast.Node, taken []analysis.TextEdit) (analysis.SuggestedFix, token.Pos, bool) {
 	var none analysis.SuggestedFix
 	// Sprintf returns a string, which is not assignable to a named string type.
@@ -42,16 +39,12 @@ func formatFix(pass *analysis.Pass, file *ast.File, chain *ast.BinaryExpr, ops [
 	}, target.End(), true
 }
 
-// source prints e as gofmt would. Printing a parsed expression into a buffer
-// cannot fail.
 func source(fset *token.FileSet, e ast.Expr) string {
 	var b bytes.Buffer
 	_ = format.Node(&b, fset, e)
 	return b.String()
 }
 
-// writeStringCall returns the call x.WriteString(chain) around chain and the
-// io.Writer to give fmt.Fprintf in place of x, if x is one.
 func writeStringCall(pass *analysis.Pass, chain ast.Expr, stack []ast.Node) (*ast.CallExpr, string, bool) {
 	if len(stack) == 0 {
 		return nil, "", false
@@ -78,8 +71,6 @@ func writeStringCall(pass *analysis.Pass, chain ast.Expr, stack []ast.Node) (*as
 	}
 }
 
-// isWriter reports whether t has the method of io.Writer, without needing the
-// package under analysis to import io.
 func isWriter(t types.Type) bool {
 	method := types.NewMethodSet(t).Lookup(nil, "Write")
 	if method == nil {

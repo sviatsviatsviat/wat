@@ -7,7 +7,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// portableStub has the unresolved behavior of a portable event.
 type portableStub struct{ event string }
 
 func (portableStub) Targets() []common.Target { return nil }

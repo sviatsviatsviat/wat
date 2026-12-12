@@ -32,7 +32,6 @@ func (c installCmd) Run() error {
 	return nil
 }
 
-// installHelp is what "wat install --help" prints below the summary.
 const installHelp = `Reconcile hook configuration entries for Claude Code (.claude/settings.json), GitHub Copilot
 (.github/hooks/wat.json), and Cursor (.cursor/hooks.json) with the hooks of the modules that the
 repository's .wat.json enables.

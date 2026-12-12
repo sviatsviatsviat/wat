@@ -60,7 +60,6 @@ func NormalizeToolName(native string) (name string, mcp bool) {
 	return native, false
 }
 
-// splitMCPUnderscore parses "mcp__<server>__<tool>" into server and tool parts.
 func splitMCPUnderscore(native string) (server, tool string, ok bool) {
 	const prefix = "mcp__"
 	if !strings.HasPrefix(native, prefix) {

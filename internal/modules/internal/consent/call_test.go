@@ -23,17 +23,11 @@ const (
 	newKey   = "new_string"
 )
 
-// callRoot is the repository root of the tests and abFile the absolute path of
-// aFile below it, both absolute on every platform: a Unix-style /repo has no
-// volume on Windows. consenttest.Abs would do the same, but consenttest imports
-// this package.
 var (
 	callRoot = abs("/repo")
 	abFile   = filepath.Join(callRoot, aFile)
 )
 
-// abs returns the absolute path of the slash-separated path p, which on Windows
-// takes the volume of the working directory.
 func abs(p string) string {
 	a, err := filepath.Abs(filepath.FromSlash(p))
 	if err != nil {
@@ -42,7 +36,6 @@ func abs(p string) string {
 	return a
 }
 
-// toolEvent returns a PreTool event for the native tool with the JSON input.
 func toolEvent(cwd, native string, input any) pretool.Event {
 	raw, err := json.Marshal(input)
 	if err != nil {
@@ -54,7 +47,6 @@ func toolEvent(cwd, native string, input any) pretool.Event {
 	}
 }
 
-// files returns the ReadFunc over a map of root-relative paths to text.
 func files(m map[string]string) ReadFunc {
 	return func(root, rel string) (string, error) {
 		if root != callRoot {

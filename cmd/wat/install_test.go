@@ -479,9 +479,6 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 	}
 }
 
-// seedStaleClaudeSettings writes Claude settings holding wat-managed handlers
-// from an old wat binary next to an unrelated handler on PostToolUse, and a
-// wat-managed SessionEnd handler that nothing registers anymore.
 func seedStaleClaudeSettings(t *testing.T, project, claudePath string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(claudePath), 0o755); err != nil {
@@ -557,14 +554,11 @@ func TestInstallProject_removesStaleClaudeManagedEvents(t *testing.T) {
 	}
 }
 
-// writeWatProjectFixture creates a project whose .wat.json leaves every module
-// at its default, which enables every hook of the demo module.
 func writeWatProjectFixture(t *testing.T, project string) {
 	t.Helper()
 	writeWatConfig(t, project, "{}")
 }
 
-// writeWatConfig writes config as the .wat.json of project.
 func writeWatConfig(t *testing.T, project, config string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(project, projectpkg.FileName), []byte(config), 0o644); err != nil {
@@ -572,13 +566,10 @@ func writeWatConfig(t *testing.T, project, config string) {
 	}
 }
 
-// installTestDeps runs install from dir with no WAT_PROJECT_DIR override.
 func installTestDeps(dir string, mods ...hooktest.Module) *cli {
 	return fixtureCLI(dir, hooktest.Build(hooktest.Agents(), mods...))
 }
 
-// fixtureCLI returns the commands wired to the modules that build registers,
-// which discover the project from dir with no WAT_PROJECT_DIR override.
 func fixtureCLI(dir string, build func(settings.Config) *modules.Registry) *cli {
 	location := projectpkg.DefaultDeps()
 	location.Getenv = func(string) string { return "" }
@@ -593,8 +584,6 @@ func fixtureCLI(dir string, build func(settings.Config) *modules.Registry) *cli 
 	}
 }
 
-// installWithFixture runs wat install's behavior for commands, which load their
-// project as the command does, with the options of cfg.
 func installWithFixture(cfg installcfg.Config, commands *cli) error {
 	project, err := commands.Install.loader.discover()
 	if err != nil {
@@ -604,7 +593,6 @@ func installWithFixture(cfg installcfg.Config, commands *cli) error {
 	return installcfg.Install(cfg, commands.Install.deps)
 }
 
-// Event names the tests seed and expect in the agents' native configs.
 const (
 	claudePreToolUse  = "PreToolUse"
 	claudePostToolUse = "PostToolUse"
@@ -636,7 +624,6 @@ func demoModule(hooks ...common.Hook) hooktest.Module {
 	return hooktest.Module{Name: demoModuleName, Hooks: hooks}
 }
 
-// installTestModules has a PreToolUse hook for every agent.
 func installTestModules() []hooktest.Module {
 	return []hooktest.Module{demoModule(claudePreToolHook(), copilotPreToolHook(), cursorPreToolHook())}
 }
@@ -815,8 +802,6 @@ func readFixtureJSON[T any](t *testing.T, path string) T {
 	return value
 }
 
-// flatHooksFile is a Copilot or Cursor hooks.json with the schema version, which
-// wat sets and never reads back.
 type flatHooksFile struct {
 	Version int                          `json:"version"`
 	Hooks   map[string][]json.RawMessage `json:"hooks"`

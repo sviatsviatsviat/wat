@@ -19,8 +19,6 @@ const (
 	dependencyAsk = "Dependency guard: go.mod gains github.com/google/uuid. A new dependency needs the user's approval."
 )
 
-// editAnswer runs the PreToolUse hook of agent for the tool call in dir and
-// returns its stdout, failing the test unless it exited 0 with an empty stderr.
 func editAnswer(t *testing.T, binary, dir, agent, event string, fields map[string]any) string {
 	t.Helper()
 	fields[eventKey] = event
@@ -38,7 +36,6 @@ func editAnswer(t *testing.T, binary, dir, agent, event string, fields map[strin
 	return stdout
 }
 
-// decisionOf returns the value of the string field of the JSON object in stdout.
 func decisionOf(t *testing.T, stdout string, field ...string) string {
 	t.Helper()
 	var out map[string]any
@@ -110,8 +107,6 @@ func TestWatHook_cursorWriteIsGuarded(t *testing.T) {
 	}
 }
 
-// guardedProject builds wat and returns it with a project that enables the
-// exemptions and dependencies guards for Go, holding a.go and go.mod.
 func guardedProject(t *testing.T) (binary, dir string) {
 	t.Helper()
 	binary = buildWat(t)

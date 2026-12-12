@@ -15,8 +15,6 @@ type output struct {
 
 func (output) isOutput() {}
 
-// IsZero is false: every response asks.
 func (output) IsZero() bool { return false }
 
-// Stop is false: a later hook may add its own reason.
 func (output) Stop() bool { return false }

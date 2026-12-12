@@ -70,7 +70,6 @@ func PrintResult(w io.Writer, r Result, color bool) {
 	}
 }
 
-// paint wraps text in the ANSI color and its reset.
 func paint(text, color string) string {
 	return fmt.Sprintf("%s%s%s", color, text, ansiReset)
 }

@@ -2,10 +2,6 @@ package cohesion
 
 import "slices"
 
-// dominators returns, for each node, the nearest node that every use of it goes
-// through, or root when several places use it; a node only a cycle uses is left
-// out. A type with methods is an entry of its own. It is the iterative algorithm
-// of Cooper, Harvey and Kennedy.
 func dominators(nodes []*node) (idom map[*node]*node, root *node) {
 	root = &node{}
 	for _, n := range nodes {
@@ -54,7 +50,6 @@ func reversePostorder(root *node) []*node {
 	return order
 }
 
-// nearest is the closest common dominator of the preds that have one so far.
 func nearest(preds []*node, idom map[*node]*node, number map[*node]int) *node {
 	var out *node
 	for _, p := range preds {

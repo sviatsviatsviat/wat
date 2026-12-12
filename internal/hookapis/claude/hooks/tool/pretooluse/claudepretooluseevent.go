@@ -7,7 +7,6 @@ import (
 
 type claudePreToolUseEvent struct{}
 
-// Target describes the native event without inspecting a decoded payload.
 func (claudePreToolUseEvent) Target() common.Target {
 	return common.BoundEventTarget(runtime.Codec, hookEventName, (*Event).BindToolInput)
 }

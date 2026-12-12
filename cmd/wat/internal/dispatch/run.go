@@ -45,14 +45,12 @@ func Run(ctx context.Context, req Request, s Streams) int {
 	return write(s, req.Agent, acc)
 }
 
-// selected is a hook of an enabled module that targets the requested event.
 type selected struct {
 	hook   common.Hook
 	target common.Target
 	env    common.Env
 }
 
-// selectHooks returns the hooks of req that target its event, with the Env of the repository.
 func selectHooks(req Request) []selected {
 	env := repoEnv{root: req.Root}
 	var out []selected
@@ -67,9 +65,6 @@ func selectHooks(req Request) []selected {
 	return out
 }
 
-// invokeAll runs the hooks in order and folds their outputs into one. It
-// skips the remaining hooks only after an error, which fails the event, or
-// once the folded output reports Stop.
 func invokeAll(ctx context.Context, agent string, hooks []selected, ev common.Event, errw io.Writer) (common.Output, int) {
 	var acc common.Output
 	for _, h := range hooks {

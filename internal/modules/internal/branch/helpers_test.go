@@ -21,8 +21,6 @@ const (
 	mText         = "m\n"
 )
 
-// newRepo creates an empty repository with a main branch in a temporary
-// directory that git does not search above, and returns its root.
 func newRepo(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
@@ -33,7 +31,6 @@ func newRepo(t *testing.T) string {
 	return root
 }
 
-// runGit runs git in dir with a local identity.
 func runGit(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	full := append([]string{"-c", "user.name=t", "-c", "user.email=t@t"}, args...)
@@ -44,20 +41,16 @@ func runGit(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// newBranch creates the feature branch at HEAD and switches to it.
 func newBranch(t *testing.T, root string) {
 	t.Helper()
 	runGit(t, root, "switch", "--quiet", "-c", featureBranch)
 }
 
-// switchTo switches to the existing branch.
 func switchTo(t *testing.T, root, name string) {
 	t.Helper()
 	runGit(t, root, "switch", "--quiet", name)
 }
 
-// writeFile writes content to the slash-separated path under root, creating
-// its directories.
 func writeFile(t *testing.T, root, path, content string) {
 	t.Helper()
 	full := filepath.Join(root, filepath.FromSlash(path))
@@ -69,8 +62,6 @@ func writeFile(t *testing.T, root, path, content string) {
 	}
 }
 
-// commitFiles writes the files (path to content), removes the paths in
-// remove, and commits everything.
 func commitFiles(t *testing.T, root string, files map[string]string, remove ...string) {
 	t.Helper()
 	for path, content := range files {

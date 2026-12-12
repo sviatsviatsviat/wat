@@ -7,7 +7,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// foldOutput is an output whose body is overwritten by a later one.
 type foldOutput struct {
 	body         string
 	stop         bool

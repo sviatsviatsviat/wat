@@ -39,7 +39,6 @@ func CallOf(read ReadFunc, root string, e pretool.Event) (*Call, error) {
 	return nil, nil
 }
 
-// bashCall returns the shell call of e, or nil when no command is carried.
 func bashCall(e pretool.Event) *Call {
 	command := e.Tool.Shell
 	if in, ok := e.Tool.Input.AsBash(); command == "" && ok {
@@ -51,8 +50,6 @@ func bashCall(e pretool.Event) *Call {
 	return &Call{Tool: tools.ToolBash, Command: command}
 }
 
-// fileCall returns the call that replaces removed with added in the file at
-// the path given, or nil when the path is empty or outside root.
 func fileCall(root, cwd, tool, given, removed, added string) *Call {
 	rel, ok := relative(root, cwd, given)
 	if !ok {
@@ -61,9 +58,6 @@ func fileCall(root, cwd, tool, given, removed, added string) *Call {
 	return &Call{Tool: tool, Path: rel, Removed: removed, Added: added}
 }
 
-// relative returns the slash-separated path of given below root, resolving a
-// relative given against cwd, or root when cwd is empty. It reports false for
-// an empty path and for one outside root.
 func relative(root, cwd, given string) (string, bool) {
 	if given == "" {
 		return "", false
@@ -83,8 +77,6 @@ func relative(root, cwd, given string) (string, bool) {
 	return filepath.ToSlash(rel), true
 }
 
-// replaceFile sets the Removed text of c, which replaces a whole file, to the
-// file's current text. A nil c stays nil.
 func replaceFile(read ReadFunc, root string, c *Call) (*Call, error) {
 	if c == nil {
 		return nil, nil

@@ -16,25 +16,20 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 )
 
-// demoOn is the configuration that enables module demo and its one hook.
 const demoOn = `{"demo": {"enabled": true}}`
 
-// offDemo is the demo module, whose Stop hook every agent adopts, off by default.
 func offDemo() hooktest.Module {
 	demo := hooktest.StopModule()
 	demo.Off = true
 	return demo
 }
 
-// testModules registers the demo module and the bare module.
 var testModules = hooktest.Build(
 	hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
 	offDemo(),
 	hooktest.Module{Name: "bare"},
 )
 
-// runDeps returns deps whose working directory is dir and whose environment is
-// empty, so only the injected state is observed.
 func runDeps(dir string) (Deps, Context) {
 	deps := DefaultDeps()
 	deps.Getenv = func(string) string { return "" }

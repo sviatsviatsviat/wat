@@ -126,8 +126,6 @@ func resolveWatPath(flagValue string, deps Deps) (string, error) {
 	return p, nil
 }
 
-// readConfig reads the agent config at path. skip reports that there is neither
-// a config to clean up nor an event to install, so no file is to be created.
 func readConfig(path string, events []string, deps Deps) (file hookconfig.Object, skip bool, err error) {
 	if len(events) == 0 {
 		absent, err := configAbsent(path, deps)
@@ -155,7 +153,6 @@ func marshalFlatCommand(cmd string) json.RawMessage {
 	return raw
 }
 
-// writeHooks writes file with its hooks key set to hooks.
 func writeHooks(path string, file hookconfig.Object, hooks any, deps Deps) error {
 	if err := file.Set(hooksKey, hooks); err != nil {
 		return fmt.Errorf("encode %s: %w", path, err)

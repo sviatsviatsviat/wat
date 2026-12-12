@@ -9,8 +9,6 @@ import (
 	"github.com/sviatsviatsviat/wat/tools/lint/internal/mover"
 )
 
-// run is the command with its arguments and output streams injected; it
-// returns the exit code.
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := cli.Flags("classfile", "[-fix] [dir ...]", stderr)
 	fix := fs.Bool("fix", false, "move each class, method and type to the file the rule names")
@@ -50,8 +48,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// findAll returns the findings of every directory as file:line:column:
-// message lines.
 func findAll(dirs []string) ([]string, error) {
 	var out []string
 	for _, path := range dirs {
@@ -66,8 +62,6 @@ func findAll(dirs []string) ([]string, error) {
 	return out, nil
 }
 
-// fixDirs moves declarations until no finding can be repaired, and returns the
-// reasons some moves were left for a manual change.
 func fixDirs(dirs []string) ([]string, error) {
 	var notes []string
 	for range maxPasses {
@@ -91,11 +85,8 @@ func fixDirs(dirs []string) ([]string, error) {
 	return notes, nil
 }
 
-// maxPasses bounds the repair loop: a move can make its target a class file
-// with foreign types, which the next pass moves in turn.
 const maxPasses = 10
 
-// detect is the detection over every package of the directory.
 func detect(d *mover.Dir) []classfile.Finding {
 	var out []classfile.Finding
 	for _, g := range d.Packages() {

@@ -12,8 +12,6 @@ import (
 	"golang.org/x/tools/imports"
 )
 
-// assemble cuts the moved declarations out of a file and appends the ones that
-// arrive, then lets goimports fix the imports and the formatting.
 func assemble(p *Plan, path string) (result, error) {
 	existing := p.files[path]
 	var buf []byte
@@ -42,8 +40,6 @@ func assemble(p *Plan, path string) (result, error) {
 	return result{content: out, remove: emptied(out) && existing != nil}, nil
 }
 
-// withImports adds the imports of the chunks that the file does not have after
-// its package clause; goimports then drops the ones nothing uses.
 func withImports(buf []byte, existing *parsedFile, chunks []chunk) []byte {
 	have := map[string]bool{}
 	var add []string
@@ -80,7 +76,6 @@ func importLine(s *ast.ImportSpec) string {
 	return s.Path.Value
 }
 
-// emptied reports whether source declares nothing and has no comment.
 func emptied(src []byte) bool {
 	f, err := parser.ParseFile(token.NewFileSet(), "", src, parser.ParseComments)
 	return err == nil && len(f.Decls) == 0 && len(f.Comments) == 0

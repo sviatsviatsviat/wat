@@ -9,20 +9,17 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// sizedOptions are the settings of the sized check of testInitCLI.
 type sizedOptions struct {
 	Enabled bool  `json:"enabled"`
 	KiB     int64 `json:"kib"`
 }
 
-// demoSettings are the settings of the demo module of testInitCLI.
 type demoSettings struct {
 	Enabled bool            `json:"enabled"`
 	One     settings.Switch `json:"one"`
 	Sized   sizedOptions    `json:"sized"`
 }
 
-// buildDemo registers the demo module, whose sized check has settings.
 func buildDemo(cfg settings.Config) *modules.Registry {
 	s := demoSettings{Enabled: true, One: settings.Switch{Enabled: true}, Sized: sizedOptions{Enabled: true, KiB: 5}}
 	cfg.BindSettings(demoModuleName, &s)

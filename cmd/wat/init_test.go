@@ -13,8 +13,6 @@ import (
 const (
 	cmdInit = "init"
 
-	// initDefaults is what init writes for the modules of testInitCLI when
-	// nothing is configured.
 	initDefaults = `{
   "demo": {
     "enabled": true,

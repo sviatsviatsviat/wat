@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// resolve turns the pending moves into the spans to cut and the text to add.
 func resolve(p *Plan) {
 	groups := map[*ast.GenDecl][]pending{}
 	for _, pd := range p.pending {
@@ -33,9 +32,6 @@ func resolve(p *Plan) {
 	}
 }
 
-// resolveGroup moves some of the specs of a "( ... )" group, each as a
-// declaration of its own. Emptying a group that has a doc comment was refused
-// when the plan was settled.
 func resolveGroup(p *Plan, gen *ast.GenDecl, moved []pending) {
 	whole := len(moved) == len(gen.Specs)
 	for i, pd := range moved {
@@ -58,7 +54,6 @@ func resolveGroup(p *Plan, gen *ast.GenDecl, moved []pending) {
 	}
 }
 
-// specDoc is the doc comment of a type, const or var spec.
 func specDoc(spec ast.Spec) *ast.CommentGroup {
 	switch spec := spec.(type) {
 	case *ast.TypeSpec:
@@ -69,8 +64,6 @@ func specDoc(spec ast.Spec) *ast.CommentGroup {
 	return nil
 }
 
-// trailing is the end of a declaration extended over a comment that follows it
-// on its last line.
 func trailing(pd pending, end token.Pos) token.Pos {
 	line := pd.dir.fset.Position(end).Line
 	for _, cg := range pd.src.file.Comments {

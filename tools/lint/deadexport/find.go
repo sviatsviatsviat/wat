@@ -38,8 +38,6 @@ func Find(dir string) ([]Finding, error) {
 	return out, nil
 }
 
-// unimported reports the packages with declarations that no other package
-// imports: their names use each other and so would pass.
 func unimported(fset *token.FileSet, pkgs []*packages.Package) []Finding {
 	imported := map[string]bool{}
 	for _, p := range pkgs {
@@ -66,5 +64,4 @@ func newScan(pkgs []*packages.Package) *scan {
 	return &scan{fset: pkgs[0].Fset, names: map[token.Pos]Finding{}, own: map[token.Pos][]span{}}
 }
 
-// span is a stretch of source whose references to a name do not use it.
 type span struct{ from, to token.Pos }

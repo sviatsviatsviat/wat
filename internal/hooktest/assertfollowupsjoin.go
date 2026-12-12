@@ -75,7 +75,6 @@ func Merge(t testing.TB, a, b common.Output, wantWarnings ...string) common.Outp
 	return merged
 }
 
-// Reasons the merge assertion below builds its responses from.
 const (
 	firstReason   = "first"
 	secondReason  = "second"

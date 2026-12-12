@@ -17,10 +17,7 @@ type Check struct {
 	// Summary is a one-line description of what the check verifies.
 	Summary string
 
-	// run verifies the repository with the settings the check was built
-	// with. It is nil for a Check literal and for New with a nil run.
 	run func(ctx context.Context, repo *Repo) error
-	// off is set when the module did not switch the check on.
 	off bool
 }
 

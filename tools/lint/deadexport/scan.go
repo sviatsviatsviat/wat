@@ -12,16 +12,10 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-// scan gathers the exported names of a module and which of them are used. Names
-// are keyed by position, which is unique within one load.
 type scan struct {
-	fset *token.FileSet
-	// names holds the exported names still without a use.
+	fset  *token.FileSet
 	names map[token.Pos]Finding
-	// own holds the declarations of each func and type, and the receivers
-	// that name a type.
-	own map[token.Pos][]span
-	// calls holds the interface methods that are called.
+	own   map[token.Pos][]span
 	calls []*types.Func
 }
 
@@ -64,7 +58,6 @@ func (s *scan) declareFunc(info *types.Info, decl *ast.FuncDecl) {
 	})
 }
 
-// exclude records that references to o inside n do not use it.
 func (s *scan) exclude(o types.Object, n ast.Node) {
 	if o != nil {
 		s.own[o.Pos()] = append(s.own[o.Pos()], span{from: n.Pos(), to: n.End()})
@@ -114,8 +107,6 @@ func (s *scan) findings() []Finding {
 	return out
 }
 
-// encoded marks the fields that encoding/json writes out when call encodes a
-// value: dropping such a field would change the output, though no code names it.
 func (s *scan) encoded(info *types.Info, call *ast.CallExpr) {
 	f := typeutil.StaticCallee(info, call)
 	if f == nil || f.Pkg() == nil || f.Pkg().Path() != "encoding/json" ||
@@ -125,7 +116,6 @@ func (s *scan) encoded(info *types.Info, call *ast.CallExpr) {
 	s.written(info.TypeOf(call.Args[0]), map[types.Type]bool{})
 }
 
-// written marks the fields reachable from typ that encoding/json writes.
 func (s *scan) written(typ types.Type, seen map[types.Type]bool) {
 	if seen[typ] {
 		return
@@ -152,8 +142,6 @@ func (s *scan) written(typ types.Type, seen map[types.Type]bool) {
 	}
 }
 
-// commands marks what Kong fills and calls by reflection: a field tagged
-// `cmd:""` and the Run method of its type. Nothing in the module names either.
 func (s *scan) commands(pkgs []*packages.Package) {
 	for _, p := range pkgs {
 		for _, o := range p.TypesInfo.Defs {
@@ -175,7 +163,6 @@ func (s *scan) commands(pkgs []*packages.Package) {
 	}
 }
 
-// useRun marks the Run method of typ, or of the type that typ points to.
 func (s *scan) useRun(typ types.Type) {
 	if ptr, ok := typ.(*types.Pointer); ok {
 		typ = ptr.Elem()
@@ -187,10 +174,6 @@ func (s *scan) useRun(typ types.Type) {
 	}
 }
 
-// interfaceUses marks the methods that are reached through an interface: the
-// ones that implement a called interface method, and the ones that implement an
-// interface of a package outside the module, which calls them where this scan
-// cannot see.
 func (s *scan) interfaceUses(pkgs []*packages.Package) {
 	required := outside(pkgs)
 	for _, f := range s.calls {
@@ -207,8 +190,6 @@ func (s *scan) interfaceUses(pkgs []*packages.Package) {
 	}
 }
 
-// satisfy marks the methods of typ, its own and promoted ones, that a
-// requirement names and whose interface typ implements.
 func (s *scan) satisfy(typ types.Type, required []requirement) {
 	methods := map[string]*types.Func{}
 	for sel := range types.NewMethodSet(types.NewPointer(typ)).Methods() {
@@ -226,7 +207,6 @@ func (s *scan) satisfy(typ types.Type, required []requirement) {
 	}
 }
 
-// origin returns the generic declaration of an instantiated func or field.
 func origin(o types.Object) types.Object {
 	switch v := o.(type) {
 	case *types.Func:
@@ -237,7 +217,6 @@ func origin(o types.Object) types.Object {
 	return o
 }
 
-// kind names what o declares, or is empty when o is not a name to report.
 func kind(o types.Object) string {
 	packageLevel := o.Pkg() != nil && o.Parent() == o.Pkg().Scope()
 	switch v := o.(type) {
@@ -265,13 +244,10 @@ func kind(o types.Object) string {
 	return ""
 }
 
-// within reports whether pos lies in one of the spans.
 func within(spans []span, pos token.Pos) bool {
 	return slices.ContainsFunc(spans, func(s span) bool { return s.from <= pos && pos < s.to })
 }
 
-// implements compares method names and their parameter and result counts, not
-// types: types.Implements cannot judge a generic type or constraint.
 func implements(methods map[string]*types.Func, iface *types.Interface) bool {
 	for want := range iface.Methods() {
 		have := methods[want.Name()]
@@ -284,8 +260,6 @@ func implements(methods map[string]*types.Func, iface *types.Interface) bool {
 	return true
 }
 
-// outside lists the methods of error and of the exported interfaces of the
-// packages that the module imports from outside itself.
 func outside(pkgs []*packages.Package) []requirement {
 	inModule := map[string]bool{}
 	for _, p := range pkgs {

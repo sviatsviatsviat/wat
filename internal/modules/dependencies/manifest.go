@@ -8,19 +8,12 @@ import (
 	"strings"
 )
 
-// manifest is a compiled manifestEntry.
 type manifest struct {
 	glob string
-	// keys holds the top-level JSON objects whose keys are dependencies; it is
-	// empty when line is set.
 	keys []string
-	// line is nil when keys is set.
 	line *regexp.Regexp
 }
 
-// gain returns why replacing the text before of the file at path with after
-// adds a dependency, or "" when it adds none or when either text does not
-// parse, which leaves the guard without an opinion.
 func (m manifest) gain(path, before, after string) string {
 	was, ok := m.names(before)
 	if !ok {
@@ -42,8 +35,6 @@ func (m manifest) gain(path, before, after string) string {
 	return fmt.Sprintf("%s gains %s", path, strings.Join(added, ", "))
 }
 
-// names returns the sorted, distinct dependency names the text of the file
-// declares, and false when the text of a JSON manifest does not parse.
 func (m manifest) names(text string) ([]string, bool) {
 	var found []string
 	if m.line != nil {

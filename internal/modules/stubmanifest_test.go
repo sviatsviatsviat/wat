@@ -2,8 +2,6 @@ package modules
 
 import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
-// stubManifest adopts the portableStubs of its events as a hook that targets
-// its agent's event of the same name.
 type stubManifest struct {
 	agent  string
 	events []string

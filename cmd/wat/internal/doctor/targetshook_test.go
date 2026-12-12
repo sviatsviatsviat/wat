@@ -6,7 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// targetsHook is a common.Hook with fixed targets.
 type targetsHook struct{ targets []common.Target }
 
 func (h targetsHook) Targets() []common.Target { return h.targets }

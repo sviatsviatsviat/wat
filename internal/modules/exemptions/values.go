@@ -2,8 +2,6 @@ package exemptions
 
 import "slices"
 
-// values returns the distinct values of text in order of appearance: its
-// trimmed non-blank lines when lines is set, else its quoted strings.
 func values(lines bool, text string) []string {
 	var all []string
 	if lines {
@@ -20,11 +18,8 @@ func values(lines bool, text string) []string {
 	return out
 }
 
-// quoted returns the strings between matching ", ' or ` quotes in text, in
-// order. A string ends at the next unescaped quote of its kind and cannot span
-// lines. It is written by hand because RE2 lacks the backreference of the
-// JavaScript pattern.
 func quoted(text string) []string {
+	// Written by hand: RE2 lacks the backreference a pattern would need.
 	var out []string
 	for i := 0; i < len(text); i++ {
 		q := text[i]
@@ -39,8 +34,6 @@ func quoted(text string) []string {
 	return out
 }
 
-// closingQuote returns the index of the quote that closes the one at open,
-// or -1 when the line ends first.
 func closingQuote(text string, open int) int {
 	for j := open + 1; j < len(text); j++ {
 		switch text[j] {

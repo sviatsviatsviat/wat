@@ -17,7 +17,6 @@ func main() {
 	os.Exit(run(os.Args[1:], newCLI(loader{location: project.DefaultDeps(), build: compiledModules})))
 }
 
-// rootDescription is what "wat --help" says about the CLI as a whole.
 const rootDescription = `wat — repository checks and agent hooks for Claude Code, GitHub Copilot and Cursor.
 
 Commands that need a project search upward from the current directory for a .wat.json file, which configures the checks and hooks of every module. WAT_PROJECT_DIR names the directory that contains .wat.json and skips the search.
@@ -34,8 +33,6 @@ Exit codes:
 	   whose check returned an error
 	4  at least one wat doctor check failed`
 
-// cli is the command line of wat: Kong selects the field of the command named
-// on it, fills that command's flags and arguments and calls its Run.
 type cli struct {
 	Init    initCmd    `cmd:"" help:"create or update .wat.json with every module's effective settings"`
 	Install installCmd `cmd:"" help:"install the enabled modules' hooks into agent configs"`
@@ -69,9 +66,6 @@ func run(args []string, commands *cli) int {
 	return exitOK
 }
 
-// newCLI returns the commands wired to the operating system. Nothing is read
-// until a command runs: each loads the project through the same loader once
-// Kong has parsed its arguments, and version and --help load nothing.
 func newCLI(load loader) *cli {
 	return &cli{
 		Init:    initCmd{deps: initproj.DefaultDeps(), loader: load},

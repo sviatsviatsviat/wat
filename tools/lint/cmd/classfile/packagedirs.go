@@ -8,8 +8,6 @@ import (
 	"strings"
 )
 
-// packageDirs lists the directories under roots that hold Go files, each once,
-// in walk order.
 func packageDirs(roots []string) ([]string, error) {
 	var dirs []string
 	for _, root := range roots {

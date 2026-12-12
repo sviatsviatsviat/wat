@@ -57,9 +57,8 @@ func MapBeforeReadFile(e beforereadfile.Event) *portablepretool.Event {
 	}
 }
 
-// cursorVerdict maps a portable pre-tool result to the common Cursor permission
-// response. Cursor applies each event's own ask semantics when it reads it.
 func cursorVerdict(r *portablepretool.Result) (sdkcursor.PermissionOutput, error) {
+	// Cursor applies each event's own ask semantics when it reads the response.
 	return sdkcursor.AskPermission(r.Reason), nil
 }
 

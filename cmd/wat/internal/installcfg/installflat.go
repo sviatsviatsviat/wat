@@ -11,8 +11,6 @@ import (
 
 const versionKey = "version"
 
-// installFlat reconciles a Copilot or Cursor hooks.json, whose events map
-// straight to handlers.
 func installFlat(root, agent, watAbs string, events []string, deps Deps) error {
 	path := paths.ConfigPath(agent, root)
 	file, skip, err := readConfig(path, events, deps)

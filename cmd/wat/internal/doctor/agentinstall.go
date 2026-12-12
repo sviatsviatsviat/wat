@@ -63,7 +63,6 @@ func checkExpectedCoverage(agent, watAbs string, expected []string, commands []i
 	return results
 }
 
-// installedCommand pairs a native config map key with its wat command.
 type installedCommand struct {
 	configEvent string
 	command     string

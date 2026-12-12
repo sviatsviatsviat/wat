@@ -19,18 +19,12 @@ func Register(r *modules.Registry, cfg settings.Config) {
 	}))
 }
 
-// moduleName names the module: its key in .wat.json.
 const moduleName = "changelog"
 
-// defaultSettings returns the settings of a repository that configures
-// nothing: the module and its check are enabled.
 func defaultSettings() moduleSettings {
 	return moduleSettings{Enabled: true, Format: defaultFormatSettings()}
 }
 
-// defaultFormatSettings returns the settings of a repository that configures
-// nothing: the check is enabled, for the format only, with no "v" before the
-// version.
 func defaultFormatSettings() formatSettings {
 	return formatSettings{Enabled: true, VersionSource: sourceNone}
 }

@@ -12,7 +12,6 @@ func (f permissionOutputFields) response() permissionOutput {
 	return permissionOutput{common.ResponseState[permissionOutput, permissionOutputFields]{Fields: f}}
 }
 
-// EncodeFields renders this output as Cursor stdout JSON.
 func (f permissionOutputFields) EncodeFields() ([]byte, int, error) {
 	out := map[string]any{}
 	if f.decision != "" {
@@ -27,7 +26,6 @@ func (f permissionOutputFields) EncodeFields() ([]byte, int, error) {
 	return common.EncodeObject(out)
 }
 
-// MergeFields folds the response fields for this event.
 func (f permissionOutputFields) MergeFields(b permissionOutputFields) (common.Output, []string, error) {
 	decision, agentMessage := common.MergeRankedString(
 		string(f.decision), f.agentMessage,

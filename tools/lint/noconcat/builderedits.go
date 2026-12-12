@@ -10,10 +10,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// builderEdits turns the local string variable v into a strings.Builder. It
-// returns false unless v is declared in a block as a plain string and every
-// write to it appends at the end. The edits only insert around the appended
-// expressions, so what they expose is fixed on the next run.
 func builderEdits(pass *analysis.Pass, file *ast.File, v types.Object) ([]analysis.TextEdit, bool) {
 	if !types.Identical(v.Type(), types.Typ[types.String]) {
 		return nil, false
@@ -59,8 +55,6 @@ func builderEdits(pass *analysis.Pass, file *ast.File, v types.Object) ([]analys
 	return edits, ok && declared
 }
 
-// inBlock reports whether the statement under the top of stack is one of a
-// list, where two statements can take the place of one.
 func inBlock(stack []ast.Node) bool {
 	switch parentOf(stack).(type) {
 	case *ast.BlockStmt, *ast.CaseClause, *ast.CommClause:
@@ -70,9 +64,6 @@ func inBlock(stack []ast.Node) bool {
 	}
 }
 
-// appendEdits rewrites assign, which writes to v, into a call of WriteString.
-// It returns the operand v that the rewrite drops, if assign has one, and
-// false when assign does anything but append other text to v.
 func appendEdits(pass *analysis.Pass, file *ast.File, assign *ast.AssignStmt, v types.Object) ([]analysis.TextEdit, *ast.Ident, bool) {
 	if len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
 		return nil, nil, false

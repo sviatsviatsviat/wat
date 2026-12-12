@@ -26,9 +26,6 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-// proseWords counts the words of group outside code blocks. Text drops the
-// directive lines, which are not prose. A field with no letter or digit, such
-// as a list bullet, is not a word.
 func proseWords(group *ast.CommentGroup) int {
 	var parser comment.Parser
 	doc := parser.Parse(group.Text())

@@ -14,9 +14,6 @@ const (
 	agentsImport = "@AGENTS.md"
 )
 
-// checkAgentsImport reports a CLAUDE.md that is missing or has no line equal
-// to "@AGENTS.md" once the file is trimmed. Lines are split at "\n" only, so a
-// line that ends in "\r" does not match.
 func checkAgentsImport(_ context.Context, repo *checksapi.Repo) error {
 	data, err := fs.ReadFile(repo.FS, claudeMD)
 	if errors.Is(err, fs.ErrNotExist) {

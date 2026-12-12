@@ -5,8 +5,6 @@ import (
 	"go/types"
 )
 
-// link records the uses of every package, in its own graph and in the graphs of
-// the packages whose declarations it names.
 func link(graphs []*graph) {
 	all := map[*types.Package]*graph{}
 	for _, g := range graphs {
@@ -46,7 +44,6 @@ func link(graphs []*graph) {
 	}
 }
 
-// callees is the names that syntax calls.
 func callees(syntax ast.Node) map[*ast.Ident]bool {
 	out := map[*ast.Ident]bool{}
 	ast.Inspect(syntax, func(n ast.Node) bool {

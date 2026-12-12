@@ -11,11 +11,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
-// maxDropped is how many removed values a reason names.
 const maxDropped = 3
 
-// rule is the compiled form of settings: what counts as suppressing or
-// weakening a check.
 type rule struct {
 	code        []string
 	inline      []*regexp.Regexp
@@ -25,17 +22,10 @@ type rule struct {
 	config      []configRule
 }
 
-// empty reports whether the rule can never find anything: no file is a code
-// file with an inline pattern, an ignore file or a config file. The guard then
-// has no opinion and runs no git.
 func (r *rule) empty() bool {
 	return (len(r.code) == 0 || len(r.inline) == 0) && len(r.ignoreFiles) == 0 && len(r.config) == 0
 }
 
-// suppression returns why replacing removed with added in the file at path,
-// a slash-separated path relative to the repository root, suppresses or
-// weakens a check, or "" when it does not. Both texts may be fragments of the
-// file; a line that is in both is unchanged context.
 func (r *rule) suppression(path, removed, added string) string {
 	if matchesGlob(r.code, path) && matchesAny(r.inline, added) && !matchesAny(r.inline, removed) {
 		return "an inline check exemption in " + path
@@ -56,8 +46,6 @@ func (r *rule) suppression(path, removed, added string) string {
 	return ""
 }
 
-// configSuppression is the part of suppression for a file that configures
-// checks, with the entry c that names it.
 func (r *rule) configSuppression(c configRule, path, removed, added string) string {
 	before := lineSet(removed)
 	for _, line := range trimmedLines(added) {
@@ -87,8 +75,6 @@ func (r *rule) configSuppression(c configRule, path, removed, added string) stri
 	return ""
 }
 
-// findings returns the reasons that suppression gives for the changes, one
-// for each changed file that has one, in the order of changes.
 func (r *rule) findings(changes []branch.Change) []string {
 	var out []string
 	for _, c := range changes {
@@ -99,23 +85,18 @@ func (r *rule) findings(changes []branch.Change) []string {
 	return out
 }
 
-// matchesGlob reports whether path matches one of globs.
 func matchesGlob(globs []string, path string) bool {
 	return slices.ContainsFunc(globs, func(g string) bool { return consent.GlobMatch(g, path) })
 }
 
-// matchesAny reports whether one of patterns matches text.
 func matchesAny(patterns []*regexp.Regexp, text string) bool {
 	return slices.ContainsFunc(patterns, func(p *regexp.Regexp) bool { return p.MatchString(text) })
 }
 
-// holdsSkipList reports whether a line of text matches one of patterns. The
-// patterns are read line by line, so ^ anchors a line's start.
 func holdsSkipList(patterns []*regexp.Regexp, text string) bool {
 	return slices.ContainsFunc(strings.Split(text, "\n"), func(line string) bool { return matchesAny(patterns, line) })
 }
 
-// trimmedLines returns the lines of text without surrounding white space.
 func trimmedLines(text string) []string {
 	lines := strings.Split(text, "\n")
 	for i, l := range lines {
@@ -124,7 +105,6 @@ func trimmedLines(text string) []string {
 	return lines
 }
 
-// lineSet returns the set of trimmed lines of text.
 func lineSet(text string) map[string]bool {
 	set := make(map[string]bool)
 	for _, l := range trimmedLines(text) {

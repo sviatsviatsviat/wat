@@ -37,7 +37,6 @@ func (c hookCmd) Run() error {
 	}, c.deps))
 }
 
-// hookHelp is what "wat hook --help" prints below the summary.
 const hookHelp = `Run the hooks of the modules that the repository's .wat.json enables, for
 one native event that an agent reports, reading the event payload from stdin.
 

@@ -1,6 +1,5 @@
 package common
 
-// mapOutput is an interface-held value whose dynamic type is not comparable.
 type mapOutput struct{ m map[string]string }
 
 func (mapOutput) isPing() {}

@@ -66,8 +66,6 @@ func TestMarshalHookOutput(t *testing.T) {
 	})
 }
 
-// marshalOK marshals a Notification output and fails the test unless it
-// succeeds with SuccessExit.
 func marshalOK(t *testing.T, fill func(top, hso map[string]any)) []byte {
 	t.Helper()
 	out, code, err := MarshalHookOutput("Notification", fill)

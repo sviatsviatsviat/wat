@@ -34,10 +34,6 @@ func Register(r *modules.Registry, cfg settings.Config) {
 	r.AddHook(moduleName, onSubagentStop)
 }
 
-// stopRun returns the Run of the Stop and SubagentStop hooks: before an agent
-// finishes, it reports once each accepted decision record that the branch
-// modified or deleted since it left its base. newRepo opens the repository at
-// a root.
 func stopRun(s *guardSettings, newRepo func(root string) consent.Repo) stop.Run {
 	return consent.StopRun(newRepo, func() (*consent.Scan, error) {
 		if len(s.Records) == 0 {
@@ -47,12 +43,6 @@ func stopRun(s *guardSettings, newRepo func(root string) consent.Repo) stop.Run 
 	})
 }
 
-// preToolRun returns the Run of the PreTool hook: it asks the user before an
-// Edit or Write of an accepted decision record. With no record listed, git
-// never runs.
-//
-// A record is accepted when base holds it, or, when base names no commit, when
-// it exists on disk. Any other git error is the hook's.
 func preToolRun(s *guardSettings, exists existsFunc, present onDiskFunc) pretool.Run {
 	return func(ctx context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
 		if len(s.Records) == 0 {
@@ -73,13 +63,8 @@ func preToolRun(s *guardSettings, exists existsFunc, present onDiskFunc) pretool
 	}
 }
 
-// existsFunc reports whether base has the file at the slash-separated path rel
-// below root. Its error wraps branch.ErrNoBase when base names no commit.
 type existsFunc func(ctx context.Context, root, base, rel string) (bool, error)
 
-// onDiskFunc reports whether a file or directory exists at the slash-separated
-// path rel below root.
 type onDiskFunc func(root, rel string) bool
 
-// defaultDir is the default of the dir setting of the records check.
 const defaultDir = "docs/decisions"

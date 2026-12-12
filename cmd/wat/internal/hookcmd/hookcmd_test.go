@@ -33,8 +33,6 @@ const (
 
 const stopPayload = `{"session_id":"s","hook_event_name":"Stop"}`
 
-// portableFollowUp asks the agent to follow up with text through a portable
-// hook in the module "alpha".
 func portableFollowUp(text string) hooktest.Module {
 	run := func(context.Context, common.Env, portablestop.Event) (*portablestop.Result, error) {
 		return portablestop.FollowUp(text), nil
@@ -42,7 +40,6 @@ func portableFollowUp(text string) hooktest.Module {
 	return hooktest.Module{Name: "alpha", Off: true, Hooks: []common.Hook{portablestop.Hook{Run: run}}}
 }
 
-// nativeFollowUp asks Claude Code to follow up with text through a native hook.
 func nativeFollowUp(name, text string) hooktest.Module {
 	return hooktest.Module{Name: name, Off: true, Hooks: []common.Hook{
 		common.ResultHook[claudestop.Event, claudestop.Output]{Run: func(context.Context, common.Env, claudestop.Event) (claudestop.Output, error) {
@@ -51,7 +48,6 @@ func nativeFollowUp(name, text string) hooktest.Module {
 	}}
 }
 
-// shellDenier blocks a shell command through a Cursor hook, which exits 2.
 func shellDenier(name string) hooktest.Module {
 	return hooktest.Module{Name: name, Off: true, Hooks: []common.Hook{
 		common.ResultHook[cursorpre.Event, common.Output]{Run: func(context.Context, common.Env, cursorpre.Event) (common.Output, error) {
@@ -60,14 +56,11 @@ func shellDenier(name string) hooktest.Module {
 	}}
 }
 
-// newProject creates a repository whose .wat.json holds config.
 func newProject(t *testing.T, config string) string {
 	t.Helper()
 	return hooktest.Project(t, config)
 }
 
-// hooksOn is the configuration that enables each named module, which the test
-// modules leave off by default.
 func hooksOn(modules ...string) string {
 	enabled := make([]string, len(modules))
 	for i, m := range modules {

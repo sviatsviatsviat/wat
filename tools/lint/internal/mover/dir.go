@@ -102,8 +102,6 @@ func (d *Dir) MoveAt(name string, offset int, target string, wholeGroup bool) (M
 	return Move{}, token.NoPos, false
 }
 
-// specName is the first name a type, const or var spec declares, nil for an
-// import.
 func specName(spec ast.Spec) *ast.Ident {
 	switch spec := spec.(type) {
 	case *ast.TypeSpec:
@@ -114,8 +112,6 @@ func specName(spec ast.Spec) *ast.Ident {
 	return nil
 }
 
-// isConstrained reports whether the file is built only on some platforms or
-// with some tags, which the fix does not reason about.
 func isConstrained(dir, name string, f *ast.File) bool {
 	for _, cg := range f.Comments {
 		if cg.Pos() >= f.Package {
