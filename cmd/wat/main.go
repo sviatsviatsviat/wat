@@ -12,7 +12,6 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/modver"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
@@ -92,7 +91,7 @@ func newCLI(found loaded, build func(settings.Config) *modules.Registry, stdout,
 			Stderr:     stderr,
 		}},
 		Doctor:  doctorCmd{deps: doctor.DefaultDeps(), project: found, stdout: stdout},
-		Version: versionCmd{resolve: modver.Resolve, stdout: stdout, stderr: stderr},
+		Version: versionCmd{stdout: stdout, stderr: stderr},
 	}
 }
 
