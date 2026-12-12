@@ -42,7 +42,7 @@ func portableFollowUp(text string) hooktest.Module {
 
 func nativeFollowUp(name, text string) hooktest.Module {
 	return hooktest.Module{Name: name, Off: true, Hooks: []common.Hook{
-		common.ResultHook[claudestop.Event, claudestop.Output]{Run: func(context.Context, common.Env, claudestop.Event) (claudestop.Output, error) {
+		common.ResultHook[claudestop.Event, *claudestop.Output]{Run: func(context.Context, common.Env, claudestop.Event) (*claudestop.Output, error) {
 			return claudestop.FollowUp(text), nil
 		}},
 	}}

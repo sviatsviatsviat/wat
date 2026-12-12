@@ -6,8 +6,8 @@ type stopFields struct {
 	followUpMessage string
 }
 
-func (f stopFields) response() output {
-	return output{common.ResponseState[output, stopFields]{Fields: f}}
+func (f stopFields) response() *Output {
+	return &Output{common.ResponseState[*Output, stopFields]{Fields: f}}
 }
 
 func (f stopFields) EncodeFields() ([]byte, int, error) {

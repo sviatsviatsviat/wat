@@ -8,8 +8,8 @@ type permissionOutputFields struct {
 	agentMessage string
 }
 
-func (f permissionOutputFields) response() permissionOutput {
-	return permissionOutput{common.ResponseState[permissionOutput, permissionOutputFields]{Fields: f}}
+func (f permissionOutputFields) response() *PermissionOutput {
+	return &PermissionOutput{common.ResponseState[*PermissionOutput, permissionOutputFields]{Fields: f}}
 }
 
 func (f permissionOutputFields) EncodeFields() ([]byte, int, error) {

@@ -13,13 +13,13 @@ import (
 
 func TestPreToolHook(t *testing.T) {
 	t.Run("claude", func(t *testing.T) {
-		hooktest.AssertResultHook[claudepre.Event, claudepre.Output](t, claudepre.Event{}.Target(), `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls"}}`, claudepre.Ask("no"))
+		hooktest.AssertResultHook[claudepre.Event, *claudepre.Output](t, claudepre.Event{}.Target(), `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls"}}`, claudepre.Ask("no"))
 	})
 	t.Run("copilot", func(t *testing.T) {
-		hooktest.AssertResultHook[copilotpre.Event, copilotpre.Output](t, copilotpre.Event{}.Target(), `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls"}}`, copilotpre.Ask("no"))
+		hooktest.AssertResultHook[copilotpre.Event, *copilotpre.Output](t, copilotpre.Event{}.Target(), `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls"}}`, copilotpre.Ask("no"))
 	})
 	t.Run("cursor", func(t *testing.T) {
-		hooktest.AssertResultHook[cursorpre.Event, cursorpre.Output](t, cursorpre.Event{}.Target(), `{"hook_event_name":"preToolUse","tool_name":"Shell","tool_input":{"command":"ls"}}`, cursor.AskPermission("no"))
+		hooktest.AssertResultHook[cursorpre.Event, *cursorpre.Output](t, cursorpre.Event{}.Target(), `{"hook_event_name":"preToolUse","tool_name":"Shell","tool_input":{"command":"ls"}}`, cursor.AskPermission("no"))
 	})
 }
 

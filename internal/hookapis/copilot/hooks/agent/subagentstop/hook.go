@@ -6,4 +6,4 @@ import (
 
 // Hook is a module hook for the Copilot SubagentStop event; Run returns nil
 // for no opinion.
-type Hook = common.ResultHook[Event, Output]
+type Hook = common.ResultHook[Event, *Output]

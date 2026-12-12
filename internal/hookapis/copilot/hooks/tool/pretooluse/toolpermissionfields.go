@@ -6,8 +6,8 @@ type toolPermissionFields struct {
 	reason string
 }
 
-func (f toolPermissionFields) response() output {
-	return output{common.ResponseState[output, toolPermissionFields]{Fields: f}}
+func (f toolPermissionFields) response() *Output {
+	return &Output{common.ResponseState[*Output, toolPermissionFields]{Fields: f}}
 }
 
 func (f toolPermissionFields) EncodeFields() ([]byte, int, error) {

@@ -2,16 +2,18 @@ package event
 
 import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
-type permissionOutput struct {
-	common.ResponseState[permissionOutput, permissionOutputFields]
+// PermissionOutput is the response for permission-gating events.
+// Construct via the permission builders. A nil value is a no-op.
+type PermissionOutput struct {
+	common.ResponseState[*PermissionOutput, permissionOutputFields]
 }
 
-func (permissionOutput) isPermissionOutput() {}
-
-func (o permissionOutput) IsZero() bool {
+// IsZero reports whether o carries no decision and no message.
+func (o *PermissionOutput) IsZero() bool {
 	return o.Fields.decision == "" && o.Fields.userMessage == "" && o.Fields.agentMessage == ""
 }
 
-func (o permissionOutput) Stop() bool {
+// Stop reports true for a denial, which skips the remaining hooks.
+func (o *PermissionOutput) Stop() bool {
 	return o.Fields.decision == DecisionDeny
 }

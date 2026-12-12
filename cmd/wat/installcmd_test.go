@@ -433,19 +433,19 @@ const (
 )
 
 func claudePreToolHook() common.Hook {
-	return common.ResultHook[claudepre.Event, claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (claudepre.Output, error) {
+	return common.ResultHook[claudepre.Event, *claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (*claudepre.Output, error) {
 		return nil, nil
 	}}
 }
 
 func copilotPreToolHook() common.Hook {
-	return common.ResultHook[copilotpre.Event, copilotpre.Output]{Run: func(context.Context, common.Env, copilotpre.Event) (copilotpre.Output, error) {
+	return common.ResultHook[copilotpre.Event, *copilotpre.Output]{Run: func(context.Context, common.Env, copilotpre.Event) (*copilotpre.Output, error) {
 		return nil, nil
 	}}
 }
 
 func cursorPreToolHook() common.Hook {
-	return cursorpre.Hook{Run: func(context.Context, common.Env, cursorpre.Event) (cursorpre.Output, error) {
+	return cursorpre.Hook{Run: func(context.Context, common.Env, cursorpre.Event) (*cursorpre.Output, error) {
 		return nil, nil
 	}}
 }

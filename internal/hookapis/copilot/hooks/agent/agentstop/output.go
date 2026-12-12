@@ -7,23 +7,17 @@ import (
 // Output is the response for AgentStop events.
 // Construct via the builders in this package. A nil value is a no-op.
 // SubagentStop uses its own Output type, which also supports modifiedResponse.
-type Output interface {
-	common.Output
-	isOutput()
+type Output struct {
+	common.ResponseState[*Output, agentStopFields]
 }
 
-type output struct {
-	common.ResponseState[output, agentStopFields]
-}
-
-func (output) isOutput() {}
-
-func (o output) IsZero() bool {
+// IsZero reports whether o has no reason to send.
+func (o *Output) IsZero() bool {
 	return o.Fields.reason == ""
 }
 
-func (o output) Stop() bool {
-	// A follow-up keeps the agent working, so the other hooks still run and
-	// their reasons are joined.
+// Stop reports false: a follow-up keeps the agent working, so the other hooks
+// still run and their reasons are joined.
+func (o *Output) Stop() bool {
 	return false
 }

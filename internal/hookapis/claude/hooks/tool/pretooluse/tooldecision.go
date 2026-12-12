@@ -9,8 +9,8 @@ type toolDecision struct {
 	reason string
 }
 
-func (f toolDecision) response() output {
-	return output{common.ResponseState[output, toolDecision]{Fields: f}}
+func (f toolDecision) response() *Output {
+	return &Output{common.ResponseState[*Output, toolDecision]{Fields: f}}
 }
 
 func (f toolDecision) EncodeFields() ([]byte, int, error) {

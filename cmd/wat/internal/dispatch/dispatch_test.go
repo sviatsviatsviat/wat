@@ -236,7 +236,7 @@ func TestRun_stopFollowUpsAllRunAndJoinTheirReasons(t *testing.T) {
 	followUp := func(reason string) fakeHook {
 		return hook(reason, func(context.Context, common.Env, common.Event) (common.Output, error) {
 			calls.Add(1)
-			return stopevent.FollowUp(reason).(common.Output), nil
+			return stopevent.FollowUp(reason), nil
 		})
 	}
 	c := hooksOf(
