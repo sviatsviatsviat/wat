@@ -12,6 +12,8 @@ import (
 // StopRun returns a guard's Stop and SubagentStop Run. It stays quiet after a
 // stop hook forced continuation, to avoid loops. A nil Scan skips git.
 func StopRun(newRepo func(root string) Repo, scan func() (*Scan, error)) stop.Run {
+	// Shell writes and generated files never show in a command line, so only
+	// this scan of the branch catches them.
 	return func(ctx context.Context, env common.Env, e stop.Event) (*stop.Result, error) {
 		if continuing(e) {
 			return nil, nil

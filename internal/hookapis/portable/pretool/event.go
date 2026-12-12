@@ -6,7 +6,8 @@ import (
 )
 
 // Event is the normalized view of a tool call about to run, as every agent
-// that reports it supplies it.
+// that reports it supplies it. Not every agent supplies every detail, so
+// nil-check Tool.
 type Event struct {
 	model.Envelope
 	Tool *model.ToolCall

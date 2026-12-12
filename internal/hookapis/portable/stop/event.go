@@ -6,8 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 )
 
-// Event is the normalized view of the main agent finishing a turn, as every agent that reports it
-// supplies it.
+// Event is the normalized view of the main agent finishing a turn. Not every
+// agent supplies every detail, so nil-check Turn and Subagent.
 type Event struct {
 	model.Envelope
 	Turn     *model.TurnEnd

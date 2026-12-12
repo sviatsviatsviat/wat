@@ -16,6 +16,8 @@ func Register(r *modules.Registry) {
 const moduleName = "dependencies"
 
 func defaultHookSettings() hookSettings {
+	// wat ships no ecosystem patterns: until a repository names its commands and
+	// manifests, the hook has no opinion.
 	return hookSettings{Commands: []string{}, Manifest: []manifestEntry{}}
 }
 

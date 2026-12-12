@@ -1,5 +1,2 @@
-// Package e2e exercises the public wat CLI.
-//
-// Package-local unit tests stay injected and non-social; this package builds
-// cmd/wat, creates a real .wat.json project and asserts observable CLI behavior.
+// Package e2e exercises the public wat CLI through its built binary.
 package e2e

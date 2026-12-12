@@ -118,6 +118,9 @@ func (g Git) StateDir(ctx context.Context) (string, error) {
 }
 
 func (g Git) run(cmd *exec.Cmd, stdin string) ([]byte, error) {
+	// The base comes from repository configuration, which git could read as an
+	// option, so command lines are fixed and everything variable goes to stdin,
+	// one per line.
 	cmd.Dir = g.Root
 	cmd.Stdin = strings.NewReader(stdin)
 	var stdout, stderr bytes.Buffer
