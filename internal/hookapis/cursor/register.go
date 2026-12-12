@@ -8,5 +8,5 @@ import (
 // Register adds the manifest of Cursor to r, the Registry that the composition root
 // resolves the portable hooks of modules with.
 func Register(r *common.Registry) {
-	portable.Register(r)
+	r.Add(portable.Manifest())
 }

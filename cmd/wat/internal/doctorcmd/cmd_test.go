@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
-	claudeportable "github.com/sviatsviatsviat/wat/internal/hookapis/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
@@ -121,7 +121,7 @@ func offDemo() hooktest.Module {
 }
 
 var testModules = hooktest.Build(
-	hooktest.Agents(claudeportable.Register, copilotportable.Register, cursorportable.Register),
+	hooktest.Agents(claude.Register, copilot.Register, cursor.Register),
 	offDemo(),
 	hooktest.Module{Name: "bare"},
 )
