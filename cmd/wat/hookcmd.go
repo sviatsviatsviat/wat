@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/dialect"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/exitstatus"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 )
 
@@ -19,13 +20,13 @@ type hookCmd struct {
 func (c hookCmd) Run() error {
 	if err := dialect.Validate(c.Agent); err != nil {
 		_, _ = fmt.Fprintf(c.deps.Stderr, "wat hook: %v\n", err)
-		return exitStatus(exitUsage)
+		return exitstatus.Status(exitUsage)
 	}
 	agent := dialect.Parse(c.Agent)
 	event := strings.TrimSpace(c.Event)
 	if agent == "" || event == "" {
 		_, _ = fmt.Fprintln(c.deps.Stderr, "wat hook: --agent and --event are required")
-		return exitStatus(exitUsage)
+		return exitstatus.Status(exitUsage)
 	}
 	return status(hookcmd.Run(context.Background(), hookcmd.Config{
 		Agent:      agent,

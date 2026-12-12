@@ -1,4 +1,4 @@
-package checkrun
+package checkcmd
 
 import (
 	"io"
@@ -6,7 +6,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// Deps holds the injectable dependencies of Run.
+// Deps holds the injectable dependencies of Cmd.
 type Deps struct {
 	// Root is the absolute path of the directory wat runs in.
 	Root string
