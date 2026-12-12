@@ -1,3 +1,5 @@
+// Package configtest builds, for tests, the hook commands that wat install
+// writes.
 package configtest
 
 import (

@@ -9,10 +9,8 @@ cmd/wat                         (the composition root)
   -> cmd/wat/internal/*
   -> internal/modules/<module>, internal/hookapis/<agent>/portable  (each registered by its Register)
   -> internal/**                (nothing in internal imports cmd)
+  -> internal/settings            (cmd/wat reads .wat.json into the settings.Config that modules merge their settings from)
   -> the standard library       (and Kong, in cmd/wat only)
-
-cmd/wat/internal/config
-  -> internal/settings            (config is the settings.Config that the modules merge their settings from)
 
 cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
   -> internal/hookapis/common

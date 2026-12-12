@@ -77,9 +77,9 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 	},
 	{
 		name:       "invalid configuration",
-		config:     `{"nope": {}}`,
+		config:     unknownModuleFile,
 		wantCode:   exitRuntimeFailure,
-		wantStderr: `no module named "nope"`,
+		wantStderr: unknownModuleProblem,
 	},
 	{
 		name:       unknownFlag,

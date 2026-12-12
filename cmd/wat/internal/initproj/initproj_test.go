@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 )
 
 const content = "{\n  \"gh\": {\n    \"enabled\": true\n  }\n}\n"
@@ -26,7 +26,7 @@ func TestInit_createsTheFile(t *testing.T) {
 	dir := t.TempDir()
 	out := initDir(t, dir)
 
-	got, err := os.ReadFile(filepath.Join(dir, config.FileName))
+	got, err := os.ReadFile(filepath.Join(dir, paths.WatFile))
 	if err != nil || string(got) != content {
 		t.Fatalf(".wat.json = %q, %v, want %q", got, err, content)
 	}
@@ -41,7 +41,7 @@ func TestInit_createsTheFile(t *testing.T) {
 
 func TestInit_replacesAnExistingFile(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, config.FileName)
+	path := filepath.Join(dir, paths.WatFile)
 	if err := os.WriteFile(path, []byte(`{"gh": {"enabled": false}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}

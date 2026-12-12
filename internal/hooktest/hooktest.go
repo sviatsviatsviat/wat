@@ -4,6 +4,7 @@ package hooktest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,6 +37,38 @@ func Build(agents *common.Registry, mods ...Module) func(settings.Config) *modul
 		}
 		return r
 	}
+}
+
+// Load returns the Registry that build fills with the settings of the .wat.json
+// of root, a missing file as {}. A bad file, module name or setting fails the
+// test.
+func Load(t testing.TB, root string, build func(settings.Config) *modules.Registry) *modules.Registry {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Clean(filepath.Join(root, ".wat.json")))
+	if errors.Is(err, os.ErrNotExist) {
+		data, err = []byte("{}"), nil
+	}
+	var raw map[string]json.RawMessage
+	if err == nil {
+		err = json.Unmarshal(data, &raw)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := &settingstest.Config{Modules: map[string]string{}}
+	for name, object := range raw {
+		cfg.Modules[name] = string(object)
+	}
+	r := build(cfg)
+	if len(cfg.Errs) != 0 {
+		t.Fatalf("settings of %s: %v", root, cfg.Errs)
+	}
+	for name := range cfg.Modules {
+		if !slices.Contains(cfg.Asked, name) {
+			t.Fatalf("settings of %s: no module named %q", root, name)
+		}
+	}
+	return r
 }
 
 // Registered returns the Registry that register fills for module from the JSON

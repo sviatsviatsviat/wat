@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -16,16 +16,16 @@ func Run(deps Deps, ctx Context) []Result {
 	result := Result{
 		Group:   "config",
 		Status:  pass,
-		Message: fmt.Sprintf("%s configuration is valid", config.FileName),
+		Message: fmt.Sprintf("%s configuration is valid", paths.WatFile),
 	}
-	_, statErr := deps.Stat(filepath.Join(ctx.Root, config.FileName))
+	_, statErr := deps.Stat(filepath.Join(ctx.Root, paths.WatFile))
 	switch {
 	case ctx.ConfigErr != nil:
 		result.Status = fail
 		result.Message = ctx.ConfigErr.Error()
-		result.Fix = fmt.Sprintf("fix the problems named above in %s and re-run wat doctor", config.FileName)
+		result.Fix = fmt.Sprintf("fix the problems named above in %s and re-run wat doctor", paths.WatFile)
 	case errors.Is(statErr, os.ErrNotExist):
-		result.Message = fmt.Sprintf("no %s in %s; the defaults apply", config.FileName, ctx.Root)
+		result.Message = fmt.Sprintf("no %s in %s; the defaults apply", paths.WatFile, ctx.Root)
 	}
 	return append([]Result{result}, install(deps, ctx)...)
 }
