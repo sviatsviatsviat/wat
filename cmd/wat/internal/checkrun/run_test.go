@@ -11,8 +11,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 )
 
 const (
@@ -52,11 +50,8 @@ func setup(t *testing.T, config string, mods []hooktest.Module) (Deps, *bytes.Bu
 	t.Helper()
 	root := hooktest.Project(t, config)
 	var out, errOut bytes.Buffer
-	registry, err := configtest.Load(root, hooktest.Build(hooktest.Agents(), mods...))
-	deps := Deps{Root: root, ProjectErr: err, Stdout: &out, Stderr: &errOut}
-	if err == nil {
-		deps.Checks = registry.Checks()
-	}
+	registry := hooktest.Load(t, root, hooktest.Build(hooktest.Agents(), mods...))
+	deps := Deps{Root: root, Checks: registry.Checks(), Stdout: &out, Stderr: &errOut}
 	return deps, &out, &errOut
 }
 
@@ -224,12 +219,6 @@ var runCases = []runCase{
 		args:     []string{"*"},
 		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "*"`},
-	},
-	{
-		name:     "configuration naming an unknown module",
-		config:   `{"nope": {}}`,
-		wantCode: exitError,
-		wantErr:  []string{"wat check:", `no module named "nope"`},
 	},
 }
 

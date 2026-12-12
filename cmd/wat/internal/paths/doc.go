@@ -1,3 +1,3 @@
-// Package paths holds well-known native hook configuration file paths for
-// Claude Code, GitHub Copilot, and Cursor.
+// Package paths holds the well-known names of wat's and the agents'
+// configuration files.
 package paths

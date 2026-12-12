@@ -6,24 +6,24 @@ import (
 	"io"
 	"os"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 )
 
 // Init writes content to .wat.json in the working directory, replacing an
 // existing file. The caller has already validated an existing file.
 func Init(content []byte, deps Deps, out io.Writer) error {
-	existed, err := pathExists(config.FileName, deps)
+	existed, err := pathExists(paths.WatFile, deps)
 	if err != nil {
 		return err
 	}
-	if err := deps.WriteFile(config.FileName, content, 0o644); err != nil {
-		return fmt.Errorf("write %s: %w", config.FileName, err)
+	if err := deps.WriteFile(paths.WatFile, content, 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", paths.WatFile, err)
 	}
 	verb := "created"
 	if existed {
 		verb = "updated"
 	}
-	_, _ = fmt.Fprintf(out, "%s %s\n", verb, config.FileName)
+	_, _ = fmt.Fprintf(out, "%s %s\n", verb, paths.WatFile)
 	return nil
 }
 

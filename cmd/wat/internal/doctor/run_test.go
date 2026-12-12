@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -30,22 +31,17 @@ var testModules = hooktest.Build(
 	hooktest.Module{Name: "bare"},
 )
 
-func runDeps(dir string) (Deps, Context) {
+func runDeps(t *testing.T, dir string) (Deps, Context) {
+	t.Helper()
 	deps := DefaultDeps()
 	deps.Getenv = func(string) string { return "" }
 	deps.LookPath = func(string) (string, error) { return filepath.Join(dir, "bin", "wat"), nil }
-	ctx := Context{Root: dir}
-	r, err := configtest.Load(dir, testModules)
-	ctx.ConfigErr = err
-	if err == nil {
-		ctx.Hooks = r.Hooks()
-	}
-	return deps, ctx
+	return deps, Context{Root: dir, Hooks: hooktest.Load(t, dir, testModules).Hooks()}
 }
 
 func TestRun_withoutConfigFile(t *testing.T) {
 	dir := t.TempDir()
-	results := Run(runDeps(dir))
+	results := Run(runDeps(t, dir))
 
 	if got := FailCount(results); got != 0 {
 		t.Fatalf("fail count = %d, want none\n%#v", got, results)
@@ -56,8 +52,9 @@ func TestRun_withoutConfigFile(t *testing.T) {
 }
 
 func TestRun_invalidConfig(t *testing.T) {
-	dir := hooktest.Project(t, `{"nosuch": {}}`)
-	results := Run(runDeps(dir))
+	deps, ctx := runDeps(t, t.TempDir())
+	ctx.Hooks, ctx.ConfigErr = nil, errors.New(`.wat.json: no module named "nosuch"`)
+	results := Run(deps, ctx)
 
 	if !hasMessageContaining(results, `no module named "nosuch"`) {
 		t.Fatalf("config error missing: %#v", results)
@@ -71,7 +68,7 @@ func TestRun_invalidConfig(t *testing.T) {
 }
 
 func TestRun_emptyProject(t *testing.T) {
-	results := Run(runDeps(hooktest.Project(t, "")))
+	results := Run(runDeps(t, hooktest.Project(t, "")))
 
 	if FailCount(results) != 0 || statusCount(results, warn) != 0 {
 		t.Fatalf("an empty project must pass cleanly: %#v", results)
@@ -83,7 +80,7 @@ func TestRun_emptyProject(t *testing.T) {
 
 func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 	dir := hooktest.Project(t, demoOn)
-	results := Run(runDeps(dir))
+	results := Run(runDeps(t, dir))
 
 	if FailCount(results) != 0 {
 		t.Fatalf("missing install entries must only warn: %#v", results)
@@ -116,7 +113,7 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	results := Run(runDeps(dir))
+	results := Run(runDeps(t, dir))
 	if !hasMessageContaining(results, `unregistered --event "SessionEnd" is still installed`) {
 		t.Fatalf("stale entry not reported: %#v", results)
 	}

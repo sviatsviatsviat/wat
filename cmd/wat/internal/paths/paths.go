@@ -8,6 +8,9 @@ import (
 	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
 
+// WatFile is the name of the configuration file in the directory wat runs in.
+const WatFile = ".wat.json"
+
 // AgentConfig is one agent dialect and its well-known config path.
 type AgentConfig struct {
 	// Agent is the dialect name (claude, copilot, or cursor).

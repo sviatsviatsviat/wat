@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 )
 
 const (
@@ -61,7 +61,7 @@ func TestRunInit_writesTheDefaultsInTheWorkingDirectory(t *testing.T) {
 	if errBuf.Len() != 0 {
 		t.Fatalf("stderr = %q, want empty", errBuf.String())
 	}
-	data, err := os.ReadFile(filepath.Join(dir, config.FileName))
+	data, err := os.ReadFile(filepath.Join(dir, paths.WatFile))
 	if err != nil || string(data) != initDefaults {
 		t.Fatalf(".wat.json = %q, err = %v, want %q", data, err, initDefaults)
 	}
@@ -103,7 +103,7 @@ func TestRunInit_anInvalidFileIsLeftUntouched(t *testing.T) {
 		content    string
 		wantStderr string
 	}{
-		{name: "an unknown module", content: `{"nope": {}}`, wantStderr: `.wat.json: no module named "nope"`},
+		{name: "an unknown module", content: unknownModuleFile, wantStderr: unknownModuleProblem},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -128,7 +128,7 @@ func TestRunInit_anInvalidFileIsLeftUntouched(t *testing.T) {
 
 func TestRunInit_aDirectoryNamedLikeTheFile(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, config.FileName), 0o755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, paths.WatFile), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	_, errBuf := captureStreams(t)

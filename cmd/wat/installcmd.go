@@ -23,8 +23,8 @@ func (c installCmd) Run() error {
 		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", c.project.err)
 		return exitStatus(exitRuntimeFailure)
 	}
-	config := installcfg.Config{Root: c.project.root, Hooks: c.project.hooks, Agents: plan, WatPath: c.WatPath}
-	if err := installcfg.Install(config, c.deps); err != nil {
+	cfg := installcfg.Config{Root: c.project.root, Hooks: c.project.hooks, Agents: plan, WatPath: c.WatPath}
+	if err := installcfg.Install(cfg, c.deps); err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
 		return exitStatus(exitRuntimeFailure)
 	}

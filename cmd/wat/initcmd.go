@@ -19,7 +19,7 @@ func (c initCmd) Run() error {
 		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", project.err)
 		return exitStatus(exitRuntimeFailure)
 	}
-	content, err := project.config.Encode()
+	content, err := project.config.encode()
 	if err == nil {
 		err = initproj.Init(content, c.deps, stdout)
 	}

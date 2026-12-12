@@ -16,7 +16,6 @@ import (
 	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
 	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 	claudestop "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/stop/stopevent"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
@@ -78,12 +77,7 @@ func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...hooktes
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	build := hooktest.Build(hooktest.Agents(claudeportable.Register, copilotportable.Register, cursorportable.Register), mods...)
-	var hooks []common.Hook
-	registry, err := configtest.Load(dir, build)
-	if err == nil {
-		hooks = registry.Hooks()
-	}
-	code := Run(context.Background(), cfg, Deps{Root: dir, Hooks: hooks, ProjectErr: err,
+	code := Run(context.Background(), cfg, Deps{Root: dir, Hooks: hooktest.Load(t, dir, build).Hooks(),
 		Stdin:  strings.NewReader(stdin),
 		Stdout: &stdout,
 		Stderr: &stderr,
@@ -205,18 +199,7 @@ func TestRun_passesThroughHookExitCodes(t *testing.T) {
 	})
 }
 
-func TestRun_projectAndConfigErrors(t *testing.T) {
-	tests := []struct {
-		name       string
-		dir        func(t *testing.T) string
-		wantStderr string
-	}{
-		{
-			name:       "unknown module file",
-			dir:        func(t *testing.T) string { return newProject(t, `{"nosuch": {}}`) },
-			wantStderr: `no module named "nosuch"`,
-		},
-	}
+func TestRun_projectError(t *testing.T) {
 	// The fail-closed code is the agent's: Copilot blocks on exit 1 and takes
 	// exit 2 for a warning.
 	agents := []struct {
@@ -227,40 +210,31 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 		{agent: agentCursor, event: "stop", wantClosed: 2},
 		{agent: "copilot", event: stopEvent, wantClosed: 1},
 	}
-	for _, tt := range tests {
-		for _, a := range agents {
-			for _, failClosed := range []bool{false, true} {
-				var name strings.Builder
-				fmt.Fprintf(&name, "%s %s", tt.name, a.agent)
-				want := exitError
-				if failClosed {
-					name.WriteString(" fail-closed")
-					want = a.wantClosed
-				}
-				t.Run(name.String(), func(t *testing.T) {
-					cfg := Config{Agent: a.agent, Event: a.event, FailClosed: failClosed}
-					got := runHook(t, tt.dir(t), cfg, stopPayload, portableFollowUp("one"))
-					if got.code != want {
-						t.Fatalf("exit = %d, want %d (stderr %q)", got.code, want, got.stderr)
-					}
-					if got.stdout != "" || !strings.Contains(got.stderr, "wat hook: ") || !strings.Contains(got.stderr, tt.wantStderr) {
-						t.Fatalf("stdout = %q, stderr = %q, want a wat hook diagnostic containing %q", got.stdout, got.stderr, tt.wantStderr)
-					}
-				})
+	for _, a := range agents {
+		for _, failClosed := range []bool{false, true} {
+			var name strings.Builder
+			fmt.Fprintf(&name, "%s", a.agent)
+			want := exitError
+			if failClosed {
+				name.WriteString(" fail-closed")
+				want = a.wantClosed
 			}
+			t.Run(name.String(), func(t *testing.T) {
+				var stdout, stderr bytes.Buffer
+				cfg := Config{Agent: a.agent, Event: a.event, FailClosed: failClosed}
+				code := Run(context.Background(), cfg, Deps{
+					ProjectErr: errors.New("permission denied"),
+					Stdin:      strings.NewReader(stopPayload),
+					Stdout:     &stdout,
+					Stderr:     &stderr,
+				})
+				if code != want {
+					t.Fatalf("exit = %d, want %d (stderr %q)", code, want, stderr.String())
+				}
+				if stdout.Len() != 0 || !strings.Contains(stderr.String(), "wat hook: permission denied") {
+					t.Fatalf("stdout = %q, stderr = %q, want a wat hook diagnostic", stdout.String(), stderr.String())
+				}
+			})
 		}
-	}
-}
-
-func TestRun_unreadableConfigDirectory(t *testing.T) {
-	var stderr bytes.Buffer
-	code := Run(context.Background(), claudeStop, Deps{
-		ProjectErr: errors.New("permission denied"),
-		Stdin:      strings.NewReader(stopPayload),
-		Stdout:     &bytes.Buffer{},
-		Stderr:     &stderr,
-	})
-	if code != exitError || !strings.Contains(stderr.String(), "permission denied") {
-		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())
 	}
 }

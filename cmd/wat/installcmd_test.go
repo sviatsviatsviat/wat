@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
 
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
@@ -398,7 +398,7 @@ func writeWatProjectFixture(t *testing.T, project string) {
 
 func writeWatConfig(t *testing.T, project, content string) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(project, config.FileName), []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(project, paths.WatFile), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
