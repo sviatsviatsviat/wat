@@ -29,7 +29,7 @@ func TestRunDoctor_missingWatProject(t *testing.T) {
 	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
 
 	out := checkedDoctor(t, deps, exitCheckFailed)
-	if !strings.Contains(out, "FAIL  project    no .wat.json found") {
+	if !strings.Contains(out, "FAIL  project    no .wat.json in") {
 		t.Fatalf("output: %s", out)
 	}
 }

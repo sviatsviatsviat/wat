@@ -12,6 +12,7 @@ import (
 	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
 	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 )
 
@@ -33,11 +34,11 @@ func runDeps(dir string) (Deps, Context) {
 	deps := DefaultDeps()
 	deps.Getenv = func(string) string { return "" }
 	deps.LookPath = func(string) (string, error) { return filepath.Join(dir, "bin", "wat"), nil }
-	root, err := configtest.Root(dir)
+	err := config.Require(dir)
 	ctx := Context{ProjectErr: err}
 	if err == nil {
-		ctx.Root = root
-		r, err := configtest.Load(root, testModules)
+		ctx.Root = dir
+		r, err := configtest.Load(dir, testModules)
 		ctx.ConfigErr = err
 		if err == nil {
 			ctx.Hooks = r.Hooks()
@@ -52,7 +53,7 @@ func TestRun_withoutProject(t *testing.T) {
 	if got := FailCount(results); got != 1 {
 		t.Fatalf("fail count = %d, want only the project failure\n%#v", got, results)
 	}
-	if !hasMessageContaining(results, "no .wat.json found") {
+	if !hasMessageContaining(results, "no .wat.json in") {
 		t.Fatalf("results = %#v", results)
 	}
 }

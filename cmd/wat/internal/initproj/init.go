@@ -5,34 +5,25 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 )
 
-// Init writes content to root/.wat.json, replacing an existing file and
-// creating root if needed. The caller has already validated an existing file.
-func Init(root string, content []byte, deps Deps, out io.Writer) error {
-	absRoot, err := filepath.Abs(root)
-	if err != nil {
-		return fmt.Errorf("resolve path: %w", err)
-	}
-	path := filepath.Join(absRoot, project.FileName)
-	existed, err := pathExists(path, deps)
+// Init writes content to .wat.json in the working directory, replacing an
+// existing file. The caller has already validated an existing file.
+func Init(content []byte, deps Deps, out io.Writer) error {
+	existed, err := pathExists(config.FileName, deps)
 	if err != nil {
 		return err
 	}
-	if err := deps.MkdirAll(absRoot, 0o755); err != nil {
-		return fmt.Errorf("create %s: %w", absRoot, err)
-	}
-	if err := deps.WriteFile(path, content, 0o644); err != nil {
-		return fmt.Errorf("write %s: %w", path, err)
+	if err := deps.WriteFile(config.FileName, content, 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", config.FileName, err)
 	}
 	verb := "created"
 	if existed {
 		verb = "updated"
 	}
-	_, _ = fmt.Fprintf(out, "%s %s\n", verb, project.FileName)
+	_, _ = fmt.Fprintf(out, "%s %s\n", verb, config.FileName)
 	return nil
 }
 

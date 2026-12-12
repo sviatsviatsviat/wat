@@ -11,5 +11,9 @@ func HookCommand(watAbs, agent, event string) string {
 	if strings.ContainsAny(watAbs, " \t\n\\;|&()<>*?[]{}~#!") {
 		watAbs = fmt.Sprintf(`"%s"`, strings.ReplaceAll(watAbs, `\`, `\\`))
 	}
-	return fmt.Sprintf("%s hook --agent %s --event %s", watAbs, agent, event)
+	command := fmt.Sprintf("%s hook --agent %s --event %s", watAbs, agent, event)
+	if agent == "claude" {
+		return `cd "$CLAUDE_PROJECT_DIR" && ` + command
+	}
+	return command
 }

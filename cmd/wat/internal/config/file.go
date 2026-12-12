@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
@@ -48,7 +47,7 @@ func (f *File) Validate() error {
 	slices.Sort(problems)
 	errs := make([]error, len(problems))
 	for i, p := range problems {
-		errs[i] = fmt.Errorf("%s: %s", project.FileName, p)
+		errs[i] = fmt.Errorf("%s: %s", FileName, p)
 	}
 	return errors.Join(errs...)
 }

@@ -6,8 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 )
 
 const (
@@ -41,13 +40,17 @@ func writeConfigFile(t *testing.T, dir, content string) string {
 	return path
 }
 
-// These tests cover only what the command adds to config and initproj: the
-// path argument, the load path, help and exit codes.
-func TestRunInit_writesTheDefaultsUnderPathArgument(t *testing.T) {
+func initIn(t *testing.T, dir string) int {
+	t.Helper()
+	t.Chdir(dir)
+	return run([]string{cmdInit}, testInitCLI(dir))
+}
+
+func TestRunInit_writesTheDefaultsInTheWorkingDirectory(t *testing.T) {
 	dir := t.TempDir()
 	outBuf, errBuf := captureStreams(t)
 
-	code := run([]string{cmdInit, dir}, testInitCLI(t.TempDir()))
+	code := initIn(t, dir)
 
 	if code != exitOK {
 		t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
@@ -58,7 +61,7 @@ func TestRunInit_writesTheDefaultsUnderPathArgument(t *testing.T) {
 	if errBuf.Len() != 0 {
 		t.Fatalf("stderr = %q, want empty", errBuf.String())
 	}
-	data, err := os.ReadFile(filepath.Join(dir, ".wat.json"))
+	data, err := os.ReadFile(filepath.Join(dir, config.FileName))
 	if err != nil || string(data) != initDefaults {
 		t.Fatalf(".wat.json = %q, err = %v, want %q", data, err, initDefaults)
 	}
@@ -69,7 +72,7 @@ func TestRunInit_rewritesAnExistingFileWithTheEffectiveConfiguration(t *testing.
 	path := writeConfigFile(t, dir, `{"demo": {"enabled": false, "sized": {"kib": 9}}}`)
 	outBuf, errBuf := captureStreams(t)
 
-	code := run([]string{cmdInit, dir}, testInitCLI(t.TempDir()))
+	code := initIn(t, dir)
 
 	if code != exitOK || errBuf.Len() != 0 {
 		t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
@@ -86,7 +89,7 @@ func TestRunInit_rewritesAnExistingFileWithTheEffectiveConfiguration(t *testing.
 
 	// Writing the effective configuration again changes nothing.
 	outBuf.Reset()
-	if code := run([]string{cmdInit, dir}, testInitCLI(t.TempDir())); code != exitOK {
+	if code := initIn(t, dir); code != exitOK {
 		t.Fatalf("second exit = %d", code)
 	}
 	if data, err := os.ReadFile(path); err != nil || string(data) != want {
@@ -108,7 +111,7 @@ func TestRunInit_anInvalidFileIsLeftUntouched(t *testing.T) {
 			path := writeConfigFile(t, dir, tt.content)
 			outBuf, errBuf := captureStreams(t)
 
-			code := run([]string{cmdInit, dir}, testInitCLI(t.TempDir()))
+			code := initIn(t, dir)
 
 			if code != exitRuntimeFailure {
 				t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
@@ -123,26 +126,16 @@ func TestRunInit_anInvalidFileIsLeftUntouched(t *testing.T) {
 	}
 }
 
-func TestRunInit_pathIsFile(t *testing.T) {
-	file := filepath.Join(hooktest.Project(t, ""), project.FileName)
+func TestRunInit_aDirectoryNamedLikeTheFile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, config.FileName), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	_, errBuf := captureStreams(t)
-	if code := run([]string{cmdInit, file}, testInitCLI(t.TempDir())); code != exitRuntimeFailure {
+	if code := initIn(t, dir); code != exitRuntimeFailure {
 		t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 	}
 	if !strings.Contains(errBuf.String(), "wat init:") {
 		t.Fatalf("stderr = %q", errBuf.String())
-	}
-}
-
-func TestRunInit_ignoresTheProjectItWasStartedIn(t *testing.T) {
-	// init loads from its path argument, not from the project found from the
-	// working directory: a broken project there does not stop it.
-	elsewhere := t.TempDir()
-	writeConfigFile(t, elsewhere, `{"nope": {}}`)
-	dir := t.TempDir()
-	captureStreams(t)
-
-	if code := run([]string{cmdInit, dir}, testInitCLI(elsewhere)); code != exitOK {
-		t.Fatalf("exit = %d, want %d", code, exitOK)
 	}
 }

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -22,20 +22,20 @@ func Run(deps Deps, ctx Context) []Result {
 		})
 		return append(results, install(deps, ctx)...)
 	}
-	results = append(results, Result{Group: "project", Status: pass, Message: fmt.Sprintf("%s found in %s", project.FileName, ctx.Root)})
+	results = append(results, Result{Group: "project", Status: pass, Message: fmt.Sprintf("%s found in %s", config.FileName, ctx.Root)})
 
 	if ctx.ConfigErr != nil {
 		results = append(results, Result{
 			Group:   "config",
 			Status:  fail,
 			Message: ctx.ConfigErr.Error(),
-			Fix:     fmt.Sprintf("fix the problems named above in %s and re-run wat doctor", project.FileName),
+			Fix:     fmt.Sprintf("fix the problems named above in %s and re-run wat doctor", config.FileName),
 		})
 	} else {
 		results = append(results, Result{
 			Group:   "config",
 			Status:  pass,
-			Message: fmt.Sprintf("%s configuration is valid", project.FileName),
+			Message: fmt.Sprintf("%s configuration is valid", config.FileName),
 		})
 	}
 	return append(results, install(deps, ctx)...)

@@ -11,18 +11,17 @@ import (
 type initCmd struct {
 	deps  initproj.Deps
 	build func(settings.Config) *modules.Registry
-	Path  string `arg:"" optional:"" default:"." help:"directory that gets .wat.json"`
 }
 
 func (c initCmd) Run() error {
-	project := loadProject(c.Path, c.build)
+	project := loadProject(".", c.build)
 	if project.err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", project.err)
 		return exitStatus(exitRuntimeFailure)
 	}
 	content, err := project.config.Encode()
 	if err == nil {
-		err = initproj.Init(c.Path, content, c.deps, stdout)
+		err = initproj.Init(content, c.deps, stdout)
 	}
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", err)
@@ -31,7 +30,7 @@ func (c initCmd) Run() error {
 	return nil
 }
 
-const initHelp = `Write .wat.json under the optional path (default: current working directory) with the effective
+const initHelp = `Write .wat.json in the current directory with the effective
 settings of every module compiled into wat: every module's "enabled" key, each of its checks with its
 "enabled" key and options, and the settings its hooks share, each at its default or, when the file
 already exists, at the value the file sets.

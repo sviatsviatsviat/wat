@@ -70,11 +70,11 @@ Run the checks, for example in CI:
 wat check
 ```
 
-Run commands from a directory inside the target repository, or set `WAT_PROJECT_DIR` to the directory that holds its `.wat.json`.
+Run commands in the repository root: wat reads `.wat.json` from the current directory only.
 
 ## Commands
 
-`wat init`, `wat install`, `wat hook`, `wat check`, `wat doctor` and `wat version`. Agents invoke `wat hook`; you run the others. `wat --help` lists them and describes project discovery and the exit codes; `wat <command> --help` gives a command's behavior and flags.
+`wat init`, `wat install`, `wat hook`, `wat check`, `wat doctor` and `wat version`. Agents invoke `wat hook`; you run the others. `wat --help` lists them and describes where it looks for `.wat.json` and the exit codes; `wat <command> --help` gives a command's behavior and flags.
 
 ## Documentation
 

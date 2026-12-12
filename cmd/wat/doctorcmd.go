@@ -9,7 +9,7 @@ type doctorCmd struct {
 
 func (c doctorCmd) Run() error {
 	ctx := doctor.Context{Root: c.project.root, ConfigErr: c.project.err, Hooks: c.project.hooks}
-	// discover leaves the root empty only when it found no project.
+	// openProject leaves the root empty only when it found no project.
 	if c.project.root == "" {
 		ctx = doctor.Context{ProjectErr: c.project.err}
 	}
@@ -31,7 +31,7 @@ func runDoctor(deps doctor.Deps, ctx doctor.Context) int {
 	return exitOK
 }
 
-const doctorHelp = `Check that a .wat.json is found, that its configuration is valid, and that the
+const doctorHelp = `Check that the current directory holds a .wat.json, that its configuration is valid, and that the
 installed hook entries match the events the enabled modules register (presence, stale entries,
 duplicates, and command validity).
 
