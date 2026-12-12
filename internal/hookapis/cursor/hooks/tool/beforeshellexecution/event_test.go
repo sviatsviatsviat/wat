@@ -3,7 +3,7 @@ package beforeshellexecution
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
@@ -37,7 +37,7 @@ func TestDecode_BeforeShell(t *testing.T) {
 }
 
 func TestEncode_BeforeShellAsk_enforcedPermission(t *testing.T) {
-	out := hooktest.Encode(t, cursor.AskPermission("confirm force push"), 0)
+	out := hooktest.Encode(t, event.AskPermission("confirm force push"), 0)
 	got := hooktest.Object(t, out)
 	if got["permission"] != "ask" {
 		t.Fatalf("permission = %v, want ask (enforced on beforeShellExecution)", got["permission"])

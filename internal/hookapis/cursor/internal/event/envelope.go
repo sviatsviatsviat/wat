@@ -3,6 +3,7 @@ package event
 // Envelope holds fields shared by every Cursor hook event payload.
 //
 // It holds the fields of Cursor's documented common input schema that wat reads.
+// A payload must include hook_event_name.
 type Envelope struct {
 	// ConversationID is the Cursor conversation identifier.
 	ConversationID string `json:"conversation_id"`

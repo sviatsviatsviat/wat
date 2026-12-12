@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
@@ -24,7 +24,7 @@ func TestDecode_PreToolUse(t *testing.T) {
 }
 
 func TestEncode_PreToolUseAsk_schemaAcceptedNotEnforced(t *testing.T) {
-	out := hooktest.Encode(t, cursor.AskPermission("confirm with user"), 0)
+	out := hooktest.Encode(t, event.AskPermission("confirm with user"), 0)
 	got := string(out)
 	if !strings.Contains(got, `"permission":"ask"`) {
 		t.Fatalf("Ask must still encode schema-accepted ask: %s", got)

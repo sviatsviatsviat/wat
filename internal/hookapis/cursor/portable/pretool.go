@@ -1,7 +1,7 @@
 package portable
 
 import (
-	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
 	portablepretool "github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
@@ -53,14 +53,14 @@ func mapBeforeReadFile(e beforereadfile.Event) *portablepretool.Event {
 	}
 }
 
-func cursorVerdict(r *portablepretool.Result) (*sdkcursor.PermissionOutput, error) {
+func cursorVerdict(r *portablepretool.Result) (*event.PermissionOutput, error) {
 	// Cursor applies each event's own ask semantics when it reads the response.
-	return sdkcursor.AskPermission(r.Reason), nil
+	return event.AskPermission(r.Reason), nil
 }
 
 func beforeReadFileOutput(r *portablepretool.Result) (*beforereadfile.Output, error) {
 	// beforeReadFile has no ask value, so Ask is encoded as a denial.
-	return sdkcursor.DenyPermissionWithUserMessage(r.Reason), nil
+	return event.DenyPermissionUserMessage(r.Reason), nil
 }
 
 func preTool(run portablepretool.Run) common.Hook {

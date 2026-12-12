@@ -3,14 +3,15 @@ package portable
 import (
 	"encoding/json"
 
-	sdkcopilot "github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/tools"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	portabletools "github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 )
 
-func envelope(env sdkcopilot.Envelope, name string) model.Envelope {
-	return model.NewEnvelope(sdkcopilot.Dialect, name, env.SessionID, env.Cwd, env.TranscriptPath)
+func envelope(env event.Envelope, name string) model.Envelope {
+	return model.NewEnvelope(runtime.Dialect, name, env.SessionID, env.Cwd, env.TranscriptPath)
 }
 
 func toolCall(native string, in tools.Input) *model.ToolCall {

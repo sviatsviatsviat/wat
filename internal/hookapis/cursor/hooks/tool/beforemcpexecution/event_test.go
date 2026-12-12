@@ -3,7 +3,7 @@ package beforemcpexecution
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
@@ -76,7 +76,7 @@ var decodeBeforeMCPExecutionURLAndCommandCases = []decodeBeforeMCPExecutionURLAn
 }
 
 func TestEncode_BeforeMCPAsk_enforcedPermission(t *testing.T) {
-	out := hooktest.Encode(t, cursor.AskPermission("confirm MCP tool"), 0)
+	out := hooktest.Encode(t, event.AskPermission("confirm MCP tool"), 0)
 	got := hooktest.Object(t, out)
 	if got["permission"] != "ask" {
 		t.Fatalf("permission = %v, want ask (enforced on beforeMCPExecution)", got["permission"])
