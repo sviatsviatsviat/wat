@@ -16,7 +16,7 @@ import (
 // Register adds the module's hooks to r, with the settings .wat.json holds for
 // the module, enabled by default.
 func Register(r modules.Registrar) {
-	s, m := modules.Open(r, moduleName, defaultSettings())
+	s, m := r.Open(moduleName, defaultSettings())
 	m.AddHook(consent.GuardHooks(preToolRun(&s.Hooks, consent.ReadFile), stopRun(&s.Hooks, consent.Git))...)
 }
 

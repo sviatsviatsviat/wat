@@ -17,8 +17,8 @@ var validName = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 // native event of agents.
 func Validate(agents *common.Registry, register func(modules.Registrar)) error {
 	cfg := &settingstest.Config{}
-	r := &recorder{Registry: modules.NewRegistry(agents, cfg)}
-	register(r)
+	r := &recorder{Registry: modules.NewRegistry(agents)}
+	register(modules.NewRegistrar(cfg, r))
 
 	seen := make(map[string]bool, len(cfg.Asked))
 	for _, name := range cfg.Asked {

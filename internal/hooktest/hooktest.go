@@ -32,8 +32,8 @@ func StopModule() Module {
 func Build(agents *common.Registry, mods ...Module) func(settings.Config) *modules.Registry {
 	register := RegisterAll(mods...)
 	return func(cfg settings.Config) *modules.Registry {
-		r := modules.NewRegistry(agents, cfg)
-		register(r)
+		r := modules.NewRegistry(agents)
+		register(modules.NewRegistrar(cfg, r))
 		return r
 	}
 }
@@ -52,8 +52,8 @@ func RegisterAll(mods ...Module) func(modules.Registrar) {
 func Registered(t testing.TB, register func(modules.Registrar), table, module string) *modules.Registry {
 	t.Helper()
 	cfg := &settingstest.Config{Modules: map[string]string{module: table}}
-	r := modules.NewRegistry(&common.Registry{}, cfg)
-	register(r)
+	r := modules.NewRegistry(&common.Registry{})
+	register(modules.NewRegistrar(cfg, r))
 	if !slices.Equal(cfg.Asked, []string{module}) || len(cfg.Errs) != 0 {
 		t.Fatalf("Register asked for the modules %q with the problems %v, want only %q and none", cfg.Asked, cfg.Errs, module)
 	}

@@ -19,7 +19,7 @@ func TestRegistry_AddHook(t *testing.T) {
 	agents.Add(stubManifest{claudeAgent, []string{stopEvent}})
 	agents.Add(stubManifest{"cursor", []string{stopEvent, "Other"}})
 	native := stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "Native"}}}
-	r := NewRegistry(&agents, nil)
+	r := NewRegistry(&agents)
 	for _, h := range []common.Hook{native, portableStub{stopEvent}, portableStub{"Nobody"}} {
 		r.AddHook("gh", h)
 	}
@@ -41,7 +41,7 @@ func TestRegistry_AddHook(t *testing.T) {
 }
 
 func TestRegistry_AddHook_namesTheModuleInAnError(t *testing.T) {
-	r := NewRegistry(&common.Registry{}, nil)
+	r := NewRegistry(&common.Registry{})
 	r.AddHook("gh", portableStub{stopEvent})
 	r.AddHook("gh", stubHook{})
 	target := common.Target{Agent: claudeAgent, Event: stopEvent}
@@ -56,7 +56,7 @@ func TestRegistry_AddHook_namesTheModuleInAnError(t *testing.T) {
 }
 
 func TestRegistry_AddCheck_dropsTheChecksThatAreNotEnabled(t *testing.T) {
-	r := NewRegistry(&common.Registry{}, nil)
+	r := NewRegistry(&common.Registry{})
 	r.AddCheck(true, checksapi.New("gh", "on", "", nil))
 	r.AddCheck(false, checksapi.New("gh", "off", "", nil))
 
@@ -66,7 +66,7 @@ func TestRegistry_AddCheck_dropsTheChecksThatAreNotEnabled(t *testing.T) {
 }
 
 func TestRegistry_returnsCopies(t *testing.T) {
-	r := NewRegistry(&common.Registry{}, nil)
+	r := NewRegistry(&common.Registry{})
 	r.AddCheck(true, checksapi.New("gh", "x", "", nil))
 	r.AddHook("gh", stubHook{})
 	r.Checks()[0].Name = "changed"

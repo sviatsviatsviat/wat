@@ -18,8 +18,8 @@ import (
 )
 
 func initModules(cfg settings.Config) *modules.Registry {
-	r := modules.NewRegistry(initAgents(), cfg)
-	registerModules(r)
+	r := modules.NewRegistry(initAgents())
+	registerModules(modules.NewRegistrar(cfg, r))
 	return r
 }
 
