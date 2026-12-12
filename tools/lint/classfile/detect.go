@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/tools/lint/internal/mover"
+	"github.com/sviatsviatsviat/wat/tools/lint/internal/receiver"
 )
 
 // Detect returns one package's findings in source order, skipping generated
@@ -141,4 +143,32 @@ func fileName(name string, test bool) string {
 		return strings.ToLower(name) + testSuffix
 	}
 	return strings.ToLower(name) + ".go"
+}
+
+func newIndex(fset *token.FileSet, files []*ast.File) *pkgIndex {
+	idx := &pkgIndex{}
+	methods := map[string][]*methodDecl{}
+	for _, f := range files {
+		if ast.IsGenerated(f) {
+			continue
+		}
+		base := filepath.Base(fset.PositionFor(f.Package, false).Filename)
+		src := &source{file: f, base: base, test: strings.HasSuffix(base, testSuffix)}
+		for _, d := range f.Decls {
+			switch d := d.(type) {
+			case *ast.GenDecl:
+				idx.addTypes(d, src)
+			case *ast.FuncDecl:
+				if name := receiver.TypeName(d); name != "" {
+					methods[name] = append(methods[name], &methodDecl{decl: d, src: src})
+				}
+			}
+		}
+	}
+	for _, t := range idx.types {
+		if ms := methods[t.spec.Name.Name]; t.isStruct && len(ms) > 0 {
+			idx.classes = append(idx.classes, &class{typeDecl: *t, methods: ms})
+		}
+	}
+	return idx
 }

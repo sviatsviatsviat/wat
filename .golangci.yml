@@ -34,6 +34,7 @@ linters:
     - commentsize
     - privatedoc
     - testpair
+    - solemember
     - godoclint
   settings:
     custom:
@@ -52,6 +53,9 @@ linters:
       testpair:
         type: module
         description: a test file with tests is named after a source file beside it
+      solemember:
+        type: module
+        description: a file with one member is named after it
     # Only the package-overview rule: the other godoclint rules would add
     # style checks on top of the comment rules above.
     godoclint:

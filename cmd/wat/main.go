@@ -14,7 +14,7 @@ import (
 )
 
 func main() {
-	os.Exit(run(os.Args[1:], newCLI(loader{location: project.DefaultDeps(), build: compiledModules})))
+	os.Exit(run(os.Args[1:], newCLI(loader{location: project.DefaultDeps(), build: initModules})))
 }
 
 const rootDescription = `wat — repository checks and agent hooks for Claude Code, GitHub Copilot and Cursor.
