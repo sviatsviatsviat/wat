@@ -43,7 +43,7 @@ response to stdout and exits with the agent's code. An event that no hook of an 
 no response, warns on stderr and exits 0.
 
 A hook, decode, merge or encode error exits 1, which Claude Code and Cursor treat as fail-open, and
-so does a missing .wat.json or invalid configuration. With --fail-closed these failures exit
+so does an invalid configuration. Without .wat.json every module runs with its defaults. With --fail-closed these failures exit
 with the agent's deny code instead: 2 for Claude Code and Cursor. Copilot blocks on exit 1 and
 treats exit 2 as a warning, so for Copilot the flag changes nothing. The codes of a successful run
 are unchanged.`

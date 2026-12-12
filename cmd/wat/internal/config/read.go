@@ -10,6 +10,9 @@ import (
 	"path/filepath"
 )
 
+// FileName is the configuration file of a wat project, in its root directory.
+const FileName = ".wat.json"
+
 // Read decodes root/.wat.json. A missing or null file reads as {}.
 func Read(root string) (*File, error) {
 	path := filepath.Join(root, FileName)

@@ -27,7 +27,7 @@ type Config struct {
 
 // Deps holds the injectable dependencies of Run.
 type Deps struct {
-	// Root is the absolute path of the directory containing .wat.json.
+	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// Hooks are the enabled hooks in invocation order. Nil holds none.
 	Hooks []common.Hook

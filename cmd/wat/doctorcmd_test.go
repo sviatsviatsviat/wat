@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,12 +25,12 @@ const (
 
 var doctorTestModules = hooktest.Build(hooktest.Agents(claudeportable.Register, copilotportable.Register, cursorportable.Register), hooktest.StopModule())
 
-func TestRunDoctor_missingWatProject(t *testing.T) {
+func TestRunDoctor_withoutConfigFile(t *testing.T) {
 	dir := t.TempDir()
 	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
 
-	out := checkedDoctor(t, deps, exitCheckFailed)
-	if !strings.Contains(out, "FAIL  project    no .wat.json in") {
+	out := checkedDoctor(t, deps, exitOK)
+	if !strings.Contains(out, "PASS  config     no .wat.json in") {
 		t.Fatalf("output: %s", out)
 	}
 }
@@ -147,4 +148,15 @@ func checkedDoctor(t *testing.T, deps *cli, wantCode int) string {
 		t.Fatalf("exit = %d, want %d\n%s", code, wantCode, stdout.String())
 	}
 	return stdout.String()
+}
+
+func TestRunDoctor_noWorkingDirectory(t *testing.T) {
+	outBuf, errBuf := captureStreams(t)
+	found := openProject(func() (string, error) { return "", errors.New("boom") }, doctorTestModules)
+
+	code := run([]string{cmdDoctor}, newCLI(found, doctorTestModules))
+
+	if code != exitRuntimeFailure || outBuf.Len() != 0 || !strings.Contains(errBuf.String(), "getwd: boom") {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want only the getwd error", code, outBuf.String(), errBuf.String())
+	}
 }

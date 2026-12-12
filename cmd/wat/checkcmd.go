@@ -28,9 +28,9 @@ run. A check runs when its module and the check are both enabled: a module's "en
 defaults to the module's own default, and a check's to true. A check's object also holds the
 options the check declares, and an unknown key or an invalid value is a configuration error.
 
-wat check needs only .wat.json.
+Without .wat.json every module runs with its defaults.
 
-Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not run, or no .wat.json
-or invalid configuration.`
+Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not run, or invalid
+configuration.`
 
 func (checkCmd) Help() string { return checkHelp }

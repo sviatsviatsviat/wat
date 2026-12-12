@@ -250,15 +250,15 @@ func TestRun_passesRootToChecks(t *testing.T) {
 	}
 }
 
-func TestRun_noProject(t *testing.T) {
+func TestRun_projectError(t *testing.T) {
 	var out, errOut bytes.Buffer
-	deps := Deps{ProjectErr: errors.New("missing .wat.json"), Stdout: &out, Stderr: &errOut}
+	deps := Deps{ProjectErr: errors.New("permission denied"), Stdout: &out, Stderr: &errOut}
 
 	code := Run(context.Background(), nil, deps)
 	if code != exitError {
 		t.Fatalf("exit = %d, want %d", code, exitError)
 	}
-	if out.Len() != 0 || !strings.Contains(errOut.String(), ".wat.json") {
+	if out.Len() != 0 || !strings.Contains(errOut.String(), "permission denied") {
 		t.Fatalf("stdout %q, stderr %q", out.String(), errOut.String())
 	}
 }

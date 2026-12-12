@@ -30,10 +30,6 @@ func install(deps Deps, ctx Context) []Result {
 		}}
 	}
 	watAbs, results := checkWatOnPath(deps)
-	if ctx.ProjectErr != nil {
-		// The project check already reported this failure.
-		return results
-	}
 
 	configs := paths.All(ctx.Root)
 	present, statFailures := statConfigs(deps, configs)

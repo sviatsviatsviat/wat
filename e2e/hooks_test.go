@@ -120,7 +120,10 @@ func TestWatHook_withoutEnabledHooksWritesNoResponse(t *testing.T) {
 
 func TestWatHook_projectErrorsFailClosed(t *testing.T) {
 	binary := buildWat(t)
-	dir := t.TempDir() // no .wat.json
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".wat.json"), []byte(`{"nosuch": {}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	for _, tt := range []struct {
 		name     string
@@ -140,9 +143,28 @@ func TestWatHook_projectErrorsFailClosed(t *testing.T) {
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, stdout, stderr)
 			}
-			if stdout != "" || !strings.Contains(stderr, "no .wat.json in ") {
+			if stdout != "" || !strings.Contains(stderr, `no module named "nosuch"`) {
 				t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
 			}
 		})
+	}
+}
+
+func TestWatHook_withoutConfigFileRunsTheDefaultHooks(t *testing.T) {
+	binary := buildWat(t)
+	dir := t.TempDir()
+
+	stdout, stderr, code := claudeHook(t, binary, dir, hookPreTool, map[string]any{
+		toolNameKey: "Write",
+		toolInputKey: map[string]any{
+			filePathKey: filepath.Join(dir, ".wat.json"),
+			contentKey:  `{"docs": {"enabled": false}}`,
+		},
+	})
+
+	decision, reason := permissionOf(t, stdout, stderr, code)
+
+	if decision != "ask" || !strings.Contains(reason, "Exemption guard") {
+		t.Fatalf("decision = %q, reason = %q, want the default exemption guard to ask", decision, reason)
 	}
 }

@@ -17,6 +17,7 @@ const (
 	hookStop      = "Stop"
 	toolEdit      = "Edit"
 	filePathKey   = "file_path"
+	contentKey    = "content"
 	toolNameKey   = "tool_name"
 	newStringKey  = "new_string"
 	oldStringKey  = "old_string"

@@ -33,7 +33,7 @@ func (c installCmd) Run() error {
 
 const installHelp = `Reconcile hook configuration entries for Claude Code (.claude/settings.json), GitHub Copilot
 (.github/hooks/wat.json), and Cursor (.cursor/hooks.json) with the hooks of the modules that the
-repository's .wat.json enables.
+repository's .wat.json enables. Without .wat.json every module runs with its defaults.
 
 Only native events that an enabled module handles are installed, one "wat hook --agent A --event E"
 command per event however many hooks handle it. Stale wat-managed entries are removed or

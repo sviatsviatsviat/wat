@@ -16,7 +16,6 @@ import (
 	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
 	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 	claudestop "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/stop/stopevent"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
@@ -79,14 +78,10 @@ func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...hooktes
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	build := hooktest.Build(hooktest.Agents(claudeportable.Register, copilotportable.Register, cursorportable.Register), mods...)
-	err := config.Require(dir)
 	var hooks []common.Hook
+	registry, err := configtest.Load(dir, build)
 	if err == nil {
-		registry, loadErr := configtest.Load(dir, build)
-		err = loadErr
-		if err == nil {
-			hooks = registry.Hooks()
-		}
+		hooks = registry.Hooks()
 	}
 	code := Run(context.Background(), cfg, Deps{Root: dir, Hooks: hooks, ProjectErr: err,
 		Stdin:  strings.NewReader(stdin),
@@ -216,11 +211,6 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 		dir        func(t *testing.T) string
 		wantStderr string
 	}{
-		{
-			name:       "no project",
-			dir:        func(t *testing.T) string { return t.TempDir() },
-			wantStderr: "no .wat.json in",
-		},
 		{
 			name:       "unknown module file",
 			dir:        func(t *testing.T) string { return newProject(t, `{"nosuch": {}}`) },

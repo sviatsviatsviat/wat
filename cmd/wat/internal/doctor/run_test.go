@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,7 +13,6 @@ import (
 	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
 	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 )
 
@@ -34,26 +34,23 @@ func runDeps(dir string) (Deps, Context) {
 	deps := DefaultDeps()
 	deps.Getenv = func(string) string { return "" }
 	deps.LookPath = func(string) (string, error) { return filepath.Join(dir, "bin", "wat"), nil }
-	err := config.Require(dir)
-	ctx := Context{ProjectErr: err}
+	ctx := Context{Root: dir}
+	r, err := configtest.Load(dir, testModules)
+	ctx.ConfigErr = err
 	if err == nil {
-		ctx.Root = dir
-		r, err := configtest.Load(dir, testModules)
-		ctx.ConfigErr = err
-		if err == nil {
-			ctx.Hooks = r.Hooks()
-		}
+		ctx.Hooks = r.Hooks()
 	}
 	return deps, ctx
 }
 
-func TestRun_withoutProject(t *testing.T) {
-	results := Run(runDeps(t.TempDir()))
+func TestRun_withoutConfigFile(t *testing.T) {
+	dir := t.TempDir()
+	results := Run(runDeps(dir))
 
-	if got := FailCount(results); got != 1 {
-		t.Fatalf("fail count = %d, want only the project failure\n%#v", got, results)
+	if got := FailCount(results); got != 0 {
+		t.Fatalf("fail count = %d, want none\n%#v", got, results)
 	}
-	if !hasMessageContaining(results, "no .wat.json in") {
+	if !hasMessageContaining(results, fmt.Sprintf("no .wat.json in %s; the defaults apply", dir)) {
 		t.Fatalf("results = %#v", results)
 	}
 }

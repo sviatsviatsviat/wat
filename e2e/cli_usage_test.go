@@ -13,15 +13,14 @@ const (
 )
 
 const (
-	flagHelp     = "--help"
-	cmdHook      = "hook"
-	cmdCheck     = "check"
-	cmdDoctor    = "doctor"
-	cmdInit      = "init"
-	cmdInstall   = "install"
-	cmdVersion   = "version"
-	errNoWatFile = "no .wat.json in"
-	flagAgent    = "--agent"
+	flagHelp   = "--help"
+	cmdHook    = "hook"
+	cmdCheck   = "check"
+	cmdDoctor  = "doctor"
+	cmdInit    = "init"
+	cmdInstall = "install"
+	cmdVersion = "version"
+	flagAgent  = "--agent"
 )
 
 func TestWat_usage(t *testing.T) {
@@ -73,13 +72,11 @@ func TestWat_help(t *testing.T) {
 }
 
 type usageCase struct {
-	name         string
-	args         []string
-	wantErr      bool
-	wantCode     int
-	wantOutput   string
-	wantOnStdout bool
-	emptyWorkDir bool
+	name       string
+	args       []string
+	wantErr    bool
+	wantCode   int
+	wantOutput string
 }
 
 var usageCases = []usageCase{
@@ -119,31 +116,6 @@ var usageCases = []usageCase{
 		wantOutput: "unexpected argument",
 	},
 	{
-		name:         "hook_without_project",
-		args:         []string{cmdHook, flagAgent, agentClaude, flagEvent, stopEvent},
-		wantErr:      true,
-		wantCode:     1,
-		wantOutput:   errNoWatFile,
-		emptyWorkDir: true,
-	},
-	{
-		name:         "install_without_project",
-		args:         []string{cmdInstall},
-		wantErr:      true,
-		wantCode:     3,
-		wantOutput:   errNoWatFile,
-		emptyWorkDir: true,
-	},
-	{
-		name:         "doctor_without_project",
-		args:         []string{cmdDoctor},
-		wantErr:      true,
-		wantCode:     4,
-		wantOutput:   errNoWatFile,
-		wantOnStdout: true,
-		emptyWorkDir: true,
-	},
-	{
 		name:       "invalid_agent",
 		args:       []string{cmdHook, flagAgent, "nosuch", flagEvent, stopEvent},
 		wantErr:    true,
@@ -155,9 +127,6 @@ var usageCases = []usageCase{
 func runUsageCase(t *testing.T, binary string, tt usageCase) {
 	t.Helper()
 	cmd := exec.Command(binary, tt.args...)
-	if tt.emptyWorkDir {
-		cmd.Dir = t.TempDir()
-	}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -181,12 +150,8 @@ func runUsageCase(t *testing.T, binary string, tt usageCase) {
 	if code := exitErr.ExitCode(); code != tt.wantCode {
 		t.Fatalf("exit code = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, stdout.String(), stderr.String())
 	}
-	stream, got := "stderr", stderr.String()
-	if tt.wantOnStdout {
-		stream, got = "stdout", stdout.String()
-	}
-	if !strings.Contains(got, tt.wantOutput) {
-		t.Fatalf("%s missing %q:\n%s", stream, tt.wantOutput, got)
+	if !strings.Contains(stderr.String(), tt.wantOutput) {
+		t.Fatalf("stderr missing %q:\n%s", tt.wantOutput, stderr.String())
 	}
 }
 

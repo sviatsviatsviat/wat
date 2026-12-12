@@ -91,8 +91,8 @@ func TestWatHook_cursorWriteIsGuarded(t *testing.T) {
 		input map[string]any
 		want  string
 	}{
-		{name: "an inline exemption", input: map[string]any{pathKey: filepath.Join(dir, "a.go"), "content": nolintLine}, want: exemptionAsk},
-		{name: "a new requirement", input: map[string]any{pathKey: filepath.Join(dir, goModName), "content": goMod + "\n" + goModRequire}, want: dependencyAsk},
+		{name: "an inline exemption", input: map[string]any{pathKey: filepath.Join(dir, "a.go"), contentKey: nolintLine}, want: exemptionAsk},
+		{name: "a new requirement", input: map[string]any{pathKey: filepath.Join(dir, goModName), contentKey: goMod + "\n" + goModRequire}, want: dependencyAsk},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
