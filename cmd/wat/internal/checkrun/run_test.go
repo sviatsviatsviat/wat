@@ -16,32 +16,33 @@ import (
 const (
 	alphaAll    = "alpha.*"
 	alphaFail   = "alpha.fail"
-	alphaPass   = "alpha.pass"
 	checkFail   = "fail"
 	checkPass   = "pass"
 	moduleAlpha = "alpha"
-	gammaAll    = "gamma.*"
 	moduleGamma = "gamma"
 
 	enableGamma   = `{"gamma": {"enabled": true}}`
 	alphaPassOnly = `{"alpha": {"enabled": true, "fail": {"enabled": false}, "error": {"enabled": false}}}`
 	enableAlpha   = `{"alpha": {"enabled": true}}`
+
+	betaFailed = "beta.fail: a.md:1: bad\nbeta.fail: worse\n"
 )
 
-func fixture(o *order) []hooktest.Module {
-	failing := func(repo *checksapi.Repo) error {
+func fixture() []hooktest.Module {
+	passing := hooktest.Check{Name: checkPass, Run: func(context.Context, *checksapi.Repo) error { return nil }}
+	failing := hooktest.Check{Name: checkFail, Run: func(_ context.Context, repo *checksapi.Repo) error {
 		repo.Fail("a.md:1", "bad")
 		repo.Fail("", "worse")
 		return nil
-	}
-	erroring := func(repo *checksapi.Repo) error {
+	}}
+	erroring := hooktest.Check{Name: "error", Run: func(_ context.Context, repo *checksapi.Repo) error {
 		repo.Fail("partial", "seen before the error")
 		return errors.New("disk on fire")
-	}
+	}}
 	return []hooktest.Module{
-		{Name: moduleAlpha, Off: true, Checks: []hooktest.Check{o.check(checkPass, nil), o.check(checkFail, failing), o.check("error", erroring)}},
-		{Name: "beta", Off: true, Checks: []hooktest.Check{o.check(checkPass, nil), o.check(checkFail, failing)}},
-		{Name: moduleGamma, Off: true, Checks: []hooktest.Check{o.check(checkPass, nil)}},
+		{Name: moduleAlpha, Off: true, Checks: []hooktest.Check{passing, failing, erroring}},
+		{Name: "beta", Off: true, Checks: []hooktest.Check{passing, failing}},
+		{Name: moduleGamma, Off: true, Checks: []hooktest.Check{passing}},
 		{Name: "hooksOnly", Off: true, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "Stop"}}}},
 	}
 }
@@ -58,8 +59,7 @@ func setup(t *testing.T, config string, mods []hooktest.Module) (Deps, *bytes.Bu
 func TestRun(t *testing.T) {
 	for _, tt := range runCases {
 		t.Run(tt.name, func(t *testing.T) {
-			o := &order{}
-			deps, out, errOut := setup(t, tt.config, fixture(o))
+			deps, out, errOut := setup(t, tt.config, fixture())
 
 			code := Run(context.Background(), tt.args, deps)
 
@@ -77,9 +77,6 @@ func TestRun(t *testing.T) {
 					t.Errorf("stderr = %q, want it to contain %q", errOut, want)
 				}
 			}
-			if strings.Join(o.ran, " ") != strings.Join(tt.wantRan, " ") {
-				t.Errorf("ran = %v, want %v", o.ran, tt.wantRan)
-			}
 		})
 	}
 }
@@ -91,7 +88,6 @@ type runCase struct {
 	wantCode int
 	wantOut  string
 	wantErr  []string
-	wantRan  []string
 }
 
 var runCases = []runCase{
@@ -104,14 +100,12 @@ var runCases = []runCase{
 		name:     "passing checks only",
 		config:   enableGamma,
 		wantCode: exitOK,
-		wantRan:  []string{checkPass},
 	},
 	{
 		name:     "findings exit 1 and print module.check: where: message",
 		config:   `{"beta": {"enabled": true}}`,
 		wantCode: exitFindings,
-		wantOut:  "beta.fail: a.md:1: bad\nbeta.fail: worse\n",
-		wantRan:  []string{checkPass, checkFail},
+		wantOut:  betaFailed,
 	},
 	{
 		name:     "a check error exits 3, keeps its findings and does not stop later checks",
@@ -119,20 +113,18 @@ var runCases = []runCase{
 		wantCode: exitError,
 		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\nalpha.error: partial: seen before the error\nbeta.fail: a.md:1: bad\nbeta.fail: worse\n",
 		wantErr:  []string{"alpha.error: could not check: disk on fire"},
-		wantRan:  []string{checkPass, checkFail, "error", checkFail},
 	},
 	{
 		name:     "disabled checks do not run",
 		config:   alphaPassOnly,
 		wantCode: exitOK,
-		wantRan:  []string{checkPass},
 	},
 	{
-		name:     "module.* runs that module's enabled checks",
-		config:   `{"alpha": {"enabled": true, "fail": {"enabled": false}, "error": {"enabled": false}}, "gamma": {"enabled": true}}`,
-		args:     []string{gammaAll},
-		wantCode: exitOK,
-		wantRan:  []string{checkPass},
+		name:     "module.* runs only that module's enabled checks",
+		config:   `{"alpha": {"enabled": true}, "beta": {"enabled": true}}`,
+		args:     []string{"beta.*"},
+		wantCode: exitFindings,
+		wantOut:  betaFailed,
 	},
 	{
 		name:     "check argument runs one check",
@@ -140,15 +132,13 @@ var runCases = []runCase{
 		args:     []string{alphaFail},
 		wantCode: exitFindings,
 		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\n",
-		wantRan:  []string{checkFail},
 	},
 	{
-		name:     "argument order does not change run order and duplicates run once",
-		config:   `{"alpha": {"enabled": true}, "gamma": {"enabled": true}}`,
-		args:     []string{gammaAll, alphaFail, alphaPass, alphaPass, "gamma.pass"},
+		name:     "a check selected more than once runs once",
+		config:   `{"beta": {"enabled": true}}`,
+		args:     []string{"beta.*", "beta.fail", "beta.fail"},
 		wantCode: exitFindings,
-		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\n",
-		wantRan:  []string{checkPass, checkFail, checkPass},
+		wantOut:  betaFailed,
 	},
 	{
 		name:     "unknown module",
@@ -202,7 +192,7 @@ var runCases = []runCase{
 	{
 		name:     "a bad argument runs nothing",
 		config:   enableAlpha,
-		args:     []string{alphaPass, "nope.*"},
+		args:     []string{alphaFail, "nope.*"},
 		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "nope.*"`},
 	},

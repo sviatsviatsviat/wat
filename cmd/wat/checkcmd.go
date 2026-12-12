@@ -19,8 +19,7 @@ const checkHelp = `Run the checks that the repository's .wat.json enables, the s
 
 With no arguments every enabled check runs. "module.check" runs one check and "module.*" runs the
 enabled checks of one module; quote it if your shell expands "*". An argument that matches no
-enabled check is a usage error and nothing runs. Checks run in module order, then check order,
-whatever the argument order.
+enabled check is a usage error and nothing runs.
 
 Each finding is printed to stdout as "module.check: where: message". A check that could not do
 its work prints "module.check: could not check: <error>" to stderr, and the remaining checks still
