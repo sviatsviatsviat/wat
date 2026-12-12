@@ -8,8 +8,8 @@ import (
 // locally. It is made by New; a Check literal has no run function, and Run
 // panics.
 type Check struct {
-	// Name is the "module/check" name of the check, such as "files/size":
-	// lower-case hyphenated parts, the second unique within its module.
+	// Name is the "module.check" name of the check, such as "files.size":
+	// lowerCamelCase parts, the second unique within its module.
 	Name string
 	// Summary is a one-line description of what the check verifies.
 	Summary string

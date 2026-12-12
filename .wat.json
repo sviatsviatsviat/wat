@@ -1,7 +1,7 @@
 {
-  "agent-context": {
+  "agentContext": {
     "enabled": true,
-    "agents-import": {
+    "agentsImport": {
       "enabled": true
     },
     "skills": {
@@ -18,7 +18,7 @@
     "enabled": true,
     "size": {
       "enabled": true,
-      "max-kib": 512,
+      "maxKib": 512,
       "exempt": []
     }
   },
@@ -40,11 +40,11 @@
     "enabled": true,
     "format": {
       "enabled": true,
-      "version-source": "none",
-      "v-prefix": true
+      "versionSource": "none",
+      "vPrefix": true
     }
   },
-  "ci-pins": {
+  "ciPins": {
     "enabled": true,
     "actions": {
       "enabled": true
@@ -66,12 +66,12 @@
         "\\btesting\\.Short\\(\\)",
         "//go:build"
       ],
-      "ignore-files": [],
+      "ignoreFiles": [],
       "weakening": [
         "\"enabled\"\\s*:\\s*false",
         "-short\\b"
       ],
-      "skip-lists": [
+      "skipLists": [
         "^\\s*(exclusions|paths|rules|presets|disable)\\s*:"
       ],
       "config": [

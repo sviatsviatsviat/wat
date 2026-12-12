@@ -18,11 +18,11 @@ func TestSizeSettings_Validate(t *testing.T) {
 		{name: "defaults", want: sizeSettings{Enabled: true, MaxKiB: defaultMaxKiB, Exempt: []string{}}},
 		{
 			name:  "valid globs",
-			table: `{"max-kib": 1, "exempt": ["a/**/b", "*.lock", "[a-c]?.txt"]}`,
+			table: `{"maxKib": 1, "exempt": ["a/**/b", "*.lock", "[a-c]?.txt"]}`,
 			want:  sizeSettings{Enabled: true, MaxKiB: 1, Exempt: []string{"a/**/b", lockGlob, "[a-c]?.txt"}},
 		},
-		{name: "zero limit", table: `{"max-kib": 0}`, errs: []string{"files.size.max-kib: must be at least 1"}},
-		{name: "negative limit", table: `{"max-kib": -4}`, errs: []string{"files.size.max-kib: must be at least 1"}},
+		{name: "zero limit", table: `{"maxKib": 0}`, errs: []string{"files.size.maxKib: must be at least 1"}},
+		{name: "negative limit", table: `{"maxKib": -4}`, errs: []string{"files.size.maxKib: must be at least 1"}},
 		{name: "bad glob", table: `{"exempt": ["ok", "a/[b"]}`, errs: []string{`files.size.exempt: bad glob "a/[b"`}},
 	}
 	for _, tt := range tests {

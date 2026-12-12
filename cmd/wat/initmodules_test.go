@@ -8,7 +8,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
-var compiledModuleNames = []string{"agent-context", "docs", "files", "decisions", "changelog", "ci-pins", "exemptions", "dependencies"}
+var compiledModuleNames = []string{"agentContext", "docs", "files", "decisions", "changelog", "ciPins", "exemptions", "dependencies"}
 
 func TestInitModules_valid(t *testing.T) {
 	if err := hooktest.Validate(initModules); err != nil {

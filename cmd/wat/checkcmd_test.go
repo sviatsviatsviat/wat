@@ -66,14 +66,14 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 		name:       "findings",
 		config:     `{"demo": {"clean": {"enabled": false}}}`,
 		wantCode:   exitUsage,
-		wantStdout: "demo/dirty: x.md:2: broken\n",
+		wantStdout: "demo.dirty: x.md:2: broken\n",
 	},
 	{
 		name:       "invalid usage",
 		config:     dirtyOff,
-		args:       []string{"demo/nope"},
+		args:       []string{"demo.nope"},
 		wantCode:   exitUsage,
-		wantStderr: `module "demo" has no check "nope"`,
+		wantStderr: `no check "demo.nope"`,
 	},
 	{
 		name:       "invalid configuration",

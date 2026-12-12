@@ -10,12 +10,12 @@ var releaseHeading = regexp.MustCompile(`^\[(v?)(` + versionPattern + `)\] - \d{
 
 type formatSettings struct {
 	Enabled       bool   `json:"enabled"`
-	VersionSource string `json:"version-source"`
-	VPrefix       bool   `json:"v-prefix"`
+	VersionSource string `json:"versionSource"`
+	VPrefix       bool   `json:"vPrefix"`
 }
 
 func (s formatSettings) Validate() error {
-	return settings.Field("version-source", settings.OneOf(s.VersionSource, sourceNone, sourcePackageJSON, sourceGitTags))
+	return settings.Field("versionSource", settings.OneOf(s.VersionSource, sourceNone, sourcePackageJSON, sourceGitTags))
 }
 
 func (s formatSettings) pattern() string {

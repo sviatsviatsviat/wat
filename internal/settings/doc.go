@@ -8,7 +8,7 @@
 //
 //	func (o options) Validate() error {
 //		return errors.Join(
-//			settings.Field("max-kib", settings.AtLeast(o.MaxKiB, 1)),
+//			settings.Field("maxKib", settings.AtLeast(o.MaxKiB, 1)),
 //			settings.Field("exempt", settings.Each(o.Exempt, globCheck)),
 //		)
 //	}

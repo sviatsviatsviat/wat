@@ -10,7 +10,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-const moduleNameError = "module name"
+const (
+	moduleNameError = "module name"
+	checkNameError  = "check name"
+)
 
 func noRun(context.Context, *checksapi.Repo) error { return nil }
 
@@ -37,17 +40,18 @@ func TestValidate(t *testing.T) {
 		{
 			name: "valid",
 			mods: []hooktest.Module{
-				{Name: "gh", Checks: plain("pr-title", "labels")},
-				{Name: "docs", Checks: plain("pr-title")},
+				{Name: "gh", Checks: plain("prTitle", "labels")},
+				{Name: "docs", Checks: plain("prTitle")},
 			},
 		},
 		{name: "empty module name", mods: []hooktest.Module{{Name: ""}}, wantErr: moduleNameError},
 		{name: "uppercase module name", mods: []hooktest.Module{{Name: "Gh"}}, wantErr: moduleNameError},
 		{name: "slash in module name", mods: []hooktest.Module{{Name: "a/b"}}, wantErr: moduleNameError},
-		{name: "trailing hyphen", mods: []hooktest.Module{{Name: "gh-"}}, wantErr: moduleNameError},
+		{name: "hyphen in module name", mods: []hooktest.Module{{Name: "gh-x"}}, wantErr: moduleNameError},
+		{name: "hyphen in check name", mods: []hooktest.Module{{Name: "gh", Checks: plain("pr-title")}}, wantErr: checkNameError},
 		{name: "duplicate module", mods: []hooktest.Module{{Name: "gh"}, {Name: "gh"}}, wantErr: `module "gh" is defined more than once`},
-		{name: "empty check name", mods: []hooktest.Module{{Name: "gh", Checks: plain("")}}, wantErr: "check name"},
-		{name: "dot in check name", mods: []hooktest.Module{{Name: "gh", Checks: plain("a.b")}}, wantErr: "check name"},
+		{name: "empty check name", mods: []hooktest.Module{{Name: "gh", Checks: plain("")}}, wantErr: checkNameError},
+		{name: "dot in check name", mods: []hooktest.Module{{Name: "gh", Checks: plain("a.b")}}, wantErr: checkNameError},
 		{name: "check named enabled", mods: []hooktest.Module{{Name: "gh", Checks: plain("enabled")}}, wantErr: `check name "enabled" is reserved`},
 		{name: "check named hooks", mods: []hooktest.Module{{Name: "gh", Checks: plain("hooks")}}, wantErr: `check name "hooks" is reserved`},
 		{name: "duplicate check", mods: []hooktest.Module{{Name: "gh", Checks: plain("x", "x")}}, wantErr: `check "x" is defined more than once`},

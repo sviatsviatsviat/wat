@@ -10,7 +10,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
-var validName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+var validName = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 
 // Validate builds the modules at their defaults and reports invalid, repeated
 // or reserved names, and hooks that target no native event.
@@ -21,7 +21,7 @@ func Validate(build func(settings.Config) *modules.Registry) error {
 	seen := make(map[string]bool, len(cfg.Asked))
 	for _, name := range cfg.Asked {
 		if !validName.MatchString(name) {
-			return fmt.Errorf("module name %q is invalid: use lower-case letters, digits and single hyphens", name)
+			return fmt.Errorf("module name %q is invalid: use lowerCamelCase: ASCII letters and digits, starting with a lower-case letter", name)
 		}
 		if seen[name] {
 			return fmt.Errorf("module %q is defined more than once", name)
@@ -31,9 +31,9 @@ func Validate(build func(settings.Config) *modules.Registry) error {
 
 	checks := map[string]bool{}
 	for _, c := range r.Checks() {
-		module, key, _ := strings.Cut(c.Name, "/")
+		module, key, _ := strings.Cut(c.Name, ".")
 		if !validName.MatchString(key) {
-			return fmt.Errorf("module %q: check name %q is invalid: use lower-case letters, digits and single hyphens", module, key)
+			return fmt.Errorf("module %q: check name %q is invalid: use lowerCamelCase: ASCII letters and digits, starting with a lower-case letter", module, key)
 		}
 		if key == "enabled" || key == "hooks" {
 			return fmt.Errorf("module %q: check name %q is reserved for the module's own keys", module, key)

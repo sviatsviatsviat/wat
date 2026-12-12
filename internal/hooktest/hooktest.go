@@ -50,7 +50,7 @@ func Registered(t testing.TB, register func(*modules.Registry, settings.Config),
 		t.Fatalf("Register asked for the modules %q with the problems %v, want only %q and none", cfg.Asked, cfg.Errs, module)
 	}
 	for _, c := range r.Checks() {
-		if !strings.HasPrefix(c.Name, module+"/") || c.Summary == "" {
+		if !strings.HasPrefix(c.Name, module+".") || c.Summary == "" {
 			t.Fatalf("check %s has no summary or is not of module %s", c.Name, module)
 		}
 	}

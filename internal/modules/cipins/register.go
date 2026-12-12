@@ -19,4 +19,4 @@ func Register(r *modules.Registry, cfg settings.Config) {
 	r.AddCheck(checksapi.New(moduleName, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", s.Enabled && s.Actions.Enabled, checkActions))
 }
 
-const moduleName = "ci-pins"
+const moduleName = "ciPins"

@@ -9,7 +9,7 @@ import (
 type checkCmd struct {
 	loader    loader
 	deps      checkrun.Deps
-	Selectors []string `arg:"" optional:"" name:"module | module/check" help:"what to run; every enabled check when absent"`
+	Selectors []string `arg:"" optional:"" name:"module.check | module.*" help:"what to run; every enabled check when absent"`
 }
 
 func (c checkCmd) Run() error {
@@ -20,12 +20,13 @@ func (c checkCmd) Run() error {
 
 const checkHelp = `Run the checks that the repository's .wat.json enables, the same way in CI and locally.
 
-With no arguments every enabled check runs. "module" runs the enabled checks of one module and
-"module/check" runs one check; naming an unknown module or check, or a check that is not enabled, is
-a usage error and nothing runs. Checks run in module order, then check order, whatever the argument order.
+With no arguments every enabled check runs. "module.check" runs one check and "module.*" runs the
+enabled checks of one module; quote it if your shell expands "*". An argument that names no check,
+or names a check that is not enabled, is a usage error and nothing runs. Checks run in module order,
+then check order, whatever the argument order.
 
-Each finding is printed to stdout as "module/check: where: message". A check that could not do
-its work prints "module/check: could not check: <error>" to stderr, and the remaining checks still
+Each finding is printed to stdout as "module.check: where: message". A check that could not do
+its work prints "module.check: could not check: <error>" to stderr, and the remaining checks still
 run. A check runs when its module and the check are both enabled: a module's "enabled" key
 defaults to the module's own default, and a check's to true. A check's object also holds the
 options the check declares, and an unknown key or an invalid value is a configuration error.

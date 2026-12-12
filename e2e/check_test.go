@@ -19,7 +19,7 @@ const (
 	moduleDependencies = "dependencies"
 )
 
-var moduleNames = []string{"agent-context", "docs", moduleFiles, moduleDecisions, "changelog", "ci-pins", moduleExemptions, moduleDependencies}
+var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "changelog", "ciPins", moduleExemptions, moduleDependencies}
 
 func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
@@ -87,7 +87,7 @@ func TestWatCheck_unknownArgument(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	if stdout != "" || !strings.Contains(stderr, `module "nosuchmodule" has no enabled checks`) {
+	if stdout != "" || !strings.Contains(stderr, `no check "nosuchmodule": want module.check or module.*`) {
 		t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
 	}
 }
@@ -129,7 +129,7 @@ func writeTree(t *testing.T, dir string, files map[string]string) {
 func TestWatCheck_filesSizeOptions(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{
-		moduleFiles: `{"size": {"max-kib": 2, "exempt": ["pnpm-lock.yaml", "testdata/**"]}}`,
+		moduleFiles: `{"size": {"maxKib": 2, "exempt": ["pnpm-lock.yaml", "testdata/**"]}}`,
 	})
 	writeTree(t, dir, map[string]string{
 		"big.bin":            strings.Repeat("x", 3*1024),
@@ -144,7 +144,7 @@ func TestWatCheck_filesSizeOptions(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	if want := "files/size: big.bin: 3 KiB is over the 2 KiB limit\n"; stdout != want || stderr != "" {
+	if want := "files.size: big.bin: 3 KiB is over the 2 KiB limit\n"; stdout != want || stderr != "" {
 		t.Fatalf("stdout = %q, stderr = %q, want stdout %q", stdout, stderr, want)
 	}
 }
@@ -171,9 +171,9 @@ func TestWatCheck_docsAndFilesModules(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	want := `docs/links: README.md:1: broken link docs/plan.md
-docs/links: untracked-new.md:1: broken link gone.md
-files/size: fixture.bin: 513 KiB is over the 512 KiB limit
+	want := `docs.links: README.md:1: broken link docs/plan.md
+docs.links: untracked-new.md:1: broken link gone.md
+files.size: fixture.bin: 513 KiB is over the 512 KiB limit
 `
 	if stdout != want || stderr != "" {
 		t.Fatalf("stdout = %q, stderr = %q, want stdout %q", stdout, stderr, want)
@@ -182,7 +182,7 @@ files/size: fixture.bin: 513 KiB is over the 512 KiB limit
 
 func TestWatCheck_changelogFormatOptions(t *testing.T) {
 	dir := moduleProject(t, map[string]string{
-		"changelog": `{"format": {"v-prefix": true}}`,
+		"changelog": `{"format": {"vPrefix": true}}`,
 	})
 	writeTree(t, dir, map[string]string{
 		"CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n## [v1.0.0] - 2026-01-02\n\n## [0.9.0] - 2026-01-01\n\n### Added\n\n- A thing.\n",
@@ -190,8 +190,8 @@ func TestWatCheck_changelogFormatOptions(t *testing.T) {
 	gitRepo(t, dir, "init", "--quiet")
 	gitRepo(t, dir, "add", ".")
 
-	wantFindings(t, dir, `changelog/format: CHANGELOG.md:5: release 1.0.0 has no entries
-changelog/format: CHANGELOG.md:7: "## [0.9.0] - 2026-01-01" must be "## [vX.Y.Z] - YYYY-MM-DD"
+	wantFindings(t, dir, `changelog.format: CHANGELOG.md:5: release 1.0.0 has no entries
+changelog.format: CHANGELOG.md:7: "## [0.9.0] - 2026-01-01" must be "## [vX.Y.Z] - YYYY-MM-DD"
 `)
 }
 
@@ -209,9 +209,9 @@ func wantFindings(t *testing.T, dir, want string) {
 func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{
-		"agent-context": "{}",
+		"agentContext":  "{}",
 		moduleDecisions: "{}",
-		"ci-pins":       "{}",
+		"ciPins":        "{}",
 	})
 	record := strings.Join([]string{
 		"# Use files", "", "## Context and Problem Statement", "", "Where?", "",
@@ -234,13 +234,13 @@ func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
 	gitRepo(t, dir, "add", ".")
 
 	wantLines := []string{
-		"agent-context/agents-import: CLAUDE.md: must import @AGENTS.md",
-		`agent-context/skills: .agents/skills/adr/SKILL.md: name "other" must equal directory "adr"`,
-		"agent-context/skills: .claude/skills: must be a symlink to ../.agents/skills",
-		"decisions/records: docs/decisions: number 0002 is missing",
-		`decisions/records: docs/decisions/0003-third.md: missing "## Pros and Cons of the Options"`,
-		"ci-pins/actions: .github/workflows/ci.yml:4: actions/checkout@v4 must pin an exact @vN.N.N tag",
-		"ci-pins/actions: .github/workflows/release.yaml:2: a/b@main must pin an exact @vN.N.N tag",
+		"agentContext.agentsImport: CLAUDE.md: must import @AGENTS.md",
+		`agentContext.skills: .agents/skills/adr/SKILL.md: name "other" must equal directory "adr"`,
+		"agentContext.skills: .claude/skills: must be a symlink to ../.agents/skills",
+		"decisions.records: docs/decisions: number 0002 is missing",
+		`decisions.records: docs/decisions/0003-third.md: missing "## Pros and Cons of the Options"`,
+		"ciPins.actions: .github/workflows/ci.yml:4: actions/checkout@v4 must pin an exact @vN.N.N tag",
+		"ciPins.actions: .github/workflows/release.yaml:2: a/b@main must pin an exact @vN.N.N tag",
 	}
 	stdout, stderr, code := runWat(t, binary, dir, "check")
 	gotLines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")

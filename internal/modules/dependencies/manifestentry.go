@@ -11,7 +11,7 @@ import (
 
 type manifestEntry struct {
 	Glob     string   `json:"glob"`
-	JSONKeys []string `json:"json-keys,omitzero"`
+	JSONKeys []string `json:"jsonKeys,omitzero"`
 	Line     string   `json:"line,omitzero"`
 }
 
@@ -19,9 +19,9 @@ func (m manifestEntry) validate() error {
 	var both error
 	switch {
 	case len(m.JSONKeys) > 0 && m.Line != "":
-		both = errors.New("set json-keys or line, not both")
+		both = errors.New("set jsonKeys or line, not both")
 	case len(m.JSONKeys) == 0 && m.Line == "":
-		both = errors.New("set json-keys or line")
+		both = errors.New("set jsonKeys or line")
 	}
 	return errors.Join(
 		settings.Field("glob", settings.NotEmpty(m.Glob)),

@@ -9,7 +9,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// Run executes wat check for args, each "module" or "module/check"; none
+// Run executes wat check for args, each "module.check" or "module.*"; none
 // selects every enabled check. It prints findings and check errors and returns
 // the exit code.
 func Run(ctx context.Context, args []string, deps Deps) int {
@@ -28,7 +28,7 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 		fs, runErr := RunCheck(ctx, deps.Root, c)
 		for _, f := range fs {
 			findings = true
-			_, _ = fmt.Fprintln(deps.Stdout, formatFinding(f))
+			_, _ = fmt.Fprintln(deps.Stdout, f)
 		}
 		if runErr != nil {
 			failed = true
@@ -51,9 +51,8 @@ const (
 	// ExitFindings means at least one check reported a finding and none
 	// failed to run. It equals ExitUsage by design.
 	ExitFindings = 1
-	// ExitUsage means an argument names a module without an enabled check,
-	// a check its module does not have, or one the repository has not
-	// enabled; nothing ran.
+	// ExitUsage means an argument names no check, or names a check the
+	// repository has not enabled; nothing ran.
 	ExitUsage = 1
 	// ExitError means the project or its configuration could not be loaded,
 	// or a check returned an error. It takes precedence over ExitFindings.
@@ -70,46 +69,36 @@ func RunCheck(ctx context.Context, root string, c checksapi.Check) ([]checksapi.
 	return repo.Findings(), nil
 }
 
-func formatFinding(f checksapi.Finding) string {
-	if f.Where == "" {
-		return fmt.Sprintf("%s: %s", f.Check, f.Message)
-	}
-	return fmt.Sprintf("%s: %s: %s", f.Check, f.Where, f.Message)
-}
-
 func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
 	wanted := map[string]bool{}
 	for _, arg := range args {
-		modName, checkName, hasCheck := strings.Cut(arg, "/")
-		if modName == "" || (hasCheck && checkName == "") || strings.Contains(checkName, "/") {
-			return nil, fmt.Errorf("invalid argument %q: want module or module/check", arg)
-		}
-		if !slices.ContainsFunc(checks, func(c checksapi.Check) bool { return moduleOf(c) == modName }) {
-			return nil, fmt.Errorf("module %q has no enabled checks", modName)
-		}
-		wanted[arg] = true
-		if !hasCheck {
+		if prefix, ok := strings.CutSuffix(arg, "*"); ok && strings.HasSuffix(prefix, ".") {
+			matched := false
+			for _, c := range checks {
+				if strings.HasPrefix(c.Name, prefix) {
+					wanted[c.Name], matched = true, true
+				}
+			}
+			if !matched {
+				return nil, fmt.Errorf("no check matches %q", arg)
+			}
 			continue
 		}
 		i := slices.IndexFunc(checks, func(c checksapi.Check) bool { return c.Name == arg })
 		if i < 0 {
-			return nil, fmt.Errorf("module %q has no check %q", modName, checkName)
+			return nil, fmt.Errorf("no check %q: want module.check or module.*", arg)
 		}
 		if !checks[i].Enabled() {
 			return nil, fmt.Errorf("check %s is not enabled in .wat.json", arg)
 		}
+		wanted[arg] = true
 	}
 
 	var out []checksapi.Check
 	for _, c := range checks {
-		if c.Enabled() && (len(args) == 0 || wanted[moduleOf(c)] || wanted[c.Name]) {
+		if c.Enabled() && (len(args) == 0 || wanted[c.Name]) {
 			out = append(out, c)
 		}
 	}
 	return out, nil
-}
-
-func moduleOf(c checksapi.Check) string {
-	module, _, _ := strings.Cut(c.Name, "/")
-	return module
 }

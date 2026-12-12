@@ -46,13 +46,13 @@ func TestSettings_Validate(t *testing.T) {
 		table   string
 		wantErr []string
 	}{
-		{name: "a JavaScript repository", table: `{"code": ["*.js", "*.ts"], "inline": ["@ts-(ignore|expect-error|nocheck)"], "skip-lists": ["\\bignores\\s*:"]}`},
+		{name: "a JavaScript repository", table: `{"code": ["*.js", "*.ts"], "inline": ["@ts-(ignore|expect-error|nocheck)"], "skipLists": ["\\bignores\\s*:"]}`},
 		{name: "an empty base", table: `{"base": ""}`, wantErr: []string{"exemptions.hooks.base: must not be empty"}},
 		{name: "a lookahead is not RE2", table: `{"inline": ["a(?=b)"]}`, wantErr: []string{`exemptions.hooks.inline: bad pattern "a(?=b)"`}},
 		{name: "a backreference is not RE2", table: `{"weakening": ["(a)\\1"]}`, wantErr: []string{"exemptions.hooks.weakening: bad pattern"}},
-		{name: "a bad skip list pattern", table: `{"skip-lists": ["("]}`, wantErr: []string{"exemptions.hooks.skip-lists: bad pattern"}},
+		{name: "a bad skip list pattern", table: `{"skipLists": ["("]}`, wantErr: []string{"exemptions.hooks.skipLists: bad pattern"}},
 		{name: "a bad code glob", table: `{"code": ["a/[b"]}`, wantErr: []string{`exemptions.hooks.code: bad glob "a/[b"`}},
-		{name: "a bad ignore glob", table: `{"ignore-files": ["["]}`, wantErr: []string{`exemptions.hooks.ignore-files: bad glob "["`}},
+		{name: "a bad ignore glob", table: `{"ignoreFiles": ["["]}`, wantErr: []string{`exemptions.hooks.ignoreFiles: bad glob "["`}},
 		{name: "a config entry without a glob", table: `{"config": [{}]}`, wantErr: []string{"exemptions.hooks.config[1].glob: must not be empty"}},
 		{name: "a bad config glob", table: `{"config": [{"glob": "["}]}`, wantErr: []string{`exemptions.hooks.config[1].glob: bad glob "["`}},
 		{name: "an unknown compare", table: `{"config": [{"glob": "a", "compare": "words"}]}`, wantErr: []string{`exemptions.hooks.config[1].compare: must be "quoted" or "lines", not "words"`}},

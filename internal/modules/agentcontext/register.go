@@ -8,7 +8,7 @@ import (
 
 type moduleSettings struct {
 	Enabled      bool            `json:"enabled"`
-	AgentsImport settings.Switch `json:"agents-import"`
+	AgentsImport settings.Switch `json:"agentsImport"`
 	Skills       settings.Switch `json:"skills"`
 }
 
@@ -24,8 +24,8 @@ func Register(r *modules.Registry, cfg settings.Config) {
 	cfg.BindSettings(moduleName, &s)
 	agentsImportSummary := "CLAUDE.md at the repository root has a line that is exactly " + agentsImport + "."
 	skillsSummary := "The skills in .agents/skills have a matching name and a description, and .claude/skills links to them."
-	r.AddCheck(checksapi.New(moduleName, "agents-import", agentsImportSummary, s.Enabled && s.AgentsImport.Enabled, checkAgentsImport))
+	r.AddCheck(checksapi.New(moduleName, "agentsImport", agentsImportSummary, s.Enabled && s.AgentsImport.Enabled, checkAgentsImport))
 	r.AddCheck(checksapi.New(moduleName, "skills", skillsSummary, s.Enabled && s.Skills.Enabled, checkSkills))
 }
 
-const moduleName = "agent-context"
+const moduleName = "agentContext"

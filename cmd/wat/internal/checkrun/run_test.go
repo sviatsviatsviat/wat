@@ -16,11 +16,13 @@ import (
 )
 
 const (
-	alphaFail   = "alpha/fail"
-	alphaPass   = "alpha/pass"
+	alphaAll    = "alpha.*"
+	alphaFail   = "alpha.fail"
+	alphaPass   = "alpha.pass"
 	checkFail   = "fail"
 	checkPass   = "pass"
 	moduleAlpha = "alpha"
+	gammaAll    = "gamma.*"
 	moduleGamma = "gamma"
 
 	enableGamma   = `{"gamma": {"enabled": true}}`
@@ -42,7 +44,7 @@ func fixture(o *order) []hooktest.Module {
 		{Name: moduleAlpha, Off: true, Checks: []hooktest.Check{o.check(checkPass, nil), o.check(checkFail, failing), o.check("error", erroring)}},
 		{Name: "beta", Off: true, Checks: []hooktest.Check{o.check(checkPass, nil), o.check(checkFail, failing)}},
 		{Name: moduleGamma, Off: true, Checks: []hooktest.Check{o.check(checkPass, nil)}},
-		{Name: "hooks-only", Off: true, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "Stop"}}}},
+		{Name: "hooksOnly", Off: true, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "Stop"}}}},
 	}
 }
 
@@ -110,18 +112,18 @@ var runCases = []runCase{
 		wantRan:  []string{checkPass},
 	},
 	{
-		name:     "findings exit 1 and print module/check: where: message",
+		name:     "findings exit 1 and print module.check: where: message",
 		config:   `{"beta": {"enabled": true}}`,
 		wantCode: ExitFindings,
-		wantOut:  "beta/fail: a.md:1: bad\nbeta/fail: worse\n",
+		wantOut:  "beta.fail: a.md:1: bad\nbeta.fail: worse\n",
 		wantRan:  []string{checkPass, checkFail},
 	},
 	{
 		name:     "a check error exits 3, keeps its findings and does not stop later checks",
 		config:   `{"alpha": {"enabled": true}, "beta": {"enabled": true, "pass": {"enabled": false}}}`,
 		wantCode: ExitError,
-		wantOut:  "alpha/fail: a.md:1: bad\nalpha/fail: worse\nalpha/error: partial: seen before the error\nbeta/fail: a.md:1: bad\nbeta/fail: worse\n",
-		wantErr:  []string{"alpha/error: could not check: disk on fire"},
+		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\nalpha.error: partial: seen before the error\nbeta.fail: a.md:1: bad\nbeta.fail: worse\n",
+		wantErr:  []string{"alpha.error: could not check: disk on fire"},
 		wantRan:  []string{checkPass, checkFail, "error", checkFail},
 	},
 	{
@@ -131,9 +133,9 @@ var runCases = []runCase{
 		wantRan:  []string{checkPass},
 	},
 	{
-		name:     "module argument runs that module's enabled checks",
+		name:     "module.* runs that module's enabled checks",
 		config:   `{"alpha": {"enabled": true, "fail": {"enabled": false}, "error": {"enabled": false}}, "gamma": {"enabled": true}}`,
-		args:     []string{moduleGamma},
+		args:     []string{gammaAll},
 		wantCode: ExitOK,
 		wantRan:  []string{checkPass},
 	},
@@ -142,77 +144,84 @@ var runCases = []runCase{
 		config:   enableAlpha,
 		args:     []string{alphaFail},
 		wantCode: ExitFindings,
-		wantOut:  "alpha/fail: a.md:1: bad\nalpha/fail: worse\n",
+		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\n",
 		wantRan:  []string{checkFail},
 	},
 	{
 		name:     "argument order does not change run order and duplicates run once",
 		config:   `{"alpha": {"enabled": true}, "gamma": {"enabled": true}}`,
-		args:     []string{moduleGamma, alphaFail, alphaPass, alphaPass, "gamma/pass"},
+		args:     []string{gammaAll, alphaFail, alphaPass, alphaPass, "gamma.pass"},
 		wantCode: ExitFindings,
-		wantOut:  "alpha/fail: a.md:1: bad\nalpha/fail: worse\n",
+		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\n",
 		wantRan:  []string{checkPass, checkFail, checkPass},
 	},
 	{
 		name:     "unknown module",
 		config:   "",
-		args:     []string{"nope"},
+		args:     []string{"nope.*"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`module "nope" has no enabled checks`},
+		wantErr:  []string{`no check matches "nope.*"`},
+	},
+	{
+		name:     "module name alone",
+		config:   enableAlpha,
+		args:     []string{moduleAlpha},
+		wantCode: ExitUsage,
+		wantErr:  []string{`no check "alpha": want module.check or module.*`},
 	},
 	{
 		name:     "disabled module runs nothing",
 		config:   "",
-		args:     []string{moduleAlpha},
+		args:     []string{alphaAll},
 		wantCode: ExitOK,
 	},
 	{
 		name:     "enabled module without checks",
-		config:   `{"hooks-only": {"enabled": true}}`,
-		args:     []string{"hooks-only"},
+		config:   `{"hooksOnly": {"enabled": true}}`,
+		args:     []string{"hooksOnly.*"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`module "hooks-only" has no enabled checks`},
+		wantErr:  []string{`no check matches "hooksOnly.*"`},
 	},
 	{
 		name:     "enabled module whose checks are all off runs nothing",
 		config:   `{"alpha": {"enabled": true, "pass": {"enabled": false}, "fail": {"enabled": false}, "error": {"enabled": false}}}`,
-		args:     []string{moduleAlpha},
+		args:     []string{alphaAll},
 		wantCode: ExitOK,
 	},
 	{
 		name:     "unknown check",
 		config:   enableAlpha,
-		args:     []string{"alpha/nope"},
+		args:     []string{"alpha.nope"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`module "alpha" has no check "nope"`},
+		wantErr:  []string{`no check "alpha.nope"`},
 	},
 	{
 		name:     "disabled check",
 		config:   alphaPassOnly,
 		args:     []string{alphaFail},
 		wantCode: ExitUsage,
-		wantErr:  []string{"check alpha/fail is not enabled in .wat.json"},
+		wantErr:  []string{"check alpha.fail is not enabled in .wat.json"},
 	},
 	{
 		name:     "a bad argument runs nothing",
 		config:   enableAlpha,
-		args:     []string{alphaPass, "nope"},
+		args:     []string{alphaPass, "nope.*"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`module "nope" has no enabled checks`},
+		wantErr:  []string{`no check matches "nope.*"`},
 	},
 	{
-		name:     "malformed argument",
+		name:     "a wildcard stands only for a whole check name",
 		config:   enableAlpha,
-		args:     []string{"alpha/"},
+		args:     []string{"alpha.f*"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`invalid argument "alpha/"`},
+		wantErr:  []string{`no check "alpha.f*"`},
 	},
 	{
-		name:     "too many path parts",
+		name:     "a bare wildcard",
 		config:   enableAlpha,
-		args:     []string{"alpha/fail/x"},
+		args:     []string{"*"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`invalid argument "alpha/fail/x"`},
+		wantErr:  []string{`no check "*"`},
 	},
 	{
 		name:     "configuration naming an unknown module",

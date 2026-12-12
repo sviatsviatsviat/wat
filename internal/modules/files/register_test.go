@@ -23,7 +23,7 @@ const (
 )
 
 func sizeRepo(tree fstest.MapFS, tracked []string) *checksapi.Repo {
-	repo := checksapi.NewRepo("/r", "files/size")
+	repo := checksapi.NewRepo("/r", "files.size")
 	repo.FS = tree
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return tracked, nil }
 	return repo
@@ -61,7 +61,7 @@ func TestCheckSize_settings(t *testing.T) {
 		want []checksapi.Finding
 	}{
 		{
-			name: "the limit follows max-kib",
+			name: "the limit follows maxKib",
 			opts: sizeSettings{MaxKiB: 2},
 			want: []checksapi.Finding{
 				finding("a.bin", "3 KiB is over the 2 KiB limit"),
@@ -107,12 +107,12 @@ func wantFindings(t *testing.T, repo *checksapi.Repo, s sizeSettings, want []che
 }
 
 func finding(where, message string) checksapi.Finding {
-	return checksapi.Finding{Check: "files/size", Where: where, Message: message}
+	return checksapi.Finding{Check: "files.size", Where: where, Message: message}
 }
 
 func TestCheckSize_gitFails(t *testing.T) {
 	errGit := errors.New("not a git repository")
-	repo := checksapi.NewRepo("/r", "files/size")
+	repo := checksapi.NewRepo("/r", "files.size")
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return nil, errGit }
 	if err := checkSize(context.Background(), repo, defaultSizeSettings()); !errors.Is(err, errGit) {
 		t.Fatalf("err = %v, want %v", err, errGit)
@@ -120,9 +120,9 @@ func TestCheckSize_gitFails(t *testing.T) {
 }
 
 func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, `{"size": {"max-kib": 1}}`, moduleName)
+	r := hooktest.Registered(t, Register, `{"size": {"maxKib": 1}}`, moduleName)
 	checks := r.Checks()
-	if len(checks) != 1 || checks[0].Name != "files/size" || len(r.Hooks()) != 0 {
+	if len(checks) != 1 || checks[0].Name != "files.size" || len(r.Hooks()) != 0 {
 		t.Fatalf("checks = %+v, hooks = %v, want the size check alone", checks, r.Hooks())
 	}
 	// The size check runs with the limit its table set.

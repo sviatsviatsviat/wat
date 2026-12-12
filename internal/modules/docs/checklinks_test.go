@@ -19,12 +19,12 @@ const (
 )
 
 func finding(line, message string) checksapi.Finding {
-	return checksapi.Finding{Check: moduleName + "/" + checkName, Where: fmt.Sprintf("%s:%s", docFile, line), Message: message}
+	return checksapi.Finding{Check: moduleName + "." + checkName, Where: fmt.Sprintf("%s:%s", docFile, line), Message: message}
 }
 
 func linkRepo(t *testing.T, markdown string) *checksapi.Repo {
 	t.Helper()
-	repo := checksapi.NewRepo("/r", moduleName+"/"+checkName)
+	repo := checksapi.NewRepo("/r", moduleName+"."+checkName)
 	repo.FS = fstest.MapFS{
 		"README.md":         {Data: []byte("# readme")},
 		docFile:             {Data: []byte(markdown)},
@@ -92,7 +92,7 @@ func TestCheckLinks(t *testing.T) {
 
 func TestCheckLinks_gitFails(t *testing.T) {
 	errGit := errors.New("not a git repository")
-	repo := checksapi.NewRepo("/r", moduleName+"/"+checkName)
+	repo := checksapi.NewRepo("/r", moduleName+"."+checkName)
 	repo.UnignoredFiles = func(context.Context) ([]string, error) { return nil, errGit }
 	if err := checkLinks(context.Background(), repo); !errors.Is(err, errGit) {
 		t.Fatalf("err = %v, want %v", err, errGit)
@@ -101,7 +101,7 @@ func TestCheckLinks_gitFails(t *testing.T) {
 
 func TestRegister(t *testing.T) {
 	r := hooktest.Registered(t, Register, "", moduleName)
-	if checks := r.Checks(); len(checks) != 1 || checks[0].Name != "docs/links" || len(r.Hooks()) != 0 {
+	if checks := r.Checks(); len(checks) != 1 || checks[0].Name != "docs.links" || len(r.Hooks()) != 0 {
 		t.Fatalf("checks = %+v and %d hooks, want one check named links and no hooks", checks, len(r.Hooks()))
 	}
 }
