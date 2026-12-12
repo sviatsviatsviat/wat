@@ -3,6 +3,7 @@ package doctor
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/dialect"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
@@ -59,4 +60,11 @@ func validateWatCommand(command string) (string, bool) {
 		return fmt.Sprintf("invalid --agent %q in config command", agent), false
 	}
 	return "", true
+}
+
+func firstLine(s string) string {
+	if i := strings.IndexByte(s, '\n'); i >= 0 {
+		return s[:i]
+	}
+	return s
 }

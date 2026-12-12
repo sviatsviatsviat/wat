@@ -8,7 +8,7 @@ import (
 
 // Deps holds the injectable dependencies of Run.
 type Deps struct {
-	// Root is the absolute path of the directory containing .wat.json.
+	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// Checks are the enabled checks of every module, in run order. Nil holds
 	// none.

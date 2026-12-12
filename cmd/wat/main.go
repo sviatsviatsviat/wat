@@ -7,7 +7,6 @@ import (
 
 	"github.com/alecthomas/kong"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
@@ -23,7 +22,7 @@ func main() {
 
 const rootDescription = `wat — repository checks and agent hooks for Claude Code, GitHub Copilot and Cursor.
 
-Commands that need a project read .wat.json in the current directory, which configures the checks and hooks of every module; run them in the repository root.
+Commands read .wat.json in the current directory, which configures the checks and hooks of every module; without it every module runs with its defaults. Run them in the repository root.
 
 Exit codes:
 
@@ -32,7 +31,7 @@ Exit codes:
 	   that cannot load .wat.json, or a wat check with findings
 	2  a wat hook --fail-closed failure for Claude Code or Cursor,
 	   or a host denial that uses exit 2
-	3  runtime failure: no project, failed install, missing version
+	3  runtime failure: failed install, missing version
 	   build info, invalid .wat.json configuration, or a wat check
 	   whose check returned an error
 	4  at least one wat doctor check failed`
@@ -94,13 +93,9 @@ func newCLI(found loaded, build func(settings.Config) *modules.Registry) *cli {
 }
 
 func openProject(getwd func() (string, error), build func(settings.Config) *modules.Registry) loaded {
-	// A result without a root tells wat doctor that there is no project.
 	dir, err := getwd()
 	if err != nil {
 		return loaded{err: fmt.Errorf("getwd: %w", err)}
-	}
-	if err := config.Require(dir); err != nil {
-		return loaded{err: err}
 	}
 	return loadProject(dir, build)
 }

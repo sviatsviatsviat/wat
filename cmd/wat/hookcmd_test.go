@@ -193,7 +193,7 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			root := t.TempDir() // no .wat.json
+			root := hooktest.Project(t, `{"nosuch": {}}`)
 			outBuf, errBuf := captureStreams(t)
 			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, `{}`))
 

@@ -70,7 +70,7 @@ Run the checks, for example in CI:
 wat check
 ```
 
-Run commands in the repository root: wat reads `.wat.json` from the current directory only.
+Run commands in the repository root: wat reads `.wat.json` from the current directory only, and without it every module runs with its defaults.
 
 ## Commands
 

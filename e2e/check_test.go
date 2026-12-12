@@ -92,16 +92,17 @@ func TestWatCheck_unknownArgument(t *testing.T) {
 	}
 }
 
-func TestWatCheck_withoutProject(t *testing.T) {
+func TestWatCheck_withoutConfigFile(t *testing.T) {
 	binary := buildWat(t)
 	dir := t.TempDir()
+	gitRepo(t, dir, "init", "--quiet")
 
 	stdout, stderr, code := runWat(t, binary, dir, "check")
-	if code != 3 {
-		t.Fatalf("exit = %d, want 3\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
+	if code != 1 {
+		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	if !strings.Contains(stderr, "wat check:") {
-		t.Fatalf("stderr = %q", stderr)
+	if !strings.Contains(stdout, "agentContext.agentsImport: ") {
+		t.Fatalf("stdout = %q, want the findings of the default checks", stdout)
 	}
 }
 

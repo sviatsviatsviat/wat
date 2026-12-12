@@ -54,9 +54,10 @@ func TestOpenProject(t *testing.T) {
 		t.Fatalf("openProject = root %q, %v, want %q", got.root, got.err, root)
 	}
 
-	got = openProject(func() (string, error) { return t.TempDir(), nil }, initModules)
-	if got.err == nil || got.root != "" {
-		t.Fatalf("openProject without .wat.json = root %q, %v, want an error and no root", got.root, got.err)
+	empty := t.TempDir()
+	got = openProject(func() (string, error) { return empty, nil }, initModules)
+	if got.err != nil || got.root != empty || len(got.checks) == 0 {
+		t.Fatalf("openProject without .wat.json = %+v, want the defaults", got)
 	}
 
 	boom := errors.New("boom")

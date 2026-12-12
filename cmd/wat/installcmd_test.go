@@ -578,13 +578,15 @@ func TestRunInstall_exitCodes(t *testing.T) {
 		}
 	})
 
-	t.Run("no project", func(t *testing.T) {
+	t.Run("without .wat.json", func(t *testing.T) {
+		project := t.TempDir()
 		_, errBuf := captureStreams(t)
-		if code := run([]string{cmdInstall, "--wat-path", watBinary}, testInstallCLI(t.TempDir())); code != exitRuntimeFailure {
-			t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
+		watAbs := filepath.Join(project, "bin", watBinary)
+		if code := run([]string{cmdInstall, "--wat-path", watAbs}, testInstallCLI(project)); code != exitOK {
+			t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
 		}
-		if !strings.Contains(errBuf.String(), "no .wat.json in") {
-			t.Fatalf("stderr = %q", errBuf.String())
+		if _, err := os.Stat(filepath.Join(project, ".claude", "settings.json")); err != nil {
+			t.Fatalf("claude hooks not written: %v", err)
 		}
 	})
 }
