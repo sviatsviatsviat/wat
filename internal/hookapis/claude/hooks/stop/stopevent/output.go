@@ -6,20 +6,15 @@ import (
 
 // Output is the response for Stop and SubagentStop events.
 // Construct via the builders in this package. A nil value is a no-op.
-type Output interface {
-	common.Output
-	isOutput()
+type Output struct {
+	common.ResponseState[*Output, followUpFields]
 }
 
-type output struct {
-	common.ResponseState[output, followUpFields]
-}
+// IsZero reports false: a block is always sent.
+func (*Output) IsZero() bool { return false }
 
-func (output) isOutput() {}
-
-func (output) IsZero() bool { return false }
-
-func (output) Stop() bool {
-	// A block keeps the agent working, so the other hooks still run.
+// Stop reports false: a block keeps the agent working, so the other hooks still
+// run.
+func (*Output) Stop() bool {
 	return false
 }

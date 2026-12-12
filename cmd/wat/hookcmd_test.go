@@ -49,7 +49,7 @@ func testHookCLI(root, stdin string) *cli {
 
 func hookModule() []hooktest.Module {
 	return []hooktest.Module{{Name: demoModuleName, Hooks: []common.Hook{
-		common.ResultHook[claudepre.Event, claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (claudepre.Output, error) {
+		common.ResultHook[claudepre.Event, *claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (*claudepre.Output, error) {
 			return claudepre.Ask(denyReason), nil
 		}},
 		common.ResultHook[cursorpre.Event, common.Output]{Run: func(context.Context, common.Env, cursorpre.Event) (common.Output, error) {

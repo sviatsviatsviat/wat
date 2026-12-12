@@ -10,6 +10,6 @@ type Output = stopevent.Output
 
 // FollowUp blocks completion with decision "block" and feeds reason back
 // to Claude. Gate on StopHookActive before returning FollowUp.
-func FollowUp(reason string) Output {
+func FollowUp(reason string) *Output {
 	return stopevent.FollowUpFor(hookEventName, reason)
 }

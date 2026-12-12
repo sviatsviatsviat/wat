@@ -57,7 +57,7 @@ func MapBeforeReadFile(e beforereadfile.Event) *portablepretool.Event {
 	}
 }
 
-func cursorVerdict(r *portablepretool.Result) (sdkcursor.PermissionOutput, error) {
+func cursorVerdict(r *portablepretool.Result) (*sdkcursor.PermissionOutput, error) {
 	// Cursor applies each event's own ask semantics when it reads the response.
 	return sdkcursor.AskPermission(r.Reason), nil
 }
@@ -65,7 +65,7 @@ func cursorVerdict(r *portablepretool.Result) (sdkcursor.PermissionOutput, error
 // BeforeReadFileOutput maps a portable PreTool result to the native
 // beforeReadFile output. beforeReadFile has no ask value, so Ask is encoded as
 // a denial.
-func BeforeReadFileOutput(r *portablepretool.Result) (beforereadfile.Output, error) {
+func BeforeReadFileOutput(r *portablepretool.Result) (*beforereadfile.Output, error) {
 	return sdkcursor.DenyPermissionWithUserMessage(r.Reason), nil
 }
 

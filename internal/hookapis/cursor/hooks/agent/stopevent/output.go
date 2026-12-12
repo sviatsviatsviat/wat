@@ -6,21 +6,17 @@ import (
 
 // Output is the stop and subagentStop response; nil is a no-op. A follow-up
 // exits 0 and becomes the next user message.
-type Output interface {
-	common.Output
-	isOutput()
+type Output struct {
+	common.ResponseState[*Output, stopFields]
 }
 
-type output struct {
-	common.ResponseState[output, stopFields]
-}
-
-func (output) isOutput() {}
-
-func (o output) IsZero() bool {
+// IsZero reports whether o has no follow-up message.
+func (o *Output) IsZero() bool {
 	return o.Fields.followUpMessage == ""
 }
 
-func (o output) Stop() bool {
+// Stop reports false: a follow-up keeps the agent working, so the other hooks
+// still run and their reasons are joined.
+func (o *Output) Stop() bool {
 	return false
 }

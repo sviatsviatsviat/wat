@@ -10,8 +10,8 @@ type followUpFields struct {
 	reason    string
 }
 
-func (f followUpFields) response() output {
-	return output{common.ResponseState[output, followUpFields]{Fields: f}}
+func (f followUpFields) response() *Output {
+	return &Output{common.ResponseState[*Output, followUpFields]{Fields: f}}
 }
 
 func (f followUpFields) EncodeFields() ([]byte, int, error) {

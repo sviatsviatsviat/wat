@@ -69,7 +69,7 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 
 - event-name and dialect constants;
 - typed event payloads, with the fields wat reads, and embedded native envelopes;
-- typed result builders and sealed outputs;
+- typed result builders and outputs;
 - output merge, stop, encode, and exit behavior;
 - decode errors that name the agent.
 

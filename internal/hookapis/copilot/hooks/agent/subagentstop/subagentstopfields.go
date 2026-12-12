@@ -6,8 +6,8 @@ type subagentStopFields struct {
 	reason string
 }
 
-func (f subagentStopFields) response() output {
-	return output{common.ResponseState[output, subagentStopFields]{Fields: f}}
+func (f subagentStopFields) response() *Output {
+	return &Output{common.ResponseState[*Output, subagentStopFields]{Fields: f}}
 }
 
 func (f subagentStopFields) EncodeFields() ([]byte, int, error) {

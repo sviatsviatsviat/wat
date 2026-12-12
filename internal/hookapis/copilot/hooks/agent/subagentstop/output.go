@@ -6,23 +6,17 @@ import (
 
 // Output is the SubagentStop response; nil is a no-op. A block wins over
 // modifiedResponse; handlers see the original text, and the last rewrite wins.
-type Output interface {
-	common.Output
-	isOutput()
+type Output struct {
+	common.ResponseState[*Output, subagentStopFields]
 }
 
-type output struct {
-	common.ResponseState[output, subagentStopFields]
-}
-
-func (output) isOutput() {}
-
-func (o output) IsZero() bool {
+// IsZero reports whether o has no reason to send.
+func (o *Output) IsZero() bool {
 	return o.Fields.reason == ""
 }
 
-func (o output) Stop() bool {
-	// A follow-up keeps the agent working, so the other hooks still run and
-	// their reasons are joined.
+// Stop reports false: a follow-up keeps the agent working, so the other hooks
+// still run and their reasons are joined.
+func (o *Output) Stop() bool {
 	return false
 }
