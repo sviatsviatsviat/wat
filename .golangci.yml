@@ -178,6 +178,22 @@ linters:
             - github.com/sviatsviatsviat/wat/cmd/wat/internal/shared$
             - github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd$
             - github.com/alecthomas/kong
+        # The trailing slash denies the packages below one of hookapis, not the
+        # package itself.
+        command-imports-no-hookapi-subpackage:
+          files:
+            - "**/cmd/wat/*.go"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude/
+              desc: cmd/wat imports hookapis/claude alone, whose exports are its contract with the CLI
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/common/
+              desc: cmd/wat imports hookapis/common alone, whose exports are its contract with the CLI
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot/
+              desc: cmd/wat imports hookapis/copilot alone, whose exports are its contract with the CLI
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor/
+              desc: cmd/wat imports hookapis/cursor alone, whose exports are its contract with the CLI
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/portable/
+              desc: cmd/wat imports hookapis/portable alone, whose exports are its contract with the CLI
         kong-only-in-command:
           files:
             - "$all"

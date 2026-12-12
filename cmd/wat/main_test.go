@@ -14,16 +14,13 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 
-	claudepre "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/tool/pretooluse"
-	claudeportable "github.com/sviatsviatsviat/wat/internal/hookapis/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
-	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
 
 const (
@@ -51,11 +48,7 @@ const (
 const exitOK = 0
 
 const (
-	agentCursor      = "cursor"
-	cursorShellEvent = "preToolUse"
-	cursorShellInput = `{"hook_event_name":"preToolUse","tool_name":"Shell","tool_input":{"command":"ls"}}`
-	claudeShellInput = `{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}`
-	denyReason       = "keep out"
+	agentCursor = "cursor"
 )
 
 const (
@@ -177,147 +170,44 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 	},
 }
 
-func testHookCLI(root, stdin string, out, errOut io.Writer) *cli {
-	build := hooktest.Build(hooktest.Agents(), hookModule()...)
+func testHookCLI(root string, out, errOut io.Writer) *cli {
+	build := hooktest.Build(hooktest.Agents())
 	commands := fixtureCLI(root, build, out, errOut)
 	found := shared.OpenProject(func() (string, error) { return root, nil }, build)
 	commands.Hook = hookcmd.New(hookcmd.Deps{
 		Root: root, Hooks: found.Hooks, ProjectErr: found.Err,
-		Stdin: strings.NewReader(stdin), Stdout: out, Stderr: errOut,
+		Stdin: strings.NewReader(`{}`), Stdout: out, Stderr: errOut,
 	})
 	return commands
 }
 
-func hookModule() []hooktest.Module {
-	return []hooktest.Module{{Name: demoModuleName, Hooks: []common.Hook{
-		common.ResultHook[claudepre.Event, *claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (*claudepre.Output, error) {
-			return claudepre.Ask(denyReason), nil
-		}},
-		common.ResultHook[cursorpre.Event, common.Output]{Run: func(context.Context, common.Env, cursorpre.Event) (common.Output, error) {
-			return hooktest.BlockOutput(denyReason), nil
-		}},
-	}}}
-}
-
 // The dispatch behavior is covered in the hookcmd package; these tests cover
 // what the command layer adds: flag parsing, help and the exit-code mapping.
-func TestRunHook_exitCodes(t *testing.T) {
-	for _, tt := range runHookExitCodesCases {
+func TestRunHook_invalidUsage(t *testing.T) {
+	const required = "--agent and --event are required"
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "missing event", args: []string{flagAgent, agentClaude}, want: required},
+		{name: "missing agent", args: []string{flagEvent, stopEvent}, want: required},
+		{name: "unknown agent", args: []string{flagAgent, unknownName, flagEvent, stopEvent}, want: "unknown agent dialect"},
+		{name: "positional argument", args: []string{flagAgent, agentClaude, flagEvent, stopEvent, "extra"}, want: "unexpected argument extra"},
+		{name: unknownFlag, args: []string{"-x"}, want: "wat: error: unknown flag -x"},
+	}
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			config := `{"demo": {"enabled": false}}`
-			if tt.enabled {
-				config = ""
-			}
-			root := hooktest.Project(t, config)
 			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
-			stdin := tt.stdin
-			if stdin == "" {
-				stdin = cursorShellInput
-			}
-			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, stdin, outBuf, errBuf), outBuf, errBuf)
+			commands := testHookCLI(hooktest.Project(t, ""), outBuf, errBuf)
 
-			if code != tt.wantCode {
-				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, outBuf.String(), errBuf.String())
-			}
-			if tt.wantStdout == "" && outBuf.Len() != 0 {
-				t.Errorf("stdout = %q, want empty", outBuf.String())
-			}
-			if !strings.Contains(outBuf.String(), tt.wantStdout) {
-				t.Errorf("stdout = %q, want it to contain %q", outBuf.String(), tt.wantStdout)
-			}
-			if !strings.Contains(errBuf.String(), tt.wantStderr) {
-				t.Errorf("stderr = %q, want it to contain %q", errBuf.String(), tt.wantStderr)
+			code := run(append([]string{cmdHook}, tt.args...), commands, outBuf, errBuf)
+
+			if code != shared.ExitUsage || outBuf.Len() != 0 || !strings.Contains(errBuf.String(), tt.want) {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %d and %q", code, outBuf.String(), errBuf.String(), shared.ExitUsage, tt.want)
 			}
 		})
 	}
-}
-
-type runHookExitCodesCase struct {
-	name       string
-	enabled    bool
-	args       []string
-	stdin      string
-	wantCode   int
-	wantStderr string
-	wantStdout string
-}
-
-var runHookExitCodesCases = []runHookExitCodesCase{
-	{
-		name:       "hook block passes through",
-		enabled:    true,
-		args:       []string{flagAgent, agentCursor, flagEvent, cursorShellEvent},
-		wantCode:   2,
-		wantStdout: denyReason,
-	},
-	{
-		name:     "disabled module does nothing",
-		args:     []string{flagAgent, agentCursor, flagEvent, cursorShellEvent},
-		wantCode: exitOK,
-	},
-	{
-		name:     "event without hooks",
-		enabled:  true,
-		args:     []string{flagAgent, agentClaude, flagEvent, stopEvent},
-		wantCode: exitOK,
-	},
-	{
-		name:       "missing event",
-		enabled:    true,
-		args:       []string{flagAgent, agentClaude},
-		wantCode:   shared.ExitUsage,
-		wantStderr: "--agent and --event are required",
-	},
-	{
-		name:       "missing agent",
-		enabled:    true,
-		args:       []string{flagEvent, stopEvent},
-		wantCode:   shared.ExitUsage,
-		wantStderr: "--agent and --event are required",
-	},
-	{
-		name:       "unknown agent",
-		enabled:    true,
-		args:       []string{flagAgent, unknownName, flagEvent, stopEvent},
-		wantCode:   shared.ExitUsage,
-		wantStderr: "unknown agent dialect",
-	},
-	{
-		name:       "positional argument",
-		args:       []string{flagAgent, agentClaude, flagEvent, stopEvent, "extra"},
-		wantCode:   shared.ExitUsage,
-		wantStderr: "unexpected argument extra",
-	},
-	{
-		name:       unknownFlag,
-		args:       []string{"-x"},
-		wantCode:   shared.ExitUsage,
-		wantStderr: "wat: error: unknown flag -x",
-	},
-	{
-		name:       "hook failure fail-closed",
-		enabled:    true,
-		args:       []string{flagAgent, agentCursor, flagEvent, cursorShellEvent, flagFailClosed},
-		stdin:      "not json",
-		wantCode:   2,
-		wantStderr: "decode",
-	},
-	{
-		name:       "hook failure fail-open",
-		enabled:    true,
-		args:       []string{flagAgent, agentCursor, flagEvent, cursorShellEvent},
-		stdin:      "not json",
-		wantCode:   shared.ExitUsage,
-		wantStderr: "decode",
-	},
-	{
-		name:       "agent alias",
-		enabled:    true,
-		args:       []string{flagAgent, "claude-code", flagEvent, "PreToolUse"},
-		stdin:      claudeShellInput,
-		wantCode:   exitOK,
-		wantStdout: denyReason,
-	},
 }
 
 func TestRunHook_projectErrorsFailClosed(t *testing.T) {
@@ -336,7 +226,7 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			root := hooktest.Project(t, `{"nosuch": {}}`)
 			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
-			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, `{}`, outBuf, errBuf), outBuf, errBuf)
+			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, outBuf, errBuf), outBuf, errBuf)
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d", code, tt.wantCode)
@@ -351,7 +241,7 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 func TestRunDoctor_passesAfterInstall(t *testing.T) {
 	root := t.TempDir()
 	watAbs := filepath.Join(root, "bin", watBinary)
-	build := hooktest.Build(hooktest.Agents(claudeportable.Register, copilotportable.Register, cursorportable.Register), hooktest.StopModule())
+	build := hooktest.Build(hooktest.Agents(claude.Register, copilot.Register, cursor.Register), hooktest.StopModule())
 	outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 
 	code := run([]string{cmdInstall, "--wat-path", watAbs}, fixtureCLI(root, build, outBuf, errBuf), outBuf, errBuf)

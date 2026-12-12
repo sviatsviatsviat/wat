@@ -1,10 +1,11 @@
 package portable
 
 import (
-	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/event"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 )
 
-func envelope(env sdkclaude.Envelope, name string) model.Envelope {
-	return model.NewEnvelope(sdkclaude.Dialect, name, env.SessionID, env.Cwd, env.TranscriptPath)
+func envelope(env event.Envelope, name string) model.Envelope {
+	return model.NewEnvelope(runtime.Dialect, name, env.SessionID, env.Cwd, env.TranscriptPath)
 }

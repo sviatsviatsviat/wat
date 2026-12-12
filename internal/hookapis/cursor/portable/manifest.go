@@ -16,8 +16,7 @@ func manifest() portable.Adapter {
 	}
 }
 
-// Register adds the Manifest of Cursor to r, the Registry that the composition
-// root resolves the portable hooks of modules with.
+// Register adds the adapter to r, for the Register of package cursor.
 func Register(r *common.Registry) {
 	r.Add(manifest())
 }

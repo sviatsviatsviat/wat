@@ -9,10 +9,6 @@ import (
 // installed commands.
 const Dialect = runtime.Dialect
 
-// Envelope holds fields shared by every Cursor hook event payload, which must
-// include hook_event_name.
-type Envelope = event.Envelope
-
 // FailClosedExit is the exit code a runner uses to make Cursor deny when the
 // runner itself fails (2; exit 1 is fail-open).
 const FailClosedExit = event.FailClosedExit

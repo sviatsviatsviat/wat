@@ -3,7 +3,7 @@ package beforereadfile
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
@@ -13,6 +13,6 @@ func TestDecode_BeforeReadFile(t *testing.T) {
 }
 
 func TestEncode_BeforeReadFileDeny_userMessageExitZero(t *testing.T) {
-	hooktest.AssertEncoded(t, cursor.DenyPermissionWithUserMessage("sensitive file blocked"),
+	hooktest.AssertEncoded(t, event.DenyPermissionUserMessage("sensitive file blocked"),
 		`{"permission":"deny","user_message":"sensitive file blocked"}`, 0)
 }

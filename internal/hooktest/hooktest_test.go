@@ -6,7 +6,6 @@ import (
 	claudepre "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/tool/pretooluse"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	copilotpre "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
@@ -19,7 +18,7 @@ func TestPreToolHook(t *testing.T) {
 		hooktest.AssertResultHook[copilotpre.Event, *copilotpre.Output](t, copilotpre.Event{}.Target(), `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls"}}`, copilotpre.Ask("no"))
 	})
 	t.Run("cursor", func(t *testing.T) {
-		hooktest.AssertResultHook[cursorpre.Event, *cursorpre.Output](t, cursorpre.Event{}.Target(), `{"hook_event_name":"preToolUse","tool_name":"Shell","tool_input":{"command":"ls"}}`, cursor.AskPermission("no"))
+		hooktest.AssertResultHook[cursorpre.Event, *cursorpre.Output](t, cursorpre.Event{}.Target(), `{"hook_event_name":"preToolUse","tool_name":"Shell","tool_input":{"command":"ls"}}`, &cursorpre.Output{})
 	})
 }
 
@@ -31,8 +30,6 @@ func TestPreToolOutputs(t *testing.T) {
 		exit int
 	}{
 		{"copilot/Ask", copilotpre.Ask("sure?"), `{"permission_decision":"ask","permission_decision_reason":"sure?"}`, 0},
-		{"cursor/DenyWithUserMessage", cursor.DenyPermissionWithUserMessage("no"), `{"permission":"deny","user_message":"no"}`, 0},
-		{"cursor/Ask", cursor.AskPermission("sure?"), `{"agent_message":"sure?","permission":"ask"}`, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
