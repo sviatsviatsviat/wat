@@ -8,9 +8,8 @@ import (
 	"slices"
 )
 
-// Object is a JSON object of a native config that keeps every key in the order
-// it was read, so that rewriting the config changes only the keys wat sets. The
-// zero value is an empty object.
+// Object is a native config's JSON object that keeps its key order, so
+// rewriting changes only the keys wat sets. The zero value is empty.
 type Object struct {
 	keys   []string
 	values map[string]json.RawMessage

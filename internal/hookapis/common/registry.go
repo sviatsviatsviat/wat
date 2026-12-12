@@ -1,9 +1,7 @@
 package common
 
-// Registry holds the Manifests of the agents wat supports, in the order they
-// were added. The composition root creates it and hands it to each agent's
-// Register, which adds the agent's Manifest; nothing registers itself. The zero
-// Registry holds no agent.
+// Registry holds the agents' Manifests in the order added; each agent's
+// Register adds its own. The zero Registry holds no agent.
 type Registry struct {
 	manifests []Manifest
 }
@@ -13,9 +11,8 @@ func (r *Registry) Add(m Manifest) {
 	r.manifests = append(r.manifests, m)
 }
 
-// Adopt returns the native hooks that run h, one for each agent that adopts it,
-// in the order the agents were added, as one Group. The Group is empty when no
-// agent adopts h, as for a hook that is already native.
+// Adopt returns the Group of native hooks that run h, in agent order. It is
+// empty when no agent adopts h, as for a native hook.
 func (r *Registry) Adopt(h Hook) Group {
 	var g Group
 	for _, m := range r.manifests {

@@ -39,11 +39,8 @@ func Build(agents *common.Registry, mods ...Module) func(settings.Config) *modul
 	}
 }
 
-// Registered returns the Registry that register fills with the module named
-// module, configured by the JSON text table, empty for the defaults. It has no
-// agents. It fails the test unless register asked for exactly that module,
-// table has no problem, each check has a summary, and checks and hooks are
-// named after it.
+// Registered returns the Registry that register fills for module from the JSON
+// table, failing the test on a wrong module, a bad table or misnamed entries.
 func Registered(t testing.TB, register func(*modules.Registry, settings.Config), table, module string) *modules.Registry {
 	t.Helper()
 	cfg := &settingstest.Config{Modules: map[string]string{module: table}}
@@ -199,9 +196,8 @@ func FieldObject(t testing.TB, obj map[string]any, key string) map[string]any {
 	return nested
 }
 
-// AssertTargets checks the target and a minimal decode of each native event
-// type of agent. Each event name must appear once. Every payload carries a
-// shell tool call, which tool events require and other events ignore.
+// AssertTargets checks the target and a minimal decode of each of agent's
+// events; event names must be unique.
 func AssertTargets(t *testing.T, agent string, events ...common.Event) {
 	t.Helper()
 	seen := make(map[string]bool, len(events))

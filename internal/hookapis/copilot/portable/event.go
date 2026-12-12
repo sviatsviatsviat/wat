@@ -14,9 +14,9 @@ func envelope(env sdkcopilot.Envelope, name string) model.Envelope {
 }
 
 func toolCall(native string, in tools.Input) *model.ToolCall {
-	// Copilot's edit tools may send old_str, new_str, file_text or file_path and
-	// be named str_replace_editor or apply_patch, which the portable tools model
-	// does not read, so an edit takes the name and input of its normalization.
+	// Copilot's edit tools use other field and tool names (old_str,
+	// str_replace_editor, apply_patch) than the portable model reads, so edits
+	// are normalized.
 	call := model.NewToolCall(native, in.Raw(), "")
 	edit, ok := in.AsEdit()
 	if !ok || !in.HasRaw() {

@@ -37,14 +37,9 @@ var toolAliases = map[string]string{
 	"shell": ToolBash, "delete": ToolDelete,
 }
 
-// NormalizeToolName maps a native tool name onto the canonical vocabulary.
-// MCP tools with a verified namespace report mcp=true and keep the native name:
-//   - Claude / Copilot PascalCase: "mcp__<server>__<tool>"
-//   - Cursor matcher form: "MCP:<tool>"
-//
-// Incomplete prefixes such as "mcp__" or "MCP:" are not classified as MCP.
-// Copilot camelCase MCP names (serverKey-toolName) are not inferred here; codecs
-// set ToolCall.MCP from dialect-specific structured metadata.
+// NormalizeToolName maps a native tool name to the canonical one. Only
+// "mcp__server__tool" and "MCP:tool" count as MCP, not Copilot's camelCase
+// names.
 func NormalizeToolName(native string) (name string, mcp bool) {
 	if server, tool, ok := splitMCPUnderscore(native); ok && server != "" && tool != "" {
 		return native, true

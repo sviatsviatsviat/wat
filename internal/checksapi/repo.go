@@ -10,22 +10,16 @@ import (
 	"strings"
 )
 
-// Repo is the repository a check inspects and the sink for its findings. A
-// Repo belongs to one check run and is not safe for concurrent use. NewRepo's
-// list funcs run the git on PATH, and a test may replace them. Their error,
-// when git could not start or exited non-zero, includes git's standard error.
+// Repo is what one check run inspects and reports to; it is not safe for
+// concurrent use. Errors of its git functions include git's standard error.
 type Repo struct {
 	// Root is the absolute path of the directory that contains .wat.json.
 	Root string
-	// FS reads the files under Root by slash-separated paths relative to it,
-	// such as the paths git lists. NewRepo sets os.DirFS(Root), which
-	// implements fs.ReadLinkFS, so fs.Lstat reports a symlink instead of
-	// following it. A test may replace it, for example with an fstest.MapFS.
+	// FS reads files under Root by slash-separated relative paths. NewRepo
+	// sets os.DirFS(Root), so fs.Lstat does not follow symlinks.
 	FS fs.FS
-	// TrackedFiles returns the files git tracks ("git ls-files -z"):
-	// slash-separated paths relative to Root, in git's order. A path may name
-	// a file no longer in the checkout. The result is empty when git lists
-	// nothing.
+	// TrackedFiles returns git's tracked files as slash-separated paths
+	// relative to Root, in git's order. They may be gone from the checkout.
 	TrackedFiles func(ctx context.Context) ([]string, error)
 	// UnignoredFiles is TrackedFiles plus the untracked files that .gitignore
 	// does not ignore ("git ls-files -z --cached --others
@@ -40,10 +34,8 @@ type Repo struct {
 	findings []Finding
 }
 
-// NewRepo returns the Repo for one run of the check named checkName, its
-// qualified Name, against the repository at root, reading its files with
-// os.DirFS(root) and listing its files and tags with TrackedFiles,
-// UnignoredFiles and Tags, which run the git on PATH in root.
+// NewRepo returns the Repo for one run of the check with the qualified name
+// checkName against the repository at root, using the git on PATH.
 func NewRepo(root, checkName string) *Repo {
 	return &Repo{
 		Root: root,

@@ -24,18 +24,14 @@ var ErrNoBase = errors.New("the base does not name a commit")
 // Git reads one repository through the git on PATH. The zero value is not
 // usable; set Root.
 type Git struct {
-	// Root is the absolute path of the directory git runs in. It may be the
-	// top of the working tree or a directory below it. Every path the methods
-	// return or accept is relative to it, and files outside it are ignored.
+	// Root is the absolute directory git runs in. Method paths are relative to
+	// it, and files outside are ignored.
 	Root string
 }
 
-// Changes returns the files the branch changed since it left base, committed
-// or not, untracked ones included, sorted by path. Ignored, unchanged and
-// binary files and directories are left out.
-//
-// The error wraps ErrNoBase when base names no commit or HEAD has none; any
-// other failure is a different error.
+// Changes returns the branch's changes since base, including uncommitted and
+// untracked files, sorted by path. It wraps ErrNoBase when a commit is
+// missing.
 func (g Git) Changes(ctx context.Context, base string) ([]Change, error) {
 	if err := validateBase(base); err != nil {
 		return nil, err
@@ -82,10 +78,8 @@ func (g Git) Changes(ctx context.Context, base string) ([]Change, error) {
 	return changes, nil
 }
 
-// ExistsOnBase reports whether base has a file or directory at path, a
-// slash-separated path relative to Root. The error wraps ErrNoBase when base
-// does not name a commit. It is a different error when base is malformed,
-// when path is empty or holds a newline, or when git fails.
+// ExistsOnBase reports whether base has path, relative to Root. It wraps
+// ErrNoBase when base names no commit.
 func (g Git) ExistsOnBase(ctx context.Context, base, path string) (bool, error) {
 	if err := validateBase(base); err != nil {
 		return false, err
@@ -112,11 +106,8 @@ func (g Git) ExistsOnBase(ctx context.Context, base, path string) (bool, error) 
 	return !strings.HasSuffix(strings.TrimSpace(string(out)), " missing"), nil
 }
 
-// StateDir returns the absolute path of the git directory of Root's working
-// tree, where a hook may keep state files. A linked working tree has its own
-// directory, so state does not leak between working trees, and git does not
-// track it. The directory exists. The error includes git's standard error when
-// Root is not in a git repository.
+// StateDir returns the worktree's git directory, where hooks keep untracked
+// state. Each linked worktree has its own.
 func (g Git) StateDir(ctx context.Context) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", "rev-parse", "--absolute-git-dir")
 	out, err := g.run(cmd, "")

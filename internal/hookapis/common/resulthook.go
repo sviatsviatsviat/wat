@@ -5,27 +5,21 @@ import (
 	"fmt"
 )
 
-// ResultHook is the hook of a native event whose handler may answer the agent,
-// instantiated with a native event package's Event and Output.
+// ResultHook is the hook of a native event that may answer the agent.
 //
-// O must be an interface or pointer type: Invoke detects "no opinion" by
-// comparing the result with O's zero value, which panics on a non-comparable
-// struct.
+// O must be an interface or pointer type, or detecting "no opinion" panics on
+// a non-comparable struct.
 type ResultHook[E Event, O Output] struct {
-	// Run handles one decoded event. env gives access to the repository and
-	// the settings of the hook's module. The zero value of O (nil) means the
-	// hook has no opinion; a non-nil error means the hook failed and its
-	// output is ignored. Run must be non-nil.
+	// Run handles one decoded event and must be non-nil. A nil O means no
+	// opinion; with an error the output is ignored.
 	Run func(ctx context.Context, env Env, e E) (O, error)
 }
 
 // Targets returns the single native event of E.
 func (ResultHook[E, O]) Targets() []Target { return targetsOf[E]() }
 
-// Invoke calls h.Run with ev, which must be an E decoded by E's Target; it
-// errors when ev is not an E or h.Run is nil. A nil O from Run, including a
-// nil pointer, becomes a nil Output, never a non-nil interface holding nil. An
-// error from Run returns a nil Output.
+// Invoke calls h.Run, erroring when ev is not an E or Run is nil. A nil O,
+// even a nil pointer, becomes a nil Output.
 func (h ResultHook[E, O]) Invoke(ctx context.Context, env Env, _ Target, ev Event) (Output, error) {
 	e, err := invocationEvent[E](ev, h.Run != nil)
 	if err != nil {

@@ -20,11 +20,8 @@ func GlobValid(pattern string) bool {
 	return true
 }
 
-// GlobMatch reports whether the slash-separated name, relative to the
-// repository root, matches pattern. A pattern without "/" matches the base
-// name at any depth, as .gitignore does. Any other pattern matches the whole
-// path segment by segment with path.Match, and a "**" segment matches zero or
-// more segments. A pattern that GlobValid rejects matches nothing.
+// GlobMatch matches a root-relative slash path. A pattern without "/" matches
+// base names; "**" matches any segments. Invalid patterns match nothing.
 func GlobMatch(pattern, name string) bool {
 	if !strings.Contains(pattern, "/") {
 		ok, err := path.Match(pattern, path.Base(name))

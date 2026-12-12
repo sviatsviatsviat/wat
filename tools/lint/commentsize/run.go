@@ -10,7 +10,7 @@ import (
 )
 
 // MaxWords is the most words of prose that one comment may hold.
-const MaxWords = 60
+const MaxWords = 30
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {

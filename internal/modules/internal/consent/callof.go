@@ -9,10 +9,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 )
 
-// CallOf returns what e does, or nil when no guard judges it: a tool other
-// than Edit, Write and Bash, an edit without a path, or a path outside the
-// absolute repository root. The error is read's. An Edit that carries the
-// whole new file, as Copilot and Cursor send it, is judged like a Write.
+// CallOf returns what e does, or nil when no guard judges it, such as for a
+// path outside root. The error is read's.
 func CallOf(read ReadFunc, root string, e pretool.Event) (*Call, error) {
 	if e.Tool == nil {
 		return nil, nil

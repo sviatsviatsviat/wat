@@ -1,4 +1,4 @@
-// Package commentsize reports a comment longer than 60 words of prose.
+// Package commentsize reports a comment longer than 30 words of prose.
 //
 // A comment is one comment group: the doc comment of a declaration, or the
 // consecutive comment lines of a function body, counted across wrapped lines

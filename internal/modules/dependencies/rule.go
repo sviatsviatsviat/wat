@@ -22,9 +22,8 @@ func (r *rule) empty() bool {
 }
 
 func (r *rule) command(command string) string {
-	// A redirection that creates no file is removed first, so that 2>&1 does not
-	// read as a package name. RE2 has no lookahead, so the replacement puts the
-	// character that follows it back.
+	// Removing redirections keeps 2>&1 from reading as a package name. RE2 has
+	// no lookahead, so the next character is put back.
 	stripped := command
 	for prev := ""; prev != stripped; {
 		prev, stripped = stripped, noFileRedirect.ReplaceAllString(stripped, " $4")

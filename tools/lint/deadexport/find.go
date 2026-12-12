@@ -10,9 +10,8 @@ import (
 	"github.com/sviatsviatsviat/wat/tools/lint/internal/load"
 )
 
-// Find loads every package of the module in dir, without its test files, and
-// returns its findings ordered by file and line. A package that does not type
-// check is an error, because its uses would be missing.
+// Find returns the findings of the module in dir, without test files, by file
+// and line. A package that fails type checking is an error.
 func Find(dir string) ([]Finding, error) {
 	pkgs, err := load.Module(dir)
 	if err != nil {

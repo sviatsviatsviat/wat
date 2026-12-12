@@ -8,9 +8,8 @@ type Change struct {
 	// Old is the file's text at the merge base. It is empty when OldExists is
 	// false or the file was empty.
 	Old string
-	// New is the file's text in the checkout now. It is empty when NewExists
-	// is false or the file is empty. For a symbolic link it is the link's
-	// target, as git stores it.
+	// New is the file's text in the checkout, empty when absent; for a
+	// symbolic link, its target.
 	New string
 	// OldExists reports whether the merge base had the file. It is false for a
 	// file the branch added.

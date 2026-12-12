@@ -12,11 +12,8 @@ import (
 
 var validName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// Validate builds the modules at their defaults and reports why they are
-// unusable: an invalid or repeated module name, an invalid, repeated or
-// reserved (enabled, hooks) check name, or a hook targeting no native event.
-// Valid names are lower-case letters and digits in hyphen-separated groups.
-// wat does not check these at run time.
+// Validate builds the modules at their defaults and reports invalid, repeated
+// or reserved names, and hooks that target no native event.
 func Validate(build func(settings.Config) *modules.Registry) error {
 	cfg := &settingstest.Config{}
 	r := build(cfg)

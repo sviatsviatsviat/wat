@@ -12,9 +12,8 @@ const SuccessExit = 0
 // JSON on this exit and feeds stderr to the model.
 const BlockExit = 2
 
-// FailClosedExit is the exit code a runner uses to make Claude deny when the
-// runner itself fails: exit 2 is a blocking error, whereas exit 1 is
-// non-blocking and lets the operation proceed. See
+// FailClosedExit makes Claude deny when the runner fails: exit 2 blocks, while
+// exit 1 lets the operation proceed. See
 // https://code.claude.com/docs/en/hooks.md.
 const FailClosedExit = BlockExit
 

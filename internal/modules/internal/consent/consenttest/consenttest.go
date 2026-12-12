@@ -27,10 +27,8 @@ import (
 // of the platform.
 const RepoRoot = "/repo"
 
-// Abs returns the absolute path of the slash-separated path p in the form of
-// the platform. A path that starts with a slash has no volume on Windows, which
-// takes the one of the working directory, so only Abs makes it a path that the
-// guards treat as absolute. It panics when the working directory is unknown.
+// Abs returns the platform's absolute form of slash path p, adding the working
+// directory's volume on Windows. It panics without one.
 func Abs(p string) string {
 	a, err := filepath.Abs(filepath.FromSlash(p))
 	if err != nil {
@@ -55,9 +53,8 @@ func Edit(path, oldText, newText string) pretool.Event {
 	return ToolEvent("Edit", map[string]any{"file_path": Abs(fmt.Sprintf("%s/%s", RepoRoot, path)), "old_string": oldText, "new_string": newText})
 }
 
-// AssertAsk runs the PreTool run for the event as the subtest name, and fails
-// it unless the answer is an ask with the reason want, or, for an empty want,
-// no opinion. An error fails it.
+// AssertAsk runs the PreTool run and fails unless it asks with reason want,
+// or, for an empty want, has no opinion.
 func AssertAsk(t *testing.T, name string, run pretool.Run, event pretool.Event, want string) {
 	t.Helper()
 	t.Run(name, func(t *testing.T) {
@@ -77,9 +74,8 @@ func AssertAsk(t *testing.T, name string, run pretool.Run, event pretool.Event, 
 	})
 }
 
-// AssertBlocksOnce runs the Stop hook for event twice and fails the test unless
-// the first run answers with the follow-up want and records wantState in the
-// module's state file below repo.State, and the second has no opinion.
+// AssertBlocksOnce runs the Stop hook twice: the first must answer want and
+// record wantState, the second must have no opinion.
 func AssertBlocksOnce(t *testing.T, run stop.Run, event stop.Event, repo *Repo, module, want, wantState string) {
 	t.Helper()
 	got, err := run(context.Background(), Env{}, event)
@@ -103,10 +99,8 @@ func AssertBlocksOnce(t *testing.T, run stop.Run, event stop.Event, repo *Repo, 
 	}
 }
 
-// AssertQuiet runs, as the subtest name, the Stop hook that newRun builds on a
-// repository with the changes, for the event. It fails the subtest unless the
-// hook has no opinion and runs git exactly when wantGit is true. newRun is a
-// guard's stopRun with its settings.
+// AssertQuiet fails unless the Stop hook newRun builds on the changes has no
+// opinion and runs git exactly when wantGit.
 func AssertQuiet(t *testing.T, name string, newRun func(func(string) consent.Repo) stop.Run, event stop.Event, changes []branch.Change, wantGit bool) {
 	t.Helper()
 	t.Run(name, func(t *testing.T) {
@@ -121,9 +115,8 @@ func AssertQuiet(t *testing.T, name string, newRun func(func(string) consent.Rep
 	})
 }
 
-// AssertMissingBase fails the test unless the Stop hook that newRun builds
-// fails with an error that wraps branch.ErrNoBase when its base names no
-// commit. newRun is a guard's stopRun with its settings.
+// AssertMissingBase fails unless the hook newRun builds returns
+// branch.ErrNoBase when its base names no commit.
 func AssertMissingBase(t *testing.T, newRun func(func(string) consent.Repo) stop.Run) {
 	t.Helper()
 	repo := &Repo{Err: branch.ErrNoBase}

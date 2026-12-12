@@ -7,11 +7,8 @@ import (
 
 const hookEventName = "stop"
 
-// Event is the stop hook event. Status is completed, aborted, or error.
-// LoopCount counts, from 0, the automatic follow-ups this hook has triggered
-// in the conversation. Cursor caps them, and subagentStop's, with the
-// hooks.json loop_limit option (default 5; null is unlimited), so check it
-// before returning FollowUp.
+// Event is the stop event. LoopCount counts this hook's follow-ups from 0;
+// check it before FollowUp, as loop_limit caps them (default 5).
 type Event struct {
 	common.EventMetadata[cursorStopEvent] `json:"-"`
 	event.Envelope

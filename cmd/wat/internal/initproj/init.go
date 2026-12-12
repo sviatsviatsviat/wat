@@ -10,11 +10,8 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 )
 
-// Init writes content, the effective configuration, to root/.wat.json, which
-// replaces an existing file, and creates root when it does not exist. It
-// reports to out whether the file was created or updated. The caller has
-// already validated an existing file, so Init never overwrites a configuration
-// that could not be read.
+// Init writes content to root/.wat.json, replacing an existing file and
+// creating root if needed. The caller has already validated an existing file.
 func Init(root string, content []byte, deps Deps, out io.Writer) error {
 	absRoot, err := filepath.Abs(root)
 	if err != nil {

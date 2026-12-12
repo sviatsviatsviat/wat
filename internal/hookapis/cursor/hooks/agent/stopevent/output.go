@@ -4,11 +4,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// Output is the response for stop and subagentStop events.
-// Construct via the builders in this package. A nil value is a no-op.
-//
-// A non-empty followup_message is encoded with exit 0. Cursor submits that
-// text as the next user message, subject to hooks.json loop_limit.
+// Output is the stop and subagentStop response; nil is a no-op. A follow-up
+// exits 0 and becomes the next user message.
 type Output interface {
 	common.Output
 	isOutput()

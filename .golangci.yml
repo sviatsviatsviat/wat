@@ -44,7 +44,7 @@ linters:
         description: a string is formatted, built with strings.Builder or written as a raw literal, not concatenated
       commentsize:
         type: module
-        description: a comment holds at most 60 words of prose
+        description: a comment holds at most 30 words of prose
       privatedoc:
         type: module
         description: an unexported declaration has no comment

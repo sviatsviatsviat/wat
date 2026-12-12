@@ -41,9 +41,8 @@ func writeConfigFile(t *testing.T, dir, content string) string {
 	return path
 }
 
-// The effective configuration is covered in the config package and the file
-// writing in initproj; these tests cover what the command layer adds: the path
-// argument, the one load path, help and the exit-code mapping.
+// These tests cover only what the command adds to config and initproj: the
+// path argument, the load path, help and exit codes.
 func TestRunInit_writesTheDefaultsUnderPathArgument(t *testing.T) {
 	dir := t.TempDir()
 	outBuf, errBuf := captureStreams(t)

@@ -7,9 +7,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// Register makes analyzer known to the custom golangci-lint binary under its
-// name. loadMode is a register.LoadMode value: how much of a package
-// golangci-lint loads for it. The linter has no settings.
+// Register makes analyzer a golangci-lint plugin under its name, without
+// settings. loadMode is a register.LoadMode value.
 func Register(analyzer *analysis.Analyzer, loadMode string) {
 	register.Plugin(analyzer.Name, func(any) (register.LinterPlugin, error) {
 		return plugin{analyzer: analyzer, loadMode: loadMode}, nil

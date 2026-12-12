@@ -28,10 +28,8 @@ func AskPermission(agentMessage string) PermissionOutput {
 	return permissionOutputFields{decision: DecisionAsk, agentMessage: agentMessage}.response()
 }
 
-// DenyPermissionUserMessage returns a deny verdict with a user-facing message
-// and process exit 0. Cursor's beforeReadFile schema applies permission from
-// JSON and does not use agent_message; exit 2 would re-wrap stdout as the user
-// message.
+// DenyPermissionUserMessage denies with a user message and exit 0:
+// beforeReadFile ignores agent_message, and exit 2 would re-wrap stdout.
 func DenyPermissionUserMessage(userMessage string) PermissionOutput {
 	return permissionOutputFields{decision: DecisionDeny, userMessage: userMessage}.response()
 }

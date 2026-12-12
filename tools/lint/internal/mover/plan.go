@@ -29,10 +29,8 @@ func NewPlan() *Plan {
 	}
 }
 
-// Offer adds to the plan the moves in d that resolve the finding at pos. They
-// are made together or not at all: they are refused, with a note, when any of
-// them would change a file that must not change or put a declaration in a file
-// of another package.
+// Offer adds moves resolving the finding at pos, all or none; it refuses, with
+// a note, moves that would change protected files or mix packages.
 func (p *Plan) Offer(d *Dir, pos token.Pos, moves []Move) {
 	if reason := fileProblem(d, moves); reason != "" {
 		p.note(d, pos, reason)
@@ -41,9 +39,8 @@ func (p *Plan) Offer(d *Dir, pos token.Pos, moves []Move) {
 	p.candidates = append(p.candidates, candidate{dir: d, pos: pos, moves: moves})
 }
 
-// Apply makes the offered moves. changed reports whether there were any, and
-// notes why some were left for a manual change. A failure while computing the
-// new files leaves the tree as it was.
+// Apply makes the offered moves. notes explain moves left for hand; a failure
+// while computing leaves the tree unchanged.
 func (p *Plan) Apply() (notes []string, changed bool, err error) {
 	p.finalize()
 	if len(p.pending) == 0 {

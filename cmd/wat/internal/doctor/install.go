@@ -18,9 +18,8 @@ const (
 	groupInstall = "install"
 )
 
-// Install verifies wat on PATH and installed hook config entries.
-// Missing agent configs, missing wat-managed entries, and wat not on PATH are
-// warnings: they mean hooks will not be invoked, not that the project is broken.
+// Install verifies wat on PATH and the installed hook entries. Missing ones
+// are warnings: hooks will not run, but the project is not broken.
 func Install(deps Deps, ctx Context) []Result {
 	if ctx.ConfigErr != nil {
 		return []Result{{

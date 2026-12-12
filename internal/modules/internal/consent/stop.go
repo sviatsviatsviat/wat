@@ -8,10 +8,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
-// StopRun returns the Run of a guard's Stop and SubagentStop hooks. It has no
-// opinion when a stop hook already made the agent continue, so it cannot loop.
-// scan returns nil when the guard's settings give it nothing to look for, so
-// git never runs; its error is the hook's.
+// StopRun returns a guard's Stop and SubagentStop Run. It stays quiet after a
+// stop hook forced continuation, to avoid loops. A nil Scan skips git.
 func StopRun(newRepo func(root string) Repo, scan func() (*Scan, error)) stop.Run {
 	return func(ctx context.Context, env common.Env, e stop.Event) (*stop.Result, error) {
 		if continuing(e) {

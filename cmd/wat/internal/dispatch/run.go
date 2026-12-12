@@ -9,11 +9,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// Run invokes the enabled hooks that target req's event, in req.Hooks order,
-// and returns the process exit code. Non-empty outputs are merged until one
-// reports Stop, then encoded to s.Out, or to s.Err when a common.BodyOnStderr
-// asks. With no such hook it returns 0 without decoding. Any failure writes to
-// s.Err and returns 1.
+// Run invokes the hooks that target req's event, in order, until one reports
+// Stop, writes the merged output and returns the exit code, 1 on any failure.
 func Run(ctx context.Context, req Request, s Streams) int {
 	hooks := selectHooks(req)
 	if len(hooks) == 0 {

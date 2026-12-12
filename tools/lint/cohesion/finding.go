@@ -11,9 +11,8 @@ type Finding struct {
 	Pos token.Position
 	// Message is the diagnostic text, which ends without a period.
 	Message string
-	// Moves bring the whole unit of the declaration together; the findings of
-	// one unit share them. They are nil for a func used only from another
-	// package, which has to be moved by hand.
+	// Moves bring the whole unit together. They are nil for a func used only
+	// from another package, moved by hand.
 	Moves []Move
 }
 

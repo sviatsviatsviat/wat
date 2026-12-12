@@ -35,17 +35,13 @@ type Scan struct {
 	Base string
 	// Cite is the text the follow-up ends with. Empty adds nothing.
 	Cite string
-	// Findings returns the guard's findings for the changes, one line of text
-	// each and none with a newline, in the order to report them. It returns
-	// none when the guard has no objection. A finding that appears twice is
-	// reported once.
+	// Findings returns the guard's objections to the changes, one line each,
+	// in report order; duplicates are reported once.
 	Findings func(changes []branch.Change) []string
 }
 
-// FollowUp returns the instruction to report the findings not yet reported, or
-// "" when there are none. It records them in the module's state file, so the
-// user is asked once. An unresolvable Base, a git failure or an unusable state
-// file is an error, never an empty follow-up.
+// FollowUp returns the instruction to report new findings, recording them so
+// the user is asked once, or "" for none. Failures return errors.
 func (s Scan) FollowUp(ctx context.Context, repo Repo) (string, error) {
 	changes, err := repo.Changes(ctx, s.Base)
 	if errors.Is(err, branch.ErrNoBase) {

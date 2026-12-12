@@ -6,9 +6,8 @@ import (
 	"unicode"
 )
 
-// WatHookCommand builds the shell command wat install writes for an agent event.
-// Paths that contain whitespace or shell metacharacters are double-quoted with
-// escapes so host shells invoke the installed binary literally.
+// WatHookCommand builds the shell command wat install writes for an agent
+// event, quoting paths so host shells invoke the binary literally.
 func WatHookCommand(watAbs, agent, event string) string {
 	return fmt.Sprintf("%s %s --agent %s --event %s", quoteShellArg(watAbs), hookCommand, agent, event)
 }

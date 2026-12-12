@@ -14,10 +14,8 @@ type Envelope struct {
 	TranscriptPath string
 }
 
-// NewEnvelope returns the envelope of an event that the agent dialect reported
-// as the native event name, in the session with the working directory cwd and
-// the transcript at transcriptPath. An empty string means the agent did not
-// report that value.
+// NewEnvelope returns the envelope of agent's native event name. An empty
+// string means the agent did not report that value.
 func NewEnvelope(agent, name, session, cwd, transcriptPath string) Envelope {
 	return Envelope{Agent: agent, Name: name, Session: session, Cwd: cwd, TranscriptPath: transcriptPath}
 }

@@ -7,13 +7,8 @@ import (
 
 const hookEventName = "Stop"
 
-// Event is the Stop (agentStop) hook event. A stop scoped to a subagent sets
-// AgentName or AgentDisplayName, so check IsSubagent; explicit SubagentStop
-// wire events belong to the SubagentStop package.
-//
-// Check StopHookActive before returning FollowUp: a prior stop hook already
-// forced continuation, so another risks a loop. Copilot also caps consecutive
-// block decisions.
+// Event is the Stop (agentStop) event, also for subagent stops; check
+// IsSubagent. Check StopHookActive before FollowUp, to avoid a loop.
 type Event struct {
 	common.EventMetadata[copilotStopEvent] `json:"-"`
 	event.Envelope

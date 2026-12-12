@@ -8,9 +8,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// Run executes all doctor checks in order and returns the combined results:
-// the .wat.json project and configuration state from ctx, and the installed
-// hook entries against the events the repository's enabled hooks target.
+// Run executes all doctor checks in order: the project and configuration state
+// from ctx, then the installed hook entries.
 func Run(deps Deps, ctx Context) []Result {
 	var results []Result
 

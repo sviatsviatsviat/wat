@@ -4,9 +4,8 @@ package pretool
 // where the agent supports it.
 func Ask(reason string) *Result { return &Result{Reason: reason} }
 
-// Result is what a PreTool hook tells the agent about a tool call: that the
-// user must consent to it. A nil *Result means no opinion and writes nothing.
-// Build one with Ask.
+// Result tells the agent the user must consent to a tool call; build it with
+// Ask. Nil means no opinion.
 type Result struct {
 	// Reason is the explanation shown with the question.
 	Reason string

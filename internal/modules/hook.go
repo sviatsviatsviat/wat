@@ -7,9 +7,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// Hook is a hook of a module as the Registry holds it: its error names the
-// module and the native event, so that wat hook can say which hook failed
-// without knowing modules.
+// Hook is a module's hook in the Registry; its error names the module and
+// native event, so wat hook need not know modules.
 type Hook struct {
 	// Module is the name of the module that added the hook.
 	Module string
