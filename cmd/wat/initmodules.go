@@ -17,7 +17,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-func compiledModules(cfg settings.Config) *modules.Registry {
+func initModules(cfg settings.Config) *modules.Registry {
 	var agents common.Registry
 	claudeportable.Register(&agents)
 	copilotportable.Register(&agents)

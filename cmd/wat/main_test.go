@@ -55,7 +55,7 @@ func TestNewCLI_everyCommandLoadsTheProjectOnceAndVersionNone(t *testing.T) {
 	locate.Getenv = func(string) string { return root }
 	// Each load reads .wat.json and then registers the modules once.
 	loads := 0
-	load := loader{location: locate, build: func(cfg settings.Config) *modules.Registry { loads++; return compiledModules(cfg) }}
+	load := loader{location: locate, build: func(cfg settings.Config) *modules.Registry { loads++; return initModules(cfg) }}
 	if newCLI(load); loads != 0 {
 		t.Fatalf("newCLI loaded the project %d times, want it left to the commands", loads)
 	}

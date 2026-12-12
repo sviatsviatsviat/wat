@@ -10,18 +10,18 @@ import (
 
 var compiledModuleNames = []string{"agent-context", "docs", "files", "decisions", "changelog", "ci-pins", "exemptions", "dependencies"}
 
-func TestCompiledModules_valid(t *testing.T) {
-	if err := hooktest.Validate(compiledModules); err != nil {
-		t.Fatalf("compiledModules() is not a valid module list: %v", err)
+func TestInitModules_valid(t *testing.T) {
+	if err := hooktest.Validate(initModules); err != nil {
+		t.Fatalf("initModules() is not a valid module list: %v", err)
 	}
 }
 
-func TestCompiledModules_aDisabledModuleRegistersChecksThatDoNothingAndNoHooks(t *testing.T) {
+func TestInitModules_aDisabledModuleRegistersChecksThatDoNothingAndNoHooks(t *testing.T) {
 	cfg := &settingstest.Config{Modules: map[string]string{}}
 	for _, name := range compiledModuleNames {
 		cfg.Modules[name] = `{"enabled": false}`
 	}
-	r := compiledModules(cfg)
+	r := initModules(cfg)
 	if !slices.Equal(cfg.Asked, compiledModuleNames) {
 		t.Fatalf("modules asked for their settings = %v, want every module, in order: %v", cfg.Asked, compiledModuleNames)
 	}

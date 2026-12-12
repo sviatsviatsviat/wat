@@ -10,7 +10,7 @@ import (
 func TestLoadProject_emptyConfigurationReportsNoProblemAndEnablesEveryModule(t *testing.T) {
 	for _, config := range []string{"{}", ""} {
 		root := hooktest.Project(t, config)
-		got, err := loader{build: compiledModules}.loadProject(root)
+		got, err := loader{build: initModules}.loadProject(root)
 		if err != nil {
 			t.Fatalf("loadProject(%q) = %v, want every default to pass its own validation", config, err)
 		}
@@ -34,7 +34,7 @@ func TestLoadProject_emptyConfigurationReportsNoProblemAndEnablesEveryModule(t *
 }
 
 func TestLoadProject_aMissingFileReadsAsDefaults(t *testing.T) {
-	got, err := loader{build: compiledModules}.loadProject(t.TempDir())
+	got, err := loader{build: initModules}.loadProject(t.TempDir())
 	if err != nil || len(got.checks) == 0 || got.config == nil {
 		t.Fatalf("loadProject of a directory without .wat.json = %+v, %v, want the defaults", got, err)
 	}
@@ -50,7 +50,7 @@ func TestLoadProject_errors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := loader{build: compiledModules}.loadProject(hooktest.Project(t, tt.config))
+			got, err := loader{build: initModules}.loadProject(hooktest.Project(t, tt.config))
 			if err == nil || err.Error() != tt.want {
 				t.Fatalf("loadProject error = %v, want %q", err, tt.want)
 			}
