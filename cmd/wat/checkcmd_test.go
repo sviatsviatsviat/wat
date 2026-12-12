@@ -73,7 +73,7 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 		config:     dirtyOff,
 		args:       []string{"demo.nope"},
 		wantCode:   exitUsage,
-		wantStderr: `no check "demo.nope"`,
+		wantStderr: `no check matches "demo.nope"`,
 	},
 	{
 		name:       "invalid configuration",

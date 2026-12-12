@@ -167,7 +167,7 @@ var runCases = []runCase{
 		config:   enableAlpha,
 		args:     []string{moduleAlpha},
 		wantCode: ExitUsage,
-		wantErr:  []string{`no check "alpha": want module.check or module.*`},
+		wantErr:  []string{`no check matches "alpha"`},
 	},
 	{
 		name:     "disabled module runs nothing",
@@ -193,7 +193,7 @@ var runCases = []runCase{
 		config:   enableAlpha,
 		args:     []string{"alpha.nope"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`no check "alpha.nope"`},
+		wantErr:  []string{`no check matches "alpha.nope"`},
 	},
 	{
 		name:     "disabled check",
@@ -214,14 +214,14 @@ var runCases = []runCase{
 		config:   enableAlpha,
 		args:     []string{"alpha.f*"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`no check "alpha.f*"`},
+		wantErr:  []string{`no check matches "alpha.f*"`},
 	},
 	{
 		name:     "a bare wildcard",
 		config:   enableAlpha,
 		args:     []string{"*"},
 		wantCode: ExitUsage,
-		wantErr:  []string{`no check "*"`},
+		wantErr:  []string{`no check matches "*"`},
 	},
 	{
 		name:     "configuration naming an unknown module",
