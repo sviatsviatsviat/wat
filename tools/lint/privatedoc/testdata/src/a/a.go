@@ -77,3 +77,45 @@ type Doer interface {
 var table = []struct {
 	name string // trailing prose // want `unexported declaration`
 }{}
+
+// A detached comment before a private declaration. // want `unexported declaration`
+
+func orphaned() {} // trailing // want `unexported declaration`
+
+// A detached comment before an exported declaration stays.
+
+func Kept() {}
+
+const (
+	// A section heading before a private spec. // want `unexported declaration`
+
+	first_ = 1
+
+	// A section heading before an exported spec stays.
+
+	Last = 2
+)
+
+// Record is documented.
+type Record struct {
+	// A heading before a private field. // want `unexported declaration`
+
+	id int
+
+	// A heading before an exported field stays.
+
+	ID int
+}
+
+var values = []int{
+	// A comment inside a literal stays.
+	1,
+}
+
+//go:generate true
+
+func generated() {}
+
+func last() {}
+
+// A comment after the last private declaration. // want `unexported declaration`
