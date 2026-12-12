@@ -44,6 +44,8 @@ Categories:
 
 Failures this codebase is prone to, which vet, lint and the tests do not catch:
 
+- Comment churn. For each comment reworded where the code it describes did not change, ask what became false or misleading in the old wording. For new prose, ask what a caller or maintainer could get wrong without it. No answer is a **scope** finding.
+- The same explanation repeated across packages, instead of once on the declaration that owns the behavior.
 - A portable API that fakes parity: an adapter that invents a field, or maps one agent's outcome to a different one (ask to deny, block to continue) without a documented downgrade.
 - Wire details copied from another agent: field casing, event names, which stream carries output, exit code 2 versus a JSON decision.
 - `nil` and empty confused: a `nil` output means no opinion; an empty one may still encode and change what the agent does.
