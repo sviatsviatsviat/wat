@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const (
@@ -16,21 +17,17 @@ const (
 
 	initDefaults = `{
   "demo": {
-    "enabled": true,
-    "one": {
-      "enabled": true
-    },
-    "sized": {
-      "enabled": true,
-      "kib": 5
-    }
+    "enabled": true
+  },
+  "other": {
+    "enabled": true
   }
 }
 `
 )
 
 func testInitCLI(dir string, out, errOut io.Writer) *cli {
-	return fixtureCLI(dir, buildDemo, out, errOut)
+	return fixtureCLI(dir, hooktest.Build(hooktest.Agents(), hooktest.Module{Name: demoModuleName}, hooktest.Module{Name: "other"}), out, errOut)
 }
 
 func writeConfigFile(t *testing.T, dir, content string) string {
@@ -71,7 +68,7 @@ func TestRunInit_writesTheDefaultsInTheWorkingDirectory(t *testing.T) {
 
 func TestRunInit_rewritesAnExistingFileWithTheEffectiveConfiguration(t *testing.T) {
 	dir := t.TempDir()
-	path := writeConfigFile(t, dir, `{"demo": {"enabled": false, "sized": {"kib": 9}}}`)
+	path := writeConfigFile(t, dir, `{"demo": {"enabled": false}}`)
 	outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 
 	code := initIn(t, dir, outBuf, errBuf)
@@ -82,9 +79,7 @@ func TestRunInit_rewritesAnExistingFileWithTheEffectiveConfiguration(t *testing.
 	if want := "updated .wat.json\n"; outBuf.String() != want {
 		t.Fatalf("stdout = %q, want %q", outBuf.String(), want)
 	}
-	want := strings.NewReplacer(`"enabled": true,
-    "one"`, `"enabled": false,
-    "one"`, `"kib": 5`, `"kib": 9`).Replace(initDefaults)
+	want := strings.Replace(initDefaults, `true`, `false`, 1)
 	if data, err := os.ReadFile(path); err != nil || string(data) != want {
 		t.Fatalf(".wat.json = %q, err = %v, want %q", data, err, want)
 	}
