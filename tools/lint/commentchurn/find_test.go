@@ -21,6 +21,7 @@ func G() {}
 const (
 	source   = "a/a.go"
 	overview = "a/doc.go"
+	other    = "a/b.go"
 )
 
 const (
@@ -54,9 +55,9 @@ var findCases = []struct {
 		name: "moved to another file and reworded",
 		changes: []commentchurn.Change{
 			{Path: source, Old: []byte("package p\n\n// F does a thing.\nfunc F() {}\n")},
-			{Path: "a/b.go", New: []byte("package p\n\n// F moved.\nfunc F() {}\n")},
+			{Path: other, New: []byte("package p\n\n// F moved.\nfunc F() {}\n")},
 		},
-		want: []commentchurn.Finding{{Path: "a/b.go", Line: 3,
+		want: []commentchurn.Finding{{Path: other, Line: 3,
 			Message: "comment of F changed, its code did not; name what made the old wording wrong, or revert it"}},
 	},
 	{
@@ -67,6 +68,15 @@ var findCases = []struct {
 		},
 		want: []commentchurn.Finding{{
 			Message: "only package overviews changed: a/doc.go, b/doc.go; name what made the old wording wrong, or revert it"}},
+	},
+	{
+		name: "an overview's package clause is not matched with an added one",
+		changes: []commentchurn.Change{
+			change(overview, "// Package a is one.\npackage a\n", "// Package a is two.\npackage a\n"),
+			{Path: other, New: []byte("package a\n")},
+		},
+		want: []commentchurn.Finding{{
+			Message: "only package overviews changed: a/doc.go; name what made the old wording wrong, or revert it"}},
 	},
 	{
 		name: "a directive is code",
