@@ -8,16 +8,16 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
-type openSettings struct {
+type ghSettings struct {
 	settings.Switch
 }
 
-func TestOpen_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
+func TestRegistrarModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 	for table, want := range map[string]int{`{}`: 1, `{"enabled": false}`: 0} {
 		cfg := &settingstest.Config{Modules: map[string]string{"gh": table}}
 		r := NewRegistry(&common.Registry{})
 
-		s, m := NewRegistrar(cfg, r).Open("gh", openSettings{Switch: settings.Switch{Enabled: true}})
+		s, m := NewRegistrar(cfg, r).Module("gh", ghSettings{Switch: settings.Switch{Enabled: true}})
 		m.AddCheck(true, "size", "", nil)
 		m.AddCheck(false, "off", "", nil)
 		m.AddHook(stubHook{})

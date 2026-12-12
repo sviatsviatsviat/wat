@@ -20,7 +20,7 @@ cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
 internal/modules
   -> internal/checksapi
   -> internal/hookapis/common
-  -> internal/settings            (the Config that Registrar.Open binds each module's settings from)
+  -> internal/settings            (the Config that Registrar.Module binds each module's settings from)
 
 internal/modules/<module>
   -> internal/modules             (the Registrar and the Module its Register adds checks and hooks to)
@@ -86,7 +86,7 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/settings`
 
-`internal/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module passes its defaults to `Registrar.Open`, which has the `Config` that the composition root gave the registrar merge the file over them. `go doc ./internal/settings` describes the settings structs and the rules.
+`internal/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module passes its defaults to `Registrar.Module`, which has the `Config` that the composition root gave the registrar merge the file over them. `go doc ./internal/settings` describes the settings structs and the rules.
 
 ### `internal/modules` and `internal/checksapi`
 
@@ -107,5 +107,5 @@ Each module merges its settings during registration and adds its individual chec
 - Portable APIs expose only behavior all three agents can represent.
 - An exported name has a use in non-test code, which `deadexport` in `scripts/check.sh` enforces.
 - Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's and module's `Register`.
-- A check or hook gets its settings only as a typed value its module got from `Registrar.Open`; `common.Env` carries no settings.
+- A check or hook gets its settings only as a typed value its module got from `Registrar.Module`; `common.Env` carries no settings.
 - Merge helpers do not mutate caller-owned maps or slices.
