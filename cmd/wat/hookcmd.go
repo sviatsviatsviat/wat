@@ -16,7 +16,7 @@ type hookCmd struct {
 	FailClosed bool   `help:"when wat or a hook fails, exit with the agent's deny code (2 for Claude Code and Cursor; Copilot already blocks on 1) instead of 1"`
 }
 
-func (c hookCmd) Run(project loaded) error {
+func (c hookCmd) Run() error {
 	if err := dialect.Validate(c.Agent); err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat hook: %v\n", err)
 		return exitStatus(exitUsage)
@@ -27,7 +27,6 @@ func (c hookCmd) Run(project loaded) error {
 		_, _ = fmt.Fprintln(stderr, "wat hook: --agent and --event are required")
 		return exitStatus(exitUsage)
 	}
-	c.deps.Root, c.deps.Hooks, c.deps.ProjectErr = project.root, project.hooks, project.err
 	return status(hookcmd.Run(context.Background(), hookcmd.Config{
 		Agent:      agent,
 		Event:      event,

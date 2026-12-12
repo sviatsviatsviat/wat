@@ -12,10 +12,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	projectpkg "github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
@@ -407,19 +403,11 @@ func fixtureCLI(dir string, build func(settings.Config) *modules.Registry) *cli 
 	location := projectpkg.DefaultDeps()
 	location.Getenv = func(string) string { return "" }
 	location.Getwd = func() (string, error) { return dir, nil }
-	load := loader{location: location, build: build}
-	return &cli{
-		load:    load,
-		Init:    initCmd{deps: initproj.DefaultDeps()},
-		Install: installCmd{deps: installcfg.DefaultDeps()},
-		Hook:    hookCmd{deps: hookcmd.Deps{Stdout: stdout, Stderr: stderr}},
-		Check:   checkCmd{deps: checkrun.Deps{Stdout: stdout, Stderr: stderr}},
-		Doctor:  doctorCmd{deps: doctor.DefaultDeps()},
-	}
+	return newCLI(discover(location, build), build)
 }
 
 func installWithFixture(cfg installcfg.Config, commands *cli) error {
-	project := commands.load.discover()
+	project := commands.Install.project
 	if project.err != nil {
 		return project.err
 	}
@@ -576,7 +564,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 
 	t.Run("unknown agent", func(t *testing.T) {
 		_, errBuf := captureStreams(t)
-		if code := run([]string{cmdInstall, flagAgent, unknownName}, testInstallCLI(t.TempDir())); code != exitUsage {
+		if code := run([]string{cmdInstall, flagAgent, unknownName}, &cli{}); code != exitUsage {
 			t.Fatalf("exit = %d, want %d", code, exitUsage)
 		}
 		if !strings.Contains(errBuf.String(), "unknown agent") {

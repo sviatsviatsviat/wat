@@ -3,11 +3,6 @@ package main
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 const (
@@ -46,38 +41,5 @@ func TestRun_invalidUsage(t *testing.T) {
 				t.Errorf("stdout = %q, want empty", out.String())
 			}
 		})
-	}
-}
-
-func TestRun_loadsTheProjectOncePerCommandAndNeverForVersion(t *testing.T) {
-	root := hooktest.Project(t, `{"files": {"size": {"maxKib": 1}}, "dependencies": {"hooks": {"commands": ["^x"]}}}`)
-	locate := project.DefaultDeps()
-	locate.Getenv = func(string) string { return root }
-	// Each load reads .wat.json and then registers the modules once.
-	loads := 0
-	load := loader{location: locate, build: func(cfg settings.Config) *modules.Registry { loads++; return initModules(cfg) }}
-	if newCLI(load); loads != 0 {
-		t.Fatalf("newCLI loaded the project %d times, want it left to run", loads)
-	}
-
-	outBuf, _ := captureStreams(t)
-	// Rebuild the commands now that the streams are captured.
-	commands := newCLI(load)
-	tests := []struct {
-		args      []string
-		wantLoads int
-	}{
-		{args: []string{"version"}, wantLoads: 0},
-		{args: []string{"check", "files"}, wantLoads: 1},
-		{args: []string{"doctor"}, wantLoads: 1},
-		{args: []string{"hook", "--agent", "claude", "--event", "NoSuchEvent"}, wantLoads: 1},
-	}
-	for _, tt := range tests {
-		loads = 0
-		outBuf.Reset()
-		run(tt.args, commands)
-		if loads != tt.wantLoads {
-			t.Errorf("wat %s loaded the project %d times, want %d", strings.Join(tt.args, " "), loads, tt.wantLoads)
-		}
 	}
 }
