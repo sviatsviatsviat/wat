@@ -87,7 +87,7 @@ func TestWatCheck_unknownArgument(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	if stdout != "" || !strings.Contains(stderr, `no check "nosuchmodule": want module.check or module.*`) {
+	if stdout != "" || !strings.Contains(stderr, `no check matches "nosuchmodule"`) {
 		t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
 	}
 }

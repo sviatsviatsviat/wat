@@ -3,8 +3,6 @@ package checkrun
 import (
 	"context"
 	"fmt"
-	"slices"
-	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
@@ -67,38 +65,4 @@ func RunCheck(ctx context.Context, root string, c checksapi.Check) ([]checksapi.
 		return repo.Findings(), fmt.Errorf("%s: could not check: %w", c.Name, err)
 	}
 	return repo.Findings(), nil
-}
-
-func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
-	wanted := map[string]bool{}
-	for _, arg := range args {
-		if prefix, ok := strings.CutSuffix(arg, "*"); ok && strings.HasSuffix(prefix, ".") {
-			matched := false
-			for _, c := range checks {
-				if strings.HasPrefix(c.Name, prefix) {
-					wanted[c.Name], matched = true, true
-				}
-			}
-			if !matched {
-				return nil, fmt.Errorf("no check matches %q", arg)
-			}
-			continue
-		}
-		i := slices.IndexFunc(checks, func(c checksapi.Check) bool { return c.Name == arg })
-		if i < 0 {
-			return nil, fmt.Errorf("no check %q: want module.check or module.*", arg)
-		}
-		if !checks[i].Enabled() {
-			return nil, fmt.Errorf("check %s is not enabled in .wat.json", arg)
-		}
-		wanted[arg] = true
-	}
-
-	var out []checksapi.Check
-	for _, c := range checks {
-		if c.Enabled() && (len(args) == 0 || wanted[c.Name]) {
-			out = append(out, c)
-		}
-	}
-	return out, nil
 }
