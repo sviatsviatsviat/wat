@@ -12,6 +12,9 @@
 # Extensionless binary if someone used `go build -o wat` on Windows (prefer `go build ./cmd/wat` → wat.exe)
 /wat
 
+# Binary from `go build` run inside cmd/wat
+/cmd/wat/wat
+
 # Test binary, built with `go test -c`
 *.test
 
