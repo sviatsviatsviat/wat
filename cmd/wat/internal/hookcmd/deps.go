@@ -6,7 +6,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// Deps holds the injectable dependencies of Cmd.
+// Deps holds the injectable dependencies of Run.
 type Deps struct {
 	// Root is the absolute path of the directory wat runs in.
 	Root string
