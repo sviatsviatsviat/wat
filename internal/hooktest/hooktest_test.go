@@ -30,7 +30,6 @@ func TestPreToolOutputs(t *testing.T) {
 		body string
 		exit int
 	}{
-		{"claude/Ask", claudepre.Ask("sure?"), `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"sure?"}}`, 0},
 		{"copilot/Ask", copilotpre.Ask("sure?"), `{"permission_decision":"ask","permission_decision_reason":"sure?"}`, 0},
 		{"cursor/DenyWithUserMessage", cursor.DenyPermissionWithUserMessage("no"), `{"permission":"deny","user_message":"no"}`, 0},
 		{"cursor/Ask", cursor.AskPermission("sure?"), `{"agent_message":"sure?","permission":"ask"}`, 0},

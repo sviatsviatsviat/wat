@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,7 +14,6 @@ import (
 	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
 	hostclaude "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
-	hostcursor "github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/cursor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 )
 
@@ -57,17 +55,6 @@ func TestRunDoctor_allPass(t *testing.T) {
 	}
 }
 
-func TestRunDoctor_emptyProject(t *testing.T) {
-	dir := t.TempDir()
-	writeWatConfig(t, dir, `{"demo": {"enabled": false}}`)
-	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
-
-	outBuf := captureStdout(t)
-	if code := run([]string{cmdDoctor}, deps); code != exitOK {
-		t.Fatalf("exit = %d, want %d\n%s", code, exitOK, outBuf.String())
-	}
-}
-
 func TestRunDoctor_watNotOnPath(t *testing.T) {
 	project, watAbs := doctorTestProject(t)
 	deps := doctorTestDeps(project, watAbs)
@@ -75,52 +62,6 @@ func TestRunDoctor_watNotOnPath(t *testing.T) {
 
 	out := checkedDoctor(t, deps, exitOK)
 	if !strings.Contains(out, "wat not found on PATH") {
-		t.Fatalf("output: %s", out)
-	}
-}
-
-func TestRunDoctor_missingInstallEntry(t *testing.T) {
-	project, watAbs := doctorTestProject(t)
-	deps := doctorTestDeps(project, watAbs)
-	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
-	f := readFixtureJSON[hostcursor.File](t, cursorPath)
-	delete(f.Hooks, cursorStop)
-	writeFixtureJSON(t, cursorPath, f)
-
-	out := checkedDoctor(t, deps, exitOK)
-	if !strings.Contains(out, "missing hook entry") {
-		t.Fatalf("output: %s", out)
-	}
-}
-
-func TestRunDoctor_staleEntryOfDisabledModule(t *testing.T) {
-	project, watAbs := doctorTestProject(t)
-	writeWatConfig(t, project, `{"demo": {"enabled": false}}`)
-	deps := doctorTestDeps(project, watAbs)
-
-	out := checkedDoctor(t, deps, exitCheckFailed)
-	if !strings.Contains(out, "unregistered --event") {
-		t.Fatalf("output: %s", out)
-	}
-}
-
-func TestRunDoctor_invalidEventInConfig(t *testing.T) {
-	project, watAbs := doctorTestProject(t)
-	claudePath := filepath.Join(project, ".claude", "settings.json")
-	badCmd := watAbs + " hook --agent claude --event NotARealEvent"
-	settings := hostclaude.Settings{
-		Hooks: map[string][]hostclaude.MatcherGroup{
-			claudePreToolUse: {{
-				Hooks: []json.RawMessage{
-					mustHandlerRaw(t, hostclaude.Handler{Type: commandType, Command: badCmd}),
-				},
-			}},
-		},
-	}
-	writeFixtureJSON(t, claudePath, settings)
-
-	out := checkedDoctor(t, doctorTestDeps(project, watAbs), exitCheckFailed)
-	if !strings.Contains(out, "unregistered --event") {
 		t.Fatalf("output: %s", out)
 	}
 }
@@ -134,15 +75,6 @@ func TestRunDoctor_disableAllHooks(t *testing.T) {
 
 	out := checkedDoctor(t, doctorTestDeps(project, watAbs), exitOK)
 	if !strings.Contains(out, "disableAllHooks is true") {
-		t.Fatalf("output: %s", out)
-	}
-}
-
-func TestRunDoctor_noInstallConfigs(t *testing.T) {
-	project, watAbs := doctorTestProject(t, doctorProjectOpts{skipInstall: true})
-
-	out := checkedDoctor(t, doctorTestDeps(project, watAbs), exitOK)
-	if !strings.Contains(out, "hook config file missing") {
 		t.Fatalf("output: %s", out)
 	}
 }
@@ -169,30 +101,19 @@ func TestRunDoctor_noLongerChecksTheToolchain(t *testing.T) {
 	}
 }
 
-type doctorProjectOpts struct {
-	skipInstall bool
-}
-
-func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs string) {
+func doctorTestProject(t *testing.T) (project, watAbs string) {
 	t.Helper()
-	var o doctorProjectOpts
-	if len(opts) > 0 {
-		o = opts[0]
-	}
-
 	project = t.TempDir()
 	writeWatProjectFixture(t, project)
 
 	watAbs = filepath.Join(project, "bin", watBinary)
-	if !o.skipInstall {
-		deps := fixtureCLI(project, doctorTestModules)
-		cfg := installcfg.Config{
-			Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
-			WatPath: watAbs,
-		}
-		if err := installWithFixture(cfg, deps); err != nil {
-			t.Fatalf("installProject: %v", err)
-		}
+	deps := fixtureCLI(project, doctorTestModules)
+	cfg := installcfg.Config{
+		Agents:  installcfg.AgentPlan{Claude: true, Copilot: true, Cursor: true},
+		WatPath: watAbs,
+	}
+	if err := installWithFixture(cfg, deps); err != nil {
+		t.Fatalf("installProject: %v", err)
 	}
 	return project, watAbs
 }

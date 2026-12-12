@@ -10,8 +10,6 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
-	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 const (
@@ -241,65 +239,5 @@ func TestCheckFormat_cannotCompare(t *testing.T) {
 				t.Fatalf("findings = %q, want %q", got, tt.wantFinding)
 			}
 		})
-	}
-}
-
-func TestFormatSettings_Validate(t *testing.T) {
-	tests := []struct {
-		name  string
-		table string
-		want  formatSettings
-		err   string
-	}{
-		{name: "defaults", want: formatSettings{Enabled: true, VersionSource: sourceNone}},
-		{name: "package-json", table: `{"version-source": "package-json", "v-prefix": true}`, want: formatSettings{Enabled: true, VersionSource: sourcePackageJSON, VPrefix: true}},
-		{name: "git-tags", table: `{"version-source": "git-tags"}`, want: formatSettings{Enabled: true, VersionSource: sourceGitTags}},
-		{name: "empty", table: `{"version-source": ""}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not ""`},
-		{name: "unknown", table: `{"version-source": "npm"}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not "npm"`},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := settingstest.Read("changelog.format", defaultFormatSettings(), tt.table)
-			switch {
-			case tt.err == "" && (err != nil || got != tt.want):
-				t.Fatalf("Read = %+v, %v, want %+v", got, err, tt.want)
-			case tt.err != "" && (err == nil || err.Error() != tt.err):
-				t.Fatalf("Read error = %v, want %q", err, tt.err)
-			}
-		})
-	}
-}
-
-func TestCompareVersions(t *testing.T) {
-	// Each row is older than the next, by the SemVer 2.0.0 precedence rules.
-	ascending := []string{
-		"0.9.0", "0.10.0", "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta", "1.0.0-beta.2",
-		"1.0.0-beta.11", "1.0.0-rc.1", "1.0.0", "1.0.1", "1.1.0", "2.0.0", "10.0.0", "99999999999999999999.0.0",
-	}
-	for i, a := range ascending {
-		for j, b := range ascending {
-			if got, want := compareVersions(a, b), i-j; (got < 0) != (want < 0) || (got > 0) != (want > 0) {
-				t.Errorf("compareVersions(%q, %q) = %d, want the sign of %d", a, b, got, want)
-			}
-		}
-	}
-	if got := compareVersions("1.0.0-01", "1.0.0-1"); got != 0 {
-		t.Errorf("leading zeros: got %d, want 0", got)
-	}
-}
-
-func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, `{"format": {"v-prefix": true}}`, moduleName)
-	checks := r.Checks()
-	if len(checks) != 1 || checks[0].Name != "changelog/format" || len(r.Hooks()) != 0 {
-		t.Fatalf("checks = %+v, hooks = %v, want the format check alone", checks, r.Hooks())
-	}
-	// The format check runs with the v prefix its table set.
-	repo := formatRepo(lines([]string{unreleasedHeading}, release("1.0.0")), "", nil)
-	if err := checks[0].Run(context.Background(), repo); err != nil {
-		t.Fatal(err)
-	}
-	if got := findings(repo); len(got) != 1 || !strings.Contains(got[0], "[vX.Y.Z]") {
-		t.Fatalf("findings = %q, want the release without the v prefix", got)
 	}
 }

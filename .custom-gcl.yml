@@ -14,3 +14,6 @@ plugins:
   - module: github.com/sviatsviatsviat/wat/tools/lint
     import: github.com/sviatsviatsviat/wat/tools/lint/privatedoc
     path: ./tools/lint
+  - module: github.com/sviatsviatsviat/wat/tools/lint
+    import: github.com/sviatsviatsviat/wat/tools/lint/testpair
+    path: ./tools/lint
