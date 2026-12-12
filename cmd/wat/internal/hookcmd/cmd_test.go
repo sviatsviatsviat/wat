@@ -12,9 +12,9 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 
-	claudeportable "github.com/sviatsviatsviat/wat/internal/hookapis/claude/portable"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
-	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 
 	claudestop "github.com/sviatsviatsviat/wat/internal/hookapis/claude/hooks/stop/stopevent"
 	cursorpre "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/pretooluse"
@@ -77,7 +77,7 @@ type cmdResult struct {
 func runHook(t *testing.T, dir string, cfg invocation, stdin string, mods ...hooktest.Module) cmdResult {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	build := hooktest.Build(hooktest.Agents(claudeportable.Register, copilotportable.Register, cursorportable.Register), mods...)
+	build := hooktest.Build(hooktest.Agents(claude.Register, copilot.Register, cursor.Register), mods...)
 	code := cfg.run(t, Deps{Root: dir, Hooks: hooktest.Load(t, dir, build).Hooks(),
 		Stdin:  strings.NewReader(stdin),
 		Stdout: &stdout,
