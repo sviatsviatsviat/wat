@@ -7,14 +7,12 @@ import (
 )
 
 type checkCmd struct {
-	loader    loader
 	deps      checkrun.Deps
 	Selectors []string `arg:"" optional:"" name:"module.check | module.*" help:"what to run; every enabled check when absent"`
 }
 
-func (c checkCmd) Run() error {
-	project, err := c.loader.discover()
-	c.deps.Root, c.deps.Checks, c.deps.ProjectErr = project.root, project.checks, err
+func (c checkCmd) Run(project loaded) error {
+	c.deps.Root, c.deps.Checks, c.deps.ProjectErr = project.root, project.checks, project.err
 	return status(checkrun.Run(context.Background(), c.Selectors, c.deps))
 }
 

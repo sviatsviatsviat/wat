@@ -7,21 +7,19 @@ import (
 )
 
 type installCmd struct {
-	loader  loader
 	deps    installcfg.Deps
 	Agent   string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
 	WatPath string `help:"path to wat executable (defaults to resolving wat from PATH)"`
 }
 
-func (c installCmd) Run() error {
+func (c installCmd) Run(project loaded) error {
 	plan, err := installcfg.ParseAgentPlan(c.Agent)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
 		return exitStatus(exitUsage)
 	}
-	project, err := c.loader.discover()
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", err)
+	if project.err != nil {
+		_, _ = fmt.Fprintf(stderr, "wat install: %v\n", project.err)
 		return exitStatus(exitRuntimeFailure)
 	}
 	config := installcfg.Config{Root: project.root, Hooks: project.hooks, Agents: plan, WatPath: c.WatPath}

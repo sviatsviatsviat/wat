@@ -11,4 +11,5 @@ type loaded struct {
 	checks []checksapi.Check
 	hooks  []common.Hook
 	config *config.File
+	err    error
 }

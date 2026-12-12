@@ -29,7 +29,7 @@ func TestRunDoctor_missingWatProject(t *testing.T) {
 	deps := doctorTestDeps(dir, filepath.Join(dir, watBinary))
 
 	out := checkedDoctor(t, deps, exitCheckFailed)
-	if !strings.Contains(out, "no .wat.json found") {
+	if !strings.Contains(out, "FAIL  project    no .wat.json found") {
 		t.Fatalf("output: %s", out)
 	}
 }
@@ -40,7 +40,7 @@ func TestRunDoctor_invalidConfig(t *testing.T) {
 	deps := doctorTestDeps(project, watAbs)
 
 	out := checkedDoctor(t, deps, exitCheckFailed)
-	if !strings.Contains(out, `no module named "nosuch"`) {
+	if !strings.Contains(out, `FAIL  config     .wat.json: no module named "nosuch"`) {
 		t.Fatalf("output: %s", out)
 	}
 }

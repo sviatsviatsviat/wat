@@ -34,6 +34,8 @@ Exit codes:
 	4  at least one wat doctor check failed`
 
 type cli struct {
+	load loader
+
 	Init    initCmd    `cmd:"" help:"create or update .wat.json with every module's effective settings"`
 	Install installCmd `cmd:"" help:"install the enabled modules' hooks into agent configs"`
 	Hook    hookCmd    `cmd:"" help:"run the enabled modules' hooks for one agent event"`
@@ -54,7 +56,10 @@ func run(args []string, commands *cli) int {
 		parser.Errorf("%v", err)
 		return exitUsage
 	}
-	err = parsed.Run()
+	err = parsed.BindSingletonProvider(commands.load.forCommand)
+	if err == nil {
+		err = parsed.Run()
+	}
 	var code exitStatus
 	switch {
 	case errors.As(err, &code):
@@ -68,17 +73,18 @@ func run(args []string, commands *cli) int {
 
 func newCLI(load loader) *cli {
 	return &cli{
-		Init:    initCmd{deps: initproj.DefaultDeps(), loader: load},
-		Install: installCmd{deps: installcfg.DefaultDeps(), loader: load},
-		Hook: hookCmd{loader: load, deps: hookcmd.Deps{
+		load:    load,
+		Init:    initCmd{deps: initproj.DefaultDeps()},
+		Install: installCmd{deps: installcfg.DefaultDeps()},
+		Hook: hookCmd{deps: hookcmd.Deps{
 			Stdin:  os.Stdin,
 			Stdout: stdout,
 			Stderr: stderr,
 		}},
-		Check: checkCmd{loader: load, deps: checkrun.Deps{
+		Check: checkCmd{deps: checkrun.Deps{
 			Stdout: stdout,
 			Stderr: stderr,
 		}},
-		Doctor: doctorCmd{deps: doctor.DefaultDeps(), loader: load},
+		Doctor: doctorCmd{deps: doctor.DefaultDeps()},
 	}
 }

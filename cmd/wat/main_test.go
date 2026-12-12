@@ -49,7 +49,7 @@ func TestRun_invalidUsage(t *testing.T) {
 	}
 }
 
-func TestNewCLI_everyCommandLoadsTheProjectOnceAndVersionNone(t *testing.T) {
+func TestRun_loadsTheProjectOncePerCommandAndNeverForVersion(t *testing.T) {
 	root := hooktest.Project(t, `{"files": {"size": {"maxKib": 1}}, "dependencies": {"hooks": {"commands": ["^x"]}}}`)
 	locate := project.DefaultDeps()
 	locate.Getenv = func(string) string { return root }
@@ -57,7 +57,7 @@ func TestNewCLI_everyCommandLoadsTheProjectOnceAndVersionNone(t *testing.T) {
 	loads := 0
 	load := loader{location: locate, build: func(cfg settings.Config) *modules.Registry { loads++; return initModules(cfg) }}
 	if newCLI(load); loads != 0 {
-		t.Fatalf("newCLI loaded the project %d times, want it left to the commands", loads)
+		t.Fatalf("newCLI loaded the project %d times, want it left to run", loads)
 	}
 
 	outBuf, _ := captureStreams(t)

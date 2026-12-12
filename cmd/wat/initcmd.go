@@ -7,15 +7,13 @@ import (
 )
 
 type initCmd struct {
-	loader loader
-	deps   initproj.Deps
-	Path   string `arg:"" optional:"" default:"." help:"directory that gets .wat.json"`
+	deps initproj.Deps
+	Path string `arg:"" optional:"" default:"." help:"directory that gets .wat.json"`
 }
 
-func (c initCmd) Run() error {
-	project, err := c.loader.loadProject(c.Path)
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", err)
+func (c initCmd) Run(project loaded) error {
+	if project.err != nil {
+		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", project.err)
 		return exitStatus(exitRuntimeFailure)
 	}
 	content, err := project.config.Encode()

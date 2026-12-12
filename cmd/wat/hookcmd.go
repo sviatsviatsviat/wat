@@ -10,14 +10,13 @@ import (
 )
 
 type hookCmd struct {
-	loader     loader
 	deps       hookcmd.Deps
 	Agent      string `help:"agent that reported the event (claude, copilot, cursor); required"`
 	Event      string `help:"native event name the agent reported, for example PreToolUse; required"`
 	FailClosed bool   `help:"when wat or a hook fails, exit with the agent's deny code (2 for Claude Code and Cursor; Copilot already blocks on 1) instead of 1"`
 }
 
-func (c hookCmd) Run() error {
+func (c hookCmd) Run(project loaded) error {
 	if err := dialect.Validate(c.Agent); err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat hook: %v\n", err)
 		return exitStatus(exitUsage)
@@ -28,8 +27,7 @@ func (c hookCmd) Run() error {
 		_, _ = fmt.Fprintln(stderr, "wat hook: --agent and --event are required")
 		return exitStatus(exitUsage)
 	}
-	project, err := c.loader.discover()
-	c.deps.Root, c.deps.Hooks, c.deps.ProjectErr = project.root, project.hooks, err
+	c.deps.Root, c.deps.Hooks, c.deps.ProjectErr = project.root, project.hooks, project.err
 	return status(hookcmd.Run(context.Background(), hookcmd.Config{
 		Agent:      agent,
 		Event:      event,
