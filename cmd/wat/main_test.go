@@ -50,7 +50,7 @@ func TestRun_invalidUsage(t *testing.T) {
 }
 
 func TestNewCLI_everyCommandLoadsTheProjectOnceAndVersionNone(t *testing.T) {
-	root := hooktest.Project(t, `{"files": {"size": {"max-kib": 1}}, "dependencies": {"hooks": {"commands": ["^x"]}}}`)
+	root := hooktest.Project(t, `{"files": {"size": {"maxKib": 1}}, "dependencies": {"hooks": {"commands": ["^x"]}}}`)
 	locate := project.DefaultDeps()
 	locate.Getenv = func(string) string { return root }
 	// Each load reads .wat.json and then registers the modules once.

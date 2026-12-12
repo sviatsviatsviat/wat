@@ -9,9 +9,9 @@ import (
 )
 
 func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, `{"format": {"v-prefix": true}}`, moduleName)
+	r := hooktest.Registered(t, Register, `{"format": {"vPrefix": true}}`, moduleName)
 	checks := r.Checks()
-	if len(checks) != 1 || checks[0].Name != "changelog/format" || len(r.Hooks()) != 0 {
+	if len(checks) != 1 || checks[0].Name != "changelog.format" || len(r.Hooks()) != 0 {
 		t.Fatalf("checks = %+v, hooks = %v, want the format check alone", checks, r.Hooks())
 	}
 	// The format check runs with the v prefix its table set.

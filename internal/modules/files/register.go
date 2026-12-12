@@ -17,7 +17,7 @@ import (
 func Register(r *modules.Registry, cfg settings.Config) {
 	s := defaultSettings()
 	cfg.BindSettings(moduleName, &s)
-	sizeSummary := fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most max-kib KiB (default %d).", defaultMaxKiB)
+	sizeSummary := fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most maxKib KiB (default %d).", defaultMaxKiB)
 	r.AddCheck(checksapi.New(moduleName, "size", sizeSummary, s.Enabled && s.Size.Enabled, func(ctx context.Context, repo *checksapi.Repo) error {
 		return checkSize(ctx, repo, s.Size)
 	}))

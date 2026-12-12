@@ -61,7 +61,7 @@ func TestPreToolRun(t *testing.T) {
 			want:  `Exemption guard: the change removes "{", "\"size\": {", "\"enabled\": true," from .wat.json` + askTail,
 		},
 		{name: "a harmless edit", settings: jsSettings(), event: consenttest.Edit("src/a.ts", "a();", "b();")},
-		{name: "a Write that keeps the lines", settings: newSettings(), event: consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/" + watConfig), content: "{\n  \"size\": {\n    \"enabled\": true,\n    \"max-kib\": 1,\n    \"exempt\": []\n  }\n}\n"})},
+		{name: "a Write that keeps the lines", settings: newSettings(), event: consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/" + watConfig), content: "{\n  \"size\": {\n    \"enabled\": true,\n    \"maxKib\": 1,\n    \"exempt\": []\n  }\n}\n"})},
 		{name: "a shell command", settings: jsSettings(), event: consenttest.ToolEvent("Bash", map[string]any{"command": "echo '// eslint-disable' >> src/a.ts"})},
 		{name: "a file outside the repository", settings: jsSettings(), event: consenttest.ToolEvent("Edit", map[string]any{filePath: consenttest.Abs("/elsewhere/a.ts"), "old_string": "a", "new_string": "// eslint-disable"})},
 		{name: "another tool", settings: jsSettings(), event: consenttest.ToolEvent("Read", map[string]any{filePath: consenttest.Abs(repoRoot + "/src/a.ts")})},

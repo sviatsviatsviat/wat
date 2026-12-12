@@ -21,8 +21,8 @@ func TestLoadProject_emptyConfigurationReportsNoProblemAndEnablesEveryModule(t *
 			}
 		}
 		want := []string{
-			"agent-context/agents-import", "agent-context/skills", "docs/links", "files/size", "decisions/records",
-			"changelog/format", "ci-pins/actions",
+			"agentContext.agentsImport", "agentContext.skills", "docs.links", "files.size", "decisions.records",
+			"changelog.format", "ciPins.actions",
 		}
 		if !slices.Equal(checks, want) {
 			t.Errorf("enabled checks = %v, want every module on by default: %v", checks, want)
@@ -46,7 +46,7 @@ func TestLoadProject_errors(t *testing.T) {
 		config string
 		want   string
 	}{
-		{name: "rejected setting", config: `{"files": {"size": {"max-kib": 0}}}`, want: ".wat.json: files.size.max-kib: must be at least 1"},
+		{name: "rejected setting", config: `{"files": {"size": {"maxKib": 0}}}`, want: ".wat.json: files.size.maxKib: must be at least 1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

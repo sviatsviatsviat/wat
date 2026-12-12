@@ -47,7 +47,7 @@ func TestWat_help(t *testing.T) {
 		{name: cmdInit, args: []string{cmdInit, "-h"}, want: []string{"Usage: wat init [<path>]", ".wat.json"}},
 		{name: cmdInstall, args: []string{cmdInstall, "-h"}, want: []string{"Usage: wat install"}},
 		{name: cmdHook, args: []string{cmdHook, "-h"}, want: []string{"Usage: wat hook", flagAgent, flagEvent, "--fail-closed", "both are required"}},
-		{name: cmdCheck, args: []string{cmdCheck, "-h"}, want: []string{"Usage: wat check [<module | module/check> ...]", "Exit codes"}},
+		{name: cmdCheck, args: []string{cmdCheck, "-h"}, want: []string{"Usage: wat check [<module.check | module.*> ...]", "Exit codes"}},
 		{name: cmdDoctor, args: []string{cmdDoctor, "-h"}, want: []string{"Usage: wat doctor"}},
 		{name: cmdVersion, args: []string{cmdVersion, "-h"}, want: []string{"Usage: wat version", "module version"}},
 	}

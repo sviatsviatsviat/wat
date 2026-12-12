@@ -14,10 +14,10 @@ func TestFormatSettings_Validate(t *testing.T) {
 		err   string
 	}{
 		{name: "defaults", want: formatSettings{Enabled: true, VersionSource: sourceNone}},
-		{name: "package-json", table: `{"version-source": "package-json", "v-prefix": true}`, want: formatSettings{Enabled: true, VersionSource: sourcePackageJSON, VPrefix: true}},
-		{name: "git-tags", table: `{"version-source": "git-tags"}`, want: formatSettings{Enabled: true, VersionSource: sourceGitTags}},
-		{name: "empty", table: `{"version-source": ""}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not ""`},
-		{name: "unknown", table: `{"version-source": "npm"}`, err: `changelog.format.version-source: must be "none", "package-json" or "git-tags", not "npm"`},
+		{name: "package-json", table: `{"versionSource": "package-json", "vPrefix": true}`, want: formatSettings{Enabled: true, VersionSource: sourcePackageJSON, VPrefix: true}},
+		{name: "git-tags", table: `{"versionSource": "git-tags"}`, want: formatSettings{Enabled: true, VersionSource: sourceGitTags}},
+		{name: "empty", table: `{"versionSource": ""}`, err: `changelog.format.versionSource: must be "none", "package-json" or "git-tags", not ""`},
+		{name: "unknown", table: `{"versionSource": "npm"}`, err: `changelog.format.versionSource: must be "none", "package-json" or "git-tags", not "npm"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

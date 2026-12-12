@@ -10,13 +10,13 @@ import (
 
 type sizeSettings struct {
 	Enabled bool     `json:"enabled"`
-	MaxKiB  int64    `json:"max-kib"`
+	MaxKiB  int64    `json:"maxKib"`
 	Exempt  []string `json:"exempt"`
 }
 
 func (s sizeSettings) Validate() error {
 	return errors.Join(
-		settings.Field("max-kib", settings.AtLeast(s.MaxKiB, 1)),
+		settings.Field("maxKib", settings.AtLeast(s.MaxKiB, 1)),
 		settings.Field("exempt", settings.Each(s.Exempt, consent.GlobCheck)),
 	)
 }

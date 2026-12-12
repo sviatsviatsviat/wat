@@ -12,11 +12,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-const importCheck = "agents-import"
+const importCheck = "agentsImport"
 
 func runCheck(t *testing.T, checkName string, run func(context.Context, *checksapi.Repo) error, tree fstest.MapFS) []checksapi.Finding {
 	t.Helper()
-	repo := checksapi.NewRepo("/r", fmt.Sprintf("%s/%s", moduleName, checkName))
+	repo := checksapi.NewRepo("/r", fmt.Sprintf("%s.%s", moduleName, checkName))
 	repo.FS = tree
 	if err := run(context.Background(), repo); err != nil {
 		t.Fatal(err)
@@ -30,13 +30,13 @@ func TestRegister(t *testing.T) {
 	for _, c := range r.Checks() {
 		names = append(names, c.Name)
 	}
-	if want := []string{"agent-context/agents-import", "agent-context/skills"}; len(r.Hooks()) != 0 || !reflect.DeepEqual(names, want) {
+	if want := []string{"agentContext.agentsImport", "agentContext.skills"}; len(r.Hooks()) != 0 || !reflect.DeepEqual(names, want) {
 		t.Fatalf("checks = %v and %d hooks, want %v and none", names, len(r.Hooks()), want)
 	}
 }
 
 func TestCheckAgentsImport(t *testing.T) {
-	missing := []checksapi.Finding{{Check: moduleName + "/" + importCheck, Where: claudeMD, Message: "must import @AGENTS.md"}}
+	missing := []checksapi.Finding{{Check: moduleName + "." + importCheck, Where: claudeMD, Message: "must import @AGENTS.md"}}
 	tests := []struct {
 		name string
 		tree fstest.MapFS
@@ -52,7 +52,7 @@ func TestCheckAgentsImport(t *testing.T) {
 		{
 			name: "no CLAUDE.md",
 			tree: fstest.MapFS{"AGENTS.md": {Data: []byte("x")}},
-			want: []checksapi.Finding{{Check: moduleName + "/" + importCheck, Where: claudeMD, Message: "is missing"}},
+			want: []checksapi.Finding{{Check: moduleName + "." + importCheck, Where: claudeMD, Message: "is missing"}},
 		},
 	}
 	for _, tt := range tests {
@@ -65,7 +65,7 @@ func TestCheckAgentsImport(t *testing.T) {
 }
 
 func TestCheckAgentsImport_unreadable(t *testing.T) {
-	repo := checksapi.NewRepo("/r", moduleName+"/"+importCheck)
+	repo := checksapi.NewRepo("/r", moduleName+"."+importCheck)
 	repo.FS = fstest.MapFS{claudeMD: {Mode: fs.ModeDir}}
 	if err := checkAgentsImport(context.Background(), repo); err == nil {
 		t.Fatal("err = nil, want the read error")

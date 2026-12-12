@@ -62,8 +62,8 @@ func TestRegistry_AddCheck_keepsTheChecksThatAreNotEnabled(t *testing.T) {
 	r.AddCheck(checksapi.New("gh", "off", "", false, run))
 
 	got := r.Checks()
-	if len(got) != 2 || got[0].Name != "gh/on" || !got[0].Enabled() || got[1].Name != "gh/off" || got[1].Enabled() {
-		t.Fatalf("checks = %+v, want gh/on enabled then gh/off disabled", got)
+	if len(got) != 2 || got[0].Name != "gh.on" || !got[0].Enabled() || got[1].Name != "gh.off" || got[1].Enabled() {
+		t.Fatalf("checks = %+v, want gh.on enabled then gh.off disabled", got)
 	}
 }
 
@@ -73,7 +73,7 @@ func TestRegistry_returnsCopies(t *testing.T) {
 	r.AddHook("gh", stubHook{})
 	r.Checks()[0].Name = "changed"
 	r.Hooks()[0] = nil
-	if r.Checks()[0].Name != "gh/x" || r.Hooks()[0] == nil {
+	if r.Checks()[0].Name != "gh.x" || r.Hooks()[0] == nil {
 		t.Fatal("a caller's change to its copy reached the Registry")
 	}
 }

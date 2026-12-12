@@ -23,18 +23,18 @@ func TestSettings_Validate(t *testing.T) {
 		table   string
 		wantErr []string
 	}{
-		{name: "the examples", table: `{"manifest": [{"glob": "package.json", "json-keys": ["dependencies", "devDependencies"]}, {"glob": "go.mod", "line": "^\\s*([\\w.]+)\\s+v"}]}`},
+		{name: "the examples", table: `{"manifest": [{"glob": "package.json", "jsonKeys": ["dependencies", "devDependencies"]}, {"glob": "go.mod", "line": "^\\s*([\\w.]+)\\s+v"}]}`},
 		{name: "a lookahead is not RE2", table: `{"commands": ["a(?!b)"]}`, wantErr: []string{`dependencies.hooks.commands: bad pattern "a(?!b)"`}},
-		{name: "a manifest without a glob", table: `{"manifest": [{"json-keys": ["dependencies"]}]}`, wantErr: []string{"dependencies.hooks.manifest[1].glob: must not be empty"}},
-		{name: "a bad glob", table: `{"manifest": [{"glob": "[", "json-keys": ["dependencies"]}]}`, wantErr: []string{`dependencies.hooks.manifest[1].glob: bad glob "["`}},
-		{name: "neither json-keys nor line", table: `{"manifest": [{"glob": "go.mod"}]}`, wantErr: []string{"dependencies.hooks.manifest[1]: set json-keys or line"}},
-		{name: "both json-keys and line", table: `{"manifest": [{"glob": "go.mod", "json-keys": ["a"], "line": "(a)"}]}`, wantErr: []string{"dependencies.hooks.manifest[1]: set json-keys or line, not both"}},
+		{name: "a manifest without a glob", table: `{"manifest": [{"jsonKeys": ["dependencies"]}]}`, wantErr: []string{"dependencies.hooks.manifest[1].glob: must not be empty"}},
+		{name: "a bad glob", table: `{"manifest": [{"glob": "[", "jsonKeys": ["dependencies"]}]}`, wantErr: []string{`dependencies.hooks.manifest[1].glob: bad glob "["`}},
+		{name: "neither jsonKeys nor line", table: `{"manifest": [{"glob": "go.mod"}]}`, wantErr: []string{"dependencies.hooks.manifest[1]: set jsonKeys or line"}},
+		{name: "both jsonKeys and line", table: `{"manifest": [{"glob": "go.mod", "jsonKeys": ["a"], "line": "(a)"}]}`, wantErr: []string{"dependencies.hooks.manifest[1]: set jsonKeys or line, not both"}},
 		{name: "a bad line pattern", table: `{"manifest": [{"glob": "go.mod", "line": "("}]}`, wantErr: []string{`dependencies.hooks.manifest[1].line: bad pattern "("`}},
 		{name: "a line pattern without a group", table: `{"manifest": [{"glob": "go.mod", "line": "^require"}]}`, wantErr: []string{"dependencies.hooks.manifest[1].line: pattern", "has no group"}},
 		{
 			name:    "every problem is reported",
 			table:   `{"commands": ["("], "manifest": [{"glob": "go.mod"}, {"glob": "[", "line": "(a)"}]}`,
-			wantErr: []string{"dependencies.hooks.commands: bad pattern", "dependencies.hooks.manifest[1]: set json-keys or line", `dependencies.hooks.manifest[2].glob: bad glob "["`},
+			wantErr: []string{"dependencies.hooks.commands: bad pattern", "dependencies.hooks.manifest[1]: set jsonKeys or line", `dependencies.hooks.manifest[2].glob: bad glob "["`},
 		},
 	}
 	for _, tt := range tests {

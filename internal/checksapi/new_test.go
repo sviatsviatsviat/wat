@@ -10,7 +10,7 @@ func TestNew_nameSummaryAndRun(t *testing.T) {
 	boom := errors.New("boom")
 	for _, want := range []error{nil, boom} {
 		c := New("m", "size", "Sizes", true, func(context.Context, *Repo) error { return want })
-		if c.Name != "m/size" || c.Summary != "Sizes" || !c.Enabled() {
+		if c.Name != "m.size" || c.Summary != "Sizes" || !c.Enabled() {
 			t.Fatalf("check = %+v, want the qualified name, the summary and enabled", c)
 		}
 		if err := c.Run(context.Background(), NewRepo(t.TempDir(), c.Name)); !errors.Is(err, want) {

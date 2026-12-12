@@ -37,7 +37,7 @@ func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
 	if pkg != "" {
 		tree[packageFile] = &fstest.MapFile{Data: []byte(pkg)}
 	}
-	repo := checksapi.NewRepo("/r", "changelog/format")
+	repo := checksapi.NewRepo("/r", "changelog.format")
 	repo.FS = tree
 	repo.Tags = func(context.Context) ([]string, error) { return tags, nil }
 	return repo
@@ -163,7 +163,7 @@ var formatCases = []struct {
 		want:      []string{"CHANGELOG.md:7: release 1.0.0 must be older than 0.9.0 above it"},
 	},
 	{
-		name:           "package.json is not read when version-source is none",
+		name:           "package.json is not read when versionSource is none",
 		changelog:      lines([]string{unreleasedHeading}, release("1.0.0")),
 		opts:           bare,
 		packageVersion: "2.0.0",

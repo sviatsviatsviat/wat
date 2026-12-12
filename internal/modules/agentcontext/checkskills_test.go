@@ -27,7 +27,7 @@ func symlink(target string) *fstest.MapFile {
 }
 
 func skillFinding(where, message string) checksapi.Finding {
-	return checksapi.Finding{Check: moduleName + "/" + "skills", Where: where, Message: message}
+	return checksapi.Finding{Check: moduleName + "." + "skills", Where: where, Message: message}
 }
 
 var skillFileCases = []struct {

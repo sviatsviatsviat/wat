@@ -119,17 +119,17 @@ other: 1,`},
 func TestRule_suppression_defaults(t *testing.T) {
 	r := mustRule(t, newSettings())
 	const (
-		walEnabled = "\"size\": {\n  \"enabled\": true,\n  \"max-kib\": 512\n}\n"
+		walEnabled = "\"size\": {\n  \"enabled\": true,\n  \"maxKib\": 512\n}\n"
 		hookConfig = `{"hooks":{"Stop":[{"hooks":[{"command":"wat hook --agent claude --event Stop"}]}]}}`
 		// installcfg.WatHookCommand quotes a path with a backslash, and JSON stores the quotes and backslashes escaped.
 		winHookConfig = `{"hooks":{"Stop":[{"hooks":[{"command":"\"C:\\\\bin\\\\wat.exe\" hook --agent claude --event Stop"}]}]}}`
 	)
 	tests := []suppressionCase{
-		{name: "a check switched off", path: watConfig, removed: walEnabled, added: "\"size\": {\n  \"enabled\": false,\n  \"max-kib\": 512\n}\n", want: `a weakening value in .wat.json: "enabled": false,`},
+		{name: "a check switched off", path: watConfig, removed: walEnabled, added: "\"size\": {\n  \"enabled\": false,\n  \"maxKib\": 512\n}\n", want: `a weakening value in .wat.json: "enabled": false,`},
 		{name: "a check switched off with other spacing", path: watConfig, removed: enabledTrue, added: "  \"enabled\":false", want: "a weakening value"},
 		{name: "a module switched off", path: watConfig, removed: "\"files\": {\n\"enabled\": true,", added: "\"files\": {\n\"enabled\": false,", want: "a weakening value"},
-		{name: "a deleted block", path: watConfig, removed: walEnabled, want: `the change removes "\"size\": {", "\"enabled\": true,", "\"max-kib\": 512" from .wat.json`},
-		{name: "a changed limit is a removed line", path: watConfig, removed: walEnabled, added: "\"size\": {\n  \"enabled\": true,\n  \"max-kib\": 9999\n}\n", want: `removes "\"max-kib\": 512"`},
+		{name: "a deleted block", path: watConfig, removed: walEnabled, want: `the change removes "\"size\": {", "\"enabled\": true,", "\"maxKib\": 512" from .wat.json`},
+		{name: "a changed limit is a removed line", path: watConfig, removed: walEnabled, added: "\"size\": {\n  \"enabled\": true,\n  \"maxKib\": 9999\n}\n", want: `removes "\"maxKib\": 512"`},
 		{name: "a new block", path: watConfig, added: walEnabled},
 		{name: "a removed wat hook", path: claudeSettings, removed: hookConfig, added: "{}", want: "removes"},
 		{name: "a removed wat hook in the Copilot file", path: ".github/hooks/wat.json", removed: hookConfig, added: "{}", want: "from .github/hooks/wat.json"},
