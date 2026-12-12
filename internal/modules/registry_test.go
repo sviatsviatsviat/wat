@@ -14,14 +14,14 @@ const (
 	stopEvent   = "Stop"
 )
 
-func TestRegistry_AddHook(t *testing.T) {
+func TestRegistry_addHook(t *testing.T) {
 	var agents common.Registry
 	agents.Add(stubManifest{claudeAgent, []string{stopEvent}})
 	agents.Add(stubManifest{"cursor", []string{stopEvent, "Other"}})
 	native := stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "Native"}}}
-	r := NewRegistry(&agents)
+	r := NewRegistry(&agents, nil)
 	for _, h := range []common.Hook{native, portableStub{stopEvent}, portableStub{"Nobody"}} {
-		r.AddHook("gh", h)
+		r.addHook("gh", h)
 	}
 	hooks := r.Hooks()
 
@@ -40,10 +40,10 @@ func TestRegistry_AddHook(t *testing.T) {
 	}
 }
 
-func TestRegistry_AddHook_namesTheModuleInAnError(t *testing.T) {
-	r := NewRegistry(&common.Registry{})
-	r.AddHook("gh", portableStub{stopEvent})
-	r.AddHook("gh", stubHook{})
+func TestRegistry_addHook_namesTheModuleInAnError(t *testing.T) {
+	r := NewRegistry(&common.Registry{}, nil)
+	r.addHook("gh", portableStub{stopEvent})
+	r.addHook("gh", stubHook{})
 	target := common.Target{Agent: claudeAgent, Event: stopEvent}
 
 	_, err := r.Hooks()[0].Invoke(context.Background(), nil, target, nil)
@@ -55,20 +55,10 @@ func TestRegistry_AddHook_namesTheModuleInAnError(t *testing.T) {
 	}
 }
 
-func TestRegistry_AddCheck_dropsTheChecksThatAreNotEnabled(t *testing.T) {
-	r := NewRegistry(&common.Registry{})
-	r.AddCheck(true, checksapi.New("gh", "on", "", nil))
-	r.AddCheck(false, checksapi.New("gh", "off", "", nil))
-
-	if got := r.Checks(); len(got) != 1 || got[0].Name != "gh.on" {
-		t.Fatalf("checks = %+v, want gh.on alone", got)
-	}
-}
-
 func TestRegistry_returnsCopies(t *testing.T) {
-	r := NewRegistry(&common.Registry{})
-	r.AddCheck(true, checksapi.New("gh", "x", "", nil))
-	r.AddHook("gh", stubHook{})
+	r := NewRegistry(&common.Registry{}, nil)
+	r.checks = append(r.checks, checksapi.New("gh", "x", "", nil))
+	r.addHook("gh", stubHook{})
 	r.Checks()[0].Name = "changed"
 	r.Hooks()[0] = nil
 	if r.Checks()[0].Name != "gh.x" || r.Hooks()[0] == nil {

@@ -5,20 +5,17 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 var validName = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 
-// Validate registers the modules at their defaults and reports invalid,
-// repeated or reserved names, of disabled checks too, and hooks that target no
-// native event of agents.
-func Validate(agents *common.Registry, register func(modules.Registrar)) error {
-	cfg := &settingstest.Config{}
-	r := &recorder{Registry: modules.NewRegistry(agents)}
-	register(modules.NewRegistrar(cfg, r))
+// Validate builds the modules with everything switched on and reports invalid,
+// repeated or reserved names, and hooks that target no native event.
+func Validate(build func(settings.Config) *modules.Registry) error {
+	cfg := &allOn{}
+	r := build(cfg)
 
 	seen := make(map[string]bool, len(cfg.Asked))
 	for _, name := range cfg.Asked {
@@ -32,7 +29,7 @@ func Validate(agents *common.Registry, register func(modules.Registrar)) error {
 	}
 
 	checks := map[string]bool{}
-	for _, c := range r.checks {
+	for _, c := range r.Checks() {
 		module, key, _ := strings.Cut(c.Name, ".")
 		if !validName.MatchString(key) {
 			return fmt.Errorf("module %q: check name %q is invalid: use lowerCamelCase: ASCII letters and digits, starting with a lower-case letter", module, key)

@@ -23,7 +23,7 @@ type Module struct {
 
 // Register adds m to r as a module that is enabled by default, unless Off is
 // set, with its checks and hooks.
-func (m Module) Register(r modules.Registrar) {
+func (m Module) Register(r *modules.Registry) {
 	s, added := r.Module(m.Name, moduleSettings{Switch: settings.Switch{Enabled: !m.Off}})
 	for _, c := range m.Checks {
 		sw, ok := s.Checks[c.Name]

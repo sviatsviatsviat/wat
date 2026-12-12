@@ -1,5 +1,5 @@
 // Package settings is how a module reads its object of .wat.json: it passes
-// its default settings to modules.Registrar.Module, which has Config.BindSettings merge
+// its default settings to modules.Registry.Module, which has Config.BindSettings merge
 // the file over them with Decode.
 //
 // A settings struct has a json tag per key, a default…() func that returns

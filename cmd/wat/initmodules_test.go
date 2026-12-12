@@ -11,8 +11,8 @@ import (
 var compiledModuleNames = []string{"agentContext", "docs", "files", "decisions", "changelog", "ciPins", "exemptions", "dependencies"}
 
 func TestInitModules_valid(t *testing.T) {
-	if err := hooktest.Validate(initAgents(), registerModules); err != nil {
-		t.Fatalf("registerModules() is not a valid module list: %v", err)
+	if err := hooktest.Validate(initModules); err != nil {
+		t.Fatalf("initModules() is not a valid module list: %v", err)
 	}
 }
 

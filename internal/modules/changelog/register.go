@@ -9,7 +9,7 @@ import (
 
 // Register adds the module's check to r, with the settings .wat.json holds for
 // the module, enabled by default.
-func Register(r modules.Registrar) {
+func Register(r *modules.Registry) {
 	s, m := r.Module(moduleName, defaultSettings())
 	formatSummary := "CHANGELOG.md follows Keep a Changelog 1.1.0: [Unreleased] first, then releases newest first, each with an entry."
 	m.AddCheck(s.Format.Enabled, "format", formatSummary, func(ctx context.Context, repo *checksapi.Repo) error {
