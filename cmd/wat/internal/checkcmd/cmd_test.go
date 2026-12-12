@@ -1,4 +1,4 @@
-package checkrun
+package checkcmd
 
 import (
 	"bytes"
@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/exitstatus"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
@@ -14,6 +15,8 @@ import (
 )
 
 const (
+	exitOK = 0
+
 	alphaAll    = "alpha.*"
 	alphaFail   = "alpha.fail"
 	checkFail   = "fail"
@@ -56,12 +59,27 @@ func setup(t *testing.T, config string, mods []hooktest.Module) (Deps, *bytes.Bu
 	return deps, &out, &errOut
 }
 
-func TestRun(t *testing.T) {
+func exitCode(t *testing.T, err error) int {
+	t.Helper()
+	if err == nil {
+		return exitOK
+	}
+	var code exitstatus.Status
+	if !errors.As(err, &code) {
+		t.Fatalf("Run() = %v, want an exitstatus.Status", err)
+	}
+	return int(code)
+}
+
+func TestCmd_Run(t *testing.T) {
 	for _, tt := range runCases {
 		t.Run(tt.name, func(t *testing.T) {
 			deps, out, errOut := setup(t, tt.config, fixture())
 
-			code := Run(context.Background(), tt.args, deps)
+			cmd := New(deps)
+			cmd.Selectors = tt.args
+
+			code := exitCode(t, cmd.Run())
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, out, errOut)
@@ -212,7 +230,7 @@ var runCases = []runCase{
 	},
 }
 
-func TestRun_passesRootToChecks(t *testing.T) {
+func TestCmd_Run_passesRootToChecks(t *testing.T) {
 	var gotRoot string
 	mods := []hooktest.Module{{Name: moduleAlpha, Off: true, Checks: []hooktest.Check{{Name: "root", Run: func(_ context.Context, repo *checksapi.Repo) error {
 		gotRoot = repo.Root
@@ -221,7 +239,7 @@ func TestRun_passesRootToChecks(t *testing.T) {
 	deps, _, errOut := setup(t, enableAlpha, mods)
 	root := deps.Root
 
-	if code := Run(context.Background(), nil, deps); code != exitOK {
+	if code := exitCode(t, New(deps).Run()); code != exitOK {
 		t.Fatalf("exit = %d, stderr %q", code, errOut)
 	}
 	if gotRoot != root {
@@ -229,11 +247,11 @@ func TestRun_passesRootToChecks(t *testing.T) {
 	}
 }
 
-func TestRun_projectError(t *testing.T) {
+func TestCmd_Run_projectError(t *testing.T) {
 	var out, errOut bytes.Buffer
 	deps := Deps{ProjectErr: errors.New("permission denied"), Stdout: &out, Stderr: &errOut}
 
-	code := Run(context.Background(), nil, deps)
+	code := exitCode(t, New(deps).Run())
 	if code != exitError {
 		t.Fatalf("exit = %d, want %d", code, exitError)
 	}

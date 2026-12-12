@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/exitstatus"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 )
 
@@ -19,16 +20,16 @@ func (c installCmd) Run() error {
 	plan, err := installcfg.ParseAgentPlan(c.Agent)
 	if err != nil {
 		_, _ = fmt.Fprintf(c.stderr, "wat install: %v\n", err)
-		return exitStatus(exitUsage)
+		return exitstatus.Status(exitUsage)
 	}
 	if c.project.err != nil {
 		_, _ = fmt.Fprintf(c.stderr, "wat install: %v\n", c.project.err)
-		return exitStatus(exitRuntimeFailure)
+		return exitstatus.Status(exitRuntimeFailure)
 	}
 	cfg := installcfg.Config{Root: c.project.root, Hooks: c.project.hooks, Agents: plan, WatPath: c.WatPath}
 	if err := installcfg.Install(cfg, c.deps); err != nil {
 		_, _ = fmt.Fprintf(c.stderr, "wat install: %v\n", err)
-		return exitStatus(exitRuntimeFailure)
+		return exitstatus.Status(exitRuntimeFailure)
 	}
 	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/exitstatus"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
@@ -20,7 +21,7 @@ func (c initCmd) Run() error {
 	project := loadProject(".", c.build)
 	if project.err != nil {
 		_, _ = fmt.Fprintf(c.stderr, "wat init: %v\n", project.err)
-		return exitStatus(exitRuntimeFailure)
+		return exitstatus.Status(exitRuntimeFailure)
 	}
 	content, err := project.config.encode()
 	if err == nil {
@@ -28,7 +29,7 @@ func (c initCmd) Run() error {
 	}
 	if err != nil {
 		_, _ = fmt.Fprintf(c.stderr, "wat init: %v\n", err)
-		return exitStatus(exitRuntimeFailure)
+		return exitstatus.Status(exitRuntimeFailure)
 	}
 	return nil
 }

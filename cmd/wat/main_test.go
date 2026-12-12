@@ -2,10 +2,12 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
@@ -16,6 +18,9 @@ const (
 	cmdVersion  = "version"
 	unknownName = "nosuch"
 	unknownFlag = "unknown flag"
+
+	demoModuleName = "demo"
+	dirtyOff       = `{"demo": {"dirty": {"enabled": false}}}`
 )
 
 func TestRun_invalidUsage(t *testing.T) {
@@ -66,4 +71,78 @@ func TestOpenProject(t *testing.T) {
 	if !errors.Is(got.err, boom) || got.root != "" {
 		t.Fatalf("openProject = root %q, %v, want the getwd error", got.root, got.err)
 	}
+}
+
+// The check behavior is covered in the checkcmd package; these tests cover
+// what the command layer adds: flag parsing, help and the exit-code mapping.
+func TestRunCheck_exitCodes(t *testing.T) {
+	mods := []hooktest.Module{{Name: demoModuleName, Checks: []hooktest.Check{
+		{Name: "clean", Run: func(context.Context, *checksapi.Repo) error { return nil }},
+		{Name: "dirty", Run: func(_ context.Context, repo *checksapi.Repo) error {
+			repo.Fail("x.md:2", "broken")
+			return nil
+		}},
+	}}}
+
+	for _, tt := range runCheckExitCodesCases {
+		t.Run(tt.name, func(t *testing.T) {
+			root := hooktest.Project(t, tt.config)
+
+			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
+			commands := fixtureCLI(root, hooktest.Build(hooktest.Agents(), mods...), outBuf, errBuf)
+
+			code := run(append([]string{cmdCheck}, tt.args...), commands, outBuf, errBuf)
+
+			if code != tt.wantCode {
+				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, outBuf.String(), errBuf.String())
+			}
+			if outBuf.String() != tt.wantStdout {
+				t.Errorf("stdout = %q, want %q", outBuf.String(), tt.wantStdout)
+			}
+			if tt.wantStderr == "" && errBuf.Len() != 0 {
+				t.Errorf("stderr = %q, want empty", errBuf.String())
+			}
+			if !strings.Contains(errBuf.String(), tt.wantStderr) {
+				t.Errorf("stderr = %q, want it to contain %q", errBuf.String(), tt.wantStderr)
+			}
+		})
+	}
+}
+
+type runCheckExitCodesCase struct {
+	name       string
+	config     string
+	args       []string
+	wantCode   int
+	wantStdout string
+	wantStderr string
+}
+
+var runCheckExitCodesCases = []runCheckExitCodesCase{
+	{name: "clean", config: dirtyOff, wantCode: exitOK},
+	{
+		name:       "findings",
+		config:     `{"demo": {"clean": {"enabled": false}}}`,
+		wantCode:   exitUsage,
+		wantStdout: "demo.dirty: x.md:2: broken\n",
+	},
+	{
+		name:       "invalid usage",
+		config:     dirtyOff,
+		args:       []string{"demo.nope"},
+		wantCode:   exitUsage,
+		wantStderr: `no enabled check matches "demo.nope"`,
+	},
+	{
+		name:       "invalid configuration",
+		config:     unknownModuleFile,
+		wantCode:   exitRuntimeFailure,
+		wantStderr: unknownModuleProblem,
+	},
+	{
+		name:       unknownFlag,
+		args:       []string{"-x"},
+		wantCode:   exitUsage,
+		wantStderr: "wat: error: unknown flag -x",
+	},
 }

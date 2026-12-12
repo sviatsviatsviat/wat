@@ -7,8 +7,9 @@ import (
 	"os"
 
 	"github.com/alecthomas/kong"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/exitstatus"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
@@ -39,12 +40,12 @@ Exit codes:
 	4  at least one wat doctor check failed`
 
 type cli struct {
-	Init    initCmd    `cmd:"" help:"create or update .wat.json with every module's effective settings"`
-	Install installCmd `cmd:"" help:"install the enabled modules' hooks into agent configs"`
-	Hook    hookCmd    `cmd:"" help:"run the enabled modules' hooks for one agent event"`
-	Check   checkCmd   `cmd:"" help:"run the checks enabled in .wat.json"`
-	Doctor  doctorCmd  `cmd:"" help:"verify the .wat.json project and the installed hook entries"`
-	Version versionCmd `cmd:"" help:"print the wat module / CLI version"`
+	Init    initCmd      `cmd:"" help:"create or update .wat.json with every module's effective settings"`
+	Install installCmd   `cmd:"" help:"install the enabled modules' hooks into agent configs"`
+	Hook    hookCmd      `cmd:"" help:"run the enabled modules' hooks for one agent event"`
+	Check   checkcmd.Cmd `cmd:"" help:"run the checks enabled in .wat.json"`
+	Doctor  doctorCmd    `cmd:"" help:"verify the .wat.json project and the installed hook entries"`
+	Version versionCmd   `cmd:"" help:"print the wat module / CLI version"`
 }
 
 func run(args []string, commands *cli, stdout, stderr io.Writer) int {
@@ -60,7 +61,7 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	err = parsed.Run()
-	var code exitStatus
+	var code exitstatus.Status
 	switch {
 	case errors.As(err, &code):
 		return int(code)
@@ -83,13 +84,13 @@ func newCLI(found loaded, build func(settings.Config) *modules.Registry, stdout,
 			Stdout:     stdout,
 			Stderr:     stderr,
 		}},
-		Check: checkCmd{deps: checkrun.Deps{
+		Check: checkcmd.New(checkcmd.Deps{
 			Root:       found.root,
 			Checks:     found.checks,
 			ProjectErr: found.err,
 			Stdout:     stdout,
 			Stderr:     stderr,
-		}},
+		}),
 		Doctor:  doctorCmd{deps: doctor.DefaultDeps(), project: found, stdout: stdout},
 		Version: versionCmd{stdout: stdout, stderr: stderr},
 	}
