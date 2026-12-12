@@ -11,8 +11,7 @@ type checkCmd struct {
 	Selectors []string `arg:"" optional:"" name:"module.check | module.*" help:"what to run; every enabled check when absent"`
 }
 
-func (c checkCmd) Run(project loaded) error {
-	c.deps.Root, c.deps.Checks, c.deps.ProjectErr = project.root, project.checks, project.err
+func (c checkCmd) Run() error {
 	return status(checkrun.Run(context.Background(), c.Selectors, c.deps))
 }
 

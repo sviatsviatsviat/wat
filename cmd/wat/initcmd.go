@@ -4,14 +4,18 @@ import (
 	"fmt"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 type initCmd struct {
-	deps initproj.Deps
-	Path string `arg:"" optional:"" default:"." help:"directory that gets .wat.json"`
+	deps  initproj.Deps
+	build func(settings.Config) *modules.Registry
+	Path  string `arg:"" optional:"" default:"." help:"directory that gets .wat.json"`
 }
 
-func (c initCmd) Run(project loaded) error {
+func (c initCmd) Run() error {
+	project := loadProject(c.Path, c.build)
 	if project.err != nil {
 		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", project.err)
 		return exitStatus(exitRuntimeFailure)

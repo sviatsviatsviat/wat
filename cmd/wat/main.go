@@ -11,10 +11,13 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 func main() {
-	os.Exit(run(os.Args[1:], newCLI(loader{location: project.DefaultDeps(), build: initModules})))
+	found := discover(project.DefaultDeps(), initModules)
+	os.Exit(run(os.Args[1:], newCLI(found, initModules)))
 }
 
 const rootDescription = `wat — repository checks and agent hooks for Claude Code, GitHub Copilot and Cursor.
@@ -34,8 +37,6 @@ Exit codes:
 	4  at least one wat doctor check failed`
 
 type cli struct {
-	load loader
-
 	Init    initCmd    `cmd:"" help:"create or update .wat.json with every module's effective settings"`
 	Install installCmd `cmd:"" help:"install the enabled modules' hooks into agent configs"`
 	Hook    hookCmd    `cmd:"" help:"run the enabled modules' hooks for one agent event"`
@@ -56,10 +57,7 @@ func run(args []string, commands *cli) int {
 		parser.Errorf("%v", err)
 		return exitUsage
 	}
-	err = parsed.BindSingletonProvider(commands.load.forCommand)
-	if err == nil {
-		err = parsed.Run()
-	}
+	err = parsed.Run()
 	var code exitStatus
 	switch {
 	case errors.As(err, &code):
@@ -71,20 +69,33 @@ func run(args []string, commands *cli) int {
 	return exitOK
 }
 
-func newCLI(load loader) *cli {
+func newCLI(found loaded, build func(settings.Config) *modules.Registry) *cli {
 	return &cli{
-		load:    load,
-		Init:    initCmd{deps: initproj.DefaultDeps()},
-		Install: installCmd{deps: installcfg.DefaultDeps()},
+		Init:    initCmd{deps: initproj.DefaultDeps(), build: build},
+		Install: installCmd{deps: installcfg.DefaultDeps(), project: found},
 		Hook: hookCmd{deps: hookcmd.Deps{
-			Stdin:  os.Stdin,
-			Stdout: stdout,
-			Stderr: stderr,
+			Root:       found.root,
+			Hooks:      found.hooks,
+			ProjectErr: found.err,
+			Stdin:      os.Stdin,
+			Stdout:     stdout,
+			Stderr:     stderr,
 		}},
 		Check: checkCmd{deps: checkrun.Deps{
-			Stdout: stdout,
-			Stderr: stderr,
+			Root:       found.root,
+			Checks:     found.checks,
+			ProjectErr: found.err,
+			Stdout:     stdout,
+			Stderr:     stderr,
 		}},
-		Doctor: doctorCmd{deps: doctor.DefaultDeps()},
+		Doctor: doctorCmd{deps: doctor.DefaultDeps(), project: found},
 	}
+}
+
+func discover(location project.Deps, build func(settings.Config) *modules.Registry) loaded {
+	root, err := project.ResolveRoot(location)
+	if err != nil {
+		return loaded{err: err}
+	}
+	return loadProject(root, build)
 }
