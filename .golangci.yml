@@ -31,6 +31,7 @@ linters:
     - misspell
     - classfile
     - noconcat
+    - godoclint
   settings:
     custom:
       classfile:
@@ -39,6 +40,12 @@ linters:
       noconcat:
         type: module
         description: a string is formatted, built with strings.Builder or written as a raw literal, not concatenated
+    # Only the package-overview rule: the other godoclint rules would add
+    # style checks on top of the comment rules above.
+    godoclint:
+      default: none
+      enable:
+        - single-pkg-doc
     gosec:
       severity: medium
       confidence: medium
