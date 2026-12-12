@@ -18,13 +18,13 @@ type hookCmd struct {
 
 func (c hookCmd) Run() error {
 	if err := dialect.Validate(c.Agent); err != nil {
-		_, _ = fmt.Fprintf(stderr, "wat hook: %v\n", err)
+		_, _ = fmt.Fprintf(c.deps.Stderr, "wat hook: %v\n", err)
 		return exitStatus(exitUsage)
 	}
 	agent := dialect.Parse(c.Agent)
 	event := strings.TrimSpace(c.Event)
 	if agent == "" || event == "" {
-		_, _ = fmt.Fprintln(stderr, "wat hook: --agent and --event are required")
+		_, _ = fmt.Fprintln(c.deps.Stderr, "wat hook: --agent and --event are required")
 		return exitStatus(exitUsage)
 	}
 	return status(hookcmd.Run(context.Background(), hookcmd.Config{

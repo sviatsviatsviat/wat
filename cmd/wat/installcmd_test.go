@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -420,12 +422,12 @@ func writeWatConfig(t *testing.T, project, content string) {
 }
 
 func installTestDeps(dir string, mods ...hooktest.Module) *cli {
-	return fixtureCLI(dir, hooktest.Build(hooktest.Agents(), mods...))
+	return fixtureCLI(dir, hooktest.Build(hooktest.Agents(), mods...), io.Discard, io.Discard)
 }
 
-func fixtureCLI(dir string, build func(settings.Config) *modules.Registry) *cli {
+func fixtureCLI(dir string, build func(settings.Config) *modules.Registry, out, errOut io.Writer) *cli {
 	getwd := func() (string, error) { return dir, nil }
-	return newCLI(openProject(getwd, build), build)
+	return newCLI(openProject(getwd, build), build, out, errOut)
 }
 
 func installWithFixture(cfg installcfg.Config, commands *cli) error {
@@ -489,8 +491,8 @@ func parseHandler[T any](t *testing.T, raw json.RawMessage) T {
 	return parsed
 }
 
-func testInstallCLI(project string) *cli {
-	return installTestDeps(project, installTestModules()...)
+func testInstallCLI(project string, out, errOut io.Writer) *cli {
+	return fixtureCLI(project, hooktest.Build(hooktest.Agents(), installTestModules()...), out, errOut)
 }
 
 func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
@@ -561,10 +563,10 @@ func TestRunInstall_exitCodes(t *testing.T) {
 	t.Run("writes wat hook commands", func(t *testing.T) {
 		project := t.TempDir()
 		writeWatProjectFixture(t, project)
-		_, errBuf := captureStreams(t)
+		outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 		watAbs := filepath.Join(project, "bin", watBinary)
 
-		code := run([]string{cmdInstall, flagAgent, agentClaude, "--wat-path", watAbs}, testInstallCLI(project))
+		code := run([]string{cmdInstall, flagAgent, agentClaude, "--wat-path", watAbs}, testInstallCLI(project, outBuf, errBuf), outBuf, errBuf)
 
 		if code != exitOK {
 			t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
@@ -579,8 +581,8 @@ func TestRunInstall_exitCodes(t *testing.T) {
 	})
 
 	t.Run("unknown agent", func(t *testing.T) {
-		_, errBuf := captureStreams(t)
-		if code := run([]string{cmdInstall, flagAgent, unknownName}, &cli{}); code != exitUsage {
+		outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
+		if code := run([]string{cmdInstall, flagAgent, unknownName}, &cli{Install: installCmd{stderr: errBuf}}, outBuf, errBuf); code != exitUsage {
 			t.Fatalf("exit = %d, want %d", code, exitUsage)
 		}
 		if !strings.Contains(errBuf.String(), "unknown agent") {
@@ -590,9 +592,9 @@ func TestRunInstall_exitCodes(t *testing.T) {
 
 	t.Run("without .wat.json", func(t *testing.T) {
 		project := t.TempDir()
-		_, errBuf := captureStreams(t)
+		outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 		watAbs := filepath.Join(project, "bin", watBinary)
-		if code := run([]string{cmdInstall, "--wat-path", watAbs}, testInstallCLI(project)); code != exitOK {
+		if code := run([]string{cmdInstall, "--wat-path", watAbs}, testInstallCLI(project, outBuf, errBuf), outBuf, errBuf); code != exitOK {
 			t.Fatalf("exit = %d, stderr = %q", code, errBuf.String())
 		}
 		if _, err := os.Stat(filepath.Join(project, ".claude", "settings.json")); err != nil {

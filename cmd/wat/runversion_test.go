@@ -6,18 +6,16 @@ import (
 	"testing"
 )
 
-func TestRunVersion_printsModuleVersion(t *testing.T) {
-	prevStdout, prevStderr := stdout, stderr
-	prevVersionFn := watModuleVersionFn
-	var outBuf, errBuf bytes.Buffer
-	stdout, stderr = &outBuf, &errBuf
-	watModuleVersionFn = func() string { return "v0.1.1-alpha" }
-	t.Cleanup(func() {
-		stdout, stderr = prevStdout, prevStderr
-		watModuleVersionFn = prevVersionFn
-	})
+func runVersionWith(version string, out, errOut *bytes.Buffer) int {
+	commands := &cli{Version: versionCmd{resolve: func() string { return version }, stdout: out, stderr: errOut}}
+	return run([]string{cmdVersion}, commands, out, errOut)
+}
 
-	code := run([]string{cmdVersion}, &cli{})
+func TestRunVersion_printsModuleVersion(t *testing.T) {
+	var outBuf, errBuf bytes.Buffer
+
+	code := runVersionWith("v0.1.1-alpha", &outBuf, &errBuf)
+
 	if code != exitOK {
 		t.Fatalf("exit = %d, want %d", code, exitOK)
 	}
@@ -30,17 +28,10 @@ func TestRunVersion_printsModuleVersion(t *testing.T) {
 }
 
 func TestRunVersion_missingBuildInfo(t *testing.T) {
-	prevStdout, prevStderr := stdout, stderr
-	prevVersionFn := watModuleVersionFn
 	var outBuf, errBuf bytes.Buffer
-	stdout, stderr = &outBuf, &errBuf
-	watModuleVersionFn = func() string { return "" }
-	t.Cleanup(func() {
-		stdout, stderr = prevStdout, prevStderr
-		watModuleVersionFn = prevVersionFn
-	})
 
-	code := run([]string{cmdVersion}, &cli{})
+	code := runVersionWith("", &outBuf, &errBuf)
+
 	if code != exitRuntimeFailure {
 		t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 	}

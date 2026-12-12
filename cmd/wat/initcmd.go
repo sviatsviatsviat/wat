@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	"github.com/sviatsviatsviat/wat/internal/modules"
@@ -9,22 +10,24 @@ import (
 )
 
 type initCmd struct {
-	deps  initproj.Deps
-	build func(settings.Config) *modules.Registry
+	deps   initproj.Deps
+	build  func(settings.Config) *modules.Registry
+	stdout io.Writer
+	stderr io.Writer
 }
 
 func (c initCmd) Run() error {
 	project := loadProject(".", c.build)
 	if project.err != nil {
-		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", project.err)
+		_, _ = fmt.Fprintf(c.stderr, "wat init: %v\n", project.err)
 		return exitStatus(exitRuntimeFailure)
 	}
 	content, err := project.config.encode()
 	if err == nil {
-		err = initproj.Init(content, c.deps, stdout)
+		err = initproj.Init(content, c.deps, c.stdout)
 	}
 	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "wat init: %v\n", err)
+		_, _ = fmt.Fprintf(c.stderr, "wat init: %v\n", err)
 		return exitStatus(exitRuntimeFailure)
 	}
 	return nil

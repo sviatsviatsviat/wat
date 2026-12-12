@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"strings"
 	"testing"
@@ -33,8 +34,8 @@ func TestRun_invalidUsage(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			out, errOut := captureStreams(t)
-			if code := run(tt.args, &cli{}); code != exitUsage {
+			out, errOut := &bytes.Buffer{}, &bytes.Buffer{}
+			if code := run(tt.args, &cli{}, out, errOut); code != exitUsage {
 				t.Fatalf("exit = %d, want %d", code, exitUsage)
 			}
 			if !strings.Contains(errOut.String(), tt.want) {

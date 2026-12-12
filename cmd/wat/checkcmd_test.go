@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"strings"
 	"testing"
@@ -30,10 +31,10 @@ func TestRunCheck_exitCodes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			root := hooktest.Project(t, tt.config)
 
-			outBuf, errBuf := captureStreams(t)
-			commands := fixtureCLI(root, hooktest.Build(hooktest.Agents(), mods...))
+			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
+			commands := fixtureCLI(root, hooktest.Build(hooktest.Agents(), mods...), outBuf, errBuf)
 
-			code := run(append([]string{cmdCheck}, tt.args...), commands)
+			code := run(append([]string{cmdCheck}, tt.args...), commands, outBuf, errBuf)
 
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, outBuf.String(), errBuf.String())
