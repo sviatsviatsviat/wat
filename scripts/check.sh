@@ -62,6 +62,12 @@ check_cohesion() {
     go -C tools/lint run ./cmd/cohesion "${limits[@]}" .
 }
 
+# warn_commentchurn prints the comments that changed since origin/main where
+# the code did not. The warnings do not fail the check; an unknown base does.
+warn_commentchurn() {
+    go -C tools/lint run ./cmd/commentchurn ../..
+}
+
 CDPATH='' cd -- "$(dirname -- "$0")/.."
 run_quietly go mod tidy -diff
 run_quietly go -C tools/lint mod tidy -diff
@@ -79,3 +85,5 @@ run_quietly check_cohesion
 run_quietly pnpm dlx jscpd@5.4.3 --config .jscpd.json .
 run_quietly ./scripts/build.sh
 run_quietly ./wat check
+# Not run_quietly, which would discard the warnings.
+warn_commentchurn
