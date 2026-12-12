@@ -48,8 +48,8 @@ func TestGlob(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%s %s", tt.pattern, tt.name), func(t *testing.T) {
-			if got := GlobValid(tt.pattern); got != tt.valid {
-				t.Errorf("GlobValid(%q) = %v, want %v", tt.pattern, got, tt.valid)
+			if got := globValid(tt.pattern); got != tt.valid {
+				t.Errorf("globValid(%q) = %v, want %v", tt.pattern, got, tt.valid)
 			}
 			if got := GlobMatch(tt.pattern, tt.name); got != tt.match {
 				t.Errorf("GlobMatch(%q, %q) = %v, want %v", tt.pattern, tt.name, got, tt.match)

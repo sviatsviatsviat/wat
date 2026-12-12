@@ -5,15 +5,13 @@ import (
 	portablepretool "github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 )
 
-// MapPreToolUse returns the portable event for the native PreToolUse event e, never nil.
-func MapPreToolUse(e pretooluse.Event) *portablepretool.Event {
+func mapPreToolUse(e pretooluse.Event) *portablepretool.Event {
 	return &portablepretool.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     toolCall(e.NativeToolName(), e.Input()),
 	}
 }
 
-// PreToolUseOutput maps a portable PreTool result to the native PreToolUse output.
-func PreToolUseOutput(r *portablepretool.Result) (*pretooluse.Output, error) {
+func preToolUseOutput(r *portablepretool.Result) (*pretooluse.Output, error) {
 	return pretooluse.Ask(r.Reason), nil
 }

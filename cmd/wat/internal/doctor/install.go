@@ -18,13 +18,13 @@ const (
 	groupInstall = "install"
 )
 
-// Install verifies wat on PATH and the installed hook entries. Missing ones
-// are warnings: hooks will not run, but the project is not broken.
-func Install(deps Deps, ctx Context) []Result {
+func install(deps Deps, ctx Context) []Result {
+	// Missing entries are warnings: hooks will not run, but the project is not
+	// broken.
 	if ctx.ConfigErr != nil {
 		return []Result{{
 			Group:   groupInstall,
-			Status:  Fail,
+			Status:  fail,
 			Message: fmt.Sprintf("cannot verify install without a valid %s", project.FileName),
 			Fix:     fmt.Sprintf("fix %s and re-run wat doctor", project.FileName),
 		}}
@@ -45,7 +45,7 @@ func Install(deps Deps, ctx Context) []Result {
 			if len(expected) > 0 {
 				results = append(results, Result{
 					Group:   groupInstall,
-					Status:  Warn,
+					Status:  warn,
 					Message: fmt.Sprintf("%s: hook config file missing", cfg.Agent),
 					Fix:     fmt.Sprintf("run wat install --agent %s", cfg.Agent),
 				})
@@ -59,7 +59,7 @@ func Install(deps Deps, ctx Context) []Result {
 	if len(events) == 0 && FailCount(results) == 0 {
 		results = append(results, Result{
 			Group:   groupInstall,
-			Status:  Pass,
+			Status:  pass,
 			Message: "no enabled hook; no install entries required",
 		})
 	}
@@ -72,7 +72,7 @@ func checkWatOnPath(deps Deps) (string, []Result) {
 	if err != nil {
 		return "wat", []Result{{
 			Group:   groupInstall,
-			Status:  Warn,
+			Status:  warn,
 			Message: "wat not found on PATH",
 			Fix:     "install wat and ensure it is on PATH (or use wat install --wat-path)",
 		}}
@@ -82,7 +82,7 @@ func checkWatOnPath(deps Deps) (string, []Result) {
 	}
 	return watAbs, []Result{{
 		Group:   groupInstall,
-		Status:  Pass,
+		Status:  pass,
 		Message: "wat on PATH at " + watAbs,
 	}}
 }
@@ -97,7 +97,7 @@ func statConfigs(deps Deps, configs []paths.AgentConfig) (map[string]os.FileInfo
 		} else if !errors.Is(err, os.ErrNotExist) {
 			results = append(results, Result{
 				Group:   groupInstall,
-				Status:  Fail,
+				Status:  fail,
 				Message: fmt.Sprintf("stat %s failed", cfg.Path),
 				Fix:     "fix permissions or re-run wat install",
 			})
@@ -117,7 +117,7 @@ func disableAllHooks(deps Deps, path string) []Result {
 	if settings.DisableAllHooks {
 		return []Result{{
 			Group:   groupInstall,
-			Status:  Warn,
+			Status:  warn,
 			Message: "claude disableAllHooks is true",
 			Fix:     "set disableAllHooks to false in .claude/settings.json",
 		}}

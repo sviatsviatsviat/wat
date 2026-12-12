@@ -14,7 +14,7 @@ const (
 )
 
 func TestMapAgentStop_StopHookActive(t *testing.T) {
-	ev := MapAgentStop(agentstop.Event{
+	ev := mapAgentStop(agentstop.Event{
 		StopReason:     endTurnReason,
 		StopHookActive: true,
 	})
@@ -32,7 +32,7 @@ func TestMapAgentStopAsSubagent_StopHookActive(t *testing.T) {
 		StopHookActive: true,
 	}
 	hook.AgentName = taskAgent
-	ev := MapAgentStopAsSubagent(hook)
+	ev := mapAgentStopAsSubagent(hook)
 	if ev.Turn == nil || !ev.Turn.StopHookActive || ev.Turn.Status != endTurnReason {
 		t.Fatalf("Turn=%+v", ev.Turn)
 	}
@@ -46,10 +46,10 @@ func TestMapAgentStop_routesBySubagentScope(t *testing.T) {
 	scoped := agentstop.Event{StopReason: endTurnReason}
 	scoped.AgentName = taskAgent
 
-	if MapAgentStop(main) == nil || MapAgentStopAsSubagent(main) != nil {
+	if mapAgentStop(main) == nil || mapAgentStopAsSubagent(main) != nil {
 		t.Fatal("a main-agent Stop must map only as Stop")
 	}
-	if MapAgentStop(scoped) != nil || MapAgentStopAsSubagent(scoped) == nil {
+	if mapAgentStop(scoped) != nil || mapAgentStopAsSubagent(scoped) == nil {
 		t.Fatal("a subagent-scoped Stop must map only as SubagentStop")
 	}
 }
@@ -60,7 +60,7 @@ func TestMapSubagentStop_LastAssistantMessage(t *testing.T) {
 		LastAssistantMessage: finalSubagentResponse,
 	}
 	hook.AgentName = taskAgent
-	ev := MapSubagentStop(hook)
+	ev := mapSubagentStop(hook)
 	if ev.Turn == nil || ev.Turn.Status != endTurnReason || ev.Turn.LastAssistantMessage != finalSubagentResponse {
 		t.Fatalf("Turn=%+v", ev.Turn)
 	}

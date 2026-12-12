@@ -13,7 +13,7 @@ const (
 
 func TestTakeLastString(t *testing.T) {
 	got, w := TakeLastString("field", "a", "b")
-	if got != "b" || w != OverwriteWarning("field") {
+	if got != "b" || w != overwriteWarning("field") {
 		t.Fatalf("got=%q warn=%q", got, w)
 	}
 	got, w = TakeLastString("field", "a", "")
@@ -114,13 +114,13 @@ func TestPermissionRankString(t *testing.T) {
 }
 
 func TestJoinContextStrings(t *testing.T) {
-	if got := JoinContextStrings("a", "b"); got != "a\n\nb" {
+	if got := joinContextStrings("a", "b"); got != "a\n\nb" {
 		t.Fatalf("got %q", got)
 	}
-	if got := JoinContextStrings("", "b"); got != "b" {
+	if got := joinContextStrings("", "b"); got != "b" {
 		t.Fatalf("empty existing: %q", got)
 	}
-	if got := JoinContextStrings("a", ""); got != "a" {
+	if got := joinContextStrings("a", ""); got != "a" {
 		t.Fatalf("empty add: %q", got)
 	}
 }

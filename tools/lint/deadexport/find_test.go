@@ -138,6 +138,28 @@ func Run() { _ = cli{} }
 		want: []string{"field Skip", "method Other"},
 	},
 	{
+		name: "funcs, constants and variables that only their package uses",
+		files: map[string]string{libFile: `package lib
+
+const Own = 1
+
+var Shared = Own
+
+func Helper() int { return Shared }
+
+type T struct{ Field int }
+
+func (T) Method() {}
+
+func Run() {
+	t := T{Field: Helper()}
+	t.Method()
+	_ = t.Field
+}
+`},
+		want: []string{"const Own", "func Helper", "var Shared"},
+	},
+	{
 		name: "test support and unimported packages",
 		files: map[string]string{
 			libFile:                "package lib\n\nfunc Run() {}\n\nfunc ForTests() {}\n",

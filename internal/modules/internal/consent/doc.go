@@ -13,7 +13,8 @@
 // the agent to list the findings for the user, and remembers what it reported
 // in a file of the working tree's git directory.
 //
-// GlobValid and GlobMatch read the path globs every guard's settings use.
+// GlobCheck validates and GlobMatch matches the path globs of every guard's
+// settings.
 //
 // Git, the file system and the state file are injected (Repo, ReadFunc), so a
 // guard's tests need no git process.

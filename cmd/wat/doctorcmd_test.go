@@ -22,7 +22,7 @@ const (
 	watBinary   = "wat"
 )
 
-var doctorTestModules = hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), hooktest.StopModule())
+var doctorTestModules = hooktest.Build(hooktest.Agents(claudeportable.Register, copilotportable.Register, cursorportable.Register), hooktest.StopModule())
 
 func TestRunDoctor_missingWatProject(t *testing.T) {
 	dir := t.TempDir()

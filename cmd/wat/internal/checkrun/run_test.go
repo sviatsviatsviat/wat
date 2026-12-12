@@ -103,25 +103,25 @@ var runCases = []runCase{
 	{
 		name:     "no modules enabled",
 		config:   "",
-		wantCode: ExitOK,
+		wantCode: exitOK,
 	},
 	{
 		name:     "passing checks only",
 		config:   enableGamma,
-		wantCode: ExitOK,
+		wantCode: exitOK,
 		wantRan:  []string{checkPass},
 	},
 	{
 		name:     "findings exit 1 and print module.check: where: message",
 		config:   `{"beta": {"enabled": true}}`,
-		wantCode: ExitFindings,
+		wantCode: exitFindings,
 		wantOut:  "beta.fail: a.md:1: bad\nbeta.fail: worse\n",
 		wantRan:  []string{checkPass, checkFail},
 	},
 	{
 		name:     "a check error exits 3, keeps its findings and does not stop later checks",
 		config:   `{"alpha": {"enabled": true}, "beta": {"enabled": true, "pass": {"enabled": false}}}`,
-		wantCode: ExitError,
+		wantCode: exitError,
 		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\nalpha.error: partial: seen before the error\nbeta.fail: a.md:1: bad\nbeta.fail: worse\n",
 		wantErr:  []string{"alpha.error: could not check: disk on fire"},
 		wantRan:  []string{checkPass, checkFail, "error", checkFail},
@@ -129,21 +129,21 @@ var runCases = []runCase{
 	{
 		name:     "disabled checks do not run",
 		config:   alphaPassOnly,
-		wantCode: ExitOK,
+		wantCode: exitOK,
 		wantRan:  []string{checkPass},
 	},
 	{
 		name:     "module.* runs that module's enabled checks",
 		config:   `{"alpha": {"enabled": true, "fail": {"enabled": false}, "error": {"enabled": false}}, "gamma": {"enabled": true}}`,
 		args:     []string{gammaAll},
-		wantCode: ExitOK,
+		wantCode: exitOK,
 		wantRan:  []string{checkPass},
 	},
 	{
 		name:     "check argument runs one check",
 		config:   enableAlpha,
 		args:     []string{alphaFail},
-		wantCode: ExitFindings,
+		wantCode: exitFindings,
 		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\n",
 		wantRan:  []string{checkFail},
 	},
@@ -151,7 +151,7 @@ var runCases = []runCase{
 		name:     "argument order does not change run order and duplicates run once",
 		config:   `{"alpha": {"enabled": true}, "gamma": {"enabled": true}}`,
 		args:     []string{gammaAll, alphaFail, alphaPass, alphaPass, "gamma.pass"},
-		wantCode: ExitFindings,
+		wantCode: exitFindings,
 		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\n",
 		wantRan:  []string{checkPass, checkFail, checkPass},
 	},
@@ -159,76 +159,76 @@ var runCases = []runCase{
 		name:     "unknown module",
 		config:   "",
 		args:     []string{"nope.*"},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "nope.*"`},
 	},
 	{
 		name:     "module name alone",
 		config:   enableAlpha,
 		args:     []string{moduleAlpha},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "alpha"`},
 	},
 	{
 		name:     "disabled module matches nothing",
 		config:   "",
 		args:     []string{alphaAll},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.*"`},
 	},
 	{
 		name:     "enabled module without checks",
 		config:   `{"hooksOnly": {"enabled": true}}`,
 		args:     []string{"hooksOnly.*"},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "hooksOnly.*"`},
 	},
 	{
 		name:     "enabled module whose checks are all off matches nothing",
 		config:   `{"alpha": {"enabled": true, "pass": {"enabled": false}, "fail": {"enabled": false}, "error": {"enabled": false}}}`,
 		args:     []string{alphaAll},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.*"`},
 	},
 	{
 		name:     "unknown check",
 		config:   enableAlpha,
 		args:     []string{"alpha.nope"},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.nope"`},
 	},
 	{
 		name:     "disabled check",
 		config:   alphaPassOnly,
 		args:     []string{alphaFail},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.fail"`},
 	},
 	{
 		name:     "a bad argument runs nothing",
 		config:   enableAlpha,
 		args:     []string{alphaPass, "nope.*"},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "nope.*"`},
 	},
 	{
 		name:     "a wildcard stands only for a whole check name",
 		config:   enableAlpha,
 		args:     []string{"alpha.f*"},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.f*"`},
 	},
 	{
 		name:     "a bare wildcard",
 		config:   enableAlpha,
 		args:     []string{"*"},
-		wantCode: ExitUsage,
+		wantCode: exitUsage,
 		wantErr:  []string{`no enabled check matches "*"`},
 	},
 	{
 		name:     "configuration naming an unknown module",
 		config:   `{"nope": {}}`,
-		wantCode: ExitError,
+		wantCode: exitError,
 		wantErr:  []string{"wat check:", `no module named "nope"`},
 	},
 }
@@ -242,7 +242,7 @@ func TestRun_passesRootToChecks(t *testing.T) {
 	deps, _, errOut := setup(t, enableAlpha, mods)
 	root := deps.Root
 
-	if code := Run(context.Background(), nil, deps); code != ExitOK {
+	if code := Run(context.Background(), nil, deps); code != exitOK {
 		t.Fatalf("exit = %d, stderr %q", code, errOut)
 	}
 	if gotRoot != root {
@@ -255,8 +255,8 @@ func TestRun_noProject(t *testing.T) {
 	deps := Deps{ProjectErr: errors.New("missing .wat.json"), Stdout: &out, Stderr: &errOut}
 
 	code := Run(context.Background(), nil, deps)
-	if code != ExitError {
-		t.Fatalf("exit = %d, want %d", code, ExitError)
+	if code != exitError {
+		t.Fatalf("exit = %d, want %d", code, exitError)
 	}
 	if out.Len() != 0 || !strings.Contains(errOut.String(), ".wat.json") {
 		t.Fatalf("stdout %q, stderr %q", out.String(), errOut.String())

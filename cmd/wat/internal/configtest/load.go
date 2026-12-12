@@ -1,4 +1,5 @@
-// Package configtest builds test modules with the settings of a temporary project.
+// Package configtest builds, for tests, modules with the settings of a temporary
+// project and the hook commands that wat install writes.
 package configtest
 
 import (

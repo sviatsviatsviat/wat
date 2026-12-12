@@ -1,18 +1,14 @@
 package pretooluse
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/runtime"
 )
 
 func TestEncode_PreToolAsk(t *testing.T) {
-	hooktest.AssertEncoded(t, Ask("sure?"), `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"sure?"}}`, event.SuccessExit)
-	hooktest.AssertEncoded(t, Ask(""), `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask"}}`, event.SuccessExit)
+	hooktest.AssertEncoded(t, Ask("sure?"), `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"sure?"}}`, 0)
+	hooktest.AssertEncoded(t, Ask(""), `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask"}}`, 0)
 }
 
 const preToolUsePayload = `{
@@ -39,7 +35,7 @@ func TestDecode_PreToolUse(t *testing.T) {
 
 func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 	raw := []byte(`{"session_id":"s1","hook_event_name":"PreToolUse","cwd":"/w","tool_name":123}`)
-	hooktest.AssertDecodeError(t, Event{}.Target(), raw, runtime.ErrDecodePayload)
+	hooktest.AssertDecodeError(t, Event{}.Target(), raw)
 }
 
 func TestMerge_PreToolUse_reasonsJoin(t *testing.T) {
@@ -47,11 +43,5 @@ func TestMerge_PreToolUse_reasonsJoin(t *testing.T) {
 }
 
 func TestTargetDecode_missingToolNameIsAnError(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"PreToolUse","session_id":"s1"}`))
-	if err == nil {
-		t.Fatalf("Decode = %#v, want an error for a payload without tool_name", ev)
-	}
-	if !errors.Is(err, runtime.ErrDecodePayload) {
-		t.Fatalf("err = %v, want ErrDecodePayload", err)
-	}
+	hooktest.AssertDecodeError(t, Event{}.Target(), []byte(`{"hook_event_name":"PreToolUse","session_id":"s1"}`))
 }

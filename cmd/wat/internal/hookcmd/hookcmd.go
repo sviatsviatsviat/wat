@@ -10,10 +10,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// ExitError is Run's code for a configuration, hook, decode, merge or encode
-// failure, which Claude Code and Cursor treat as fail-open. Config.FailClosed
-// replaces it.
-const ExitError = 1
+const exitError = 1
 
 // Config holds the options of Run.
 type Config struct {
@@ -47,10 +44,10 @@ type Deps struct {
 }
 
 // Run executes wat hook for cfg.Agent's cfg.Event and returns the exit code: 0
-// with a warning when no hook is enabled, ExitError or the fail-closed code on
-// failure.
+// with a warning when no hook is enabled, 1 or the fail-closed code on failure.
 func Run(ctx context.Context, cfg Config, deps Deps) int {
-	fail := ExitError
+	// Claude Code and Cursor treat exit 1 as fail-open.
+	fail := exitError
 	if cfg.FailClosed {
 		fail = dialect.FailClosedExit(cfg.Agent)
 	}
@@ -61,7 +58,7 @@ func Run(ctx context.Context, cfg Config, deps Deps) int {
 	code := dispatch.Run(ctx,
 		dispatch.Request{Root: deps.Root, Hooks: deps.Hooks, Agent: cfg.Agent, Event: cfg.Event},
 		dispatch.Streams{In: deps.Stdin, Out: deps.Stdout, Err: deps.Stderr})
-	if code == ExitError {
+	if code == exitError {
 		return fail
 	}
 	return code

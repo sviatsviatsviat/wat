@@ -13,7 +13,7 @@ func agentInstall(deps Deps, agent, path, watAbs string, expected []string) []Re
 	if err != nil {
 		return []Result{{
 			Group:   groupInstall,
-			Status:  Fail,
+			Status:  fail,
 			Message: fmt.Sprintf("%s: %v", path, err),
 			Fix:     fmt.Sprintf("run wat install --agent %s", agent),
 		}}
@@ -25,7 +25,7 @@ func agentInstall(deps Deps, agent, path, watAbs string, expected []string) []Re
 	if len(results) == 0 && len(expected) > 0 {
 		results = append(results, Result{
 			Group:   groupInstall,
-			Status:  Pass,
+			Status:  pass,
 			Message: fmt.Sprintf("%s: %d hook entries present", agent, len(expected)),
 		})
 	}
@@ -45,7 +45,7 @@ func checkExpectedCoverage(agent, watAbs string, expected []string, commands []i
 		case 0:
 			results = append(results, Result{
 				Group:   groupInstall,
-				Status:  Warn,
+				Status:  warn,
 				Message: fmt.Sprintf("%s: missing hook entry for %s", agent, event),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
 			})
@@ -54,7 +54,7 @@ func checkExpectedCoverage(agent, watAbs string, expected []string, commands []i
 		default:
 			results = append(results, Result{
 				Group:   groupInstall,
-				Status:  Fail,
+				Status:  fail,
 				Message: fmt.Sprintf("%s: duplicate wat-managed entries for %s", agent, event),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
 			})

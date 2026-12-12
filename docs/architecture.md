@@ -105,7 +105,7 @@ Each module merges its settings during registration and adds its individual chec
 - The only third-party runtime dependency is Kong, which only the command package `cmd/wat` imports.
 - `internal/checksapi` imports no `internal/hookapis` package, so checks run the same in CI.
 - Portable APIs expose only behavior all three agents can represent.
-- An exported name has a use in non-test code, which `deadexport` in `scripts/check.sh` enforces.
+- An exported name has a use in non-test code, and an exported func, const or var has one in another package, which `deadexport` in `scripts/check.sh` enforces.
 - Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's and module's `Register`.
 - A check or hook gets its settings only as a typed value its module got from `Registry.Module`; `common.Env` carries no settings.
 - Merge helpers do not mutate caller-owned maps or slices.

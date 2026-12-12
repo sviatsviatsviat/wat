@@ -11,30 +11,24 @@ const (
 	// ToolWrite is the normalized name for file write tools.
 	ToolWrite = "write"
 	// ToolRead is the normalized name for file read tools.
-	ToolRead = "read"
-	// ToolGlob is the normalized name for glob search tools.
-	ToolGlob = "glob"
-	// ToolGrep is the normalized name for grep search tools.
-	ToolGrep = "grep"
-	// ToolTask is the normalized name for subagent or task tools.
-	ToolTask = "task"
-	// ToolWebFetch is the normalized name for web fetch tools.
-	ToolWebFetch = "web_fetch"
-	// ToolWebSearch is the normalized name for web search tools.
-	ToolWebSearch = "web_search"
-	// ToolDelete is the normalized name for file delete tools.
-	ToolDelete = "delete"
+	ToolRead      = "read"
+	toolGlob      = "glob"
+	toolGrep      = "grep"
+	toolTask      = "task"
+	toolWebFetch  = "web_fetch"
+	toolWebSearch = "web_search"
+	toolDelete    = "delete"
 )
 
 var toolAliases = map[string]string{
 	// Claude Code
 	"bash": ToolBash, "edit": ToolEdit, "write": ToolWrite, "read": ToolRead,
-	"glob": ToolGlob, "grep": ToolGrep, "agent": ToolTask, "task": ToolTask,
-	"webfetch": ToolWebFetch, "websearch": ToolWebSearch, "notebookedit": ToolEdit,
+	"glob": toolGlob, "grep": toolGrep, "agent": toolTask, "task": toolTask,
+	"webfetch": toolWebFetch, "websearch": toolWebSearch, "notebookedit": ToolEdit,
 	// Copilot
-	"powershell": ToolBash, "view": ToolRead, "create": ToolWrite, "web_fetch": ToolWebFetch,
+	"powershell": ToolBash, "view": ToolRead, "create": ToolWrite, "web_fetch": toolWebFetch,
 	// Cursor
-	"shell": ToolBash, "delete": ToolDelete,
+	"shell": ToolBash, "delete": toolDelete,
 }
 
 // NormalizeToolName maps a native tool name to the canonical one. Only

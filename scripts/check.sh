@@ -47,8 +47,9 @@ lint_tools() {
     (cd tools/lint && ../../bin/custom-gcl run ./...)
 }
 
-# check_deadexport fails on an exported name that no non-test code uses, which
-# deadcode and unused let pass.
+# check_deadexport fails on an exported name that no non-test code uses, or a
+# func, const or var that only its own package uses, which deadcode and unused
+# let pass.
 check_deadexport() {
     go -C tools/lint run ./cmd/deadexport ../.. || return "$?"
     go -C tools/lint run ./cmd/deadexport .

@@ -19,7 +19,7 @@ func (s ResponseState[T, F]) Encode() ([]byte, int, error) { return s.Fields.Enc
 func (s ResponseState[T, F]) Merge(other Output) (Output, []string, error) {
 	peer, ok := other.(T)
 	if !ok {
-		return nil, nil, ErrMergeType(peer, other)
+		return nil, nil, errMergeType(peer, other)
 	}
 	return s.Fields.MergeFields(peer.responseFields())
 }

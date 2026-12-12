@@ -16,7 +16,7 @@ func TestToolFields_BindToolInput(t *testing.T) {
 		{
 			name:    "binds tool input",
 			payload: `{"tool_name":"Glob","tool_input":{"pattern":"*.go"},"tool_use_id":"tu-1"}`,
-			want:    ToolFields[Input, *Input]{ToolName: "Glob", ToolInput: NewInput("Glob", json.RawMessage(`{"pattern":"*.go"}`)), ToolUseID: "tu-1"},
+			want:    ToolFields[Input, *Input]{ToolName: "Glob", ToolInput: newInput("Glob", json.RawMessage(`{"pattern":"*.go"}`)), ToolUseID: "tu-1"},
 		},
 		{
 			name:    "missing tool name",

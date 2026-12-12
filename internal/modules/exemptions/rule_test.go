@@ -121,7 +121,7 @@ func TestRule_suppression_defaults(t *testing.T) {
 	const (
 		walEnabled = "\"size\": {\n  \"enabled\": true,\n  \"maxKib\": 512\n}\n"
 		hookConfig = `{"hooks":{"Stop":[{"hooks":[{"command":"wat hook --agent claude --event Stop"}]}]}}`
-		// installcfg.WatHookCommand quotes a path with a backslash, and JSON stores the quotes and backslashes escaped.
+		// wat install quotes a path with a backslash, and JSON stores the quotes and backslashes escaped.
 		winHookConfig = `{"hooks":{"Stop":[{"hooks":[{"command":"\"C:\\\\bin\\\\wat.exe\" hook --agent claude --event Stop"}]}]}}`
 	)
 	tests := []suppressionCase{

@@ -7,10 +7,7 @@ import (
 	"time"
 )
 
-// Override replaces build-info module version resolution when non-empty.
-// E2E sets it via -ldflags so linked git worktrees (which often omit VCS
-// stamps) still exercise init/cache/version with a known pin.
-var Override string
+var override string
 
 var readBuildInfo = debug.ReadBuildInfo
 
@@ -18,7 +15,9 @@ var readBuildInfo = debug.ReadBuildInfo
 // hook build cache key, or "" when neither a module version nor VCS stamp is
 // available.
 func Resolve() string {
-	if v := strings.TrimSpace(Override); v != "" {
+	// The e2e tests set override with -ldflags -X, because linked git worktrees
+	// often lack VCS stamps.
+	if v := strings.TrimSpace(override); v != "" {
 		return v
 	}
 	info, ok := readBuildInfo()

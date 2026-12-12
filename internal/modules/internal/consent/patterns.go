@@ -5,10 +5,10 @@ import (
 	"regexp"
 )
 
-// GlobCheck is the check of a setting that lists globs: it rejects a glob that
-// GlobValid rejects.
+// GlobCheck is the check of a setting that lists globs: it rejects a glob
+// unless every slash-separated segment is "**" or a valid path.Match pattern.
 func GlobCheck(glob string) error {
-	if !GlobValid(glob) {
+	if !globValid(glob) {
 		return fmt.Errorf("bad glob %q", glob)
 	}
 	return nil

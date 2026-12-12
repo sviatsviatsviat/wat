@@ -16,7 +16,7 @@ type Input struct {
 // str_replace_editor, or apply_patch. Claude-format and text-editor field
 // aliases are normalized onto this struct.
 func (in Input) AsEdit() (EditInput, bool) {
-	if !toolNameFold(in.Name(), ToolEdit, ToolEditClaude, ToolStrReplaceEditor, ToolApplyPatch) {
+	if !toolNameFold(in.Name(), toolEdit, toolEditClaude, toolStrReplaceEditor, toolApplyPatch) {
 		return EditInput{}, false
 	}
 	if !in.HasRaw() {
@@ -45,12 +45,11 @@ func (in Input) AsEdit() (EditInput, bool) {
 	}, true
 }
 
-// Canonical edit tool names accepted by [Input.AsEdit].
 const (
-	ToolEdit             = "edit"
-	ToolEditClaude       = "Edit"
-	ToolStrReplaceEditor = "str_replace_editor"
-	ToolApplyPatch       = "apply_patch"
+	toolEdit             = "edit"
+	toolEditClaude       = "Edit"
+	toolStrReplaceEditor = "str_replace_editor"
+	toolApplyPatch       = "apply_patch"
 )
 
 func toolNameFold(got string, want ...string) bool {

@@ -7,13 +7,11 @@ import (
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// MapStop returns the portable event for the native Stop event e, never nil.
-func MapStop(e stopevent.Event) *portablestop.Event {
+func mapStop(e stopevent.Event) *portablestop.Event {
 	return portablestop.FromTurn(envelope(e.Envelope, e.EventName()), model.TurnEnd{Status: e.Status, LoopCount: e.LoopCount})
 }
 
-// MapSubagentStop returns the portable event for the native SubagentStop event e, never nil.
-func MapSubagentStop(e subagentstop.Event) *portablestop.Event {
+func mapSubagentStop(e subagentstop.Event) *portablestop.Event {
 	tp := ""
 	if e.AgentTranscriptPath != nil {
 		tp = *e.AgentTranscriptPath

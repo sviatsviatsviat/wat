@@ -45,7 +45,7 @@ func buildWat(t *testing.T) string {
 		}
 		watBinaryPath = filepath.Join(dir, name.String())
 		cmd := exec.Command("go", "build", "-buildvcs=true",
-			"-ldflags", "-X github.com/sviatsviatsviat/wat/cmd/wat/internal/modver.Override=v0.0.0-e2e-000000000000",
+			"-ldflags", "-X github.com/sviatsviatsviat/wat/cmd/wat/internal/modver.override=v0.0.0-e2e-000000000000",
 			"-o", watBinaryPath, "./cmd/wat")
 		cmd.Dir = root
 		var out []byte

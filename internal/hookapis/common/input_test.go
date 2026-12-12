@@ -11,12 +11,12 @@ func TestNewInput_panicsWhenEmpty(t *testing.T) {
 			t.Fatal("expected panic")
 		}
 	}()
-	_ = NewInput("", nil)
+	_ = newInput("", nil)
 }
 
 // A rejected payload must leave an existing input usable.
 func TestInputBindPayloadMissingName(t *testing.T) {
-	input := NewInput("Bash", []byte(`{"command":"ls"}`))
+	input := newInput("Bash", []byte(`{"command":"ls"}`))
 	err := input.BindPayload(" ", []byte(`{"tool_input":{"command":"echo hi"}}`), "tool_input", "tool_name is required")
 	if err == nil || err.Error() != "tool_name is required" {
 		t.Fatalf("BindPayload() = %v, want tool_name is required", err)

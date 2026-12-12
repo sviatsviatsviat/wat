@@ -9,9 +9,8 @@ import (
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// MapAgentStop returns the portable Stop event for the native AgentStop event e,
-// or nil when e is scoped to a subagent, which MapAgentStopAsSubagent handles.
-func MapAgentStop(e agentstop.Event) *portablestop.Event {
+func mapAgentStop(e agentstop.Event) *portablestop.Event {
+	// mapAgentStopAsSubagent handles the ones scoped to a subagent.
 	if e.IsSubagent() {
 		return nil
 	}
@@ -21,10 +20,7 @@ func MapAgentStop(e agentstop.Event) *portablestop.Event {
 	})
 }
 
-// MapAgentStopAsSubagent returns the portable SubagentStop event for the native
-// AgentStop event e when it is scoped to a subagent (e.IsSubagent), or nil
-// otherwise, which MapAgentStop handles.
-func MapAgentStopAsSubagent(e agentstop.Event) *portablestop.Event {
+func mapAgentStopAsSubagent(e agentstop.Event) *portablestop.Event {
 	if !e.IsSubagent() {
 		return nil
 	}
@@ -45,8 +41,7 @@ func MapAgentStopAsSubagent(e agentstop.Event) *portablestop.Event {
 	}
 }
 
-// MapSubagentStop returns the portable event for the native SubagentStop event e, never nil.
-func MapSubagentStop(e subagentstop.Event) *portablestop.Event {
+func mapSubagentStop(e subagentstop.Event) *portablestop.Event {
 	return &portablestop.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Subagent: &model.Subagent{
@@ -63,7 +58,7 @@ func MapSubagentStop(e subagentstop.Event) *portablestop.Event {
 
 func subagentStop(run portablestop.Run) common.Hook {
 	return common.Group{
-		subagentstop.Hook{Run: adapt.Emit(MapSubagentStop, portablestop.NativeFollowUp(subagentstop.FollowUp), run)},
-		agentstop.Hook{Run: adapt.Emit(MapAgentStopAsSubagent, portablestop.NativeFollowUp(agentstop.FollowUp), run)},
+		subagentstop.Hook{Run: adapt.Emit(mapSubagentStop, portablestop.NativeFollowUp(subagentstop.FollowUp), run)},
+		agentstop.Hook{Run: adapt.Emit(mapAgentStopAsSubagent, portablestop.NativeFollowUp(agentstop.FollowUp), run)},
 	}
 }

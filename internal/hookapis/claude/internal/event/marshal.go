@@ -5,22 +5,19 @@ import (
 	"fmt"
 )
 
-// SuccessExit is exit code 0 for successful encode and no-op responses.
-const SuccessExit = 0
+const successExit = 0
 
-// BlockExit is exit code 2 for Claude command-hook blocking. Claude ignores stdout
-// JSON on this exit and feeds stderr to the model.
-const BlockExit = 2
+const blockExit = 2
 
-// FailClosedExit makes Claude deny when the runner fails: exit 2 blocks, while
-// exit 1 lets the operation proceed. See
+// FailClosedExit makes Claude deny when the runner fails: exit 2 blocks and
+// gives the model stderr, not stdout, while exit 1 proceeds. See
 // https://code.claude.com/docs/en/hooks.md.
-const FailClosedExit = BlockExit
+const FailClosedExit = blockExit
 
 // MarshalHookOutput builds Claude stdout JSON from top-level and hookSpecificOutput maps.
 func MarshalHookOutput(eventName string, fill func(top, hso map[string]any)) ([]byte, int, error) {
 	if eventName == "" {
-		return nil, SuccessExit, fmt.Errorf("claude: encode: empty event name")
+		return nil, successExit, fmt.Errorf("claude: encode: empty event name")
 	}
 	top, hso := map[string]any{}, map[string]any{}
 	fill(top, hso)
@@ -29,8 +26,8 @@ func MarshalHookOutput(eventName string, fill func(top, hso map[string]any)) ([]
 		top["hookSpecificOutput"] = hso
 	}
 	if len(top) == 0 {
-		return nil, SuccessExit, nil
+		return nil, successExit, nil
 	}
 	b, err := json.Marshal(top)
-	return b, SuccessExit, err
+	return b, successExit, err
 }

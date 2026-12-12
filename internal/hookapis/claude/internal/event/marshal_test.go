@@ -16,8 +16,8 @@ func TestMarshalHookOutput(t *testing.T) {
 		if !strings.Contains(err.Error(), "empty event name") {
 			t.Fatalf("error = %v", err)
 		}
-		if code != SuccessExit {
-			t.Fatalf("exit = %d, want %d", code, SuccessExit)
+		if code != successExit {
+			t.Fatalf("exit = %d, want %d", code, successExit)
 		}
 		if out != nil {
 			t.Fatalf("out = %q, want nil", out)
@@ -29,8 +29,8 @@ func TestMarshalHookOutput(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if code != SuccessExit {
-			t.Fatalf("exit = %d, want %d", code, SuccessExit)
+		if code != successExit {
+			t.Fatalf("exit = %d, want %d", code, successExit)
 		}
 		if out != nil {
 			t.Fatalf("out = %q, want nil", out)
@@ -72,8 +72,8 @@ func marshalOK(t *testing.T, fill func(top, hso map[string]any)) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if code != SuccessExit {
-		t.Fatalf("exit = %d, want %d", code, SuccessExit)
+	if code != successExit {
+		t.Fatalf("exit = %d, want %d", code, successExit)
 	}
 	return out
 }

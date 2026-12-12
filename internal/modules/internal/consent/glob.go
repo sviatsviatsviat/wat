@@ -5,9 +5,7 @@ import (
 	"strings"
 )
 
-// GlobValid reports whether pattern is a glob that GlobMatch can use: every
-// segment other than "**" is a valid path.Match pattern.
-func GlobValid(pattern string) bool {
+func globValid(pattern string) bool {
 	for seg := range strings.SplitSeq(pattern, "/") {
 		if seg == "**" {
 			continue

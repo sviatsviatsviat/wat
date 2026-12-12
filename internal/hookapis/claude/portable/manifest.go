@@ -9,17 +9,16 @@ import (
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// Manifest returns the native hook constructors for Claude Code.
-func Manifest() portable.Adapter {
+func manifest() portable.Adapter {
 	return portable.Adapter{
-		PreTool:      adapt.Emitting(MapPreToolUse, PreToolUseOutput),
-		SubagentStop: portablestop.NativeHook(MapSubagentStop, subagentstop.FollowUp),
-		Stop:         portablestop.NativeHook(MapStop, stopevent.FollowUp),
+		PreTool:      adapt.Emitting(mapPreToolUse, preToolUseOutput),
+		SubagentStop: portablestop.NativeHook(mapSubagentStop, subagentstop.FollowUp),
+		Stop:         portablestop.NativeHook(mapStop, stopevent.FollowUp),
 	}
 }
 
 // Register adds the Manifest of Claude Code to r, the Registry that the composition
 // root resolves the portable hooks of modules with.
 func Register(r *common.Registry) {
-	r.Add(Manifest())
+	r.Add(manifest())
 }

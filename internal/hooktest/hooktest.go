@@ -4,7 +4,6 @@ package hooktest
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -71,11 +70,11 @@ func Unwrapped(h common.Hook) common.Hook {
 	return h
 }
 
-// Agents returns a Registry of the agents of the manifests, in order.
-func Agents(manifests ...common.Manifest) *common.Registry {
+// Agents returns a Registry of the agents that registers add, in order.
+func Agents(registers ...func(*common.Registry)) *common.Registry {
 	var r common.Registry
-	for _, m := range manifests {
-		r.Add(m)
+	for _, register := range registers {
+		register(&r)
 	}
 	return &r
 }
@@ -125,12 +124,13 @@ func Decode[E common.Event](t testing.TB, target common.Target, raw string) E {
 	return event
 }
 
-// AssertDecodeError requires the decoder to reject raw without an event and
-// wrap the given native error sentinel.
-func AssertDecodeError(t testing.TB, target common.Target, raw []byte, want error) {
+// AssertDecodeError requires the decoder to reject raw without an event, with a
+// decode error of the target's agent.
+func AssertDecodeError(t testing.TB, target common.Target, raw []byte) {
 	t.Helper()
-	if event, err := target.Decode(raw); event != nil || !errors.Is(err, want) {
-		t.Fatalf("Decode() = (%v, %v), want no event and an error wrapping %v", event, err, want)
+	want := target.Agent + ": decode payload"
+	if event, err := target.Decode(raw); event != nil || err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("Decode() = (%v, %v), want no event and an error containing %q", event, err, want)
 	}
 }
 

@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/runtime"
 )
 
 const copilotPreToolUse = `{
@@ -70,7 +68,7 @@ func TestDecode_VSCodePreToolBash(t *testing.T) {
 
 func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 	raw := []byte(`{"hook_event_name":"PreToolUse","session_id":"s1","cwd":"/w","tool_name":123}`)
-	hooktest.AssertDecodeError(t, Event{}.Target(), raw, runtime.ErrDecodePayload)
+	hooktest.AssertDecodeError(t, Event{}.Target(), raw)
 }
 
 func TestDecode_ToolInputNotAliased(t *testing.T) {

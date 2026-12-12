@@ -9,7 +9,7 @@
 // file may be declared in a test file. A file that holds a class holds no other
 // type, unless the lowercased name of that type is the file's own name.
 //
-// Detect is the detection over the files of one package, shared by Analyzer
+// Detect is the detection over the files of one package, shared by the analyzer
 // and by the fix command in tools/lint/cmd/classfile. The package also
 // registers itself as the golangci-lint module plugin "classfile", which a
 // custom golangci-lint binary built from .custom-gcl.yml loads.

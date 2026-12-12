@@ -15,8 +15,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 )
 
-// MapPreToolUse returns the portable event for the native PreToolUse event e, never nil.
-func MapPreToolUse(e pretooluse.Event) *portablepretool.Event {
+func mapPreToolUse(e pretooluse.Event) *portablepretool.Event {
 	ev := &portablepretool.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
@@ -27,16 +26,14 @@ func MapPreToolUse(e pretooluse.Event) *portablepretool.Event {
 	return ev
 }
 
-// MapBeforeShellExecution returns the portable event for the native BeforeShellExecution event e, never nil.
-func MapBeforeShellExecution(e beforeshellexecution.Event) *portablepretool.Event {
+func mapBeforeShellExecution(e beforeshellexecution.Event) *portablepretool.Event {
 	return &portablepretool.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     &model.ToolCall{Name: tools.ToolBash, Native: e.EventName(), Shell: e.Command},
 	}
 }
 
-// MapBeforeMCPExecution returns the portable event for the native BeforeMCPExecution event e, never nil.
-func MapBeforeMCPExecution(e beforemcpexecution.Event) *portablepretool.Event {
+func mapBeforeMCPExecution(e beforemcpexecution.Event) *portablepretool.Event {
 	nameNorm, _ := common.NormalizeToolName(e.ToolName)
 	return &portablepretool.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
@@ -49,8 +46,7 @@ func MapBeforeMCPExecution(e beforemcpexecution.Event) *portablepretool.Event {
 	}
 }
 
-// MapBeforeReadFile returns the portable event for the native BeforeReadFile event e, never nil.
-func MapBeforeReadFile(e beforereadfile.Event) *portablepretool.Event {
+func mapBeforeReadFile(e beforereadfile.Event) *portablepretool.Event {
 	return &portablepretool.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Tool:     &model.ToolCall{Name: tools.ToolRead, Native: e.EventName()},
@@ -62,18 +58,16 @@ func cursorVerdict(r *portablepretool.Result) (*sdkcursor.PermissionOutput, erro
 	return sdkcursor.AskPermission(r.Reason), nil
 }
 
-// BeforeReadFileOutput maps a portable PreTool result to the native
-// beforeReadFile output. beforeReadFile has no ask value, so Ask is encoded as
-// a denial.
-func BeforeReadFileOutput(r *portablepretool.Result) (*beforereadfile.Output, error) {
+func beforeReadFileOutput(r *portablepretool.Result) (*beforereadfile.Output, error) {
+	// beforeReadFile has no ask value, so Ask is encoded as a denial.
 	return sdkcursor.DenyPermissionWithUserMessage(r.Reason), nil
 }
 
 func preTool(run portablepretool.Run) common.Hook {
 	return common.Group{
-		pretooluse.Hook{Run: adapt.Emit(MapPreToolUse, cursorVerdict, run)},
-		beforeshellexecution.Hook{Run: adapt.Emit(MapBeforeShellExecution, cursorVerdict, run)},
-		beforemcpexecution.Hook{Run: adapt.Emit(MapBeforeMCPExecution, cursorVerdict, run)},
-		beforereadfile.Hook{Run: adapt.Emit(MapBeforeReadFile, BeforeReadFileOutput, run)},
+		pretooluse.Hook{Run: adapt.Emit(mapPreToolUse, cursorVerdict, run)},
+		beforeshellexecution.Hook{Run: adapt.Emit(mapBeforeShellExecution, cursorVerdict, run)},
+		beforemcpexecution.Hook{Run: adapt.Emit(mapBeforeMCPExecution, cursorVerdict, run)},
+		beforereadfile.Hook{Run: adapt.Emit(mapBeforeReadFile, beforeReadFileOutput, run)},
 	}
 }
