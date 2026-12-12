@@ -9,7 +9,6 @@ import (
 	"github.com/sviatsviatsviat/wat/tools/lint/internal/moduletest"
 )
 
-// names renders the findings as "kind name".
 func names(findings []deadexport.Finding) []string {
 	out := make([]string, 0, len(findings))
 	for _, f := range findings {

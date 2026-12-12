@@ -13,10 +13,8 @@ import (
 
 const ciFile = ".github/workflows/ci.yml"
 
-// workflow is a workflow file with the given text.
 func workflow(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(text)} }
 
-// unpinned is the finding for the unpinned reference ref at where.
 func unpinned(where, ref string) checksapi.Finding {
 	return checksapi.Finding{Check: "ci-pins/actions", Where: where, Message: ref + " must pin an exact @vN.N.N tag"}
 }
@@ -84,7 +82,6 @@ var actionCases = []struct {
 	},
 }
 
-// findingsOf runs the actions check on tree and returns what it reported.
 func findingsOf(t *testing.T, tree fstest.MapFS) []checksapi.Finding {
 	t.Helper()
 	repo := checksapi.NewRepo("/r", "ci-pins/actions")

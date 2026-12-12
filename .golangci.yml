@@ -32,6 +32,7 @@ linters:
     - classfile
     - noconcat
     - commentsize
+    - privatedoc
     - godoclint
   settings:
     custom:
@@ -44,6 +45,9 @@ linters:
       commentsize:
         type: module
         description: a comment holds at most 60 words of prose
+      privatedoc:
+        type: module
+        description: an unexported declaration has no comment
     # Only the package-overview rule: the other godoclint rules would add
     # style checks on top of the comment rules above.
     godoclint:
@@ -172,7 +176,6 @@ linters:
       rules:
         - name: exported
           arguments:
-            - checkPrivateReceivers
             - sayRepetitiveInsteadOfStutters
   exclusions:
     generated: lax

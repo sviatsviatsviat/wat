@@ -98,8 +98,6 @@ func TestCheckSize_settings(t *testing.T) {
 	}
 }
 
-// wantFindings runs checkSize with s on repo and fails the test unless it
-// reports exactly want.
 func wantFindings(t *testing.T, repo *checksapi.Repo, s sizeSettings, want []checksapi.Finding) {
 	t.Helper()
 	if err := checkSize(context.Background(), repo, s); err != nil {

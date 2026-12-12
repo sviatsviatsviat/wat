@@ -6,12 +6,9 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// moduleSettings are the settings of the module: its object in .wat.json.
 type moduleSettings struct {
-	// Enabled is whether the module runs its check.
-	Enabled bool `json:"enabled"`
-	// Links holds the switch of the links check.
-	Links settings.Switch `json:"links"`
+	Enabled bool            `json:"enabled"`
+	Links   settings.Switch `json:"links"`
 }
 
 // Register adds the module's check to r, with the settings that cfg holds for
@@ -22,5 +19,4 @@ func Register(r *modules.Registry, cfg settings.Config) {
 	r.AddCheck(checksapi.New(moduleName, "links", "Relative links in Markdown files point to files of the repository.", s.Enabled && s.Links.Enabled, checkLinks))
 }
 
-// moduleName names the module: its key in .wat.json.
 const moduleName = "docs"

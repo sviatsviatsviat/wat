@@ -14,8 +14,7 @@ type MatcherGroup struct {
 	If json.RawMessage `json:"if,omitempty"`
 	// Hooks holds native handler JSON blobs.
 	Hooks []json.RawMessage `json:"hooks"`
-	// read is the group as decoded, which holds the keys wat does not model.
-	read hookconfig.Object
+	read  hookconfig.Object
 }
 
 // UnmarshalJSON decodes a group and keeps the keys that have no field.

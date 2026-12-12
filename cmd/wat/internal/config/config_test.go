@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// writeConfig returns a directory whose .wat.json holds config, or no file when
-// config is empty.
 func writeConfig(t *testing.T, config string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -21,8 +19,6 @@ func writeConfig(t *testing.T, config string) string {
 	return dir
 }
 
-// registered reads config and asks for the modules a and b, which hold the
-// settings of the sample type, in that order.
 func registered(t *testing.T, config string) (*File, sample, sample) {
 	t.Helper()
 	file, err := Read(writeConfig(t, config))

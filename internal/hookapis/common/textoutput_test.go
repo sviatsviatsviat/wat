@@ -1,6 +1,5 @@
 package common
 
-// textOutput is a pointer-typed output, as the plain result structs will be.
 type textOutput struct{ text string }
 
 func (*textOutput) isPing() {}

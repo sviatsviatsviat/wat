@@ -18,24 +18,21 @@ const (
 	linkSkill     = ".claude/skills"
 )
 
-// skillText is a SKILL.md with the given frontmatter lines.
 func skillText(lines ...string) *fstest.MapFile {
 	return &fstest.MapFile{Data: []byte(fmt.Sprintf("---\n%s\n---\nBody.\n", strings.Join(lines, "\n")))}
 }
 
-// symlink is a MapFS symlink to target.
 func symlink(target string) *fstest.MapFile {
 	return &fstest.MapFile{Data: []byte(target), Mode: fs.ModeSymlink}
 }
 
-// skillFinding is a finding of the skills check at where.
 func skillFinding(where, message string) checksapi.Finding {
 	return checksapi.Finding{Check: moduleName + "/" + "skills", Where: where, Message: message}
 }
 
 var skillFileCases = []struct {
 	name  string
-	dir   string // the skill directory the findings are in; "adr" when empty
+	dir   string
 	files map[string]*fstest.MapFile
 	want  []string
 }{

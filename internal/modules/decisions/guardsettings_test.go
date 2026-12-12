@@ -8,7 +8,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
-// newGuardSettings returns the defaults of the hooks as the pointer the hooks run with.
 func newGuardSettings() *guardSettings {
 	s := defaultGuardSettings()
 	return &s

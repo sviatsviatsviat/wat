@@ -13,7 +13,6 @@ const (
 
 var testTarget = Target{Agent: "test", Event: pingEventName}
 
-// pingOutput is an interface-typed output, like most native outputs.
 type pingOutput interface {
 	Output
 	isPing()

@@ -1,0 +1,65 @@
+// Package a is the test data of privatedoc.
+package a
+
+import _ "embed"
+
+func helper() {}
+
+// Exported is documented.
+func Exported() {
+	// A body comment stays.
+	helper()
+}
+
+//go:embed data.txt
+var page string
+
+//go:embed data.txt
+var bare string
+
+const limit = 1
+
+// Sizes of the group, one of which is exported.
+const (
+	Small = 1
+	large = 2
+	other = 3
+)
+
+var (
+	first, second int
+)
+
+type hidden struct {
+	Name string
+}
+
+func (h *hidden) Method() {}
+
+// Public is documented.
+type Public struct {
+	// Name is documented.
+	Name  string
+	count int
+	age   int
+	//nolint:unused
+	skipped int
+	// #nosec G101 -- a directive
+	secret string
+}
+
+// Run is documented.
+func (p Public) Run() {}
+
+func (p Public) stop() {}
+
+// Doer is documented.
+type Doer interface {
+	// Do is documented.
+	Do()
+	undo()
+}
+
+var table = []struct {
+	name string
+}{}

@@ -112,7 +112,6 @@ const (
 	mainFile   = "main.txt"
 )
 
-// leftBehind builds a feature branch whose base moved on after it left.
 func leftBehind(t *testing.T, root string) {
 	newBranch(t, root)
 	commitFiles(t, root, map[string]string{branchFile: bText})
@@ -121,15 +120,12 @@ func leftBehind(t *testing.T, root string) {
 	switchTo(t, root, featureBranch)
 }
 
-// mergedBase builds a feature branch that merged its base after the base moved
-// on, so HEAD ^base has two boundary commits.
 func mergedBase(t *testing.T, root string) {
 	leftBehind(t, root)
 	runGit(t, root, "merge", "--quiet", "--no-ff", "-m", "merge", mainBranch)
 	commitFiles(t, root, map[string]string{editFile: "after merge\n"})
 }
 
-// behindBase builds a feature branch that is an ancestor of its base.
 func behindBase(t *testing.T, root string) {
 	newBranch(t, root)
 	switchTo(t, root, mainBranch)
@@ -198,7 +194,6 @@ func TestGit_ExistsOnBase(t *testing.T) {
 	assertExistsOnBase(t, Git{Root: root}, tests)
 }
 
-// existsCase is a path and whether ExistsOnBase must find it on mainBranch.
 type existsCase struct {
 	path string
 	want bool
@@ -265,8 +260,6 @@ func TestGit_StateDir_outsideRepository(t *testing.T) {
 	}
 }
 
-// subRoot is the directory of the repository that holds .wat.json in the tests of
-// a project below the top of the working tree.
 const subRoot = "proj"
 
 const (

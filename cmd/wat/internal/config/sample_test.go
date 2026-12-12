@@ -6,8 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// sample is the settings of a module of the tests: a switch, a number, an array
-// and a string.
 type sample struct {
 	Enabled bool     `json:"enabled"`
 	Limit   int64    `json:"limit"`
@@ -19,7 +17,6 @@ func defaultSample() sample {
 	return sample{Enabled: true, Limit: 10, Names: []string{}, Plain: "p"}
 }
 
-// Validate rejects a negative limit and an empty plain.
 func (s sample) Validate() error {
 	var negative error
 	if s.Limit < 0 {

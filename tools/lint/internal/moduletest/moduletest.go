@@ -41,7 +41,6 @@ func CheckRun(t *testing.T, run func(args []string, stdout, stderr io.Writer) in
 	}
 }
 
-// holds reports whether got contains want, or is empty when want is.
 func holds(got, want string) bool {
 	if want == "" {
 		return got == ""

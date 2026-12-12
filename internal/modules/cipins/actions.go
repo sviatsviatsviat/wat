@@ -12,24 +12,14 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// workflowsDir is where GitHub reads workflow files.
 const workflowsDir = ".github/workflows"
 
 var (
-	// usesLine is a "uses:" key of a workflow step, with an optional list dash
-	// and quote; its first group is the reference.
-	usesLine = regexp.MustCompile(`^\s*-?\s*uses:\s*["']?([^"'\s#]+)`)
-	// exactTag ends a reference that is pinned to an exact version tag.
-	exactTag = regexp.MustCompile(`@v\d+\.\d+\.\d+$`)
-	// workflowFile is the name of a workflow file.
+	usesLine     = regexp.MustCompile(`^\s*-?\s*uses:\s*["']?([^"'\s#]+)`)
+	exactTag     = regexp.MustCompile(`@v\d+\.\d+\.\d+$`)
 	workflowFile = regexp.MustCompile(`\.ya?ml$`)
 )
 
-// checkActions reports each "uses:" of the workflows in .github/workflows
-// that does not end in an exact @vN.N.N tag, at its line. A repository
-// without that directory passes. Actions in the repository ("./…") have no
-// version and are skipped; "docker://" references are reported. Composite
-// actions are not read. Files are read in name order.
 func checkActions(_ context.Context, repo *checksapi.Repo) error {
 	entries, err := fs.ReadDir(repo.FS, workflowsDir)
 	if errors.Is(err, fs.ErrNotExist) {

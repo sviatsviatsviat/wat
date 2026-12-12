@@ -33,7 +33,6 @@ func writeEvent(path string) pretool.Event {
 	return consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(fmt.Sprintf("%s/%s", consenttest.RepoRoot, path)), "content": "x"})
 }
 
-// holds returns an existsFunc for a base that holds exactly the files.
 func holds(files ...string) existsFunc {
 	return func(_ context.Context, _, _, rel string) (bool, error) {
 		for _, f := range files {

@@ -16,7 +16,6 @@ const (
 	headerX = "Check: since main:"
 )
 
-// findingsOf returns the Findings function that reports each changed path.
 func findingsOf(changes []branch.Change) []string {
 	var out []string
 	for _, c := range changes {

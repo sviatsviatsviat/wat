@@ -13,7 +13,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
-// compiledModuleNames is the modules compiled into wat, in the order wat runs them.
 var compiledModuleNames = []string{"agent-context", "docs", "files", "decisions", "changelog", "ci-pins", "exemptions", "dependencies"}
 
 func TestCompiledModules_valid(t *testing.T) {

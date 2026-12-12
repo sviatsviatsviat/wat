@@ -3,8 +3,8 @@ package adapt_test
 import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
 type native struct {
-	common.Event // The adapters only use Target on this fixture.
-	skip         bool
+	common.Event
+	skip bool
 }
 
 func (native) Target() common.Target {

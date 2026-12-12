@@ -32,7 +32,6 @@ const (
 	stopEvent      = "Stop"
 )
 
-// captureStreams replaces the command's stdout and stderr for the test.
 func captureStreams(t *testing.T) (out, errOut *bytes.Buffer) {
 	t.Helper()
 	prevStdout, prevStderr := stdout, stderr
@@ -48,8 +47,6 @@ func testHookCLI(root, stdin string) *cli {
 	return commands
 }
 
-// hookModule answers a shell command: it blocks on Cursor with exit code 2 and
-// asks on Claude Code with a response and exit code 0.
 func hookModule() []hooktest.Module {
 	return []hooktest.Module{{Name: demoModuleName, Hooks: []common.Hook{
 		common.ResultHook[claudepre.Event, claudepre.Output]{Run: func(context.Context, common.Env, claudepre.Event) (claudepre.Output, error) {
@@ -98,10 +95,10 @@ type runHookExitCodesCase struct {
 	name       string
 	enabled    bool
 	args       []string
-	stdin      string // payload; empty means the Cursor shell payload
+	stdin      string
 	wantCode   int
 	wantStderr string
-	wantStdout string // empty means stdout must be empty
+	wantStdout string
 }
 
 var runHookExitCodesCases = []runHookExitCodesCase{

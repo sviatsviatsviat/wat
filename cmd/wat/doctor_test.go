@@ -173,8 +173,6 @@ type doctorProjectOpts struct {
 	skipInstall bool
 }
 
-// doctorTestProject creates a repository whose .wat.json enables the demo module
-// and installs its hooks for every agent.
 func doctorTestProject(t *testing.T, opts ...doctorProjectOpts) (project, watAbs string) {
 	t.Helper()
 	var o doctorProjectOpts

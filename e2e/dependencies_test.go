@@ -6,8 +6,6 @@ import (
 )
 
 const (
-	// pnpmAndGoDependencies holds an npm command pattern of a JavaScript repository and a
-	// go.mod manifest, with the defaults for everything else.
 	pnpmAndGoDependencies = `{"hooks": {
   "commands": ["\\bp?npm\\s+(install|i|add|in)\\b[^&|;]*\\s[^-\\s&|;][^\\s&|;]*"],
   "manifest": [{"glob": "go.mod", "line": "^\\s*(?:require\\s+)?([\\w.~-]+(?:/[\\w.~-]+)+)\\s+v\\S+"}]

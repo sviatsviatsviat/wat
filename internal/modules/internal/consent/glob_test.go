@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// Patterns and names that several test tables share.
 const (
 	lockFile     = "pnpm-lock.yaml"
 	subLockFile  = "sub/" + lockFile

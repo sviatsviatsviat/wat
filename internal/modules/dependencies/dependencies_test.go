@@ -15,18 +15,15 @@ import (
 )
 
 const (
-	repoRoot  = consenttest.RepoRoot
-	askTail   = ". A new dependency needs the user's approval."
-	cite      = `(AGENTS.md "Dependencies")`
-	pkgBase   = `{"dependencies":{"a":"1"}}`
-	filePath  = "file_path"
-	otherFile = "other.json"
-	// badManifest is a package.json in the repository whose text is not JSON.
+	repoRoot    = consenttest.RepoRoot
+	askTail     = ". A new dependency needs the user's approval."
+	cite        = `(AGENTS.md "Dependencies")`
+	pkgBase     = `{"dependencies":{"a":"1"}}`
+	filePath    = "file_path"
+	otherFile   = "other.json"
 	badManifest = "bad/package.json"
 )
 
-// toolEvent returns a PreTool event for the native tool with the input, in
-// which the file_path is relative to the repository root.
 func toolEvent(native string, input map[string]any) pretool.Event {
 	if p, ok := input[filePath].(string); ok {
 		input[filePath] = consenttest.Abs(fmt.Sprintf("%s/%s", repoRoot, p))
@@ -50,8 +47,6 @@ func write(path, content string) pretool.Event {
 	return toolEvent("Write", map[string]any{filePath: path, "content": content})
 }
 
-// preToolCase is one call and the reason that the guard asks with, or "" when
-// it has no opinion.
 type preToolCase struct {
 	name  string
 	event pretool.Event
@@ -104,7 +99,6 @@ func TestPreToolRun(t *testing.T) {
 	}
 }
 
-// askReason returns the reason of an ask result and "" for no opinion.
 func askReason(r *pretool.Result) string {
 	if r == nil {
 		return ""
@@ -125,7 +119,6 @@ func TestPreToolRun_citeEndsTheReason(t *testing.T) {
 	}
 }
 
-// newSettings returns the settings of the JavaScript and Go examples.
 func newSettings(t *testing.T) *hookSettings {
 	t.Helper()
 	s := &hookSettings{
@@ -135,7 +128,6 @@ func newSettings(t *testing.T) *hookSettings {
 	return s
 }
 
-// emptySettings returns the defaults, which name no command or manifest.
 func emptySettings() *hookSettings {
 	s := defaultHookSettings()
 	return &s

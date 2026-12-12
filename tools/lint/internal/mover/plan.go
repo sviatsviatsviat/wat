@@ -53,8 +53,6 @@ func (p *Plan) Apply() (notes []string, changed bool, err error) {
 	return p.notes, true, apply(p)
 }
 
-// fileProblem says why the moves cannot be made because of the files they
-// touch, or returns "".
 func fileProblem(d *Dir, moves []Move) string {
 	for _, m := range moves {
 		src := d.byAST[m.File]
@@ -75,8 +73,6 @@ func fileProblem(d *Dir, moves []Move) string {
 	return ""
 }
 
-// finalize settles which candidates go ahead once every directory has been
-// offered, and lists their moves, each declaration once.
 func (p *Plan) finalize() {
 	p.refuseIf(emptiedGroups(p.candidates))
 	p.refuseIf(packageClashes())
@@ -96,7 +92,6 @@ func (p *Plan) finalize() {
 	}
 }
 
-// refuseIf drops the candidates for which reason returns a text, with a note.
 func (p *Plan) refuseIf(reason func(candidate) string) {
 	kept := p.candidates[:0]
 	for _, c := range p.candidates {
@@ -109,8 +104,6 @@ func (p *Plan) refuseIf(reason func(candidate) string) {
 	p.candidates = kept
 }
 
-// emptiedGroups refuses the moves out of a declaration group with a doc comment that
-// they would leave empty, which would lose the comment.
 func emptiedGroups(candidates []candidate) func(candidate) string {
 	moved := map[*ast.GenDecl]map[ast.Spec]bool{}
 	for _, c := range candidates {
@@ -134,8 +127,6 @@ func emptiedGroups(candidates []candidate) func(candidate) string {
 	}
 }
 
-// packageClashes refuses a candidate that would put declarations of two
-// packages in one new file, such as a package and its external test package.
 func packageClashes() func(candidate) string {
 	targets := map[string]string{}
 	return func(c candidate) string {
@@ -166,23 +157,17 @@ func (p *Plan) note(d *Dir, pos token.Pos, reason string) {
 	p.notes = append(p.notes, fmt.Sprintf("%s: %s", d.Position(pos), reason))
 }
 
-// text is the source between two positions of the pending move's source file,
-// from the doc comment when there is one.
 func (p *Plan) text(pd pending, doc *ast.CommentGroup, from, to token.Pos) string {
 	a, b := pd.dir.fset.Position(start(doc, from)).Offset, pd.dir.fset.Position(to).Offset
 	return string(pd.src.src[a:b])
 }
 
-// cut records the span of a declaration, doc comment included, to delete from
-// its source file.
 func (p *Plan) cut(pd pending, doc *ast.CommentGroup, from, to token.Pos) {
 	a, b := pd.dir.fset.Position(start(doc, from)).Offset, pd.dir.fset.Position(to).Offset
 	p.removals[pd.src.path] = append(p.removals[pd.src.path], span{a, b})
 	p.files[pd.src.path] = pd.src
 }
 
-// paste records declaration text for the target file, with the imports of the
-// source it comes from.
 func (p *Plan) paste(pd pending, text string) {
 	p.chunks[pd.target] = append(p.chunks[pd.target], chunk{text: text, imports: pd.src.file.Imports})
 	if existing := pd.dir.byName[filepath.Base(pd.target)]; existing != nil {
@@ -190,7 +175,6 @@ func (p *Plan) paste(pd pending, text string) {
 	}
 }
 
-// start is the position a declaration's text begins at, doc comment included.
 func start(doc *ast.CommentGroup, pos token.Pos) token.Pos {
 	if doc != nil {
 		return doc.Pos()

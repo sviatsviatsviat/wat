@@ -11,8 +11,6 @@ func main() {
 	cli.Main(run)
 }
 
-// run is the command with its arguments and output streams injected; it
-// returns the exit code.
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := cli.Flags("deadexport", "[dir]", stderr)
 	if code, done := cli.Parse(fs, args); done {

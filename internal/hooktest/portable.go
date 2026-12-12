@@ -38,17 +38,11 @@ type Response struct {
 	Exit           int
 }
 
-// hookSpec builds a portable event's hook and the results its Run may return.
 type hookSpec struct {
-	// observe builds the hook with a Run that passes the Event it receives to
-	// see and returns a nil Result. A nil see builds the hook with a nil Run.
 	observe func(see func(event any) error) common.Hook
-	// results builds, by result name, the hook whose Run returns that Result.
 	results map[string]func() common.Hook
 }
 
-// hookSpecs describes every portable event. The result names are the keys of
-// HookCase.Responses.
 var hookSpecs = map[string]hookSpec{
 	"stop": emitting(func(run stop.Run) common.Hook { return stop.Hook{Run: run} },
 		map[string]*stop.Result{"follow up": stop.FollowUp("run the tests")}),
@@ -147,8 +141,6 @@ func decode(t *testing.T, c nativeCase) common.Event {
 	return ev
 }
 
-// invoke decodes c.Payload, invokes h and renders the Output it returns the way
-// the hook dispatcher writes it. It fails the test when Invoke fails.
 func invoke(t *testing.T, h common.Hook, c nativeCase) Response {
 	t.Helper()
 	out, err := h.Invoke(context.Background(), emptyEnv{}, c.Target, decode(t, c))
@@ -158,9 +150,6 @@ func invoke(t *testing.T, h common.Hook, c nativeCase) Response {
 	return render(t, out)
 }
 
-// render returns the Response for out as the hook dispatcher writes it: nothing
-// for a nil or zero output, otherwise the encoded body on stdout, or on stderr
-// when the output asks for that, and the output's exit code.
 func render(t *testing.T, out common.Output) Response {
 	t.Helper()
 	if out == nil || out.IsZero() {
@@ -179,7 +168,6 @@ func render(t *testing.T, out common.Output) Response {
 	return Response{Stdout: string(body), Exit: exit}
 }
 
-// unknownPortable is a portable hook of an event no agent knows.
 type unknownPortable struct{ adapt.Unresolved }
 
 // CheckAgentManifest requires that manifest adopts every portable hook into a

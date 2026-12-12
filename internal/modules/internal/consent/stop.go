@@ -29,8 +29,6 @@ func StopRun(newRepo func(root string) Repo, scan func() (*Scan, error)) stop.Ru
 	}
 }
 
-// continuing reports whether the agent resumed because a stop hook asked it
-// to.
 func continuing(e stop.Event) bool {
 	if e.Turn != nil && (e.Turn.StopHookActive || e.Turn.LoopCount > 0) {
 		return true

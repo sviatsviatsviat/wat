@@ -8,18 +8,14 @@ import (
 const (
 	packageJSON = "package.json"
 	goModFile   = "go.mod"
-	// npmAdd and pkgSet are a JavaScript repository's patterns, written for RE2: the
-	// negative lookahead of the first became a character class.
-	npmAdd = `\bp?npm\s+(install|i|add|in)\b[^&|;]*\s[^-\s&|;][^\s&|;]*`
-	pkgSet = `\bp?npm\s+pkg\s+set\s+(dev|peer|optional)?[dD]ependencies`
-	goGet  = `\bgo\s+get\s`
-	// goModLine reads a requirement of a go.mod, in a block or on its own line.
-	goModLine = `^\s*(?:require\s+)?([\w.~-]+(?:/[\w.~-]+)+)\s+v\S+`
+	npmAdd      = `\bp?npm\s+(install|i|add|in)\b[^&|;]*\s[^-\s&|;][^\s&|;]*`
+	pkgSet      = `\bp?npm\s+pkg\s+set\s+(dev|peer|optional)?[dD]ependencies`
+	goGet       = `\bgo\s+get\s`
+	goModLine   = `^\s*(?:require\s+)?([\w.~-]+(?:/[\w.~-]+)+)\s+v\S+`
 )
 
 var jsKeys = []string{"dependencies", "devDependencies", "peerDependencies", "optionalDependencies"}
 
-// newTestRule returns the rule of the JavaScript and Go examples.
 func newTestRule(t *testing.T) *rule {
 	t.Helper()
 	r, err := newRule(&hookSettings{

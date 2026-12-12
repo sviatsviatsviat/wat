@@ -20,12 +20,10 @@ type output struct {
 
 func (output) isOutput() {}
 
-// IsZero reports whether this hook response is empty.
 func (o output) IsZero() bool {
 	return o.Fields.followUpMessage == ""
 }
 
-// Stop reports whether remaining handlers should be skipped.
 func (o output) Stop() bool {
 	return false
 }

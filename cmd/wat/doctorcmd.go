@@ -11,8 +11,6 @@ func (c doctorCmd) Run() error {
 	return status(runDoctor(c.deps, c.context()))
 }
 
-// context loads the project for the doctor checks, which tell a missing
-// project from an invalid configuration.
 func (c doctorCmd) context() doctor.Context {
 	root, err := c.loader.resolve()
 	if err != nil {
@@ -37,7 +35,6 @@ func runDoctor(deps doctor.Deps, ctx doctor.Context) int {
 	return exitOK
 }
 
-// doctorHelp is what "wat doctor --help" prints below the summary.
 const doctorHelp = `Check that a .wat.json is found, that its configuration is valid, and that the
 installed hook entries match the events the enabled modules register (presence, stale entries,
 duplicates, and command validity).

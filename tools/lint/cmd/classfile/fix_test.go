@@ -10,13 +10,9 @@ import (
 type fixCase struct {
 	name  string
 	files map[string]string
-	// want holds the files that must come out as given; a file of the input
-	// that is not listed is deleted.
-	want map[string]string
-	// notes is the text stderr must hold, "" when it must be empty.
+	want  map[string]string
 	notes string
-	// left is what stdout lists as still wrong, "" when the tree is clean.
-	left string
+	left  string
 }
 
 var fixCases = []fixCase{
@@ -179,7 +175,6 @@ func assertTree(t *testing.T, got, want map[string]string) {
 	}
 }
 
-// runIn runs the fix over dir and returns the exit code and both streams.
 func runIn(dir string) (int, string, string) {
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"-fix", dir}, &stdout, &stderr)

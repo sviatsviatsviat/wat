@@ -12,8 +12,7 @@ import (
 
 const (
 	demoModuleName = "demo"
-	// dirtyOff leaves only the clean check of the demo module on.
-	dirtyOff = `{"demo": {"dirty": {"enabled": false}}}`
+	dirtyOff       = `{"demo": {"dirty": {"enabled": false}}}`
 )
 
 // The check behavior is covered in the checkrun package; these tests cover
@@ -58,7 +57,7 @@ type runCheckExitCodesCase struct {
 	args       []string
 	wantCode   int
 	wantStdout string
-	wantStderr string // substring; empty means stderr must be empty
+	wantStderr string
 }
 
 var runCheckExitCodesCases = []runCheckExitCodesCase{

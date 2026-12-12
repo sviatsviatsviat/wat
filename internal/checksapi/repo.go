@@ -67,10 +67,8 @@ func NewRepo(root, checkName string) *Repo {
 	}
 }
 
-// listLines runs cmd and splits its standard output at sep into the non-empty
-// items. Git separates paths with NUL because a path may hold a newline; a tag
-// name may not.
 func listLines(cmd *exec.Cmd, sep string) ([]string, error) {
+	// Git separates paths with NUL because a path may hold a newline.
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

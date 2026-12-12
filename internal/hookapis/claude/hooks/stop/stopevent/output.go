@@ -17,9 +17,8 @@ type output struct {
 
 func (output) isOutput() {}
 
-// IsZero is false: a follow-up always blocks the stop.
 func (output) IsZero() bool { return false }
 
-// Stop is false: the block keeps the agent working, so it does not end the hook
-// chain.
 func (output) Stop() bool { return false }
+
+// A block keeps the agent working, so the other hooks still run.

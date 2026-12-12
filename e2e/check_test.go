@@ -12,7 +12,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-// Names of the modules that the tests of hooks configure.
 const (
 	moduleFiles        = "files"
 	moduleDecisions    = "decisions"
@@ -20,18 +19,13 @@ const (
 	moduleDependencies = "dependencies"
 )
 
-// moduleNames are the modules of wat in the order of the configuration file.
 var moduleNames = []string{"agent-context", "docs", moduleFiles, moduleDecisions, "changelog", "ci-pins", moduleExemptions, moduleDependencies}
 
-// moduleProject returns a project whose .wat.json is watConfig(t, modules).
 func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
 	return hooktest.Project(t, watConfig(t, modules))
 }
 
-// watConfig returns the text of a .wat.json that holds the JSON object of each
-// module in modules, keyed by module name, and switches off every module it
-// does not list. Each module is on lines of its own.
 func watConfig(t *testing.T, modules map[string]string) string {
 	t.Helper()
 	var config strings.Builder
@@ -111,7 +105,6 @@ func TestWatCheck_withoutProject(t *testing.T) {
 	}
 }
 
-// gitRepo runs git with args in dir and fails the test if git fails.
 func gitRepo(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
@@ -120,7 +113,6 @@ func gitRepo(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// writeTree writes files, keyed by slash-separated path, under dir.
 func writeTree(t *testing.T, dir string, files map[string]string) {
 	t.Helper()
 	for name, content := range files {
@@ -203,8 +195,6 @@ changelog/format: CHANGELOG.md:7: "## [0.9.0] - 2026-01-01" must be "## [vX.Y.Z]
 `)
 }
 
-// wantFindings runs wat check in dir and fails the test unless it exits 1 and
-// prints exactly want on stdout and nothing on stderr.
 func wantFindings(t *testing.T, dir, want string) {
 	t.Helper()
 	stdout, stderr, code := runWat(t, buildWat(t), dir, "check")

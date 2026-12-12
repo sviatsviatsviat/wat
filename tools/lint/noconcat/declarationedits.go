@@ -9,7 +9,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// declarationEdits rewrites stmt if it declares v alone.
 func declarationEdits(pass *analysis.Pass, file *ast.File, stmt ast.Stmt, v types.Object, pkg string) ([]analysis.TextEdit, bool) {
 	var id *ast.Ident
 	var init, typ ast.Expr
@@ -51,7 +50,6 @@ func declarationEdits(pass *analysis.Pass, file *ast.File, stmt ast.Stmt, v type
 	}
 }
 
-// isEmpty reports whether e is the constant "".
 func isEmpty(pass *analysis.Pass, e ast.Expr) bool {
 	lit, ok := e.(*ast.BasicLit)
 	return ok && pass.TypesInfo.Types[lit].Value.ExactString() == `""`

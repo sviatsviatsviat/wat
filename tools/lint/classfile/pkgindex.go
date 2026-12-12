@@ -5,7 +5,6 @@ import (
 	"go/token"
 )
 
-// pkgIndex is the declarations of the files of one package.
 type pkgIndex struct {
 	types   []*typeDecl
 	classes []*class

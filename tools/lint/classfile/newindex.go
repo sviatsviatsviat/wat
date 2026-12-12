@@ -35,7 +35,6 @@ func newIndex(fset *token.FileSet, files []*ast.File) *pkgIndex {
 	return idx
 }
 
-// receiverName is the type a method is declared on, or "" for a function.
 func receiverName(d *ast.FuncDecl) string {
 	if d.Recv == nil || len(d.Recv.List) != 1 {
 		return ""

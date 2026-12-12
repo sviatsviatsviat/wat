@@ -26,7 +26,6 @@ const (
 
 var installTestExpected = []string{preToolUseEvent}
 
-// claudeInstallResults runs agentInstall for Claude against a config holding body.
 func claudeInstallResults(body []byte) []Result {
 	return agentInstall(installTestConfig(body), "claude", installTestClaudePath, installTestWatAbs, installTestExpected)
 }
@@ -306,8 +305,6 @@ func claudeConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
 	return json.Marshal(map[string]any{hooksKey: hooks})
 }
 
-// hooksForEvents returns one enabled hook that targets the given
-// events of agent.
 func hooksForEvents(agent string, events ...string) []common.Hook {
 	targets := make([]common.Target, len(events))
 	for i, event := range events {

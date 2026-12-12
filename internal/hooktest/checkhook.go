@@ -66,8 +66,6 @@ func requireTargets(t *testing.T, h common.Hook, want ...string) {
 	}
 }
 
-// requireEvent requires that the JSON encoding of ev is want. It pins every
-// exported field of a portable Event without a literal of the Go value.
 func requireEvent(t *testing.T, ev any, want string) {
 	t.Helper()
 	got, err := json.Marshal(ev)
@@ -79,10 +77,6 @@ func requireEvent(t *testing.T, ev any, want string) {
 	}
 }
 
-// contract checks what every portable hook shares for the native event c: a
-// nil Result gives a nil Output, Run's error is returned with a nil Output, a
-// nil Run is an error, Run sees the Event of c's agent and native name, and an
-// event of no route is an error.
 func contract(t *testing.T, c nativeCase, hook func(see func(any) error) common.Hook) {
 	t.Helper()
 	boom := errors.New("boom")
@@ -111,9 +105,6 @@ func contract(t *testing.T, c nativeCase, hook func(see func(any) error) common.
 	}
 }
 
-// observed is what a portable hook's Run saw: the agent and native event name
-// of the Event it received. Every portable Event embeds both from
-// model.Envelope.
 type observed struct{ Agent, Name string }
 
 func identify(t *testing.T, event any) observed {

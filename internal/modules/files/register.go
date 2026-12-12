@@ -23,24 +23,16 @@ func Register(r *modules.Registry, cfg settings.Config) {
 	}))
 }
 
-// moduleName names the module: its key in .wat.json.
 const moduleName = "files"
 
-// defaultSettings returns the settings of a repository that configures
-// nothing: the module and its check are enabled.
 func defaultSettings() moduleSettings {
 	return moduleSettings{Enabled: true, Size: defaultSizeSettings()}
 }
 
-// defaultSizeSettings returns the settings of a repository that configures
-// nothing: the check is enabled, with the default limit and no exemption.
 func defaultSizeSettings() sizeSettings {
 	return sizeSettings{Enabled: true, MaxKiB: defaultMaxKiB, Exempt: []string{}}
 }
 
-// checkSize reports each regular file git tracks that is larger than the
-// max-kib setting and not exempt. Symlinks, submodules and tracked files
-// deleted from the checkout are not files of the checkout to measure.
 func checkSize(ctx context.Context, repo *checksapi.Repo, s sizeSettings) error {
 	paths, err := repo.TrackedFiles(ctx)
 	if err != nil {
@@ -65,5 +57,4 @@ func checkSize(ctx context.Context, repo *checksapi.Repo, s sizeSettings) error 
 	return nil
 }
 
-// defaultMaxKiB is the default of the max-kib setting of the size check.
 const defaultMaxKiB = 512

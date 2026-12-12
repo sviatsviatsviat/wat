@@ -2,10 +2,6 @@ package decisions
 
 import "slices"
 
-// sourceFileEnd returns where the source file reference that starts at
-// text[start] ends, and false when none starts there. The reference is the
-// longest run of path characters that ends in "." and a source extension
-// whose end is a boundary.
 func sourceFileEnd(text string, start int) (int, bool) {
 	if !isPathChar(text[start]) {
 		return 0, false
@@ -35,18 +31,13 @@ func sourceFileEnd(text string, start int) (int, bool) {
 	return 0, false
 }
 
-// sourceExtensions are the extensions of the files a record must not name.
 var sourceExtensions = []string{
 	"js", "jsx", "ts", "tsx", "cjs", "mjs", "cts", "mts", "py", "go", "rs", "java", "kt", "cs", "rb", "php",
 	"swift", "cpp", "hpp", "c", "h", "sh", "sql",
 }
 
-// isPathChar reports whether b matches [\w@./-], a character of a file path
-// in running text.
 func isPathChar(b byte) bool { return isWordOrDash(b) || b == '@' || b == '.' || b == '/' }
 
-// lineNumberEnd returns the end of the ":<digits>" at text[at], or at when
-// there is none.
 func lineNumberEnd(text string, at int) int {
 	if at >= len(text) || text[at] != ':' {
 		return at
@@ -61,8 +52,6 @@ func lineNumberEnd(text string, at int) int {
 	return end
 }
 
-// endsReference reports whether a reference may end at text[at]: no word
-// character or "/" follows, and no "." followed by a word character.
 func endsReference(text string, at int) bool {
 	switch {
 	case at >= len(text):

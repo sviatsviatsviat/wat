@@ -17,18 +17,12 @@ func Register(r *modules.Registry, cfg settings.Config) {
 	}
 }
 
-// moduleName names the module: its key in .wat.json.
 const moduleName = "dependencies"
 
-// defaultHookSettings returns the settings of a repository that configures
-// nothing: the lists are empty, so the guard has no opinion until a repository
-// names its commands and manifests.
 func defaultHookSettings() hookSettings {
 	return hookSettings{Commands: []string{}, Manifest: []manifestEntry{}}
 }
 
-// defaultSettings returns the settings of a repository that configures
-// nothing: the module is enabled.
 func defaultSettings() moduleSettings {
 	return moduleSettings{Enabled: true, Hooks: defaultHookSettings()}
 }

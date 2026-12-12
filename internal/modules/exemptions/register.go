@@ -28,10 +28,6 @@ func Register(r *modules.Registry, cfg settings.Config) {
 	r.AddHook(moduleName, onSubagentStop)
 }
 
-// preToolRun returns the Run of the PreTool hook: it asks the user before an
-// Edit or Write that suppresses or weakens a check. read supplies the current
-// text of a replaced file. A rule s cannot compile is the hook's error, so the
-// guard never runs on a rule that quietly matches nothing.
 func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
 	return func(_ context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
 		r, err := newRule(s)
@@ -50,9 +46,6 @@ func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
 	}
 }
 
-// stopRun returns the Run of the Stop and SubagentStop hooks: before an agent
-// finishes, it reports once each suppression or weakening that the branch made
-// since it left its base. newRepo opens the git repository at a root.
 func stopRun(s *hookSettings, newRepo func(root string) consent.Repo) stop.Run {
 	return consent.StopRun(newRepo, func() (*consent.Scan, error) {
 		r, err := newRule(s)
@@ -69,13 +62,8 @@ func stopRun(s *hookSettings, newRepo func(root string) consent.Repo) stop.Run {
 	})
 }
 
-// moduleName names the module, and so the state file of its Stop scan.
 const moduleName = "exemptions"
 
-// newRule compiles s, whose patterns its Validate accepted when the
-// configuration loaded it. It fails for a pattern that is not RE2, so settings
-// that were not validated are an error, not a rule that quietly matches
-// nothing.
 func newRule(s *hookSettings) (*rule, error) {
 	r := &rule{code: s.Code, ignoreFiles: s.IgnoreFiles}
 	var err error
@@ -99,8 +87,6 @@ func newRule(s *hookSettings) (*rule, error) {
 	return r, nil
 }
 
-// defaultHookSettings returns the settings of a repository that configures
-// nothing: the defaults protect wat's own configuration and nothing else.
 func defaultHookSettings() hookSettings {
 	return hookSettings{
 		Base:        "main",
@@ -118,14 +104,8 @@ func defaultHookSettings() hookSettings {
 	}
 }
 
-// protectWat is the protect pattern of the entries for the hook commands that
-// wat install writes. It is the part of "<wat> hook --agent ..." that holds
-// for every spelling of the program, including a quoted Windows path, which
-// the JSON stores escaped.
 const protectWat = "hook --agent "
 
-// defaultSettings returns the settings of a repository that configures
-// nothing: the module is enabled.
 func defaultSettings() moduleSettings {
 	return moduleSettings{Enabled: true, Hooks: defaultHookSettings()}
 }

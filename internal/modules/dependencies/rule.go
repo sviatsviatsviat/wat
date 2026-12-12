@@ -10,28 +10,21 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
-// noFileRedirect matches a redirection that creates no file: a descriptor
-// duplication such as 2>&1 or >&2, or output sent to /dev/null. It ends with
-// the character that follows it, which the replacement puts back, because RE2
-// has no lookahead.
 var noFileRedirect = regexp.MustCompile(`(^|\s)(\d*|&)(>&\d+|>>?\s*/dev/null)(\s|$|[;&|)])`)
 
-// rule is the compiled form of settings: what counts as adding a dependency.
 type rule struct {
 	commands  []*regexp.Regexp
 	manifests []manifest
 }
 
-// empty reports whether the rule can never find anything. The guard then has
-// no opinion and reads no file.
 func (r *rule) empty() bool {
 	return len(r.commands) == 0 && len(r.manifests) == 0
 }
 
-// command returns why the shell command may add a dependency, or "" when it
-// does not. Redirections that create no file are removed before the patterns
-// run, so that 2>&1 does not read as a package name.
 func (r *rule) command(command string) string {
+	// A redirection that creates no file is removed first, so that 2>&1 does not
+	// read as a package name. RE2 has no lookahead, so the replacement puts the
+	// character that follows it back.
 	stripped := command
 	for prev := ""; prev != stripped; {
 		prev, stripped = stripped, noFileRedirect.ReplaceAllString(stripped, " $4")
@@ -44,9 +37,6 @@ func (r *rule) command(command string) string {
 	return ""
 }
 
-// manifestFor returns the manifest that names the file at path, a
-// slash-separated path relative to the repository root, and whether there is
-// one. The first matching manifest wins.
 func (r *rule) manifestFor(path string) (manifest, bool) {
 	for _, m := range r.manifests {
 		if consent.GlobMatch(m.glob, path) {
@@ -56,9 +46,6 @@ func (r *rule) manifestFor(path string) (manifest, bool) {
 	return manifest{}, false
 }
 
-// addition returns why the tool call e adds a dependency, or "" when it adds
-// none or is not a call the rule judges. A rule that can find nothing reads
-// no file.
 func (r *rule) addition(read consent.ReadFunc, root string, e pretool.Event) (string, error) {
 	if r.empty() {
 		return "", nil
@@ -73,11 +60,6 @@ func (r *rule) addition(read consent.ReadFunc, root string, e pretool.Event) (st
 	return r.manifestGain(read, root, call)
 }
 
-// manifestGain returns why the Edit or Write call adds a dependency to a
-// manifest, or "" when the file is not one or the call adds none. It reads the
-// current file to apply an Edit that carries an old and a new string, which
-// replaces the first occurrence of the old string, as an agent's edit tool
-// does.
 func (r *rule) manifestGain(read consent.ReadFunc, root string, call *consent.Call) (string, error) {
 	m, ok := r.manifestFor(call.Path)
 	if !ok {

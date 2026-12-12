@@ -6,11 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// moduleSettings are the settings of the module: its object in .wat.json.
 type moduleSettings struct {
-	// Enabled is whether the module runs its check.
-	Enabled bool `json:"enabled"`
-	// Actions holds the switch of the actions check.
+	Enabled bool            `json:"enabled"`
 	Actions settings.Switch `json:"actions"`
 }
 
@@ -22,5 +19,4 @@ func Register(r *modules.Registry, cfg settings.Config) {
 	r.AddCheck(checksapi.New(moduleName, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", s.Enabled && s.Actions.Enabled, checkActions))
 }
 
-// moduleName names the module: its key in .wat.json.
 const moduleName = "ci-pins"

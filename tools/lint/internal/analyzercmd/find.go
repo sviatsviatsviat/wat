@@ -1,4 +1,4 @@
-package main
+package analyzercmd
 
 import (
 	"errors"
@@ -12,11 +12,9 @@ import (
 	"golang.org/x/tools/go/packages"
 
 	"github.com/sviatsviatsviat/wat/tools/lint/internal/load"
-	"github.com/sviatsviatsviat/wat/tools/lint/noconcat"
 )
 
-// find returns the findings of the module in dir, in position order.
-func find(dir string) ([]finding, error) {
+func find(analyzer *analysis.Analyzer, dir string) ([]finding, error) {
 	pkgs, err := packages.Load(&packages.Config{Dir: dir, Mode: packages.LoadAllSyntax, Tests: true}, "./...")
 	if err != nil {
 		return nil, err
@@ -30,7 +28,7 @@ func find(dir string) ([]finding, error) {
 	if len(pkgs) == 0 || len(errs) > 0 {
 		return nil, fmt.Errorf("cannot load %s: %w", dir, errors.Join(errs...))
 	}
-	graph, err := checker.Analyze([]*analysis.Analyzer{noconcat.Analyzer}, pkgs, nil)
+	graph, err := checker.Analyze([]*analysis.Analyzer{analyzer}, pkgs, nil)
 	if err != nil {
 		return nil, err
 	}

@@ -9,12 +9,8 @@ import (
 )
 
 const (
-	// jsExemptions holds the JavaScript patterns of the README, with the
-	// defaults for everything else.
-	jsExemptions = `{"hooks": {"cite": "(AGENTS.md \"Exemptions\")", "code": ["*.ts"], "inline": ["(//|/\\*)\\s*eslint-disable"]}}`
-	eslintLine   = "// eslint-disable-next-line\nrun();\n"
-	// filesSizeOn and filesSizeOff are the files module with its size check on
-	// and off, on lines of their own so that the switch is one changed line.
+	jsExemptions  = `{"hooks": {"cite": "(AGENTS.md \"Exemptions\")", "code": ["*.ts"], "inline": ["(//|/\\*)\\s*eslint-disable"]}}`
+	eslintLine    = "// eslint-disable-next-line\nrun();\n"
 	filesSizeOn   = "{\n\"size\": {\n\"enabled\": true\n}\n}"
 	filesSizeOff  = "{\n\"size\": {\n\"enabled\": false\n}\n}"
 	watConfigFile = ".wat.json"
@@ -28,23 +24,15 @@ const (
 	eventKey      = "hook_event_name"
 	hookPreTool   = "PreToolUse"
 	decisionAsk   = "ask"
-	// stopActiveKey and decisionBlock are the Stop payload field and the
-	// decision of the block that answers it.
 	stopActiveKey = "stop_hook_active"
 	decisionBlock = "block"
 )
 
-// exemptionsRepo returns a branchRepo for the exemptions module with a
-// TypeScript file.
 func exemptionsRepo(t *testing.T, settings string) string {
 	t.Helper()
 	return branchRepo(t, map[string]string{moduleExemptions: settings, moduleFiles: filesSizeOn}, map[string]string{"src/a.ts": "run();\n"})
 }
 
-// branchRepo returns a git repository whose main branch holds the project of
-// moduleProject(modules) and the files, and whose checkout is on a branch of
-// its own. The environment keeps git from reading the developer's
-// configuration.
 func branchRepo(t *testing.T, modules, files map[string]string) string {
 	t.Helper()
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
@@ -58,7 +46,6 @@ func branchRepo(t *testing.T, modules, files map[string]string) string {
 	return dir
 }
 
-// claudePayload returns the JSON of a Claude hook event in dir with the fields.
 func claudePayload(t *testing.T, dir string, fields map[string]any) string {
 	t.Helper()
 	fields["session_id"] = "s1"
@@ -70,8 +57,6 @@ func claudePayload(t *testing.T, dir string, fields map[string]any) string {
 	return string(raw)
 }
 
-// claudeHook runs the Claude hook for event in dir with the payload fields and
-// returns its output and exit code.
 func claudeHook(t *testing.T, binary, dir, event string, fields map[string]any) (stdout, stderr string, code int) {
 	t.Helper()
 	fields[eventKey] = event
@@ -79,8 +64,6 @@ func claudeHook(t *testing.T, binary, dir, event string, fields map[string]any) 
 	return runWatWithStdin(t, binary, dir, strings.NewReader(payload), cmdHook, flagAgent, agentClaude, flagEvent, event)
 }
 
-// permissionOf returns the decision and reason of the PreToolUse answer in
-// stdout, and fails the test unless the hook exited 0 with an empty stderr.
 func permissionOf(t *testing.T, stdout, stderr string, code int) (decision, reason string) {
 	t.Helper()
 	if code != 0 || stderr != "" {
@@ -98,8 +81,6 @@ func permissionOf(t *testing.T, stdout, stderr string, code int) (decision, reas
 	return out.Output.Decision, out.Output.Reason
 }
 
-// blockOf returns the decision and reason of the Stop answer in stdout, and
-// fails the test unless the hook exited 0 with an empty stderr.
 func blockOf(t *testing.T, stdout, stderr string, code int) (decision, reason string) {
 	t.Helper()
 	if code != 0 || stderr != "" {
@@ -115,7 +96,6 @@ func blockOf(t *testing.T, stdout, stderr string, code int) (decision, reason st
 	return out.Decision, out.Reason
 }
 
-// silent fails the test unless the hook succeeded without output.
 func silent(t *testing.T, what, stdout, stderr string, code int) {
 	t.Helper()
 	if code != 0 || stdout != "" || stderr != "" {

@@ -11,7 +11,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// formatArgs returns the quoted format string of ops and its arguments.
 func formatArgs(pass *analysis.Pass, ops []operand) (string, []string) {
 	var layout strings.Builder
 	var args []string
@@ -32,7 +31,6 @@ func formatArgs(pass *analysis.Pass, ops []operand) (string, []string) {
 	return strconv.Quote(layout.String()), args
 }
 
-// argument returns the text that gives %s the value of e.
 func argument(pass *analysis.Pass, e ast.Expr) string {
 	text := source(pass.Fset, e)
 	// %s would call these methods instead of printing the string itself.

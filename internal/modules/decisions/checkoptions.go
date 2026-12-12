@@ -11,9 +11,6 @@ import (
 
 var subheading = regexp.MustCompile(`(?m)^### `)
 
-// checkOptions reports fewer than two considered options, an option without
-// its subsection under the pros and cons or without a good and a bad argument,
-// and a subsection for something that is not an option.
 func checkOptions(repo *checksapi.Repo, r record) {
 	section, ok := sectionOf(r.text, headingOptions)
 	if !ok {
@@ -49,15 +46,11 @@ func checkOptions(repo *checksapi.Repo, r record) {
 	}
 }
 
-// subsection is the text under one "### " heading.
 type subsection struct {
 	title string
 	body  string
 }
 
-// subsectionsOf returns the "### " subsections of section in order. A title
-// that repeats keeps the position of its first heading and the body of its
-// last.
 func subsectionsOf(section string) []subsection {
 	var parts []subsection
 	for _, part := range subheading.Split(section, -1)[1:] {

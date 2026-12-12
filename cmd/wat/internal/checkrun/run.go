@@ -83,10 +83,6 @@ func formatFinding(f checksapi.Finding) string {
 	return fmt.Sprintf("%s: %s: %s", f.Check, f.Where, f.Message)
 }
 
-// selectChecks resolves args against the checks of every module, enabled or
-// not: "module/check" names one check and "module" every check of the module.
-// A module with no check, whether missing or hook-only, gets one message; a
-// check that is not enabled gets a message that says so.
 func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
 	wanted := map[string]bool{}
 	for _, arg := range args {
@@ -119,7 +115,6 @@ func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, e
 	return out, nil
 }
 
-// moduleOf returns the part of the name of c before its "/".
 func moduleOf(c checksapi.Check) string {
 	module, _, _ := strings.Cut(c.Name, "/")
 	return module

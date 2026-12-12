@@ -23,12 +23,9 @@ const (
 	moduleAlpha = "alpha"
 	moduleGamma = "gamma"
 
-	// enableGamma enables gamma, whose one check is pass.
-	enableGamma = `{"gamma": {"enabled": true}}`
-	// alphaPassOnly enables the module alpha with only its check pass.
+	enableGamma   = `{"gamma": {"enabled": true}}`
 	alphaPassOnly = `{"alpha": {"enabled": true, "fail": {"enabled": false}, "error": {"enabled": false}}}`
-	// enableAlpha enables the module alpha with all its checks.
-	enableAlpha = `{"alpha": {"enabled": true}}`
+	enableAlpha   = `{"alpha": {"enabled": true}}`
 )
 
 func fixture(o *order) []hooktest.Module {
@@ -96,7 +93,7 @@ type runCase struct {
 	args     []string
 	wantCode int
 	wantOut  string
-	wantErr  []string // substrings of stderr; nil means stderr is empty
+	wantErr  []string
 	wantRan  []string
 }
 

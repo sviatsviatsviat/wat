@@ -7,7 +7,6 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/modver"
 )
 
-// watModuleVersionFn resolves the module/CLI version. Tests replace it.
 var watModuleVersionFn = modver.Resolve
 
 func runVersion() int {

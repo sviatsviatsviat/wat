@@ -13,8 +13,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// checkFile reports each relative link of the Markdown text of file that does
-// not resolve, at its line.
 func checkFile(repo *checksapi.Repo, file, text string) error {
 	// Blank the code blocks line for line, so that line numbers still count.
 	text = codeFence.ReplaceAllStringFunc(text, func(block string) string {
@@ -36,20 +34,12 @@ func checkFile(repo *checksapi.Repo, file, text string) error {
 	return nil
 }
 
-// codeFence is a fenced code block, whose text is code, not links.
 var codeFence = regexp.MustCompile("(?s)```.*?```")
 
-// inlineLink is a Markdown link or image with an optional title; its
-// first group is the target.
 var inlineLink = regexp.MustCompile(`\]\(([^)\s]+)(?:\s+"[^"]*")?\)`)
 
-// elsewhere is a target outside the repository or inside the same file.
 var elsewhere = regexp.MustCompile(`^(https?:|mailto:|#)`)
 
-// resolve says what is wrong with target, a link in file, or returns "" when
-// something is there. A target starting with "/" is relative to the
-// repository root, as on GitHub; any other is relative to file's directory.
-// The error is non-nil only when the file system could not tell.
 func resolve(fsys fs.FS, file, target string) (string, error) {
 	p, _, _ := strings.Cut(target, "#")
 	p, err := url.PathUnescape(p)

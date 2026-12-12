@@ -68,9 +68,6 @@ func Install(deps Deps, ctx Context) []Result {
 	return results
 }
 
-// checkWatOnPath looks wat up on PATH. It returns the absolute path that
-// installed commands are compared against, or "wat" when wat is not on PATH,
-// with the Pass or Warn result for the lookup.
 func checkWatOnPath(deps Deps) (string, []Result) {
 	watAbs, err := deps.LookPath("wat")
 	if err != nil {
@@ -91,8 +88,6 @@ func checkWatOnPath(deps Deps) (string, []Result) {
 	}}
 }
 
-// statConfigs returns the file info of each existing hook config by path. A
-// config that is absent is not a failure; any other stat error is a Fail result.
 func statConfigs(deps Deps, configs []paths.AgentConfig) (map[string]os.FileInfo, []Result) {
 	var results []Result
 	present := make(map[string]os.FileInfo, len(configs))

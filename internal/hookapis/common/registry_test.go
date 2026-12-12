@@ -31,7 +31,6 @@ func TestRegistry_Adopt(t *testing.T) {
 	}
 }
 
-// nativeHook is a hook of one agent's events that does nothing.
 type nativeHook Target
 
 func (h nativeHook) Targets() []Target { return []Target{Target(h)} }

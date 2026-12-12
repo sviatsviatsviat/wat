@@ -22,14 +22,11 @@ const (
 	enabledPlugin  = `{ "enabledPlugins": { "lint@tools": true } }`
 )
 
-// newSettings returns the defaults as the pointer the hooks run with.
 func newSettings() *hookSettings {
 	s := defaultHookSettings()
 	return &s
 }
 
-// jsSettings are a JavaScript repository's patterns, written for RE2 as the README
-// shows them, with the defaults for everything else.
 func jsSettings() *hookSettings {
 	s := newSettings()
 	s.Code = []string{"*.js", "*.jsx", "*.ts", "*.tsx", "*.mjs", "*.cjs", "*.mts", "*.cts"}
@@ -58,14 +55,11 @@ func mustRule(t *testing.T, s *hookSettings) *rule {
 	return r
 }
 
-// suppressionCase is the reason that suppression gives for a change, or none.
 type suppressionCase struct {
 	name, path, removed, added string
-	// want is a substring of the reason, or "" for no reason.
-	want string
+	want                       string
 }
 
-// checkSuppression runs each case against r.
 func checkSuppression(t *testing.T, r *rule, tests []suppressionCase) {
 	t.Helper()
 	for _, tt := range tests {

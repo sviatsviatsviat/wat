@@ -18,13 +18,10 @@ const (
 	docFile   = "docs/doc.md"
 )
 
-// finding is a finding of the links check in docFile at line.
 func finding(line, message string) checksapi.Finding {
 	return checksapi.Finding{Check: moduleName + "/" + checkName, Where: fmt.Sprintf("%s:%s", docFile, line), Message: message}
 }
 
-// linkRepo is a Repo whose git lists the Markdown file doc.md in a tree that
-// also holds the files links may point to.
 func linkRepo(t *testing.T, markdown string) *checksapi.Repo {
 	t.Helper()
 	repo := checksapi.NewRepo("/r", moduleName+"/"+checkName)

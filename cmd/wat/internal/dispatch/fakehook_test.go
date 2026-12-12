@@ -6,7 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// fakeHook is a common.Hook that targets the given events and calls run.
 type fakeHook struct {
 	name    string
 	targets []common.Target

@@ -20,13 +20,9 @@ const (
 	bMoves     = "lib.go:b>run.go"
 	runOnly    = "package lib\n\nfunc Run() {}\n"
 	callOnce   = "package main\n\nimport \"m/lib\"\n\nfunc main() { lib.Run() }\n"
-	// use makes the lib package imported and Run used by two funcs, so no case
-	// reports it as borrowed.
-	use = "package main\n\nimport \"m/lib\"\n\nfunc main() { lib.Run() }\n\nfunc init() { lib.Run() }\n"
+	use        = "package main\n\nimport \"m/lib\"\n\nfunc main() { lib.Run() }\n\nfunc init() { lib.Run() }\n"
 )
 
-// moves renders each declaration that has to move as "file:name>target", and a
-// finding without moves as its message.
 func moves(t *testing.T, findings []cohesion.Finding) []string {
 	t.Helper()
 	var out []string
@@ -47,7 +43,6 @@ func moves(t *testing.T, findings []cohesion.Finding) []string {
 	return out
 }
 
-// word is the name the message is about, its second word.
 func word(message string) string {
 	var first, second int
 	for i, r := range message {

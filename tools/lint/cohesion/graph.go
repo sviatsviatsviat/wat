@@ -17,14 +17,10 @@ const (
 	constKind = "const"
 )
 
-// graph is the nodes of one package and which of them uses which.
 type graph struct {
-	pkg *packages.Package
-	// nodes holds the nodes in source order.
-	nodes []*node
-	// byPos finds a node by the position of a name it declares.
-	byPos map[token.Pos]*node
-	// structs holds the types that are structs, which name the class files.
+	pkg     *packages.Package
+	nodes   []*node
+	byPos   map[token.Pos]*node
 	structs map[*node]bool
 }
 
@@ -74,13 +70,10 @@ func (g *graph) addGen(d *ast.GenDecl, generated bool) {
 	}
 }
 
-// declared is the names that are not blank.
 func declared(names []*ast.Ident) []*ast.Ident {
 	return slices.DeleteFunc(slices.Clone(names), func(id *ast.Ident) bool { return id.Name == "_" })
 }
 
-// declarations calls do for each part of the package's syntax with the node it
-// belongs to, which is nil for an init func and a blank declaration.
 func (g *graph) declarations(do func(owner *node, name string, isFunc bool, syntax ast.Node)) {
 	for _, f := range g.pkg.Syntax {
 		for _, d := range f.Decls {
@@ -134,8 +127,6 @@ func (g *graph) valueOwner(s *ast.ValueSpec) *node {
 	return nil
 }
 
-// borrowed reports the exported funcs whose only use is one func of another
-// package.
 func (g *graph) borrowed() []Finding {
 	var out []Finding
 	for _, n := range g.nodes {
@@ -151,8 +142,6 @@ func (g *graph) borrowed() []Finding {
 	return out
 }
 
-// units returns the units of the package that need a file of their own, in the
-// order their heads are declared, inner units first.
 func (g *graph) units(limits Limits) []*unit {
 	idom, root := dominators(g.nodes)
 	private := map[*node][]*node{}
@@ -183,8 +172,6 @@ func (g *graph) units(limits Limits) []*unit {
 	return out
 }
 
-// misplaced reports the declarations of the units that are not in the file of
-// their unit.
 func (g *graph) misplaced(units []*unit) []Finding {
 	classFiles := map[string]bool{}
 	for n := range g.structs {
@@ -235,15 +222,10 @@ func (g *graph) unitFindings(u *unit, classFiles map[string]bool) []Finding {
 	return out
 }
 
-// together reports whether the specs of a const or var group are one node: a
-// documented group is cohesive as it stands, and constants that take their value
-// from their place cannot be taken apart.
 func together(d *ast.GenDecl) bool {
 	return len(d.Specs) > 1 && (d.Doc != nil || d.Tok == token.CONST && positional(d))
 }
 
-// positional reports whether a const group has values that depend on the place
-// of a constant in it: an iota or an omitted value.
 func positional(d *ast.GenDecl) bool {
 	return slices.ContainsFunc(d.Specs, func(s ast.Spec) bool {
 		values := s.(*ast.ValueSpec).Values

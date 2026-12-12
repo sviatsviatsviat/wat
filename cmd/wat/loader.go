@@ -7,22 +7,15 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// loader is the one path that every command loads a project through: it finds
-// the repository root, reads .wat.json there, registers the modules against it
-// and validates it. The zero loader cannot load.
 type loader struct {
-	// location finds the project root of the commands that discover it.
 	location project.Deps
-	// build registers the modules, in the order wat runs them, against cfg.
-	build func(cfg settings.Config) *modules.Registry
+	build    func(cfg settings.Config) *modules.Registry
 }
 
-// resolve finds the project root as project.ResolveRoot does.
 func (l loader) resolve() (string, error) {
 	return project.ResolveRoot(l.location)
 }
 
-// discover finds the project root and loads the project there.
 func (l loader) discover() (loaded, error) {
 	root, err := l.resolve()
 	if err != nil {
@@ -31,10 +24,6 @@ func (l loader) discover() (loaded, error) {
 	return l.loadProject(root)
 }
 
-// loadProject reads root/.wat.json, which a missing file leaves as {},
-// registers the modules and validates what they bound. The error is non-nil
-// when the file cannot be read or decoded, or holds a problem; the loaded
-// project then has only the root.
 func (l loader) loadProject(root string) (loaded, error) {
 	cfg, err := config.Read(root)
 	if err != nil {

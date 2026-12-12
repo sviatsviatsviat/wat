@@ -12,8 +12,6 @@ import (
 	"github.com/sviatsviatsviat/wat/tools/lint/internal/mover"
 )
 
-// run is the command with its arguments and output streams injected; it
-// returns the exit code.
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := cli.Flags("cohesion", "[-fix] [-cross] [-min-helpers n] [-min-lines n] [dir]", stderr)
 	fix := fs.Bool("fix", false, "move the declarations of each unit into its file")
@@ -59,8 +57,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// fixAll makes the moves of the findings in one pass, as moving a declaration
-// between files changes no use, and returns the reasons some were left.
 func fixAll(findings []cohesion.Finding) ([]string, error) {
 	p := mover.NewPlan()
 	dirs := map[string]*mover.Dir{}

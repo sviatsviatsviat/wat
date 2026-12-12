@@ -11,8 +11,6 @@ const (
 	recordText = "# X\n"
 )
 
-// decisionsRepo returns a branchRepo whose main branch holds an accepted
-// decision record, with the settings of the decisions module.
 func decisionsRepo(t *testing.T, settings string) string {
 	t.Helper()
 	return branchRepo(t, map[string]string{moduleDecisions: settings}, map[string]string{record: recordText})

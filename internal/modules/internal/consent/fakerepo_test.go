@@ -6,7 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 )
 
-// fakeRepo is a Repo that returns canned answers and counts its calls.
 type fakeRepo struct {
 	changes    []branch.Change
 	changesErr error

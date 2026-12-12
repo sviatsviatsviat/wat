@@ -16,7 +16,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
 )
 
-// valid is a decision record that satisfies every rule of the check.
 const valid = `# Store sessions in files
 
 ## Context and Problem Statement
@@ -49,8 +48,6 @@ it is the only one that can be queried.
 - Bad, because it has to run
 `
 
-// template is the MADR 4.0.0 minimal template with its pros and cons, as the
-// adr skill copies it.
 const template = `# {short title, representative of solved problem and found solution}
 
 ## Context and Problem Statement
@@ -97,8 +94,6 @@ const (
 	prosCons     = "## Pros and Cons of the Options"
 )
 
-// recordTree is a tree whose decision directory holds the records, by file
-// name.
 func recordTree(records map[string]string) fstest.MapFS {
 	tree := fstest.MapFS{}
 	for name, text := range records {
@@ -107,8 +102,6 @@ func recordTree(records map[string]string) fstest.MapFS {
 	return tree
 }
 
-// problems runs the records check with settings opts on tree, as if git listed
-// every file of the tree, and returns each finding as "where: message".
 func problems(t *testing.T, tree fstest.MapFS, opts recordsSettings) []string {
 	t.Helper()
 	repo := checksapi.NewRepo("/r", "decisions"+"/"+nameRecords)
@@ -132,7 +125,6 @@ func problems(t *testing.T, tree fstest.MapFS, opts recordsSettings) []string {
 	return got
 }
 
-// at is a finding in the file name of the decision directory.
 func at(name, message string) string { return fmt.Sprintf("%s/%s: %s", decisionsDir, name, message) }
 
 func recordProblems(t *testing.T, records map[string]string) []string {
@@ -140,7 +132,6 @@ func recordProblems(t *testing.T, records map[string]string) []string {
 	return problems(t, recordTree(records), defaultRecordsSettings())
 }
 
-// replaceAll replaces each match of pattern in text with repl.
 func replaceAll(text, pattern, repl string) string {
 	return regexp.MustCompile(pattern).ReplaceAllLiteralString(text, repl)
 }
@@ -172,8 +163,6 @@ func TestRegister(t *testing.T) {
 	}
 }
 
-// fillTemplate fills in the template: it drops the "…" items, names the two
-// options and replaces every other placeholder with text.
 func fillTemplate(text string) string {
 	text = replaceAll(text, `(?m)^\* … .*\n`, "")
 	text = regexp.MustCompile(`\{title of option (\d)\}`).ReplaceAllString(text, "Option $1")

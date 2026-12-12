@@ -102,7 +102,6 @@ func TestInit_errors(t *testing.T) {
 	})
 }
 
-// regularFile returns the path of a file, which is not a directory.
 func regularFile(t *testing.T) string {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "x")

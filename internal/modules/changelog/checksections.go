@@ -8,8 +8,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// checkSections reports the problems of each section and returns the versions
-// of the release sections, in the order written.
 func checkSections(repo *checksapi.Repo, opts formatSettings, sections []section) []string {
 	var releases []string
 	for i, s := range sections {
@@ -34,8 +32,6 @@ func checkSections(repo *checksapi.Repo, opts formatSettings, sections []section
 	return releases
 }
 
-// checkKinds reports each "### " heading of a section that is not one of the
-// kinds or that repeats an earlier one.
 func checkKinds(repo *checksapi.Repo, where string, found []string) {
 	for i, kind := range found {
 		if !slices.Contains(kinds, kind) {
@@ -46,13 +42,8 @@ func checkKinds(repo *checksapi.Repo, where string, found []string) {
 	}
 }
 
-// kinds are the "### " headings that Keep a Changelog 1.1.0 defines.
 var kinds = []string{"Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"}
 
-// compareVersions orders the versions a and b, each "X.Y.Z" or "X.Y.Z-pre"
-// without a prefix, by SemVer 2.0.0 precedence. It returns a negative number
-// when a is older than b, zero when they have the same precedence and a
-// positive number when a is newer.
 func compareVersions(a, b string) int {
 	coreA, preA, hasPreA := strings.Cut(a, "-")
 	coreB, preB, hasPreB := strings.Cut(b, "-")

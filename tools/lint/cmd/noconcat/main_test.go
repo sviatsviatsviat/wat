@@ -16,8 +16,6 @@ const (
 	noImports = "package p\n\nfunc join(a, b string) string { return a + \"/\" + b }\n"
 )
 
-// twoFiles has a chain that two loads of the package see, one in a test file,
-// and two chains of one file whose fixes add the same import.
 var twoFiles = map[string]string{
 	aGo:     "package p\n\nfunc join(a, b string) string { return a + \"/\" + b }\n\nfunc dash(a, b string) string { return a + \"-\" + b }\n",
 	aTestGo: "package p\n\nfunc dot(a, b string) string { return a + \".\" + b }\n",

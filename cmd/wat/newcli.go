@@ -17,10 +17,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// compiledModules registers the checks and hooks of the modules compiled into
-// wat, in the order wat runs them. Each agent wat supports registers its
-// Manifest, and each module registers its checks and hooks with the settings it
-// merges from cfg, enabled or not, its portable hooks adopted by those agents.
 func compiledModules(cfg settings.Config) *modules.Registry {
 	var agents common.Registry
 	claudeportable.Register(&agents)

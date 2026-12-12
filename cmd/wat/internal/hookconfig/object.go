@@ -99,9 +99,8 @@ func (o *Object) setRaw(key string, value json.RawMessage) {
 	o.values[key] = value
 }
 
-// encode is json.Marshal without HTML escaping, which would rewrite a user's
-// "&&" as "&&".
 func encode(value any) ([]byte, error) {
+	// json.Marshal would rewrite a user's "&&" as "\u0026\u0026".
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)

@@ -6,7 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// stubHook is a Hook with a fixed name and targets.
 type stubHook struct {
 	targets []common.Target
 }

@@ -19,7 +19,6 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-// parentOf returns the nearest node of stack that is not a parenthesis, or nil.
 func parentOf(stack []ast.Node) ast.Node {
 	for i := len(stack) - 1; i >= 0; i-- {
 		if _, ok := stack[i].(*ast.ParenExpr); !ok {
@@ -37,8 +36,6 @@ func isString(t types.Type) bool {
 	return ok && basic.Info()&types.IsString != 0
 }
 
-// checkAppends reports the self-appends of file and returns the edits of their
-// fixes. The first self-append of a variable carries the fix of the variable.
 func checkAppends(pass *analysis.Pass, file *ast.File) []analysis.TextEdit {
 	var taken []analysis.TextEdit
 	seen := map[types.Object]bool{}
@@ -63,8 +60,6 @@ func checkAppends(pass *analysis.Pass, file *ast.File) []analysis.TextEdit {
 	return taken
 }
 
-// isSelfAppend reports whether assign makes a string out of its own value: by
-// +=, or by assigning a chain or a call of a fmt.Sprint function that reads it.
 func isSelfAppend(pass *analysis.Pass, assign *ast.AssignStmt) bool {
 	if len(assign.Lhs) != len(assign.Rhs) || !isString(pass.TypesInfo.TypeOf(assign.Lhs[0])) {
 		return false
@@ -120,9 +115,6 @@ func hasComment(file *ast.File, pos, end token.Pos) bool {
 	})
 }
 
-// importName returns the name that refers at pos to the standard library
-// package path, and the edits that import it, none when the file already does.
-// It returns false when another declaration takes the name.
 func importName(pass *analysis.Pass, file *ast.File, pos token.Pos, path string) (string, []analysis.TextEdit, bool) {
 	name, imported := path, false
 	quoted := strconv.Quote(path)
@@ -144,15 +136,11 @@ func importName(pass *analysis.Pass, file *ast.File, pos token.Pos, path string)
 	return name, nil, ok && pkg.Imported().Path() == path
 }
 
-// operand is one operand of a chain: either an expression, or one or more
-// string literals that follow each other.
 type operand struct {
 	expr     ast.Expr
 	literals []*ast.BasicLit
 }
 
-// operands flattens a chain, grouping the string literals that follow each
-// other. It also reports whether the chain holds parentheses.
 func operands(chain ast.Expr) (ops []operand, parens bool) {
 	var walk func(ast.Expr)
 	walk = func(e ast.Expr) {

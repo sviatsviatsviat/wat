@@ -53,10 +53,7 @@ func newGraph(p *packages.Package) *graph {
 	return g
 }
 
-// user is a declaration of another package that uses a node.
 type user struct {
-	// at is where the declaration starts, which tells apart declarations of the
-	// same name in packages of the same name.
 	at        token.Pos
 	name, pkg string
 	isFunc    bool
