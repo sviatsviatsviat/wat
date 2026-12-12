@@ -1,13 +1,9 @@
-// Command commentsize lists the comments that the commentsize linter in
-// tools/lint/commentsize rejects.
+// Command commentsize lists the comments that the commentsize linter rejects,
+// test files included.
 //
 // Usage:
 //
 //	go -C tools/lint run ./cmd/commentsize [dir]
 //
-// The module in dir, "." by default and relative to tools/lint when run as
-// above, is checked, its test files included. It prints the findings as
-// file:line:column: message and exits 1 when there are any. There is no fix.
-// Generated files are ignored. Usage errors and a module that does not load
-// exit 2.
+// It exits 1 on findings and 2 on usage or load errors. There is no fix.
 package main
