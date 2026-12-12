@@ -8,7 +8,7 @@ import (
 )
 
 // Module adds the checks and hooks of one module, under its name and subject to
-// its switch. Registrar.Open makes it.
+// its switch. Registrar.Module makes it.
 type Module struct {
 	to   Collector
 	name string

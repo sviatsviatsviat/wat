@@ -9,7 +9,7 @@ import (
 // Register adds the module's hook to r, with the settings .wat.json holds for
 // the module, enabled by default.
 func Register(r modules.Registrar) {
-	s, m := r.Open(moduleName, defaultSettings())
+	s, m := r.Module(moduleName, defaultSettings())
 	m.AddHook(pretool.Hook{Run: preToolRun(&s.Hooks, consent.ReadFile)})
 }
 

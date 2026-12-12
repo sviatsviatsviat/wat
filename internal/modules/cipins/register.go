@@ -13,7 +13,7 @@ type moduleSettings struct {
 // Register adds the module's check to r, with the settings .wat.json holds for
 // the module, enabled by default.
 func Register(r modules.Registrar) {
-	s, m := r.Open(moduleName, moduleSettings{Enabled: true, Actions: settings.Switch{Enabled: true}})
+	s, m := r.Module(moduleName, moduleSettings{Enabled: true, Actions: settings.Switch{Enabled: true}})
 	m.AddCheck(s.Actions.Enabled, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", checkActions)
 }
 
