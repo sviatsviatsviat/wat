@@ -1,5 +1,5 @@
 // Command commentsize lists the comments that the commentsize linter rejects,
-// test files included.
+// without building the custom golangci-lint.
 //
 // Usage:
 //

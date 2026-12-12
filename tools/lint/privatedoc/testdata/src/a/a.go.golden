@@ -97,3 +97,9 @@ var values = []int{
 func generated() {}
 
 func last() {}
+
+//nolint
+func suppressed() {}
+
+//nolint // a reason
+func kept() {}

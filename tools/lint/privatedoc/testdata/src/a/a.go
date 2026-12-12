@@ -119,3 +119,11 @@ func generated() {}
 func last() {}
 
 // A comment after the last private declaration. // want `unexported declaration`
+
+// nolint
+func suppressed() {}
+
+// kept is private. // want `unexported declaration`
+//
+// nolint // a reason
+func kept() {}

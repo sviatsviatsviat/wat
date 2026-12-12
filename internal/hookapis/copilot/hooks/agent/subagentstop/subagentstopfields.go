@@ -11,6 +11,8 @@ func (f subagentStopFields) response() output {
 }
 
 func (f subagentStopFields) EncodeFields() ([]byte, int, error) {
+	// The Copilot Hooks reference uses these names for both camelCase and VS
+	// Code compatible configs.
 	if f.reason != "" {
 		out := map[string]any{
 			"decision": "block",

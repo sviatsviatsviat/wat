@@ -17,9 +17,8 @@ func run(pass *analysis.Pass) (any, error) {
 			if group == file.Doc {
 				continue
 			}
-			// Text drops the directive lines, which are not prose.
 			var parser comment.Parser
-			if n := prose.Words(parser.Parse(group.Text()).Content); n > MaxWords {
+			if n := prose.Words(parser.Parse(prose.Text(group)).Content); n > MaxWords {
 				pass.Reportf(group.Pos(), "comment has %d words of prose, more than the limit of %d; keep what the code and the name cannot say", n, MaxWords)
 			}
 		}
