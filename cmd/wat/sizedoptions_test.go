@@ -25,7 +25,7 @@ func buildDemo(cfg settings.Config) *modules.Registry {
 	cfg.BindSettings(demoModuleName, &s)
 	noop := func(context.Context, *checksapi.Repo) error { return nil }
 	r := modules.NewRegistry(hooktest.Agents())
-	r.AddCheck(checksapi.New(demoModuleName, "one", "first", s.Enabled && s.One.Enabled, noop))
-	r.AddCheck(checksapi.New(demoModuleName, "sized", "second", s.Enabled && s.Sized.Enabled, noop))
+	r.AddCheck(s.Enabled && s.One.Enabled, checksapi.New(demoModuleName, "one", "first", noop))
+	r.AddCheck(s.Enabled && s.Sized.Enabled, checksapi.New(demoModuleName, "sized", "second", noop))
 	return r
 }

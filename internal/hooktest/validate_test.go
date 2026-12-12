@@ -52,6 +52,7 @@ func TestValidate(t *testing.T) {
 		{name: "duplicate module", mods: []hooktest.Module{{Name: "gh"}, {Name: "gh"}}, wantErr: `module "gh" is defined more than once`},
 		{name: "empty check name", mods: []hooktest.Module{{Name: "gh", Checks: plain("")}}, wantErr: checkNameError},
 		{name: "dot in check name", mods: []hooktest.Module{{Name: "gh", Checks: plain("a.b")}}, wantErr: checkNameError},
+		{name: "bad name of a check that is off", mods: []hooktest.Module{{Name: "gh", Off: true, Checks: plain("pr-title")}}, wantErr: checkNameError},
 		{name: "check named enabled", mods: []hooktest.Module{{Name: "gh", Checks: plain("enabled")}}, wantErr: `check name "enabled" is reserved`},
 		{name: "check named hooks", mods: []hooktest.Module{{Name: "gh", Checks: plain("hooks")}}, wantErr: `check name "hooks" is reserved`},
 		{name: "duplicate check", mods: []hooktest.Module{{Name: "gh", Checks: plain("x", "x")}}, wantErr: `check "x" is defined more than once`},
@@ -64,7 +65,7 @@ func TestValidate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := hooktest.Validate(hooktest.Build(hooktest.Agents(), tt.mods...))
+			err := hooktest.Validate(hooktest.Agents(), hooktest.RegisterAll(tt.mods...))
 			if tt.wantErr == "" {
 				if err != nil {
 					t.Fatalf("Validate = %v, want nil", err)

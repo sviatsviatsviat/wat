@@ -1,18 +1,11 @@
 // Package modules holds the Registry that the composition root collects the
-// checks and hooks of the modules compiled into wat in.
+// checks and hooks of the modules compiled into wat in, in run order.
 //
-// A module groups the checks (see internal/checksapi) and the hooks (see
-// internal/hookapis/common) of one area of repository policy, in a package
-// under internal/modules. The package's Register function takes the Registry,
-// the settings.Config and the module's other dependencies. It merges the
-// module's object of .wat.json over the module's settings with Config.BindSettings,
-// adds each check, enabled or not, and adds each hook, which the Registry
-// resolves with the agents' common.Registry, only when the module is enabled.
-// The composition root calls the Register functions in the order wat runs the
-// modules.
+// # Writing a module
 //
-// The consumers of the Registry see only checks and hooks, never a module: a
-// check names its module and reports whether it is enabled, and a hook names
-// its module in its errors. A hook has no name or configuration of its own: it
-// is active whenever its module is on.
+// A module is a package under internal/modules whose Register function takes
+// a Registrar, the settings.Config and its other dependencies. It binds its
+// object of .wat.json over its default settings, passes each check to AddCheck
+// with whether it is enabled and, only when the module is enabled, adds its
+// hooks. A hook has no configuration of its own.
 package modules

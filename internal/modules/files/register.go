@@ -14,11 +14,11 @@ import (
 
 // Register adds the module's check to r, with the settings that cfg holds for
 // the module, enabled by default.
-func Register(r *modules.Registry, cfg settings.Config) {
+func Register(r modules.Registrar, cfg settings.Config) {
 	s := defaultSettings()
 	cfg.BindSettings(moduleName, &s)
 	sizeSummary := fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most maxKib KiB (default %d).", defaultMaxKiB)
-	r.AddCheck(checksapi.New(moduleName, "size", sizeSummary, s.Enabled && s.Size.Enabled, func(ctx context.Context, repo *checksapi.Repo) error {
+	r.AddCheck(s.Enabled && s.Size.Enabled, checksapi.New(moduleName, "size", sizeSummary, func(ctx context.Context, repo *checksapi.Repo) error {
 		return checkSize(ctx, repo, s.Size)
 	}))
 }

@@ -23,8 +23,9 @@ type Module struct {
 }
 
 // Register adds m to r as a module that is enabled by default, unless Off is
-// set: its checks and, when the configuration enables the module, its hooks.
-func (m Module) Register(r *modules.Registry, cfg settings.Config) {
+// set: its enabled checks and, when the configuration enables the module, its
+// hooks.
+func (m Module) Register(r modules.Registrar, cfg settings.Config) {
 	s := moduleSettings{Enabled: !m.Off}
 	cfg.BindSettings(m.Name, &s)
 	for _, c := range m.Checks {
@@ -32,7 +33,7 @@ func (m Module) Register(r *modules.Registry, cfg settings.Config) {
 		if sw, ok := s.Checks[c.Name]; ok {
 			on = on && sw.Enabled
 		}
-		r.AddCheck(checksapi.New(m.Name, c.Name, "", on, c.Run))
+		r.AddCheck(on, checksapi.New(m.Name, c.Name, "", c.Run))
 	}
 	if !s.Enabled {
 		return

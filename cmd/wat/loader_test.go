@@ -16,9 +16,7 @@ func TestLoadProject_emptyConfigurationReportsNoProblemAndEnablesEveryModule(t *
 		}
 		var checks []string
 		for _, c := range got.checks {
-			if c.Enabled() {
-				checks = append(checks, c.Name)
-			}
+			checks = append(checks, c.Name)
 		}
 		want := []string{
 			"agentContext.agentsImport", "agentContext.skills", "docs.links", "files.size", "decisions.records",

@@ -13,10 +13,10 @@ type moduleSettings struct {
 
 // Register adds the module's check to r, with the settings that cfg holds for
 // the module, enabled by default.
-func Register(r *modules.Registry, cfg settings.Config) {
+func Register(r modules.Registrar, cfg settings.Config) {
 	s := moduleSettings{Enabled: true, Links: settings.Switch{Enabled: true}}
 	cfg.BindSettings(moduleName, &s)
-	r.AddCheck(checksapi.New(moduleName, "links", "Relative links in Markdown files point to files of the repository.", s.Enabled && s.Links.Enabled, checkLinks))
+	r.AddCheck(s.Enabled && s.Links.Enabled, checksapi.New(moduleName, "links", "Relative links in Markdown files point to files of the repository.", checkLinks))
 }
 
 const moduleName = "docs"

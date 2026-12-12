@@ -18,12 +18,20 @@ import (
 )
 
 func initModules(cfg settings.Config) *modules.Registry {
+	r := modules.NewRegistry(initAgents())
+	registerModules(r, cfg)
+	return r
+}
+
+func initAgents() *common.Registry {
 	var agents common.Registry
 	claudeportable.Register(&agents)
 	copilotportable.Register(&agents)
 	cursorportable.Register(&agents)
+	return &agents
+}
 
-	r := modules.NewRegistry(&agents)
+func registerModules(r modules.Registrar, cfg settings.Config) {
 	agentcontext.Register(r, cfg)
 	docs.Register(r, cfg)
 	files.Register(r, cfg)
@@ -32,5 +40,4 @@ func initModules(cfg settings.Config) *modules.Registry {
 	cipins.Register(r, cfg)
 	exemptions.Register(r, cfg)
 	dependencies.Register(r, cfg)
-	return r
 }

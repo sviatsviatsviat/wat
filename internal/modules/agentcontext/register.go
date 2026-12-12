@@ -19,13 +19,13 @@ func defaultSettings() moduleSettings {
 
 // Register adds the module's checks to r, with the settings that cfg holds for
 // the module, enabled by default.
-func Register(r *modules.Registry, cfg settings.Config) {
+func Register(r modules.Registrar, cfg settings.Config) {
 	s := defaultSettings()
 	cfg.BindSettings(moduleName, &s)
 	agentsImportSummary := "CLAUDE.md at the repository root has a line that is exactly " + agentsImport + "."
 	skillsSummary := "The skills in .agents/skills have a matching name and a description, and .claude/skills links to them."
-	r.AddCheck(checksapi.New(moduleName, "agentsImport", agentsImportSummary, s.Enabled && s.AgentsImport.Enabled, checkAgentsImport))
-	r.AddCheck(checksapi.New(moduleName, "skills", skillsSummary, s.Enabled && s.Skills.Enabled, checkSkills))
+	r.AddCheck(s.Enabled && s.AgentsImport.Enabled, checksapi.New(moduleName, "agentsImport", agentsImportSummary, checkAgentsImport))
+	r.AddCheck(s.Enabled && s.Skills.Enabled, checksapi.New(moduleName, "skills", skillsSummary, checkSkills))
 }
 
 const moduleName = "agentContext"

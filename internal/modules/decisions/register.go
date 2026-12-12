@@ -18,11 +18,11 @@ import (
 
 // Register adds the module's check and hooks to r, with the settings that cfg
 // holds for the module, enabled by default.
-func Register(r *modules.Registry, cfg settings.Config) {
+func Register(r modules.Registrar, cfg settings.Config) {
 	s := defaultSettings()
 	cfg.BindSettings(moduleName, &s)
 	recordsSummary := "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code."
-	r.AddCheck(checksapi.New(moduleName, "records", recordsSummary, s.Enabled && s.Records.Enabled, func(ctx context.Context, repo *checksapi.Repo) error {
+	r.AddCheck(s.Enabled && s.Records.Enabled, checksapi.New(moduleName, "records", recordsSummary, func(ctx context.Context, repo *checksapi.Repo) error {
 		return checkRecords(ctx, repo, s.Records)
 	}))
 	if !s.Enabled {
