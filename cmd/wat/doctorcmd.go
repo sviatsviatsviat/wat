@@ -3,21 +3,16 @@ package main
 import "github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 
 type doctorCmd struct {
-	loader loader
-	deps   doctor.Deps
+	deps doctor.Deps
 }
 
-func (c doctorCmd) Run() error {
-	return status(runDoctor(c.deps, c.context()))
-}
-
-func (c doctorCmd) context() doctor.Context {
-	root, err := c.loader.resolve()
-	if err != nil {
-		return doctor.Context{ProjectErr: err}
+func (c doctorCmd) Run(project loaded) error {
+	ctx := doctor.Context{Root: project.root, ConfigErr: project.err, Hooks: project.hooks}
+	// discover leaves the root empty only when it found no project.
+	if project.root == "" {
+		ctx = doctor.Context{ProjectErr: project.err}
 	}
-	project, err := c.loader.loadProject(root)
-	return doctor.Context{Root: root, ConfigErr: err, Hooks: project.hooks}
+	return status(runDoctor(c.deps, ctx))
 }
 
 func runDoctor(deps doctor.Deps, ctx doctor.Context) int {

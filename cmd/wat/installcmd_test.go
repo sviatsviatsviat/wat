@@ -409,18 +409,19 @@ func fixtureCLI(dir string, build func(settings.Config) *modules.Registry) *cli 
 	location.Getwd = func() (string, error) { return dir, nil }
 	load := loader{location: location, build: build}
 	return &cli{
-		Init:    initCmd{loader: load, deps: initproj.DefaultDeps()},
-		Install: installCmd{loader: load, deps: installcfg.DefaultDeps()},
-		Hook:    hookCmd{loader: load, deps: hookcmd.Deps{Stdout: stdout, Stderr: stderr}},
-		Check:   checkCmd{loader: load, deps: checkrun.Deps{Stdout: stdout, Stderr: stderr}},
-		Doctor:  doctorCmd{loader: load, deps: doctor.DefaultDeps()},
+		load:    load,
+		Init:    initCmd{deps: initproj.DefaultDeps()},
+		Install: installCmd{deps: installcfg.DefaultDeps()},
+		Hook:    hookCmd{deps: hookcmd.Deps{Stdout: stdout, Stderr: stderr}},
+		Check:   checkCmd{deps: checkrun.Deps{Stdout: stdout, Stderr: stderr}},
+		Doctor:  doctorCmd{deps: doctor.DefaultDeps()},
 	}
 }
 
 func installWithFixture(cfg installcfg.Config, commands *cli) error {
-	project, err := commands.Install.loader.discover()
-	if err != nil {
-		return err
+	project := commands.load.discover()
+	if project.err != nil {
+		return project.err
 	}
 	cfg.Root, cfg.Hooks = project.root, project.hooks
 	return installcfg.Install(cfg, commands.Install.deps)
@@ -575,7 +576,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 
 	t.Run("unknown agent", func(t *testing.T) {
 		_, errBuf := captureStreams(t)
-		if code := run([]string{cmdInstall, flagAgent, unknownName}, &cli{}); code != exitUsage {
+		if code := run([]string{cmdInstall, flagAgent, unknownName}, testInstallCLI(t.TempDir())); code != exitUsage {
 			t.Fatalf("exit = %d, want %d", code, exitUsage)
 		}
 		if !strings.Contains(errBuf.String(), "unknown agent") {
