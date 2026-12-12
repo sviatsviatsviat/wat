@@ -23,14 +23,15 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 
 	var findings, failed bool
 	for _, c := range selected {
-		fs, runErr := RunCheck(ctx, deps.Root, c)
-		for _, f := range fs {
+		repo := checksapi.NewRepo(deps.Root, c.Name)
+		runErr := c.Run(ctx, repo)
+		for _, f := range repo.Findings() {
 			findings = true
 			_, _ = fmt.Fprintln(deps.Stdout, f)
 		}
 		if runErr != nil {
 			failed = true
-			_, _ = fmt.Fprintln(deps.Stderr, runErr)
+			_, _ = fmt.Fprintf(deps.Stderr, "%s: could not check: %v\n", c.Name, runErr)
 		}
 	}
 	switch {
@@ -56,13 +57,3 @@ const (
 	// or a check returned an error. It takes precedence over ExitFindings.
 	ExitError = 3
 )
-
-// RunCheck runs c against the repository at root and returns its findings,
-// including those reported before it failed. The error names the check.
-func RunCheck(ctx context.Context, root string, c checksapi.Check) ([]checksapi.Finding, error) {
-	repo := checksapi.NewRepo(root, c.Name)
-	if err := c.Run(ctx, repo); err != nil {
-		return repo.Findings(), fmt.Errorf("%s: could not check: %w", c.Name, err)
-	}
-	return repo.Findings(), nil
-}
