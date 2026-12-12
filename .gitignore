@@ -39,3 +39,5 @@ go.work.sum
 # .vscode/
 
 .cache/
+
+CLAUDE.local.md
