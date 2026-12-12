@@ -10,11 +10,9 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// ExitError is the exit code Run returns when the project or its
-// configuration could not be loaded, or a hook, decode, merge or encode step
-// failed. Claude Code and Cursor treat it as fail-open. Every other code
-// comes from the hooks unchanged: 0 and the agent's own block or deny codes.
-// With Config.FailClosed the agent's fail-closed code replaces it.
+// ExitError is Run's code for a configuration, hook, decode, merge or encode
+// failure, which Claude Code and Cursor treat as fail-open. Config.FailClosed
+// replaces it.
 const ExitError = 1
 
 // Config holds the options of Run.
@@ -25,10 +23,8 @@ type Config struct {
 	// Event is the native event name the agent reported, for example
 	// "PreToolUse". It must not be empty.
 	Event string
-	// FailClosed maps every failure to the agent's fail-closed exit code
-	// instead of ExitError: 2 for Claude Code and Cursor, which deny on it,
-	// and 1 for Copilot, which treats 2 as a warning, so the flag changes
-	// nothing there. Codes of a successful dispatch pass through.
+	// FailClosed makes every failure exit 2 for Claude Code and Cursor, which
+	// deny on it, and 1 for Copilot, which only warns on 2.
 	FailClosed bool
 }
 
@@ -50,11 +46,9 @@ type Deps struct {
 	Stderr io.Writer
 }
 
-// Run executes wat hook: it dispatches the native event cfg.Event of cfg.Agent
-// to the repository's enabled hooks. With none enabled for the event, it warns
-// on stderr and returns 0. A project, configuration or dispatch failure
-// returns ExitError, or the agent's fail-closed code with cfg.FailClosed; the
-// first two do not read stdin.
+// Run executes wat hook for cfg.Agent's cfg.Event and returns the exit code: 0
+// with a warning when no hook is enabled, ExitError or the fail-closed code on
+// failure.
 func Run(ctx context.Context, cfg Config, deps Deps) int {
 	fail := ExitError
 	if cfg.FailClosed {

@@ -7,13 +7,9 @@ import (
 
 const hookEventName = "SubagentStop"
 
-// Event is the SubagentStop hook event when the host emits
-// hook_event_name "SubagentStop". VS Code-style Stop payloads that include
-// agent_name decode as AgentStop instead; use AgentStop.IsSubagent there.
-//
-// LastAssistantMessage is the full final subagent response text (the VS Code
-// compatible name for camelCase input field response). This hook fires before
-// large-response spill handling, so the field carries the complete text.
+// Event is the SubagentStop event. VS Code-style Stop payloads with agent_name
+// decode as AgentStop instead. LastAssistantMessage holds the complete final
+// response.
 type Event struct {
 	common.EventMetadata[copilotSubagentStopEvent] `json:"-"`
 	event.Envelope

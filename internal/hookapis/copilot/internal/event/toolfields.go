@@ -13,10 +13,8 @@ type ToolFields struct {
 	ToolInput tools.Input `json:"-"`
 }
 
-// BindToolInput binds ToolInput from the tool_input object field on raw JSON.
-// Call from the DecodeEvent after-callback.
-// It returns an error when tool_name is missing (for example camelCase toolName
-// left the snake_case field empty).
+// BindToolInput binds ToolInput from tool_input, erroring when tool_name is
+// missing, such as when only camelCase toolName was sent.
 func (t *ToolFields) BindToolInput(raw []byte) error {
 	return t.ToolInput.BindPayload(t.ToolName, raw, "tool_input", "tool_name is required (use snake_case tool_name/tool_input; camelCase toolName/toolArgs are unsupported)")
 }

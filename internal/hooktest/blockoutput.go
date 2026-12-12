@@ -2,9 +2,8 @@ package hooktest
 
 import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
-// BlockOutput is a native response that blocks with its text on stdout and exit
-// code 2, which no response wat builds does, for tests of how the CLI passes a
-// hook's exit code on.
+// BlockOutput blocks with its text on stdout and exit 2, which no wat response
+// does, for testing exit-code passthrough.
 type BlockOutput string
 
 var _ common.Output = BlockOutput("")

@@ -1,7 +1,7 @@
 package subagentstop
 
-// FollowUp blocks completion and feeds reason back to the subagent.
-// A valid block decision wins over ModifiedResponse on the same output.
+// FollowUp forces another subagent turn with reason, by a "block" decision,
+// which wins over ModifiedResponse on the same output.
 func FollowUp(reason string) Output {
 	return subagentStopFields{reason: reason}.response()
 }

@@ -1,11 +1,7 @@
 package common
 
-// ToolFields holds the tool invocation wire fields that Claude Code and Cursor
-// send identically: tool_name, tool_input and tool_use_id. I is the agent's
-// typed tool input and P its pointer, which binds the raw input.
-//
-// An agent aliases one instantiation in its internal/event package, embeds it
-// on its tool events and calls BindToolInput from the decode after-callback.
+// ToolFields holds the tool fields Claude Code and Cursor send identically. An
+// agent aliases an instantiation and calls BindToolInput after decoding.
 type ToolFields[I any, P interface {
 	*I
 	BindPayload(tool string, raw []byte, field string, missingName string) error
@@ -18,9 +14,8 @@ type ToolFields[I any, P interface {
 	ToolUseID string `json:"tool_use_id"`
 }
 
-// BindToolInput binds ToolInput from the tool_input object field on raw JSON.
-// It returns an error when tool_name is missing, because the tool input
-// cannot be bound to an unnamed tool and the SDK never panics on a payload.
+// BindToolInput binds ToolInput from raw's tool_input. A missing tool_name is
+// an error, since the input cannot be bound.
 func (t *ToolFields[I, P]) BindToolInput(raw []byte) error {
 	return P(&t.ToolInput).BindPayload(t.ToolName, raw, "tool_input", "tool_name is required")
 }

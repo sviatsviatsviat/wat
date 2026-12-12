@@ -1,8 +1,7 @@
 package common
 
-// EventMetadata gives a native event its EventName and Target methods. The
-// zero value of D supplies that event's target. Embed it with json:"-" because
-// it describes the event type independently of the payload.
+// EventMetadata gives an event its EventName and Target methods from D's zero
+// value. Embed it with json:"-".
 type EventMetadata[D interface{ Target() Target }] struct{}
 
 // Target returns the agent, native event name, and decoder supplied by D.

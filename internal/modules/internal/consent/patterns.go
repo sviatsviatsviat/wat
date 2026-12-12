@@ -23,10 +23,8 @@ func PatternCheck(pattern string) error {
 	return nil
 }
 
-// CompileAll compiles each pattern, in order. A guard calls it on settings
-// that were loaded from .wat.json, whose Validate checked each pattern with
-// PatternCheck, so an error means the settings were not validated and the guard
-// must fail, not match nothing.
+// CompileAll compiles patterns already checked by PatternCheck, so an error
+// means unvalidated settings and the guard must fail, not match nothing.
 func CompileAll(patterns []string) ([]*regexp.Regexp, error) {
 	out := make([]*regexp.Regexp, 0, len(patterns))
 	for _, p := range patterns {

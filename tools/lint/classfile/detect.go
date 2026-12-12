@@ -10,10 +10,8 @@ import (
 	"github.com/sviatsviatsviat/wat/tools/lint/internal/mover"
 )
 
-// Detect returns the findings of the files of one package, in source order.
-// Pass the files of a package as the compiler sees them: its non-test files
-// and its in-package test files together, or the files of an external test
-// package on their own. Generated files are ignored.
+// Detect returns one package's findings in source order, skipping generated
+// files. An external test package is passed on its own.
 func Detect(fset *token.FileSet, files []*ast.File) []Finding {
 	idx := newIndex(fset, files)
 	var out []Finding

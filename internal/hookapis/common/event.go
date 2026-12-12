@@ -1,8 +1,7 @@
 package common
 
-// Event is a decoded native hook event, which names the Target it was decoded
-// for. Every native event package's Event implements it, which is what lets
-// ResultHook be written once for all of them.
+// Event is a decoded native hook event, which names its Target; this lets
+// ResultHook serve every native event.
 type Event interface {
 	// Target returns the native agent, event name and decoder of the event
 	// type. It does not depend on the receiver's value, so the zero Event
@@ -21,35 +20,27 @@ type Output interface {
 	// Merge combines other into the receiver. other must be the same concrete type.
 	// warnings lists non-fatal issues (e.g. last-wins overwrite of a message).
 	Merge(other Output) (merged Output, warnings []string, err error)
-	// Stop reports whether the dispatcher skips the remaining hooks after this
-	// output: true for one that settles the event, such as a denied action or
-	// an agent told to stop, false for one that keeps the agent working, such
-	// as a follow-up, so that every hook's reason is merged.
+	// Stop reports whether the dispatcher skips the remaining hooks: true for
+	// a settled event, such as a denial, false to keep the agent working.
 	Stop() bool
 }
 
-// BodyOnStderr is an optional Output extension. When BodyOnStderr returns true,
-// the dispatcher writes Encode's body to stderr instead of stdout. Native outputs use this
-// when a host ignores stdout for a given exit code and reads the reason from
-// stderr (for example Claude BlockExit).
+// BodyOnStderr is an optional Output extension: true sends the body to stderr,
+// for hosts that ignore stdout for an exit code.
 type BodyOnStderr interface {
 	BodyOnStderr() bool
 }
 
-// Target is one native event a hook can receive: which agent sends it, under
-// what name, and how to turn its payload into a typed Event. Every native event
-// package exports its own Target; wat hook decodes a payload once with the
-// matching Target's Decode and hands the result to each hook that lists it.
+// Target is one native event a hook can receive. wat hook decodes a payload
+// once with the matching Target's Decode, then calls every hook listing it.
 type Target struct {
 	// Agent is the native dialect that sends the event, for example "claude".
 	// It is the agent package's dialect constant and is never empty.
 	Agent string
-	// Event is the event's native name as the agent writes it, for example
-	// "PreToolUse". With Agent it identifies the Target, and it equals the
-	// EventName of the Event that Decode returns.
+	// Event is the agent's own event name, such as "PreToolUse"; it equals the
+	// EventName of the decoded Event.
 	Event string
-	// Decode parses one raw hook payload into the event package's Event type.
-	// It wraps failures with the agent's decode error sentinels and never
-	// returns a zero event for a payload that did not decode.
+	// Decode parses a raw payload, wrapping failures with the agent's decode
+	// sentinels. It never returns a zero event for a bad payload.
 	Decode func(raw []byte) (Event, error)
 }

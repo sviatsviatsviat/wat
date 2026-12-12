@@ -34,11 +34,9 @@ func TakeLastString(field, dst, src string) (val, warning string) {
 	return src, ""
 }
 
-// MergeRankedString merges a ranked string decision and its detail; a higher
-// rank is stricter. A lower incoming rank leaves dst unchanged. A higher one
-// replaces the detail, even with an empty one. Equal ranks join the details in
-// call order with [JoinReasons]; an empty incoming detail keeps the previous
-// one.
+// MergeRankedString keeps the stricter (higher rank) decision with its detail,
+// even an empty one. Equal ranks join details in call order with
+// [JoinReasons].
 func MergeRankedString(dstDecision, dstDetail, srcDecision, srcDetail string, rank func(string) int) (decision, detail string) {
 	oldRank := rank(dstDecision)
 	newRank := rank(srcDecision)
@@ -52,9 +50,8 @@ func MergeRankedString(dstDecision, dstDetail, srcDecision, srcDetail string, ra
 	}
 }
 
-// JoinReasons joins two reasons that reach the agent together, existing first,
-// with a blank line between them. An empty side is dropped, and a reason equal
-// to existing is not repeated.
+// JoinReasons joins two reasons with a blank line, existing first, dropping an
+// empty side and a repeat of existing.
 func JoinReasons(existing, add string) string {
 	if existing == add {
 		return existing

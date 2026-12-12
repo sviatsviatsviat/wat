@@ -13,9 +13,8 @@ import (
 const mode = packages.NeedName | packages.NeedFiles | packages.NeedSyntax | packages.NeedTypes |
 	packages.NeedTypesInfo | packages.NeedImports | packages.NeedDeps
 
-// Module loads every package of the module in dir, without its test files, with
-// syntax and type information. A module without packages and a package that does
-// not type check are errors, because uses would be missing.
+// Module loads the module in dir, without test files. No packages or a type
+// error fails, because uses would be missing.
 func Module(dir string) ([]*packages.Package, error) {
 	pkgs, err := packages.Load(&packages.Config{Dir: dir, Mode: mode}, "./...")
 	if err != nil {

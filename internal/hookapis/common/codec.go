@@ -2,9 +2,8 @@ package common
 
 import "fmt"
 
-// Codec names an agent for the errors that decoding its payloads returns. Each
-// agent holds its own Codec so that decode errors say which agent's payload
-// failed and share one sentinel.
+// Codec names an agent, so decode errors say whose payload failed and share
+// one sentinel.
 type Codec struct {
 	dialect string
 	decode  error

@@ -7,9 +7,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// Events returns the native event names the hooks target, grouped by agent.
-// Each agent's names are sorted and deduplicated. A missing agent has no
-// expected events, and nil hooks produce an empty map.
+// Events returns the native event names the hooks target, by agent, sorted and
+// deduplicated. Nil hooks give an empty map.
 func Events(hooks []common.Hook) map[string][]string {
 	targets := make(map[string]map[string]struct{})
 	for _, hook := range hooks {

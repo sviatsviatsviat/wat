@@ -56,10 +56,8 @@ func isWatHookCommand(command, watAbs string) bool {
 
 const hookCommand = "hook"
 
-// MentionsWatCommand reports whether command looks like an entry that wat
-// install writes, "<wat> hook --agent ...". It is a
-// cheap filter for finding candidates; ParseWatFlags and the IsWatManaged
-// functions decide whether a candidate is valid.
+// MentionsWatCommand cheaply finds candidates for entries wat install writes;
+// ParseWatFlags and the IsWatManaged functions decide whether one is valid.
 func MentionsWatCommand(command string) bool {
 	return strings.Contains(command, hookCommand+" --agent ")
 }

@@ -15,9 +15,8 @@ type Call struct {
 	// Path is the slash-separated path, relative to the repository root, of the
 	// file an Edit or Write changes. It is empty for a Bash call.
 	Path string
-	// Removed is the text the call replaces: the old string of an Edit, or the
-	// current file when the call replaces the whole file (empty for a file
-	// that does not exist yet). It is empty for a Bash call.
+	// Removed is the text the call replaces: an Edit's old string or the
+	// replaced file; empty for Bash.
 	Removed string
 	// Added is the text the call writes. It is empty for a Bash call.
 	Added string
@@ -25,9 +24,8 @@ type Call struct {
 	Command string
 }
 
-// ReadFunc returns the current text of the file at the slash-separated path
-// rel below the directory root. A file that does not exist is not an error: it
-// has no text, so the result is "" and nil.
+// ReadFunc returns the text of rel below root; a missing file is "" with a nil
+// error.
 type ReadFunc func(root, rel string) (string, error)
 
 // ReadFile is the ReadFunc that reads the file system. It reads inside root

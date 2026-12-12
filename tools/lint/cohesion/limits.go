@@ -5,8 +5,7 @@ type Limits struct {
 	// MinHelpers is the number of helper funcs from which a unit qualifies
 	// whatever its size; at least 1.
 	MinHelpers int
-	// MinLines is the number of lines, of the head and its helper funcs
-	// together and without doc comments, from which a unit with fewer helpers
-	// than MinHelpers qualifies. A unit without a helper func never does.
+	// MinLines is the line count of the head and helpers, without comments,
+	// that qualifies a unit with fewer than MinHelpers helpers.
 	MinLines int
 }

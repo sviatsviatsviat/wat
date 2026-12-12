@@ -31,10 +31,9 @@ func DefaultDeps() Deps {
 	}
 }
 
-// ResolveRoot finds the repository root, the directory that contains a regular
-// file named FileName, using ProjectDirEnv, which names that directory, when set
-// and otherwise walking upward from the current working directory. A project
-// needs only that file, because it holds all of wat's configuration.
+// ResolveRoot finds the directory containing the FileName file: the one
+// ProjectDirEnv names, or else the first walking up from the working
+// directory.
 func ResolveRoot(deps Deps) (string, error) {
 	if root := strings.TrimSpace(deps.Getenv(ProjectDirEnv)); root != "" {
 		abs, err := filepath.Abs(root)

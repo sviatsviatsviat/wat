@@ -6,9 +6,8 @@ import (
 	"strings"
 )
 
-// BindPayload validates the native tool name and binds the named input field
-// from raw. An absent field binds an input without raw JSON. An invalid name
-// returns missingName and leaves in unchanged.
+// BindPayload validates the native tool name and binds the named field of raw.
+// An invalid name returns missingName and leaves in unchanged.
 func (in *Input) BindPayload(tool string, raw []byte, field string, missingName string) error {
 	if strings.TrimSpace(tool) == "" {
 		return errors.New(missingName)

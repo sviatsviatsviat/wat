@@ -9,12 +9,9 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// Run executes wat check. args select "module" (every enabled check of an
-// enabled module) or "module/check"; with none, every enabled check runs, in
-// module then check order, and a failure does not stop the rest. Findings go
-// to stdout as "module/check: where: message" (without "where: " when
-// unlocated), check errors to stderr as "module/check: could not check:
-// error".
+// Run executes wat check for args, each "module" or "module/check"; none
+// selects every enabled check. It prints findings and check errors and returns
+// the exit code.
 func Run(ctx context.Context, args []string, deps Deps) int {
 	if deps.ProjectErr != nil {
 		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", deps.ProjectErr)
@@ -63,11 +60,8 @@ const (
 	ExitError = 3
 )
 
-// RunCheck runs the enabled check c against the repository at root, with the
-// settings c was built with, and returns the findings it reported, in the
-// order it reported them, including those reported before it failed. The
-// error is non-nil when the check returned one, and names the check
-// ("module/check: could not check: ...").
+// RunCheck runs c against the repository at root and returns its findings,
+// including those reported before it failed. The error names the check.
 func RunCheck(ctx context.Context, root string, c checksapi.Check) ([]checksapi.Finding, error) {
 	repo := checksapi.NewRepo(root, c.Name)
 	if err := c.Run(ctx, repo); err != nil {

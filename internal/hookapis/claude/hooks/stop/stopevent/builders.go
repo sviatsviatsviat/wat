@@ -1,9 +1,7 @@
 package stopevent
 
-// FollowUp blocks completion with decision "block" and feeds reason back
-// to Claude. Gate on StopHookActive before returning FollowUp. A FollowUp does
-// not end the hook chain: every Stop hook runs and their reasons are joined in
-// hook order.
+// FollowUp blocks completion and feeds reason back to Claude; gate on
+// StopHookActive first. Every Stop hook still runs, and reasons are joined.
 func FollowUp(reason string) Output {
 	return FollowUpFor(hookEventName, reason)
 }

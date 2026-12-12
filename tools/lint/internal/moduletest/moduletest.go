@@ -11,9 +11,8 @@ import (
 	"testing/fstest"
 )
 
-// Write writes files, by slash-separated path, as a module named m in a new
-// temporary directory, which it returns. It leaves files as they are and fails
-// the test on an error.
+// Write writes files, by slash path, as a module named m in a new temporary
+// directory, which it returns.
 func Write(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()

@@ -5,34 +5,26 @@ import (
 	"fmt"
 )
 
-// Env is what wat gives a hook while it runs: the repository it guards. A
-// hook's settings are not part of it: the module binds them when it builds the
-// hook and hands them to it.
+// Env is what a running hook gets: the repository it guards. Settings are not
+// part of it; the module binds them when building the hook.
 type Env interface {
 	// Root is the absolute path of the directory that contains .wat.json.
 	Root() string
 }
 
-// Hook is an entrypoint of a module that wat invokes for native agent events.
-// ResultHook implements it for one native event,
-// which implements this interface by decoding nothing itself: wat decodes the
-// payload with the Decode of the Target it selected and passes the result to
-// Invoke.
+// Hook is a module's entrypoint for native agent events. wat decodes the
+// payload with the selected Target's Decode and passes the result to Invoke.
 type Hook interface {
 	// Targets lists the native events the hook handles, one for a hook of a
 	// native event package. It is never empty.
 	Targets() []Target
-	// Invoke runs the hook for one event of the Target t, which must be one of
-	// Targets, and ev, which t.Decode returned. A nil Output means no opinion.
-	// An error means the hook failed, including when ev is not t's event type
-	// or the hook has no Run; the Output is then nil.
+	// Invoke runs the hook for ev, which t.Decode returned. A nil Output means
+	// no opinion; on error, including a wrong event type, Output is nil.
 	Invoke(ctx context.Context, env Env, t Target, ev Event) (Output, error)
 }
 
-// Group is one hook made of the hooks of several native events, such as the
-// native hooks a portable event package builds for the agents it covers. Its
-// Targets are those of its hooks in order, and Invoke runs the first hook that
-// handles the Target it is given. The zero Group targets nothing.
+// Group combines hooks of several native events. Invoke runs the first that
+// handles the Target. The zero Group targets nothing.
 type Group []Hook
 
 // Targets returns the Targets of every hook of g, in order.
@@ -44,9 +36,8 @@ func (g Group) Targets() []Target {
 	return out
 }
 
-// Invoke calls Invoke of the first hook of g whose Targets include t, which
-// is matched by agent and event name. It returns an error when no hook of g
-// handles t.
+// Invoke calls the first hook of g that targets t, matched by agent and event
+// name, and errors when none does.
 func (g Group) Invoke(ctx context.Context, env Env, t Target, ev Event) (Output, error) {
 	for _, h := range g {
 		for _, ht := range h.Targets() {

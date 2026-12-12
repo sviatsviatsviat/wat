@@ -67,10 +67,8 @@ func (d *Dir) Position(pos token.Pos) string {
 	return fmt.Sprintf("%s:%d:%d", p.Filename, p.Line, p.Column)
 }
 
-// MoveAt is the move to target of the package-level declaration of the file
-// name whose name starts at the byte offset, with the position of that name. It
-// is false when no declaration is there. A const group is moved as a whole when
-// wholeGroup is set.
+// MoveAt returns the move to target of the declaration at offset in file name,
+// with its position; false when none is there.
 func (d *Dir) MoveAt(name string, offset int, target string, wholeGroup bool) (Move, token.Pos, bool) {
 	pf := d.byName[name]
 	if pf == nil {

@@ -4,10 +4,9 @@ package event
 type SubagentFields struct {
 	// SubagentID is the subagent identifier when present.
 	SubagentID string `json:"subagent_id"`
-	// SubagentType is the subagent type. Official Hooks docs and hooks.json
-	// matchers list camelCase values such as generalPurpose; live Cursor
-	// payloads may use kebab-case such as general-purpose. Normalize before
-	// comparing against matcher-style names.
+	// SubagentType is documented as camelCase (generalPurpose), but live
+	// payloads may be kebab-case (general-purpose); normalize before
+	// comparing.
 	SubagentType string `json:"subagent_type"`
 	// Task is the subagent task description.
 	Task string `json:"task"`

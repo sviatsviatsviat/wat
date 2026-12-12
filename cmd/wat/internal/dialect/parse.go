@@ -36,10 +36,8 @@ func Validate(agent string) error {
 	return nil
 }
 
-// FailClosedExit returns the exit code that makes agent deny an operation when
-// wat itself fails, as the agent's SDK defines it, or 1 for an unknown agent.
-// agent is a canonical dialect name; it does not need any hook to be
-// registered, so it works for failures that happen before modules are loaded.
+// FailClosedExit returns the exit code that makes agent deny when wat fails,
+// or 1 for an unknown agent. It needs no registered hook.
 func FailClosedExit(agent string) int {
 	switch agent {
 	case sdkclaude.Dialect:

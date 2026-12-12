@@ -7,12 +7,8 @@ import (
 
 const hookEventName = "beforeMCPExecution"
 
-// Event is the beforeMCPExecution hook event, which Cursor calls before an MCP
-// tool runs. The payload has tool_name, tool_input and url (remote server) or
-// command (stdio).
-//
-// Cursor fails open by default; a security-critical gate needs failClosed:
-// true on the hooks.json handler. Cloud agents do not have this event.
+// Event is the beforeMCPExecution event, with url (remote) or command (stdio).
+// Cursor fails open without failClosed: true; cloud agents lack this event.
 type Event struct {
 	common.EventMetadata[cursorBeforeMCPExecutionEvent] `json:"-"`
 	event.Envelope
