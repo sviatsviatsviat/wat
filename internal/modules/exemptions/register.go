@@ -80,6 +80,8 @@ func newRule(s *hookSettings) (*rule, error) {
 }
 
 func defaultHookSettings() hookSettings {
+	// wat ships no language patterns; the defaults protect only its own
+	// configuration and hook entries.
 	return hookSettings{
 		Base:        "main",
 		Code:        []string{},
