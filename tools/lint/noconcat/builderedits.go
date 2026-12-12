@@ -10,11 +10,10 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// builderEdits turns the local string variable v into a strings.Builder: its
-// declaration, its appends and its reads. It returns false unless v is declared
-// in a block as a plain string and every write to it appends at the end. The
-// edits only insert around the appended expressions, so the chains and builder
-// calls this exposes are fixed on the next run.
+// builderEdits turns the local string variable v into a strings.Builder. It
+// returns false unless v is declared in a block as a plain string and every
+// write to it appends at the end. The edits only insert around the appended
+// expressions, so what they expose is fixed on the next run.
 func builderEdits(pass *analysis.Pass, file *ast.File, v types.Object) ([]analysis.TextEdit, bool) {
 	if !types.Identical(v.Type(), types.Typ[types.String]) {
 		return nil, false

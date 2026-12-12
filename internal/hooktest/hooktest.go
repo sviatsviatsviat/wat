@@ -40,11 +40,10 @@ func Build(agents *common.Registry, mods ...Module) func(settings.Config) *modul
 }
 
 // Registered returns the Registry that register fills with the module named
-// module, whose object in the configuration is the JSON text table, empty for
-// the defaults. It has no agents, so a portable hook stays as the module
-// declared it, wrapped with its module's name. It fails the test unless
-// register asked for exactly the module named module and table has no problem,
-// gave each check a summary and named each check and hook after itself.
+// module, configured by the JSON text table, empty for the defaults. It has no
+// agents. It fails the test unless register asked for exactly that module,
+// table has no problem, each check has a summary, and checks and hooks are
+// named after it.
 func Registered(t testing.TB, register func(*modules.Registry, settings.Config), table, module string) *modules.Registry {
 	t.Helper()
 	cfg := &settingstest.Config{Modules: map[string]string{module: table}}

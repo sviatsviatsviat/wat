@@ -77,11 +77,11 @@ func emitting[E, R any](hook func(adapt.Run[E, R]) common.Hook, results map[stri
 	return spec
 }
 
-// CheckHooks requires that, for every portable event named by a row, the hook
-// resolved with manifest alone targets exactly the native events of the rows,
-// and that each row's event passes the shared hook contract, reaches Run as the
-// expected Event and gets the expected response to every result of the event.
-// It fails the test for a row of an unknown Hook.
+// CheckHooks requires that, for every portable event a row names, the hook
+// resolved with manifest targets exactly the rows' native events, and that
+// each row's event passes the shared hook contract, reaches Run as the
+// expected Event and gets the expected responses. It fails on a row of an
+// unknown Hook.
 func CheckHooks(t *testing.T, manifest common.Manifest, rows ...HookCase) {
 	t.Helper()
 	var names []string

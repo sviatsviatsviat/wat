@@ -34,14 +34,11 @@ func TakeLastString(field, dst, src string) (val, warning string) {
 	return src, ""
 }
 
-// MergeRankedString merges a ranked string decision and its paired detail.
-// rank should return higher values for stricter decisions. When the incoming
-// rank is lower, dst is unchanged. When the incoming rank is higher, the
-// incoming detail replaces the previous one, and the previous detail is
-// cleared if there is none. When the ranks are equal, the details are joined
-// in call order with [JoinReasons], so a hook's reason is not lost to a later
-// hook that answers at the same strictness; an empty incoming detail keeps
-// the previous one.
+// MergeRankedString merges a ranked string decision and its detail; a higher
+// rank is stricter. A lower incoming rank leaves dst unchanged. A higher one
+// replaces the detail, even with an empty one. Equal ranks join the details in
+// call order with [JoinReasons]; an empty incoming detail keeps the previous
+// one.
 func MergeRankedString(dstDecision, dstDetail, srcDecision, srcDetail string, rank func(string) int) (decision, detail string) {
 	oldRank := rank(dstDecision)
 	newRank := rank(srcDecision)

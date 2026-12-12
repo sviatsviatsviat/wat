@@ -9,12 +9,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// AssertFollowUpsJoin checks that merging two responses built by followUp, a
-// follow-up or another that keeps the chain running such as an ask, joins
-// their reasons in hook order, with a blank line between them, and that two
-// identical reasons stay one. Neither a response nor the merged pair ends the
-// hook chain. field is the encoded JSON key that carries the reason; each of
-// wantAlso must also appear in the encoded body.
+// AssertFollowUpsJoin checks that merging two responses built by followUp, any
+// response that keeps the hook chain running, joins their reasons in hook
+// order with a blank line between, and keeps identical reasons as one. field
+// is the JSON key of the reason; each of wantAlso must also appear in the
+// body.
 func AssertFollowUpsJoin[O common.Output](t *testing.T, followUp func(string) O, field string, wantAlso ...string) {
 	t.Helper()
 	tests := []struct{ name, first, second, want string }{

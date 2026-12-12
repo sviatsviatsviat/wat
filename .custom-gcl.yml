@@ -8,3 +8,6 @@ plugins:
   - module: github.com/sviatsviatsviat/wat/tools/lint
     import: github.com/sviatsviatsviat/wat/tools/lint/noconcat
     path: ./tools/lint
+  - module: github.com/sviatsviatsviat/wat/tools/lint
+    import: github.com/sviatsviatsviat/wat/tools/lint/commentsize
+    path: ./tools/lint

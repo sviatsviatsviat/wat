@@ -29,11 +29,9 @@ func Register(r *modules.Registry, cfg settings.Config) {
 }
 
 // preToolRun returns the Run of the PreTool hook: it asks the user before an
-// Edit or Write that suppresses or weakens a check. Other tools, files outside
-// the repository and calls the rule finds nothing in get no opinion. read
-// supplies the current text of a file that a call replaces. A rule that s
-// cannot compile is the hook's error, so the guard never runs on a rule that
-// quietly matches nothing.
+// Edit or Write that suppresses or weakens a check. read supplies the current
+// text of a replaced file. A rule s cannot compile is the hook's error, so the
+// guard never runs on a rule that quietly matches nothing.
 func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
 	return func(_ context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
 		r, err := newRule(s)

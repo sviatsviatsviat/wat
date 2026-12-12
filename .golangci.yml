@@ -31,6 +31,7 @@ linters:
     - misspell
     - classfile
     - noconcat
+    - commentsize
     - godoclint
   settings:
     custom:
@@ -40,6 +41,9 @@ linters:
       noconcat:
         type: module
         description: a string is formatted, built with strings.Builder or written as a raw literal, not concatenated
+      commentsize:
+        type: module
+        description: a comment holds at most 60 words of prose
     # Only the package-overview rule: the other godoclint rules would add
     # style checks on top of the comment rules above.
     godoclint:

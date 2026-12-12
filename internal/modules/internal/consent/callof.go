@@ -9,18 +9,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 )
 
-// CallOf returns what e does, or nil when it is not a call a guard judges: a
-// tool other than Edit, Write and Bash, an edit without a path, or a path
-// outside root, which is the absolute path of the repository root. A relative
-// path is resolved against the event's working directory, or root when it has
-// none. The error is read's, for the file a Write or a whole-file Edit
-// replaces.
-//
-// A Write has the current file as Removed and its content as Added. An Edit
-// has its old and new strings, except one that carries the new content of the
-// whole file, as Copilot and Cursor send it, which is judged like a Write.
-// Edits that the portable tools model does not carry, such as the list of
-// Claude's MultiEdit, are not seen here.
+// CallOf returns what e does, or nil when no guard judges it: a tool other
+// than Edit, Write and Bash, an edit without a path, or a path outside the
+// absolute repository root. The error is read's. An Edit that carries the
+// whole new file, as Copilot and Cursor send it, is judged like a Write.
 func CallOf(read ReadFunc, root string, e pretool.Event) (*Call, error) {
 	if e.Tool == nil {
 		return nil, nil

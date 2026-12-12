@@ -9,13 +9,12 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// Run executes wat check. args are the selections: "module" selects the
-// enabled checks of an enabled module and "module/check" one enabled check.
-// With no args every enabled check runs. Selected checks run in module order,
-// then check order, whatever the order of args, and a failing check does not
-// stop the later ones. Each finding is printed to stdout as
-// "module/check: where: message", without "where: " when the finding has no
-// location; each check error is printed to stderr as "module/check: could not check: error".
+// Run executes wat check. args select "module" (every enabled check of an
+// enabled module) or "module/check"; with none, every enabled check runs, in
+// module then check order, and a failure does not stop the rest. Findings go
+// to stdout as "module/check: where: message" (without "where: " when
+// unlocated), check errors to stderr as "module/check: could not check:
+// error".
 func Run(ctx context.Context, args []string, deps Deps) int {
 	if deps.ProjectErr != nil {
 		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", deps.ProjectErr)
@@ -84,11 +83,10 @@ func formatFinding(f checksapi.Finding) string {
 	return fmt.Sprintf("%s: %s: %s", f.Check, f.Where, f.Message)
 }
 
-// selectChecks resolves args against checks, which are those of every module,
-// enabled or not, by their names: "module/check" names one check, and
-// "module" every check whose name starts with "module/". A module with no
-// check there gets one message, whether it does not exist or it has only
-// hooks; a check that is not enabled gets a message that says so.
+// selectChecks resolves args against the checks of every module, enabled or
+// not: "module/check" names one check and "module" every check of the module.
+// A module with no check, whether missing or hook-only, gets one message; a
+// check that is not enabled gets a message that says so.
 func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
 	wanted := map[string]bool{}
 	for _, arg := range args {

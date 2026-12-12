@@ -5,13 +5,12 @@ import (
 	"fmt"
 )
 
-// ResultHook is the hook of a native event whose handler may answer the agent.
-// It is instantiated with a native event package's Event and Output, so every
-// such hook has the same fields and the same behavior.
+// ResultHook is the hook of a native event whose handler may answer the agent,
+// instantiated with a native event package's Event and Output.
 //
-// O must be an interface type or a pointer type: Invoke detects "no opinion"
-// by comparing the result with the zero value of O, which would panic on a
-// non-comparable struct.
+// O must be an interface or pointer type: Invoke detects "no opinion" by
+// comparing the result with O's zero value, which panics on a non-comparable
+// struct.
 type ResultHook[E Event, O Output] struct {
 	// Run handles one decoded event. env gives access to the repository and
 	// the settings of the hook's module. The zero value of O (nil) means the
@@ -23,11 +22,10 @@ type ResultHook[E Event, O Output] struct {
 // Targets returns the single native event of E.
 func (ResultHook[E, O]) Targets() []Target { return targetsOf[E]() }
 
-// Invoke calls h.Run with ev, which must be an E as decoded by the Decode of
-// E's Target. It returns an error when ev is not an E or h.Run is nil. A nil O
-// from Run, including a nil pointer, becomes a nil Output, never a
-// non-nil interface that holds a nil value; an error from Run returns a nil
-// Output with that error.
+// Invoke calls h.Run with ev, which must be an E decoded by E's Target; it
+// errors when ev is not an E or h.Run is nil. A nil O from Run, including a
+// nil pointer, becomes a nil Output, never a non-nil interface holding nil. An
+// error from Run returns a nil Output.
 func (h ResultHook[E, O]) Invoke(ctx context.Context, env Env, _ Target, ev Event) (Output, error) {
 	e, err := invocationEvent[E](ev, h.Run != nil)
 	if err != nil {

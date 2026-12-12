@@ -48,14 +48,11 @@ func stopRun(s *guardSettings, newRepo func(root string) consent.Repo) stop.Run 
 }
 
 // preToolRun returns the Run of the PreTool hook: it asks the user before an
-// Edit or Write of an accepted decision record. Other tools, other files and
-// files outside the repository get no opinion, and so does everything when the
-// settings list no record, in which case git never runs. Deletes, renames and
-// shell commands are left to the Stop scan.
+// Edit or Write of an accepted decision record. With no record listed, git
+// never runs.
 //
-// A record is accepted when base holds it. When base names no commit, a record
-// that exists on disk counts as accepted, so the guard asks rather than
-// assumes. Any other git error is the hook's.
+// A record is accepted when base holds it, or, when base names no commit, when
+// it exists on disk. Any other git error is the hook's.
 func preToolRun(s *guardSettings, exists existsFunc, present onDiskFunc) pretool.Run {
 	return func(ctx context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
 		if len(s.Records) == 0 {

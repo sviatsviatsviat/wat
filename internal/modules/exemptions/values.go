@@ -20,11 +20,10 @@ func values(lines bool, text string) []string {
 	return out
 }
 
-// quoted returns the strings between matching ", ' or ` quotes in text,
-// without the quotes, in order. A string ends at the next quote of its kind
-// that a backslash does not escape and cannot span lines; a quote that opens
-// no such string is skipped. It is written by hand because the pattern
-// that finds them in JavaScript uses a backreference, which RE2 lacks.
+// quoted returns the strings between matching ", ' or ` quotes in text, in
+// order. A string ends at the next unescaped quote of its kind and cannot span
+// lines. It is written by hand because RE2 lacks the backreference of the
+// JavaScript pattern.
 func quoted(text string) []string {
 	var out []string
 	for i := 0; i < len(text); i++ {
