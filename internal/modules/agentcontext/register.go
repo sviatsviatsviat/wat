@@ -19,7 +19,7 @@ func defaultSettings() moduleSettings {
 // Register adds the module's checks to r, with the settings .wat.json holds for
 // the module, enabled by default.
 func Register(r modules.Registrar) {
-	s, m := modules.Open(r, moduleName, defaultSettings())
+	s, m := r.Open(moduleName, defaultSettings())
 	agentsImportSummary := "CLAUDE.md at the repository root has a line that is exactly " + agentsImport + "."
 	skillsSummary := "The skills in .agents/skills have a matching name and a description, and .claude/skills links to them."
 	m.AddCheck(s.AgentsImport.Enabled, "agentsImport", agentsImportSummary, checkAgentsImport)

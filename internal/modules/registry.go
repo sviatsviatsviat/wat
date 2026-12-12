@@ -5,23 +5,20 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // Registry collects the modules' checks and hooks in the order added, which is
 // run order. Each module's Register fills it; nothing registers itself.
 type Registry struct {
-	settings.Config
 	agents *common.Registry
 	checks []checksapi.Check
 	hooks  []common.Hook
 }
 
-// NewRegistry returns an empty Registry whose modules bind their settings from
-// cfg. It resolves portable hooks with agents, which must hold every agent
-// before the first AddHook.
-func NewRegistry(agents *common.Registry, cfg settings.Config) *Registry {
-	return &Registry{Config: cfg, agents: agents}
+// NewRegistry returns an empty Registry that resolves portable hooks with
+// agents, which must hold every agent before the first AddHook.
+func NewRegistry(agents *common.Registry) *Registry {
+	return &Registry{agents: agents}
 }
 
 // AddCheck appends c if enabled, so a check that is switched off is, to wat

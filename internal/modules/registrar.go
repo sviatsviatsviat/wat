@@ -1,18 +1,24 @@
 package modules
 
-import (
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/settings"
-)
+import "github.com/sviatsviatsviat/wat/internal/settings"
 
-// Registrar is what a module's Register function adds to. Registry is the one
-// wat runs; a test's own can also see the checks that are not enabled.
-type Registrar interface {
-	// Config is where the settings of the modules are bound from.
-	settings.Config
-	// AddCheck takes every check of a module, saying whether it is enabled.
-	AddCheck(enabled bool, c checksapi.Check)
-	// AddHook takes a hook of the module named module, which is enabled.
-	AddHook(module string, h common.Hook)
+// Registrar is what a module's Register function registers with, through the
+// Module that Open returns.
+type Registrar struct {
+	config settings.Config
+	to     Collector
+}
+
+// NewRegistrar returns a Registrar that binds the settings of modules from
+// config and adds what they register to to.
+func NewRegistrar(config settings.Config, to Collector) Registrar {
+	return Registrar{config: config, to: to}
+}
+
+// Open binds the object name of .wat.json over defaults and returns the merged
+// settings, with the Module of that name.
+func (r Registrar) Open[S interface{ On() bool }](name string, defaults S) (*S, Module) {
+	s := defaults
+	r.config.BindSettings(name, &s)
+	return &s, Module{to: r.to, name: name, on: s.On()}
 }

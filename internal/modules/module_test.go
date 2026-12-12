@@ -15,9 +15,9 @@ type openSettings struct {
 func TestOpen_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 	for table, want := range map[string]int{`{}`: 1, `{"enabled": false}`: 0} {
 		cfg := &settingstest.Config{Modules: map[string]string{"gh": table}}
-		r := NewRegistry(&common.Registry{}, cfg)
+		r := NewRegistry(&common.Registry{})
 
-		s, m := Open(r, "gh", openSettings{Switch: settings.Switch{Enabled: true}})
+		s, m := NewRegistrar(cfg, r).Open("gh", openSettings{Switch: settings.Switch{Enabled: true}})
 		m.AddCheck(true, "size", "", nil)
 		m.AddCheck(false, "off", "", nil)
 		m.AddHook(stubHook{})
