@@ -13,10 +13,10 @@ type moduleSettings struct {
 
 // Register adds the module's check to r, with the settings that cfg holds for
 // the module, enabled by default.
-func Register(r *modules.Registry, cfg settings.Config) {
+func Register(r modules.Registrar, cfg settings.Config) {
 	s := moduleSettings{Enabled: true, Actions: settings.Switch{Enabled: true}}
 	cfg.BindSettings(moduleName, &s)
-	r.AddCheck(checksapi.New(moduleName, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", s.Enabled && s.Actions.Enabled, checkActions))
+	r.AddCheck(s.Enabled && s.Actions.Enabled, checksapi.New(moduleName, "actions", "Every action a GitHub Actions workflow uses is pinned to an exact @vN.N.N tag.", checkActions))
 }
 
 const moduleName = "ciPins"

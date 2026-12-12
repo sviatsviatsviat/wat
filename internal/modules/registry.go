@@ -21,10 +21,12 @@ func NewRegistry(agents *common.Registry) *Registry {
 	return &Registry{agents: agents}
 }
 
-// AddCheck appends c. A check that is not enabled is added too, so that wat
-// check can tell it from one that does not exist, and its Run does nothing.
-func (r *Registry) AddCheck(c checksapi.Check) {
-	r.checks = append(r.checks, c)
+// AddCheck appends c if enabled, so a check that is switched off is, to wat
+// check, one that does not exist.
+func (r *Registry) AddCheck(enabled bool, c checksapi.Check) {
+	if enabled {
+		r.checks = append(r.checks, c)
+	}
 }
 
 // AddHook appends a module's hook, resolved to the agents' native hooks. An

@@ -3,6 +3,8 @@ package checkrun
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
@@ -50,10 +52,35 @@ const (
 	// ExitFindings means at least one check reported a finding and none
 	// failed to run. It equals ExitUsage by design.
 	ExitFindings = 1
-	// ExitUsage means an argument names no check, or names a check the
-	// repository has not enabled; nothing ran.
+	// ExitUsage means an argument matches no enabled check; nothing ran.
 	ExitUsage = 1
 	// ExitError means the project or its configuration could not be loaded,
 	// or a check returned an error. It takes precedence over ExitFindings.
 	ExitError = 3
 )
+
+func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
+	for _, arg := range args {
+		if !slices.ContainsFunc(checks, func(c checksapi.Check) bool { return matches(arg, c.Name) }) {
+			return nil, fmt.Errorf("no enabled check matches %q: want module.check or module.*", arg)
+		}
+	}
+	if len(args) == 0 {
+		return checks, nil
+	}
+
+	var out []checksapi.Check
+	for _, c := range checks {
+		if slices.ContainsFunc(args, func(arg string) bool { return matches(arg, c.Name) }) {
+			out = append(out, c)
+		}
+	}
+	return out, nil
+}
+
+func matches(arg, name string) bool {
+	if module, ok := strings.CutSuffix(arg, ".*"); ok {
+		return strings.HasPrefix(name, module+".")
+	}
+	return arg == name
+}

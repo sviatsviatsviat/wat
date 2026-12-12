@@ -55,21 +55,19 @@ func TestRegistry_AddHook_namesTheModuleInAnError(t *testing.T) {
 	}
 }
 
-func TestRegistry_AddCheck_keepsTheChecksThatAreNotEnabled(t *testing.T) {
-	run := func(context.Context, *checksapi.Repo) error { return nil }
+func TestRegistry_AddCheck_dropsTheChecksThatAreNotEnabled(t *testing.T) {
 	r := NewRegistry(&common.Registry{})
-	r.AddCheck(checksapi.New("gh", "on", "", true, run))
-	r.AddCheck(checksapi.New("gh", "off", "", false, run))
+	r.AddCheck(true, checksapi.New("gh", "on", "", nil))
+	r.AddCheck(false, checksapi.New("gh", "off", "", nil))
 
-	got := r.Checks()
-	if len(got) != 2 || got[0].Name != "gh.on" || !got[0].Enabled() || got[1].Name != "gh.off" || got[1].Enabled() {
-		t.Fatalf("checks = %+v, want gh.on enabled then gh.off disabled", got)
+	if got := r.Checks(); len(got) != 1 || got[0].Name != "gh.on" {
+		t.Fatalf("checks = %+v, want gh.on alone", got)
 	}
 }
 
 func TestRegistry_returnsCopies(t *testing.T) {
 	r := NewRegistry(&common.Registry{})
-	r.AddCheck(checksapi.New("gh", "x", "", true, nil))
+	r.AddCheck(true, checksapi.New("gh", "x", "", nil))
 	r.AddHook("gh", stubHook{})
 	r.Checks()[0].Name = "changed"
 	r.Hooks()[0] = nil

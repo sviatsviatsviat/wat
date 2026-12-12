@@ -9,7 +9,7 @@ import (
 
 // Register adds the module's hook to r, with the settings that cfg holds for
 // the module, enabled by default.
-func Register(r *modules.Registry, cfg settings.Config) {
+func Register(r modules.Registrar, cfg settings.Config) {
 	s := defaultSettings()
 	cfg.BindSettings(moduleName, &s)
 	if s.Enabled {

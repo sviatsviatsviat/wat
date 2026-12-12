@@ -15,20 +15,10 @@ type Check struct {
 	Summary string
 
 	run func(ctx context.Context, repo *Repo) error
-	off bool
-}
-
-// Enabled reports whether Run verifies the repository: whether the module
-// switched the check on. It is true for a Check literal.
-func (c Check) Enabled() bool {
-	return !c.off
 }
 
 // Run verifies the repository, reporting violations with Repo.Fail. An error
-// means the check could not be performed. A disabled check does nothing.
+// means the check could not be performed.
 func (c Check) Run(ctx context.Context, repo *Repo) error {
-	if c.off {
-		return nil
-	}
 	return c.run(ctx, repo)
 }

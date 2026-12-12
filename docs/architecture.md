@@ -89,7 +89,7 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/modules` and `internal/checksapi`
 
-Each module merges its settings during registration and adds its individual checks and hooks in execution order. A check is made with whether its module and the check are enabled, and a module that is off adds no hooks. A check can report violations while completing successfully. An execution error means the check could not finish.
+Each module merges its settings during registration and adds its individual checks and hooks in execution order. The registry keeps only the checks whose module and object leave them enabled, so to `wat check` a disabled check does not exist, and a module that is off adds no hooks. A check can report violations while completing successfully. An execution error means the check could not finish.
 
 ### `internal/hookapis/common`
 
