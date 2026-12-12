@@ -67,12 +67,25 @@ func TestParseFlatCommand_nilRaw(t *testing.T) {
 
 func TestMarshalFlatCommand_roundTrip(t *testing.T) {
 	t.Parallel()
-	raw, err := MarshalFlatCommand("wat hook --agent copilot --event stop")
+	raw, err := MarshalFlatCommand("wat hook --agent copilot --event stop", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	got, ok := ParseFlatCommand(raw)
 	if !ok || got != "wat hook --agent copilot --event stop" {
 		t.Fatalf("ParseFlatCommand() = (%q, %v)", got, ok)
+	}
+}
+
+func TestMarshalFlatCommand_cwd(t *testing.T) {
+	t.Parallel()
+	for cwd, want := range map[string]string{
+		"":  `{"type":"command","command":"wat hook"}`,
+		".": `{"type":"command","command":"wat hook","cwd":"."}`,
+	} {
+		raw, err := MarshalFlatCommand(watHookCommand, cwd)
+		if err != nil || string(raw) != want {
+			t.Errorf("MarshalFlatCommand(cwd %q) = %s, %v, want %s", cwd, raw, err, want)
+		}
 	}
 }

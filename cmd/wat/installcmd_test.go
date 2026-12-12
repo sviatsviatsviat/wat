@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
 
-	projectpkg "github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 
@@ -47,15 +47,10 @@ const (
 )
 
 func TestInstallProject_freshInstallAll(t *testing.T) {
-	dir := t.TempDir()
-	project := filepath.Join(dir, "project")
-	subdir := filepath.Join(project, "a", "b")
-	if err := os.MkdirAll(subdir, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	project := t.TempDir()
 	writeWatProjectFixture(t, project)
 
-	deps := installTestDeps(subdir, installTestModules()...)
+	deps := installTestDeps(project, installTestModules()...)
 
 	watAbs := filepath.Join(project, "bin", watBinary)
 	if err := installWithFixture(installcfg.Config{
@@ -99,6 +94,7 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 	if len(copilotFile.Hooks) == 0 {
 		t.Fatalf("expected copilot hooks to be populated")
 	}
+	assertCwd(t, copilotFile, ".")
 
 	// Cursor hooks file flat shape.
 	cursorPath := filepath.Join(project, ".cursor", "hooks.json")
@@ -108,6 +104,18 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 	}
 	if len(cursorFile.Hooks) == 0 {
 		t.Fatalf("expected cursor hooks to be populated")
+	}
+	assertCwd(t, cursorFile, "")
+}
+
+func assertCwd(t *testing.T, file flatHooksFile, want string) {
+	t.Helper()
+	for event, handlers := range file.Hooks {
+		for _, raw := range handlers {
+			if got := parseHandler[hookconfig.FlatCommandHandler](t, raw).Cwd; got != want {
+				t.Errorf("%s cwd = %q, want %q", event, got, want)
+			}
+		}
 	}
 }
 
@@ -388,9 +396,9 @@ func writeWatProjectFixture(t *testing.T, project string) {
 	writeWatConfig(t, project, "{}")
 }
 
-func writeWatConfig(t *testing.T, project, config string) {
+func writeWatConfig(t *testing.T, project, content string) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(project, projectpkg.FileName), []byte(config), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(project, config.FileName), []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -400,10 +408,8 @@ func installTestDeps(dir string, mods ...hooktest.Module) *cli {
 }
 
 func fixtureCLI(dir string, build func(settings.Config) *modules.Registry) *cli {
-	location := projectpkg.DefaultDeps()
-	location.Getenv = func(string) string { return "" }
-	location.Getwd = func() (string, error) { return dir, nil }
-	return newCLI(discover(location, build), build)
+	getwd := func() (string, error) { return dir, nil }
+	return newCLI(openProject(getwd, build), build)
 }
 
 func installWithFixture(cfg installcfg.Config, commands *cli) error {
@@ -577,7 +583,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 		if code := run([]string{cmdInstall, "--wat-path", watBinary}, testInstallCLI(t.TempDir())); code != exitRuntimeFailure {
 			t.Fatalf("exit = %d, want %d", code, exitRuntimeFailure)
 		}
-		if !strings.Contains(errBuf.String(), "no .wat.json found") {
+		if !strings.Contains(errBuf.String(), "no .wat.json in") {
 			t.Fatalf("stderr = %q", errBuf.String())
 		}
 	})

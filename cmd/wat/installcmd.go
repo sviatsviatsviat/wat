@@ -40,6 +40,10 @@ command per event however many hooks handle it. Stale wat-managed entries are re
 replaced; other entries and fields are preserved. Re-run
 after enabling or disabling a module or upgrading wat to a version that handles more events.
 
+wat reads .wat.json only from its working directory, so a Claude Code command first runs
+cd "$CLAUDE_PROJECT_DIR" and a Copilot entry sets "cwd" to "."; Cursor runs project hooks in the
+project root already.
+
 Each command names wat by absolute path, from --wat-path or resolved from PATH. A path with whitespace
 or shell metacharacters is double-quoted and escaped.`
 

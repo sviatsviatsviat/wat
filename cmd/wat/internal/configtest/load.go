@@ -4,7 +4,6 @@ package configtest
 
 import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
@@ -21,12 +20,4 @@ func Load(root string, build func(settings.Config) *modules.Registry) (*modules.
 		return nil, err
 	}
 	return registry, nil
-}
-
-// Root resolves the project from dir independently of the test process environment.
-func Root(dir string) (string, error) {
-	deps := project.DefaultDeps()
-	deps.Getenv = func(string) string { return "" }
-	deps.Getwd = func() (string, error) { return dir, nil }
-	return project.ResolveRoot(deps)
 }

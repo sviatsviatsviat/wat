@@ -2,27 +2,28 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
 
 	"github.com/alecthomas/kong"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initproj"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 func main() {
-	found := discover(project.DefaultDeps(), initModules)
+	found := openProject(os.Getwd, initModules)
 	os.Exit(run(os.Args[1:], newCLI(found, initModules)))
 }
 
 const rootDescription = `wat — repository checks and agent hooks for Claude Code, GitHub Copilot and Cursor.
 
-Commands that need a project search upward from the current directory for a .wat.json file, which configures the checks and hooks of every module. WAT_PROJECT_DIR names the directory that contains .wat.json and skips the search.
+Commands that need a project read .wat.json in the current directory, which configures the checks and hooks of every module; run them in the repository root.
 
 Exit codes:
 
@@ -92,10 +93,14 @@ func newCLI(found loaded, build func(settings.Config) *modules.Registry) *cli {
 	}
 }
 
-func discover(location project.Deps, build func(settings.Config) *modules.Registry) loaded {
-	root, err := project.ResolveRoot(location)
+func openProject(getwd func() (string, error), build func(settings.Config) *modules.Registry) loaded {
+	// A result without a root tells wat doctor that there is no project.
+	dir, err := getwd()
 	if err != nil {
+		return loaded{err: fmt.Errorf("getwd: %w", err)}
+	}
+	if err := config.Require(dir); err != nil {
 		return loaded{err: err}
 	}
-	return loadProject(root, build)
+	return loadProject(dir, build)
 }

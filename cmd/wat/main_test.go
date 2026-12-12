@@ -1,8 +1,11 @@
 package main
 
 import (
+	"errors"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const (
@@ -25,7 +28,7 @@ func TestRun_invalidUsage(t *testing.T) {
 		{name: "help command", args: []string{"help"}, want: "wat: error: unexpected argument help"},
 		{name: "root version flag", args: []string{"--version"}, want: "wat: error: unknown flag --version"},
 		{name: unknownFlag, args: []string{cmdCheck, "--nosuch"}, want: "wat: error: unknown flag --nosuch"},
-		{name: "extra argument", args: []string{cmdInit, "a", "b"}, want: "wat: error: unexpected argument b"},
+		{name: "extra argument", args: []string{cmdInit, "a"}, want: "wat: error: unexpected argument a"},
 		{name: "argument to a command without any", args: []string{cmdDoctor, "x"}, want: "wat: error: unexpected argument x"},
 	}
 	for _, tt := range tests {
@@ -41,5 +44,24 @@ func TestRun_invalidUsage(t *testing.T) {
 				t.Errorf("stdout = %q, want empty", out.String())
 			}
 		})
+	}
+}
+
+func TestOpenProject(t *testing.T) {
+	root := hooktest.Project(t, "{}")
+	got := openProject(func() (string, error) { return root, nil }, initModules)
+	if got.err != nil || got.root != root {
+		t.Fatalf("openProject = root %q, %v, want %q", got.root, got.err, root)
+	}
+
+	got = openProject(func() (string, error) { return t.TempDir(), nil }, initModules)
+	if got.err == nil || got.root != "" {
+		t.Fatalf("openProject without .wat.json = root %q, %v, want an error and no root", got.root, got.err)
+	}
+
+	boom := errors.New("boom")
+	got = openProject(func() (string, error) { return "", boom }, initModules)
+	if !errors.Is(got.err, boom) || got.root != "" {
+		t.Fatalf("openProject = root %q, %v, want the getwd error", got.root, got.err)
 	}
 }

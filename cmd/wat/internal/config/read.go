@@ -8,13 +8,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 )
 
 // Read decodes root/.wat.json. A missing or null file reads as {}.
 func Read(root string) (*File, error) {
-	path := filepath.Join(root, project.FileName)
+	path := filepath.Join(root, FileName)
 	data, err := os.ReadFile(filepath.Clean(path))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -24,7 +22,7 @@ func Read(root string) (*File, error) {
 	}
 	var raw map[string]jsontext.Value
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("%s: %w", project.FileName, err)
+		return nil, fmt.Errorf("%s: %w", FileName, err)
 	}
 	return &File{raw: raw}, nil
 }

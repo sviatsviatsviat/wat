@@ -32,6 +32,10 @@ type FlatCommandHandler struct {
 	Type string `json:"type,omitempty"`
 	// Command is the shell command for command-type handlers.
 	Command string `json:"command,omitempty"`
+	// Cwd is the directory a Copilot command runs in, relative to the
+	// repository root or absolute; Cursor handlers have none.
+	// https://docs.github.com/en/copilot/reference/hooks-configuration
+	Cwd string `json:"cwd,omitempty"`
 }
 
 // ParseHandler decodes native handler JSON into T.
@@ -65,7 +69,8 @@ func ParseFlatCommand(raw json.RawMessage) (string, bool) {
 	return h.Command, true
 }
 
-// MarshalFlatCommand encodes a command-type flat handler as native JSON.
-func MarshalFlatCommand(command string) (json.RawMessage, error) {
-	return MarshalHandler(FlatCommandHandler{Type: flatCommandType, Command: command})
+// MarshalFlatCommand encodes a command-type flat handler as native JSON; an
+// empty cwd is left out.
+func MarshalFlatCommand(command, cwd string) (json.RawMessage, error) {
+	return MarshalHandler(FlatCommandHandler{Type: flatCommandType, Command: command, Cwd: cwd})
 }

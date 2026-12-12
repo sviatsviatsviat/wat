@@ -16,7 +16,7 @@ func TestParseWatFlags(t *testing.T) {
 func TestWatHookCommand_quotesPathsWithSpaces(t *testing.T) {
 	watAbs := filepath.Join("C:", "Program Files", "wat", "wat.exe")
 	got := watHookCommand(watAbs, "claude", "PreToolUse")
-	if !strings.HasPrefix(got, `"`) || !strings.Contains(got, `" hook --agent claude --event PreToolUse`) {
+	if !strings.HasPrefix(got, claudeRootPrefix+`"`) || !strings.Contains(got, `" hook --agent claude --event PreToolUse`) {
 		t.Fatalf("watHookCommand = %q", got)
 	}
 	if !IsWatManagedCommand(got, "claude", "PreToolUse", watAbs) {
@@ -53,7 +53,7 @@ func TestWatHookCommand_escapesShellMetacharacters(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := watHookCommand(tt.watAbs, "claude", "PreToolUse")
-			if got != tt.want {
+			if got != claudeRootPrefix+tt.want {
 				t.Fatalf("watHookCommand = %q, want %q", got, tt.want)
 			}
 			if !IsWatManagedCommand(got, "claude", "PreToolUse", tt.watAbs) {
@@ -107,6 +107,16 @@ func TestIsWatManagedCommand_recognizesQuotedAndBasename(t *testing.T) {
 			name:    "basename with exe suffix",
 			command: `Wat.EXE hook --agent claude --event PreToolUse`,
 			want:    true,
+		},
+		{
+			name:    "from the Claude Code project root",
+			command: `cd "$CLAUDE_PROJECT_DIR" && /usr/local/bin/wat hook --agent claude --event PreToolUse`,
+			want:    true,
+		},
+		{
+			name:    "from another directory",
+			command: `cd /tmp && /usr/local/bin/wat hook --agent claude --event PreToolUse`,
+			want:    false,
 		},
 		{
 			name:    "other wat subcommand",

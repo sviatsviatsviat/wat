@@ -7,6 +7,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
+	sdkcopilot "github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
 )
 
 const versionKey = "version"
@@ -30,7 +31,19 @@ func installFlat(root, agent, watAbs string, events []string, deps Deps) error {
 	if hooks == nil {
 		hooks = map[string][]json.RawMessage{}
 	}
-	reconcileFlatHookEvents(hooks, agent, watAbs, events, hookconfig.ParseFlatCommand, marshalFlatCommand)
+	// Cursor runs project hooks from the project root
+	// (https://cursor.com/docs/hooks). Copilot resolves cwd against the
+	// repository root, and does not document where a command without one runs
+	// (https://docs.github.com/en/copilot/reference/hooks-configuration).
+	var cwd string
+	if agent == sdkcopilot.Dialect {
+		cwd = "."
+	}
+	marshal := func(cmd string) json.RawMessage {
+		raw, _ := hookconfig.MarshalFlatCommand(cmd, cwd)
+		return raw
+	}
+	reconcileFlatHookEvents(hooks, agent, watAbs, events, hookconfig.ParseFlatCommand, marshal)
 	return writeHooks(path, file, hooks, deps)
 }
 

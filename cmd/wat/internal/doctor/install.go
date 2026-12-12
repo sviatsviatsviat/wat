@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/config"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookconfig"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/project"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hostconfig/claude"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/paths"
@@ -25,8 +25,8 @@ func install(deps Deps, ctx Context) []Result {
 		return []Result{{
 			Group:   groupInstall,
 			Status:  fail,
-			Message: fmt.Sprintf("cannot verify install without a valid %s", project.FileName),
-			Fix:     fmt.Sprintf("fix %s and re-run wat doctor", project.FileName),
+			Message: fmt.Sprintf("cannot verify install without a valid %s", config.FileName),
+			Fix:     fmt.Sprintf("fix %s and re-run wat doctor", config.FileName),
 		}}
 	}
 	watAbs, results := checkWatOnPath(deps)

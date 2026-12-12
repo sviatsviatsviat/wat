@@ -20,7 +20,7 @@ const (
 	cmdInit      = "init"
 	cmdInstall   = "install"
 	cmdVersion   = "version"
-	errNoWatFile = "no .wat.json found"
+	errNoWatFile = "no .wat.json in"
 	flagAgent    = "--agent"
 )
 
@@ -42,9 +42,9 @@ func TestWat_help(t *testing.T) {
 		args []string
 		want []string
 	}{
-		{name: "root --help", args: []string{flagHelp}, want: []string{"Commands:", cmdInit, cmdInstall, cmdHook, cmdCheck, cmdDoctor, cmdVersion, "Exit codes:", "WAT_PROJECT_DIR"}},
+		{name: "root --help", args: []string{flagHelp}, want: []string{"Commands:", cmdInit, cmdInstall, cmdHook, cmdCheck, cmdDoctor, cmdVersion, "Exit codes:", "current directory"}},
 		{name: "root -h", args: []string{"-h"}, want: []string{"Commands:", cmdVersion}},
-		{name: cmdInit, args: []string{cmdInit, "-h"}, want: []string{"Usage: wat init [<path>]", ".wat.json"}},
+		{name: cmdInit, args: []string{cmdInit, "-h"}, want: []string{"Usage: wat init", ".wat.json"}},
 		{name: cmdInstall, args: []string{cmdInstall, "-h"}, want: []string{"Usage: wat install"}},
 		{name: cmdHook, args: []string{cmdHook, "-h"}, want: []string{"Usage: wat hook", flagAgent, flagEvent, "--fail-closed", "both are required"}},
 		{name: cmdCheck, args: []string{cmdCheck, "-h"}, want: []string{"Usage: wat check [<module.check | module.*> ...]", "Exit codes"}},
@@ -157,7 +157,6 @@ func runUsageCase(t *testing.T, binary string, tt usageCase) {
 	cmd := exec.Command(binary, tt.args...)
 	if tt.emptyWorkDir {
 		cmd.Dir = t.TempDir()
-		cmd.Env = append(cmd.Environ(), "WAT_PROJECT_DIR=")
 	}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

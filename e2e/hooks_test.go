@@ -140,7 +140,7 @@ func TestWatHook_projectErrorsFailClosed(t *testing.T) {
 			if code != tt.wantCode {
 				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, stdout, stderr)
 			}
-			if stdout != "" || !strings.Contains(stderr, "does not contain a .wat.json file") {
+			if stdout != "" || !strings.Contains(stderr, "no .wat.json in ") {
 				t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
 			}
 		})

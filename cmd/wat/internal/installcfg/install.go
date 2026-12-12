@@ -148,11 +148,6 @@ func configAbsent(path string, deps Deps) (bool, error) {
 	return false, fmt.Errorf("stat %s: %w", path, err)
 }
 
-func marshalFlatCommand(cmd string) json.RawMessage {
-	raw, _ := hookconfig.MarshalFlatCommand(cmd)
-	return raw
-}
-
 func writeHooks(path string, file hookconfig.Object, hooks any, deps Deps) error {
 	if err := file.Set(hooksKey, hooks); err != nil {
 		return fmt.Errorf("encode %s: %w", path, err)

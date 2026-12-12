@@ -41,7 +41,7 @@ func IsWatManagedAgentCommand(command, agent, watAbs string) bool {
 }
 
 func isWatHookCommand(command, watAbs string) bool {
-	fields := splitCommandFields(strings.TrimSpace(command))
+	fields := splitCommandFields(strings.TrimPrefix(strings.TrimSpace(command), claudeRootPrefix))
 	if len(fields) != 6 || fields[1] != hookCommand {
 		return false
 	}

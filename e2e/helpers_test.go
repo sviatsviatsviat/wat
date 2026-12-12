@@ -85,7 +85,6 @@ func runWatWithStdin(t *testing.T, binary, dir string, stdin io.Reader, args ...
 	cmd := exec.Command(binary, args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(),
-		"WAT_PROJECT_DIR="+dir,
 		fmt.Sprintf("PATH=%s%s%s", filepath.Dir(binary), string(os.PathListSeparator), os.Getenv("PATH")),
 	)
 	cmd.Stdin = stdin
