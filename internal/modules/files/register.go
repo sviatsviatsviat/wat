@@ -9,18 +9,16 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// Register adds the module's check to r, with the settings that cfg holds for
+// Register adds the module's check to r, with the settings .wat.json holds for
 // the module, enabled by default.
-func Register(r modules.Registrar, cfg settings.Config) {
-	s := defaultSettings()
-	cfg.BindSettings(moduleName, &s)
+func Register(r modules.Registrar) {
+	s, m := modules.Open(r, moduleName, defaultSettings())
 	sizeSummary := fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most maxKib KiB (default %d).", defaultMaxKiB)
-	r.AddCheck(s.Enabled && s.Size.Enabled, checksapi.New(moduleName, "size", sizeSummary, func(ctx context.Context, repo *checksapi.Repo) error {
+	m.AddCheck(s.Size.Enabled, "size", sizeSummary, func(ctx context.Context, repo *checksapi.Repo) error {
 		return checkSize(ctx, repo, s.Size)
-	}))
+	})
 }
 
 const moduleName = "files"

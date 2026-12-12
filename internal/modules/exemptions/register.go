@@ -11,21 +11,13 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// Register adds the module's hooks to r, with the settings that cfg holds for
+// Register adds the module's hooks to r, with the settings .wat.json holds for
 // the module, enabled by default.
-func Register(r modules.Registrar, cfg settings.Config) {
-	s := defaultSettings()
-	cfg.BindSettings(moduleName, &s)
-	if !s.Enabled {
-		return
-	}
-	r.AddHook(moduleName, pretool.Hook{Run: preToolRun(&s.Hooks, consent.ReadFile)})
-	onStop, onSubagentStop := consent.StopHooks(stopRun(&s.Hooks, consent.Git))
-	r.AddHook(moduleName, onStop)
-	r.AddHook(moduleName, onSubagentStop)
+func Register(r modules.Registrar) {
+	s, m := modules.Open(r, moduleName, defaultSettings())
+	m.AddHook(consent.GuardHooks(preToolRun(&s.Hooks, consent.ReadFile), stopRun(&s.Hooks, consent.Git))...)
 }
 
 func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {

@@ -1,7 +1,6 @@
 package hooktest
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
@@ -23,22 +22,14 @@ type Module struct {
 }
 
 // Register adds m to r as a module that is enabled by default, unless Off is
-// set: its enabled checks and, when the configuration enables the module, its
-// hooks.
-func (m Module) Register(r modules.Registrar, cfg settings.Config) {
-	s := moduleSettings{Enabled: !m.Off}
-	cfg.BindSettings(m.Name, &s)
+// set, with its checks and hooks.
+func (m Module) Register(r modules.Registrar) {
+	s, added := modules.Open(r, m.Name, moduleSettings{Switch: settings.Switch{Enabled: !m.Off}})
 	for _, c := range m.Checks {
-		on := s.Enabled
-		if sw, ok := s.Checks[c.Name]; ok {
-			on = on && sw.Enabled
-		}
-		r.AddCheck(on, checksapi.New(m.Name, c.Name, "", c.Run))
-	}
-	if !s.Enabled {
-		return
+		sw, ok := s.Checks[c.Name]
+		added.AddCheck(!ok || sw.Enabled, c.Name, "", c.Run)
 	}
 	for _, h := range m.Hooks {
-		r.AddHook(m.Name, h)
+		added.AddHook(h)
 	}
 }

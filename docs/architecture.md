@@ -20,11 +20,12 @@ cmd/wat/internal/dispatch, cmd/wat/internal/doctor, cmd/wat/internal/installcfg
 internal/modules
   -> internal/checksapi
   -> internal/hookapis/common
+  -> internal/settings            (the Config that Open binds each module's settings from)
 
 internal/modules/<module>
-  -> internal/modules             (the Registry its Register adds checks and hooks to)
+  -> internal/modules             (Open and the Module handle its Register adds checks and hooks to)
   -> internal/checksapi
-  -> internal/settings            (the Config of the module, and the rules of its settings)
+  -> internal/settings            (Switch, and the rules of its settings)
   -> internal/hookapis/common, internal/hookapis/portable/<event>
   -> internal/modules/internal/*  (what modules share: git and the guards' consent code)
 
@@ -85,11 +86,11 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/settings`
 
-`internal/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module receives the `Config` from the composition root and passes it a pointer to its defaults, which the `Config` merges the file over. `go doc ./internal/settings` describes the settings structs and the rules.
+`internal/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module passes its defaults to `modules.Open`, which has the `Config` that the composition root gave the registry merge the file over them. `go doc ./internal/settings` describes the settings structs and the rules.
 
 ### `internal/modules` and `internal/checksapi`
 
-Each module merges its settings during registration and adds its individual checks and hooks in execution order. The registry keeps only the checks whose module and object leave them enabled, so to `wat check` a disabled check does not exist, and a module that is off adds no hooks. A check can report violations while completing successfully. An execution error means the check could not finish.
+Each module merges its settings during registration and adds its individual checks and hooks in execution order, through the handle that applies the module's switch. The registry keeps only the checks whose module and object leave them enabled, so to `wat check` a disabled check does not exist, and a module that is off adds no hooks. A check can report violations while completing successfully. An execution error means the check could not finish.
 
 ### `internal/hookapis/common`
 
@@ -106,5 +107,5 @@ Each module merges its settings during registration and adds its individual chec
 - Portable APIs expose only behavior all three agents can represent.
 - An exported name has a use in non-test code, which `deadexport` in `scripts/check.sh` enforces.
 - Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's and module's `Register`.
-- A check or hook gets its settings only as a typed value its module merged through the `settings.Config` it was given; `common.Env` carries no settings.
+- A check or hook gets its settings only as a typed value its module got from `modules.Open`; `common.Env` carries no settings.
 - Merge helpers do not mutate caller-owned maps or slices.

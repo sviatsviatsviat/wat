@@ -5,18 +5,16 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// Register adds the module's check to r, with the settings that cfg holds for
+// Register adds the module's check to r, with the settings .wat.json holds for
 // the module, enabled by default.
-func Register(r modules.Registrar, cfg settings.Config) {
-	s := defaultSettings()
-	cfg.BindSettings(moduleName, &s)
+func Register(r modules.Registrar) {
+	s, m := modules.Open(r, moduleName, defaultSettings())
 	formatSummary := "CHANGELOG.md follows Keep a Changelog 1.1.0: [Unreleased] first, then releases newest first, each with an entry."
-	r.AddCheck(s.Enabled && s.Format.Enabled, checksapi.New(moduleName, "format", formatSummary, func(ctx context.Context, repo *checksapi.Repo) error {
+	m.AddCheck(s.Format.Enabled, "format", formatSummary, func(ctx context.Context, repo *checksapi.Repo) error {
 		return checkFormat(ctx, repo, s.Format)
-	}))
+	})
 }
 
 const moduleName = "changelog"

@@ -18,8 +18,8 @@ import (
 )
 
 func initModules(cfg settings.Config) *modules.Registry {
-	r := modules.NewRegistry(initAgents())
-	registerModules(r, cfg)
+	r := modules.NewRegistry(initAgents(), cfg)
+	registerModules(r)
 	return r
 }
 
@@ -31,13 +31,13 @@ func initAgents() *common.Registry {
 	return &agents
 }
 
-func registerModules(r modules.Registrar, cfg settings.Config) {
-	agentcontext.Register(r, cfg)
-	docs.Register(r, cfg)
-	files.Register(r, cfg)
-	decisions.Register(r, cfg)
-	changelog.Register(r, cfg)
-	cipins.Register(r, cfg)
-	exemptions.Register(r, cfg)
-	dependencies.Register(r, cfg)
+func registerModules(r modules.Registrar) {
+	agentcontext.Register(r)
+	docs.Register(r)
+	files.Register(r)
+	decisions.Register(r)
+	changelog.Register(r)
+	cipins.Register(r)
+	exemptions.Register(r)
+	dependencies.Register(r)
 }

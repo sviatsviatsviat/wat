@@ -4,8 +4,7 @@
 // # Writing a module
 //
 // A module is a package under internal/modules whose Register function takes
-// a Registrar, the settings.Config and its other dependencies. It binds its
-// object of .wat.json over its default settings, passes each check to AddCheck
-// with whether it is enabled and, only when the module is enabled, adds its
-// hooks. A hook has no configuration of its own.
+// a Registrar and its other dependencies. It passes its name and default
+// settings, which embed settings.Switch, to Open, and adds its checks and hooks
+// to the returned Module, which applies the switch.
 package modules

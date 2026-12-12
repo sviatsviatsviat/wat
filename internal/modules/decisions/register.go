@@ -13,25 +13,17 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// Register adds the module's check and hooks to r, with the settings that cfg
+// Register adds the module's check and hooks to r, with the settings .wat.json
 // holds for the module, enabled by default.
-func Register(r modules.Registrar, cfg settings.Config) {
-	s := defaultSettings()
-	cfg.BindSettings(moduleName, &s)
+func Register(r modules.Registrar) {
+	s, m := modules.Open(r, moduleName, defaultSettings())
 	recordsSummary := "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code."
-	r.AddCheck(s.Enabled && s.Records.Enabled, checksapi.New(moduleName, "records", recordsSummary, func(ctx context.Context, repo *checksapi.Repo) error {
+	m.AddCheck(s.Records.Enabled, "records", recordsSummary, func(ctx context.Context, repo *checksapi.Repo) error {
 		return checkRecords(ctx, repo, s.Records)
-	}))
-	if !s.Enabled {
-		return
-	}
-	r.AddHook(moduleName, pretool.Hook{Run: preToolRun(&s.Hooks, existsOnBase, onDisk)})
-	onStop, onSubagentStop := consent.StopHooks(stopRun(&s.Hooks, consent.Git))
-	r.AddHook(moduleName, onStop)
-	r.AddHook(moduleName, onSubagentStop)
+	})
+	m.AddHook(consent.GuardHooks(preToolRun(&s.Hooks, existsOnBase, onDisk), stopRun(&s.Hooks, consent.Git))...)
 }
 
 func stopRun(s *guardSettings, newRepo func(root string) consent.Repo) stop.Run {
