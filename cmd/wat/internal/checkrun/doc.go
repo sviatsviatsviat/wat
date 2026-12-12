@@ -1,3 +1,3 @@
-// Package checkrun implements wat check: it selects the enabled checks the
-// arguments name and runs them against the repository.
+// Package checkrun implements wat check, which runs the enabled checks that
+// the arguments name.
 package checkrun

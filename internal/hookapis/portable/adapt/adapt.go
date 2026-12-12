@@ -1,8 +1,5 @@
 // Package adapt turns the Run of a portable hook into the Run of a native
-// hook. A portable event package declares its hook as a common.Group of native
-// hooks, each with a Run built by one of the functions here, so the mapping of
-// every native event is fixed when the hook is declared and the native hook
-// types do all the invoking.
+// hook.
 package adapt
 
 import (

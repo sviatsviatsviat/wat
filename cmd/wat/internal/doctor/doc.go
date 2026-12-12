@@ -1,4 +1,3 @@
-// Package doctor implements wat doctor: it checks that a .wat.json project is
-// found, that its module configuration is valid, and that the installed agent
-// hook entries match the events the enabled modules register.
+// Package doctor implements wat doctor, which verifies a wat project and its
+// installed hook entries.
 package doctor

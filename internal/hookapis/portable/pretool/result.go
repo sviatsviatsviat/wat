@@ -1,7 +1,8 @@
 package pretool
 
-// Ask returns a Result that escalates the tool call to the user with reason
-// where the agent supports it.
+// Ask returns a Result that asks the user, with reason, to consent. Cursor does
+// not enforce it on preToolUse and denies on beforeReadFile; Copilot cloud
+// agent denies.
 func Ask(reason string) *Result { return &Result{Reason: reason} }
 
 // Result tells the agent the user must consent to a tool call; build it with

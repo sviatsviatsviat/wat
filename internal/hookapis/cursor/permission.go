@@ -10,8 +10,8 @@ type PermissionOutput = event.PermissionOutput
 // beforeMCPExecution. preToolUse accepts the JSON value without enforcing it.
 func AskPermission(message string) *PermissionOutput { return event.AskPermission(message) }
 
-// DenyPermissionWithUserMessage blocks a beforeReadFile action with
-// user_message in JSON and exit 0.
+// DenyPermissionWithUserMessage blocks a beforeReadFile action, which has no
+// ask or agent_message, with user_message in JSON and exit 0.
 func DenyPermissionWithUserMessage(message string) *PermissionOutput {
 	return event.DenyPermissionUserMessage(message)
 }
