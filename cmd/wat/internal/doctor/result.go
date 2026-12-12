@@ -10,12 +10,9 @@ import (
 type Status int
 
 const (
-	// Pass means the check succeeded.
-	Pass Status = iota
-	// Fail means the check failed and should fail the doctor run.
-	Fail
-	// Warn means the check found a non-fatal issue.
-	Warn
+	pass Status = iota
+	fail
+	warn
 )
 
 // Result is one doctor check outcome with an optional fix suggestion.
@@ -76,11 +73,11 @@ func paint(text, color string) string {
 
 func statusLabel(s Status) (label, color string) {
 	switch s {
-	case Pass:
+	case pass:
 		return "PASS", ansiGreen
-	case Fail:
+	case fail:
 		return "FAIL", ansiRed
-	case Warn:
+	case warn:
 		return "WARN", ansiYellow
 	default:
 		return "????", ""
@@ -103,7 +100,7 @@ func PrintFailureSummary(w io.Writer, failCount int, color bool) {
 func FailCount(results []Result) int {
 	n := 0
 	for _, r := range results {
-		if r.Status == Fail {
+		if r.Status == fail {
 			n++
 		}
 	}

@@ -13,7 +13,6 @@ import (
 	cursorportable "github.com/sviatsviatsviat/wat/internal/hookapis/cursor/portable"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
 )
 
 const demoOn = `{"demo": {"enabled": true}}`
@@ -25,7 +24,7 @@ func offDemo() hooktest.Module {
 }
 
 var testModules = hooktest.Build(
-	hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()),
+	hooktest.Agents(claudeportable.Register, copilotportable.Register, cursorportable.Register),
 	offDemo(),
 	hooktest.Module{Name: "bare"},
 )
@@ -76,7 +75,7 @@ func TestRun_invalidConfig(t *testing.T) {
 func TestRun_emptyProject(t *testing.T) {
 	results := Run(runDeps(hooktest.Project(t, "")))
 
-	if FailCount(results) != 0 || statusCount(results, Warn) != 0 {
+	if FailCount(results) != 0 || statusCount(results, warn) != 0 {
 		t.Fatalf("an empty project must pass cleanly: %#v", results)
 	}
 	if !hasMessageContaining(results, ".wat.json configuration is valid") || !hasMessageContaining(results, "no enabled hook") {
@@ -110,7 +109,7 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, err := json.Marshal(map[string]any{hooksKey: map[string]any{"SessionEnd": []any{map[string]any{
-		hooksKey: []any{map[string]any{typeKey: commandType, commandType: installcfg.WatHookCommand(filepath.Join(dir, "bin", "wat"), "claude", "SessionEnd")}},
+		hooksKey: []any{map[string]any{typeKey: commandType, commandType: configtest.HookCommand(filepath.Join(dir, "bin", "wat"), "claude", "SessionEnd")}},
 	}}}})
 	if err != nil {
 		t.Fatal(err)

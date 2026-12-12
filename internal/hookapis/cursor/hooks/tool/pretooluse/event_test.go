@@ -1,15 +1,12 @@
 package pretooluse
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/runtime"
 )
 
 func TestToolInput_AsShell(t *testing.T) {
@@ -39,15 +36,9 @@ func TestEncode_PreToolUseAsk_schemaAcceptedNotEnforced(t *testing.T) {
 
 func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 	raw := []byte(`{"hook_event_name":"preToolUse","conversation_id":"c1","tool_name":123}`)
-	hooktest.AssertDecodeError(t, Event{}.Target(), raw, runtime.ErrDecodePayload)
+	hooktest.AssertDecodeError(t, Event{}.Target(), raw)
 }
 
 func TestTargetDecode_missingToolNameIsAnError(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"preToolUse","conversation_id":"c1"}`))
-	if err == nil {
-		t.Fatalf("Decode = %#v, want an error for a payload without tool_name", ev)
-	}
-	if !errors.Is(err, runtime.ErrDecodePayload) {
-		t.Fatalf("err = %v, want ErrDecodePayload", err)
-	}
+	hooktest.AssertDecodeError(t, Event{}.Target(), []byte(`{"hook_event_name":"preToolUse","conversation_id":"c1"}`))
 }

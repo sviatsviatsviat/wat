@@ -34,8 +34,8 @@ func installClaude(root, watAbs string, events []string, deps Deps) error {
 		hooks[event] = groups
 	}
 	for _, event := range events {
-		cmd := WatHookCommand(watAbs, sdkclaude.Dialect, event)
-		hooks[event] = UpsertClaudeGroups(hooks[event], cmd, sdkclaude.Dialect, event, watAbs)
+		cmd := watHookCommand(watAbs, sdkclaude.Dialect, event)
+		hooks[event] = upsertClaudeGroups(hooks[event], cmd, sdkclaude.Dialect, event, watAbs)
 	}
 
 	return writeHooks(path, file, hooks, deps)
@@ -63,8 +63,7 @@ func removeClaudeManagedGroups(groups []claude.MatcherGroup, agent, watAbs strin
 	return out
 }
 
-// UpsertClaudeGroups removes wat-managed handlers and adds cmd to a default matcher group.
-func UpsertClaudeGroups(groups []claude.MatcherGroup, cmd, agent, event, watAbs string) []claude.MatcherGroup {
+func upsertClaudeGroups(groups []claude.MatcherGroup, cmd, agent, event, watAbs string) []claude.MatcherGroup {
 	var out []claude.MatcherGroup
 	for _, g := range groups {
 		var kept []json.RawMessage

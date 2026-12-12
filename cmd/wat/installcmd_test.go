@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkrun"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctor"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
@@ -79,7 +81,7 @@ func TestInstallProject_freshInstallAll(t *testing.T) {
 			for _, raw := range g.Hooks {
 				h := parseHandler[hostclaude.Handler](t, raw)
 				if strings.Contains(h.Command, "hook --agent claude --event "+claudePreToolUse) {
-					want := installcfg.WatHookCommand(watAbs, agentClaude, event)
+					want := configtest.HookCommand(watAbs, agentClaude, event)
 					if h.Command != want {
 						t.Fatalf("claude command = %q, want %q", h.Command, want)
 					}
@@ -162,7 +164,7 @@ func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
 	for _, raw := range got.Hooks["preToolUse"] {
 		commands = append(commands, parseHandler[hookconfig.FlatCommandHandler](t, raw).Command)
 	}
-	want := []string{echoKeepMe, installcfg.WatHookCommand(watAbs, "cursor", "preToolUse")}
+	want := []string{echoKeepMe, configtest.HookCommand(watAbs, "cursor", "preToolUse")}
 	if !reflect.DeepEqual(commands, want) {
 		t.Fatalf("preToolUse commands = %q, want %q", commands, want)
 	}
@@ -273,7 +275,7 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 		cursorPostToolUse: {
 			mustHandlerRaw(t, hookconfig.FlatCommandHandler{
 				Type:    handlerCommand,
-				Command: installcfg.WatHookCommand(filepath.Join(project, "old", watBinary), cursor.Dialect, cursorPostToolUse),
+				Command: configtest.HookCommand(filepath.Join(project, "old", watBinary), cursor.Dialect, cursorPostToolUse),
 			}),
 			mustHandlerRaw(t, hookconfig.FlatCommandHandler{
 				Type:    handlerCommand,
@@ -322,7 +324,7 @@ func seedStaleClaudeSettings(t *testing.T, project, claudePath string) {
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{
 						Type:    commandType,
-						Command: installcfg.WatHookCommand(filepath.Join(project, "old", watBinary), claude.Dialect, claudePostToolUse),
+						Command: configtest.HookCommand(filepath.Join(project, "old", watBinary), claude.Dialect, claudePostToolUse),
 					}),
 					mustHandlerRaw(t, hostclaude.Handler{
 						Type:    commandType,
@@ -334,7 +336,7 @@ func seedStaleClaudeSettings(t *testing.T, project, claudePath string) {
 				Hooks: []json.RawMessage{
 					mustHandlerRaw(t, hostclaude.Handler{
 						Type:    commandType,
-						Command: installcfg.WatHookCommand(filepath.Join(project, "old", watBinary), claude.Dialect, claudeSessionEnd),
+						Command: configtest.HookCommand(filepath.Join(project, "old", watBinary), claude.Dialect, claudeSessionEnd),
 					}),
 				},
 			}},
@@ -562,7 +564,7 @@ func TestRunInstall_exitCodes(t *testing.T) {
 		}
 		// settings.json holds the command JSON-encoded, which escapes the quotes
 		// and backslashes of a Windows path.
-		want, err := json.Marshal(installcfg.WatHookCommand(watAbs, agentClaude, claudePreToolUse))
+		want, err := json.Marshal(configtest.HookCommand(watAbs, agentClaude, claudePreToolUse))
 		if err != nil {
 			t.Fatal(err)
 		}

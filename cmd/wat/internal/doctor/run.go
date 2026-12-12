@@ -16,29 +16,29 @@ func Run(deps Deps, ctx Context) []Result {
 	if ctx.ProjectErr != nil {
 		results = append(results, Result{
 			Group:   "project",
-			Status:  Fail,
+			Status:  fail,
 			Message: firstLine(ctx.ProjectErr.Error()),
 			Fix:     "run wat init",
 		})
-		return append(results, Install(deps, ctx)...)
+		return append(results, install(deps, ctx)...)
 	}
-	results = append(results, Result{Group: "project", Status: Pass, Message: fmt.Sprintf("%s found in %s", project.FileName, ctx.Root)})
+	results = append(results, Result{Group: "project", Status: pass, Message: fmt.Sprintf("%s found in %s", project.FileName, ctx.Root)})
 
 	if ctx.ConfigErr != nil {
 		results = append(results, Result{
 			Group:   "config",
-			Status:  Fail,
+			Status:  fail,
 			Message: ctx.ConfigErr.Error(),
 			Fix:     fmt.Sprintf("fix the problems named above in %s and re-run wat doctor", project.FileName),
 		})
 	} else {
 		results = append(results, Result{
 			Group:   "config",
-			Status:  Pass,
+			Status:  pass,
 			Message: fmt.Sprintf("%s configuration is valid", project.FileName),
 		})
 	}
-	return append(results, Install(deps, ctx)...)
+	return append(results, install(deps, ctx)...)
 }
 
 // Context carries the project state that the install checks verify.

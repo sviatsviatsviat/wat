@@ -9,18 +9,18 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-// Run executes wat check for args, each "module.check" or "module.*"; none
-// selects every enabled check. It prints findings and check errors and returns
-// the exit code.
+// Run executes wat check for args, each "module.check" or "module.*", or all
+// enabled checks for none. It returns 0, 1 for findings or a bad argument, or 3
+// for errors.
 func Run(ctx context.Context, args []string, deps Deps) int {
 	if deps.ProjectErr != nil {
 		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", deps.ProjectErr)
-		return ExitError
+		return exitError
 	}
 	selected, err := selectChecks(deps.Checks, args)
 	if err != nil {
 		_, _ = fmt.Fprintf(deps.Stderr, "wat check: %v\n", err)
-		return ExitUsage
+		return exitUsage
 	}
 
 	var findings, failed bool
@@ -38,25 +38,18 @@ func Run(ctx context.Context, args []string, deps Deps) int {
 	}
 	switch {
 	case failed:
-		return ExitError
+		return exitError
 	case findings:
-		return ExitFindings
+		return exitFindings
 	}
-	return ExitOK
+	return exitOK
 }
 
-// Exit codes returned by Run.
 const (
-	// ExitOK means every selected check ran and none reported a finding.
-	ExitOK = 0
-	// ExitFindings means at least one check reported a finding and none
-	// failed to run. It equals ExitUsage by design.
-	ExitFindings = 1
-	// ExitUsage means an argument matches no enabled check; nothing ran.
-	ExitUsage = 1
-	// ExitError means the project or its configuration could not be loaded,
-	// or a check returned an error. It takes precedence over ExitFindings.
-	ExitError = 3
+	exitOK       = 0
+	exitFindings = 1
+	exitUsage    = 1
+	exitError    = 3
 )
 
 func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {

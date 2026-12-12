@@ -14,7 +14,7 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 		if r, ok := validateWatCommand(entry.command); !ok {
 			results = append(results, Result{
 				Group:   groupInstall,
-				Status:  Fail,
+				Status:  fail,
 				Message: r,
 				Fix:     "re-run wat install or fix the command in the config file",
 			})
@@ -24,7 +24,7 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 		if parsedAgent != agent {
 			results = append(results, Result{
 				Group:   groupInstall,
-				Status:  Warn,
+				Status:  warn,
 				Message: fmt.Sprintf("%s: hooks[%q] has --agent %q", agent, entry.configEvent, parsedAgent),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
 			})
@@ -32,7 +32,7 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 		if event != entry.configEvent {
 			results = append(results, Result{
 				Group:   groupInstall,
-				Status:  Warn,
+				Status:  warn,
 				Message: fmt.Sprintf("%s: hooks[%q] has --event %q", agent, entry.configEvent, event),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
 			})
@@ -41,7 +41,7 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 			!slices.Contains(expected, event) {
 			results = append(results, Result{
 				Group:   groupInstall,
-				Status:  Fail,
+				Status:  fail,
 				Message: fmt.Sprintf("%s: unregistered --event %q is still installed", agent, event),
 				Fix:     fmt.Sprintf("run wat install --agent %s", agent),
 			})

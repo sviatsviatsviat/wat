@@ -51,13 +51,12 @@ func reconcileFlatHookEvents(hooks map[string][]json.RawMessage, agent, watAbs s
 		hooks[event] = kept
 	}
 	for _, event := range events {
-		cmd := WatHookCommand(watAbs, agent, event)
-		hooks[event] = UpsertFlatHandlers(hooks[event], cmd, agent, event, watAbs, parseCommand, marshalCommand)
+		cmd := watHookCommand(watAbs, agent, event)
+		hooks[event] = upsertFlatHandlers(hooks[event], cmd, agent, event, watAbs, parseCommand, marshalCommand)
 	}
 }
 
-// UpsertFlatHandlers removes wat-managed handlers and appends a new command handler.
-func UpsertFlatHandlers(existing []json.RawMessage, cmd, agent, event, watAbs string, getCommand func(json.RawMessage) (string, bool), makeHandler func(string) json.RawMessage) []json.RawMessage {
+func upsertFlatHandlers(existing []json.RawMessage, cmd, agent, event, watAbs string, getCommand func(json.RawMessage) (string, bool), makeHandler func(string) json.RawMessage) []json.RawMessage {
 	var out []json.RawMessage
 	for _, raw := range existing {
 		c, ok := getCommand(raw)

@@ -77,7 +77,7 @@ type result struct {
 func runHook(t *testing.T, dir string, cfg Config, stdin string, mods ...hooktest.Module) result {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	build := hooktest.Build(hooktest.Agents(claudeportable.Manifest(), copilotportable.Manifest(), cursorportable.Manifest()), mods...)
+	build := hooktest.Build(hooktest.Agents(claudeportable.Register, copilotportable.Register, cursorportable.Register), mods...)
 	root, err := configtest.Root(dir)
 	var hooks []common.Hook
 	if err == nil {
@@ -241,7 +241,7 @@ func TestRun_projectAndConfigErrors(t *testing.T) {
 			for _, failClosed := range []bool{false, true} {
 				var name strings.Builder
 				fmt.Fprintf(&name, "%s %s", tt.name, a.agent)
-				want := ExitError
+				want := exitError
 				if failClosed {
 					name.WriteString(" fail-closed")
 					want = a.wantClosed
@@ -269,7 +269,7 @@ func TestRun_unreadableConfigDirectory(t *testing.T) {
 		Stdout:     &bytes.Buffer{},
 		Stderr:     &stderr,
 	})
-	if code != ExitError || !strings.Contains(stderr.String(), "permission denied") {
+	if code != exitError || !strings.Contains(stderr.String(), "permission denied") {
 		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())
 	}
 }

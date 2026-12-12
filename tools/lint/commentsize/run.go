@@ -8,8 +8,7 @@ import (
 	"github.com/sviatsviatsviat/wat/tools/lint/internal/prose"
 )
 
-// MaxWords is the most words of prose that one comment may hold.
-const MaxWords = 30
+const maxWords = 30
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
@@ -18,8 +17,8 @@ func run(pass *analysis.Pass) (any, error) {
 				continue
 			}
 			var parser comment.Parser
-			if n := prose.Words(parser.Parse(prose.Text(group)).Content); n > MaxWords {
-				pass.Reportf(group.Pos(), "comment has %d words of prose, more than the limit of %d; keep what the code and the name cannot say", n, MaxWords)
+			if n := prose.Words(parser.Parse(prose.Text(group)).Content); n > maxWords {
+				pass.Reportf(group.Pos(), "comment has %d words of prose, more than the limit of %d; keep what the code and the name cannot say", n, maxWords)
 			}
 		}
 	}

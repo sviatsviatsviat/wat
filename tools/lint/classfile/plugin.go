@@ -7,5 +7,5 @@ import (
 )
 
 func init() {
-	modplugin.Register(Analyzer, register.LoadModeSyntax)
+	modplugin.Register(analyzer, register.LoadModeSyntax)
 }

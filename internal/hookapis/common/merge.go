@@ -5,8 +5,7 @@ import (
 	"strings"
 )
 
-// OverwriteWarning returns a last-wins overwrite warning for field.
-func OverwriteWarning(field string) string {
+func overwriteWarning(field string) string {
 	return field + ": overwritten by later handler"
 }
 
@@ -29,7 +28,7 @@ func TakeLastString(field, dst, src string) (val, warning string) {
 		return dst, ""
 	}
 	if dst != "" {
-		return src, OverwriteWarning(field)
+		return src, overwriteWarning(field)
 	}
 	return src, ""
 }
@@ -56,7 +55,7 @@ func JoinReasons(existing, add string) string {
 	if existing == add {
 		return existing
 	}
-	return JoinContextStrings(existing, add)
+	return joinContextStrings(existing, add)
 }
 
 // PermissionRankString returns deny > defer > ask > allow > unknown for
@@ -76,8 +75,7 @@ func PermissionRankString(s string) int {
 	}
 }
 
-// JoinContextStrings concatenates additional-context strings with a blank line separator.
-func JoinContextStrings(existing, add string) string {
+func joinContextStrings(existing, add string) string {
 	switch {
 	case existing == "":
 		return add
@@ -88,7 +86,6 @@ func JoinContextStrings(existing, add string) string {
 	}
 }
 
-// ErrMergeType returns an error when Merge receives a mismatched concrete type.
-func ErrMergeType(want, got any) error {
+func errMergeType(want, got any) error {
 	return fmt.Errorf("merge type mismatch: want %T, got %T", want, got)
 }

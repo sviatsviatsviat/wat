@@ -6,9 +6,8 @@ import (
 	"unicode"
 )
 
-// WatHookCommand builds the shell command wat install writes for an agent
-// event, quoting paths so host shells invoke the binary literally.
-func WatHookCommand(watAbs, agent, event string) string {
+func watHookCommand(watAbs, agent, event string) string {
+	// The path is quoted so that host shells invoke the binary literally.
 	return fmt.Sprintf("%s %s --agent %s --event %s", quoteShellArg(watAbs), hookCommand, agent, event)
 }
 

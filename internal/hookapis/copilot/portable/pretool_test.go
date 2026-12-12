@@ -1,10 +1,9 @@
-package portable_test
+package portable
 
 import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/pretooluse"
-	copilotportable "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
@@ -27,7 +26,7 @@ func TestMapPreToolUse_EditFields(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			native := hooktest.Decode[pretooluse.Event](t, pretooluse.Event{}.Target(), tt.payload)
-			ev := copilotportable.MapPreToolUse(native)
+			ev := mapPreToolUse(native)
 			if ev.Tool.Name != tools.ToolEdit || ev.Tool.Native != tt.native {
 				t.Fatalf("Tool name = %q, native = %q", ev.Tool.Name, ev.Tool.Native)
 			}

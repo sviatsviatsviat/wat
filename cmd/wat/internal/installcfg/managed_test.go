@@ -15,16 +15,16 @@ func TestParseWatFlags(t *testing.T) {
 
 func TestWatHookCommand_quotesPathsWithSpaces(t *testing.T) {
 	watAbs := filepath.Join("C:", "Program Files", "wat", "wat.exe")
-	got := WatHookCommand(watAbs, "claude", "PreToolUse")
+	got := watHookCommand(watAbs, "claude", "PreToolUse")
 	if !strings.HasPrefix(got, `"`) || !strings.Contains(got, `" hook --agent claude --event PreToolUse`) {
-		t.Fatalf("WatHookCommand = %q", got)
+		t.Fatalf("watHookCommand = %q", got)
 	}
 	if !IsWatManagedCommand(got, "claude", "PreToolUse", watAbs) {
 		t.Fatalf("quoted command not recognized as managed: %q", got)
 	}
-	plain := WatHookCommand(`/usr/bin/wat`, "cursor", "sessionStart")
+	plain := watHookCommand(`/usr/bin/wat`, "cursor", "sessionStart")
 	if plain != `/usr/bin/wat hook --agent cursor --event sessionStart` {
-		t.Fatalf("plain WatHookCommand = %q", plain)
+		t.Fatalf("plain watHookCommand = %q", plain)
 	}
 }
 
@@ -52,9 +52,9 @@ func TestWatHookCommand_escapesShellMetacharacters(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := WatHookCommand(tt.watAbs, "claude", "PreToolUse")
+			got := watHookCommand(tt.watAbs, "claude", "PreToolUse")
 			if got != tt.want {
-				t.Fatalf("WatHookCommand = %q, want %q", got, tt.want)
+				t.Fatalf("watHookCommand = %q, want %q", got, tt.want)
 			}
 			if !IsWatManagedCommand(got, "claude", "PreToolUse", tt.watAbs) {
 				t.Fatalf("escaped command not recognized as managed: %q", got)

@@ -15,5 +15,5 @@ func (o *PermissionOutput) IsZero() bool {
 
 // Stop reports true for a denial, which skips the remaining hooks.
 func (o *PermissionOutput) Stop() bool {
-	return o.Fields.decision == DecisionDeny
+	return o.Fields.decision == decisionDeny
 }

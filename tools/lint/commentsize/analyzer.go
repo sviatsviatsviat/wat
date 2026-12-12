@@ -4,7 +4,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-// Analyzer reports each comment group over MaxWords words of prose, except the
+// Analyzer reports each comment group over 30 words of prose, except the
 // package overview. It needs syntax only and offers no fix.
 var Analyzer = &analysis.Analyzer{
 	Name: "commentsize",

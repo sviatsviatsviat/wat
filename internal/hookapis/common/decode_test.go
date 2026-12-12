@@ -12,7 +12,7 @@ func TestDecodeAsAndThen(t *testing.T) {
 		Name  string `json:"name"`
 		Bound string
 	}
-	got, err := DecodeAsAndThen(json.RawMessage(`{"name":"x"}`), func(e *ev, _ []byte) {
+	got, err := decodeAsAndThen(json.RawMessage(`{"name":"x"}`), func(e *ev, _ []byte) {
 		e.Bound = e.Name
 	})
 	if err != nil {
@@ -21,16 +21,16 @@ func TestDecodeAsAndThen(t *testing.T) {
 	if got.Name != "x" || got.Bound != "x" {
 		t.Fatalf("got = %+v", got)
 	}
-	_, err = DecodeAsAndThen[ev]([]byte(`{`), nil)
+	_, err = decodeAsAndThen[ev]([]byte(`{`), nil)
 	if err == nil {
 		t.Fatal("expected unmarshal error")
 	}
 
-	_, err = DecodeAsAndThenErr[ev](json.RawMessage(`{"name":"x"}`), func(*ev, []byte) error {
+	_, err = decodeAsAndThenErr[ev](json.RawMessage(`{"name":"x"}`), func(*ev, []byte) error {
 		return errors.New("after failed")
 	})
 	if err == nil || err.Error() != "after failed" {
-		t.Fatalf("DecodeAsAndThenErr = %v", err)
+		t.Fatalf("decodeAsAndThenErr = %v", err)
 	}
 }
 
@@ -47,7 +47,7 @@ func TestEventDecoder(t *testing.T) {
 		t.Fatalf("got = %#v", ev)
 	}
 
-	_, err = DecodeEvent[wireEvent](c, []byte(`{`), nil)
+	_, err = decodeEvent[wireEvent](c, []byte(`{`), nil)
 	if err == nil || !errors.Is(err, decodeErr) {
 		t.Fatalf("err = %v", err)
 	}

@@ -8,7 +8,7 @@
 //
 // The events are PreToolUse, SubagentStop and Stop.
 //
-// Responses exit with SuccessExit (0): Claude only applies JSON on exit 0.
+// Responses exit with 0: Claude only applies JSON on exit 0.
 // Hook errors exit 1, which Claude treats as fail-open for these events.
 //
 // Host behavior: https://code.claude.com/docs/en/hooks.md and

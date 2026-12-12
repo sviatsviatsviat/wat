@@ -55,7 +55,7 @@ func TestResolveRoot(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			deps := DefaultDeps()
 			deps.Getenv = func(key string) string {
-				if key == ProjectDirEnv {
+				if key == projectDirEnv {
 					return tt.env
 				}
 				return ""

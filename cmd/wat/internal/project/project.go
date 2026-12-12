@@ -9,8 +9,7 @@ import (
 
 // Layout names for a wat project.
 const (
-	// ProjectDirEnv overrides project-root discovery when set.
-	ProjectDirEnv = "WAT_PROJECT_DIR"
+	projectDirEnv = "WAT_PROJECT_DIR"
 	// FileName is the configuration file under a repository root.
 	FileName = ".wat.json"
 )
@@ -31,14 +30,14 @@ func DefaultDeps() Deps {
 	}
 }
 
-// ResolveRoot finds the directory containing the FileName file: the one
-// ProjectDirEnv names, or else the first walking up from the working
-// directory.
+// ResolveRoot finds the directory containing the FileName file: the one the
+// WAT_PROJECT_DIR environment variable names, or else the first walking up
+// from the working directory.
 func ResolveRoot(deps Deps) (string, error) {
-	if root := strings.TrimSpace(deps.Getenv(ProjectDirEnv)); root != "" {
+	if root := strings.TrimSpace(deps.Getenv(projectDirEnv)); root != "" {
 		abs, err := filepath.Abs(root)
 		if err != nil {
-			return "", fmt.Errorf("resolve %s: %w", ProjectDirEnv, err)
+			return "", fmt.Errorf("resolve %s: %w", projectDirEnv, err)
 		}
 		if err := mustBeFile(filepath.Join(abs, FileName), deps); err != nil {
 			return "", fmt.Errorf("%s does not contain a %s file: %w", abs, FileName, err)

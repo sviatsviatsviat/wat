@@ -7,7 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcfg"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/configtest"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -33,10 +34,10 @@ func claudeInstallResults(body []byte) []Result {
 func TestAgentInstall_results(t *testing.T) {
 	t.Run("missing", func(t *testing.T) {
 		results := claudeInstallResults([]byte(`{"hooks":{}}`))
-		if statusCount(results, Warn) == 0 {
+		if statusCount(results, warn) == 0 {
 			t.Fatalf("expected missing Warn results, got %#v", results)
 		}
-		if statusCount(results, Fail) != 0 {
+		if statusCount(results, fail) != 0 {
 			t.Fatalf("missing entries must not Fail, got %#v", results)
 		}
 		if !hasMessageContaining(results, "missing hook entry") {
@@ -50,7 +51,7 @@ func TestAgentInstall_results(t *testing.T) {
 			t.Fatal(err)
 		}
 		results := claudeInstallResults(body)
-		if len(results) != 1 || results[0].Status != Pass {
+		if len(results) != 1 || results[0].Status != pass {
 			t.Fatalf("want single Pass, got %#v", results)
 		}
 	})
@@ -95,7 +96,7 @@ func TestAgentInstall_commandMismatches(t *testing.T) {
 		if !hasMessageContaining(results, `hooks["SessionStart"] has --event "PreToolUse"`) {
 			t.Fatalf("expected event slot Warn, got %#v", results)
 		}
-		if statusCount(results, Fail) != 0 {
+		if statusCount(results, fail) != 0 {
 			t.Fatalf("slot mismatch must not Fail when event is registered, got %#v", results)
 		}
 	})
@@ -111,7 +112,7 @@ func TestAgentInstall_commandMismatches(t *testing.T) {
 		if !hasMessageContaining(results, `hooks["PreToolUse"] has --agent "cursor"`) {
 			t.Fatalf("expected agent slot Warn, got %#v", results)
 		}
-		if statusCount(results, Fail) != 0 {
+		if statusCount(results, fail) != 0 {
 			t.Fatalf("agent slot mismatch must not Fail, got %#v", results)
 		}
 	})
@@ -276,7 +277,7 @@ func TestInstall_reusesCachedStats(t *testing.T) {
 		return nil, os.ErrNotExist
 	}
 
-	_ = Install(deps, Context{Root: root, Hooks: hooksForEvents("claude", preToolUseEvent)})
+	_ = install(deps, Context{Root: root, Hooks: hooksForEvents("claude", preToolUseEvent)})
 	// One Stat from the presence scan, one from disableAllHooks — not a third from the install loop.
 	if n := statCalls[claudePath]; n != 2 {
 		t.Fatalf("stat(%s) called %d times, want 2", claudePath, n)
@@ -287,7 +288,7 @@ func claudeConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
 	events := []string{preToolUseEvent}
 	hooks := map[string][]map[string]any{}
 	for _, event := range events {
-		cmd := installcfg.WatHookCommand(watAbs, "claude", event)
+		cmd := configtest.HookCommand(watAbs, "claude", event)
 		entries := []map[string]any{{
 			typeKey:     commandType,
 			commandType: cmd,

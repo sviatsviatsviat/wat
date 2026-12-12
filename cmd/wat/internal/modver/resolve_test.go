@@ -7,15 +7,15 @@ import (
 )
 
 func TestResolve_override(t *testing.T) {
-	prevOverride := Override
+	prevOverride := override
 	prevRead := readBuildInfo
-	Override = "  v0.1.1-alpha  "
+	override = "  v0.1.1-alpha  "
 	readBuildInfo = func() (*debug.BuildInfo, bool) {
-		t.Fatal("readBuildInfo should not run when Override is set")
+		t.Fatal("readBuildInfo should not run when override is set")
 		return nil, false
 	}
 	t.Cleanup(func() {
-		Override = prevOverride
+		override = prevOverride
 		readBuildInfo = prevRead
 	})
 
@@ -25,14 +25,14 @@ func TestResolve_override(t *testing.T) {
 }
 
 func TestResolve_moduleVersion(t *testing.T) {
-	prevOverride := Override
+	prevOverride := override
 	prevRead := readBuildInfo
-	Override = ""
+	override = ""
 	readBuildInfo = func() (*debug.BuildInfo, bool) {
 		return &debug.BuildInfo{Main: debug.Module{Version: "v0.2.0"}}, true
 	}
 	t.Cleanup(func() {
-		Override = prevOverride
+		override = prevOverride
 		readBuildInfo = prevRead
 	})
 
@@ -42,9 +42,9 @@ func TestResolve_moduleVersion(t *testing.T) {
 }
 
 func TestResolve_pseudoVersionFromVCS(t *testing.T) {
-	prevOverride := Override
+	prevOverride := override
 	prevRead := readBuildInfo
-	Override = ""
+	override = ""
 	stamp := time.Date(2026, 7, 26, 12, 0, 0, 0, time.UTC)
 	readBuildInfo = func() (*debug.BuildInfo, bool) {
 		return &debug.BuildInfo{
@@ -56,7 +56,7 @@ func TestResolve_pseudoVersionFromVCS(t *testing.T) {
 		}, true
 	}
 	t.Cleanup(func() {
-		Override = prevOverride
+		override = prevOverride
 		readBuildInfo = prevRead
 	})
 
@@ -67,14 +67,14 @@ func TestResolve_pseudoVersionFromVCS(t *testing.T) {
 }
 
 func TestResolve_missing(t *testing.T) {
-	prevOverride := Override
+	prevOverride := override
 	prevRead := readBuildInfo
-	Override = ""
+	override = ""
 	readBuildInfo = func() (*debug.BuildInfo, bool) {
 		return &debug.BuildInfo{Main: debug.Module{Version: "(devel)"}}, true
 	}
 	t.Cleanup(func() {
-		Override = prevOverride
+		override = prevOverride
 		readBuildInfo = prevRead
 	})
 

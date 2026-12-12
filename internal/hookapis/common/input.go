@@ -12,7 +12,7 @@ func (in *Input) BindPayload(tool string, raw []byte, field string, missingName 
 	if strings.TrimSpace(tool) == "" {
 		return errors.New(missingName)
 	}
-	*in = NewInput(tool, RawObjectField(raw, field))
+	*in = newInput(tool, rawObjectField(raw, field))
 	return nil
 }
 
@@ -22,11 +22,9 @@ type Input struct {
 	raw  json.RawMessage
 }
 
-// NewInput returns an Input bound to the native tool name and raw JSON.
-// It panics if both tool and raw are empty.
-func NewInput(tool string, raw json.RawMessage) Input {
+func newInput(tool string, raw json.RawMessage) Input {
 	if tool == "" && len(raw) == 0 {
-		panic("common: NewInput called with empty tool name and empty payload")
+		panic("common: input with empty tool name and empty payload")
 	}
 	return Input{tool: tool, raw: CloneBytes(raw)}
 }
@@ -40,9 +38,7 @@ func (in Input) Raw() json.RawMessage { return CloneBytes(in.raw) }
 // HasRaw reports whether this input carries a JSON payload.
 func (in Input) HasRaw() bool { return len(in.raw) > 0 }
 
-// RawObjectField returns a copy of the JSON object field named key.
-// Missing, empty, and null fields yield nil.
-func RawObjectField(raw json.RawMessage, key string) json.RawMessage {
+func rawObjectField(raw json.RawMessage, key string) json.RawMessage {
 	if len(raw) == 0 {
 		return nil
 	}

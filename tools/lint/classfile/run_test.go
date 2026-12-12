@@ -1,14 +1,12 @@
-package classfile_test
+package classfile
 
 import (
 	"testing"
 
 	"golang.org/x/tools/go/analysis/analysistest"
-
-	"github.com/sviatsviatsviat/wat/tools/lint/classfile"
 )
 
 func TestAnalyzer(t *testing.T) {
-	analysistest.Run(t, analysistest.TestData(), classfile.Analyzer,
+	analysistest.Run(t, analysistest.TestData(), analyzer,
 		"ok", "misnamed", "colocated", "stray", "misplacedmethods", "testfiles", "generated")
 }

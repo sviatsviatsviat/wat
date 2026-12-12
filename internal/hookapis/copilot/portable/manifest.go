@@ -8,17 +8,16 @@ import (
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// Manifest returns the native hook constructors for GitHub Copilot.
-func Manifest() portable.Adapter {
+func manifest() portable.Adapter {
 	return portable.Adapter{
-		PreTool:      adapt.Emitting(MapPreToolUse, PreToolUseOutput),
+		PreTool:      adapt.Emitting(mapPreToolUse, preToolUseOutput),
 		SubagentStop: subagentStop,
-		Stop:         portablestop.NativeHook(MapAgentStop, agentstop.FollowUp),
+		Stop:         portablestop.NativeHook(mapAgentStop, agentstop.FollowUp),
 	}
 }
 
 // Register adds the Manifest of GitHub Copilot to r, the Registry that the composition
 // root resolves the portable hooks of modules with.
 func Register(r *common.Registry) {
-	r.Add(Manifest())
+	r.Add(manifest())
 }

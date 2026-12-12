@@ -39,7 +39,7 @@ func commandsOf(t *testing.T, group hostclaude.MatcherGroup) []string {
 }
 
 func TestUpsertClaudeGroups(t *testing.T) {
-	cmd := WatHookCommand(upsertWat, upsertAgent, upsertEvent)
+	cmd := watHookCommand(upsertWat, upsertAgent, upsertEvent)
 	old := fmt.Sprintf("%s hook --agent claude --event %s", upsertWat, upsertEvent)
 	group := func(matcher string, commands ...string) hostclaude.MatcherGroup {
 		g := hostclaude.MatcherGroup{Matcher: matcher}
@@ -71,7 +71,7 @@ func TestUpsertClaudeGroups(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := UpsertClaudeGroups(tt.groups, cmd, upsertAgent, upsertEvent, upsertWat)
+			got := upsertClaudeGroups(tt.groups, cmd, upsertAgent, upsertEvent, upsertWat)
 			if len(got) != len(tt.want) {
 				t.Fatalf("group count = %d, want %d", len(got), len(tt.want))
 			}

@@ -87,7 +87,9 @@ func (s *scan) use(o types.Object) { delete(s.names, origin(o).Pos()) }
 func (s *scan) references(p *packages.Package) {
 	for id, o := range p.TypesInfo.Uses {
 		o = origin(o)
-		if within(s.own[o.Pos()], id.Pos()) {
+		// What only its own package uses needs no export. Types, methods and
+		// fields can reach another package without it naming them.
+		if within(s.own[o.Pos()], id.Pos()) || (o.Pkg() == p.Types && needsOtherPackage(kind(o))) {
 			continue
 		}
 		if f, ok := o.(*types.Func); ok {
