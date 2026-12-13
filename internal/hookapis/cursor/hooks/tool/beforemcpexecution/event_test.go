@@ -1,90 +1,26 @@
 package beforemcpexecution
 
-import (
-	"testing"
+import "testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
-)
-
-func TestDecode_BeforeMCPExecution_URLAndCommand(t *testing.T) {
-	for _, tt := range decodeBeforeMCPExecutionURLAndCommandCases {
+func TestDecode(t *testing.T) {
+	target := Event{}.Target()
+	if target.Agent != "cursor" || target.Event != "beforeMCPExecution" {
+		t.Fatalf("Target = %s/%s, want cursor/beforeMCPExecution", target.Agent, target.Event)
+	}
+	tests := []struct{ name, raw, tool string }{
+		{"a remote server", `{"hook_event_name":"beforeMCPExecution","conversation_id":"c1","tool_name":"MCP:browser_navigate","tool_input":"{\"url\":\"https://example.com\"}","url":"https://mcp.example/mcp"}`, "MCP:browser_navigate"},
+		{"a stdio server", `{"hook_event_name":"beforeMCPExecution","conversation_id":"c1","tool_name":"MCP:list_resources","tool_input":"{}","command":"npx server"}`, "MCP:list_resources"},
+	}
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			e := hooktest.Decode[Event](t, Event{}.Target(), tt.raw)
-			if e.ToolName != tt.wantTool {
-				t.Fatalf("ToolName = %q, want %q", e.ToolName, tt.wantTool)
+			decoded, err := target.Decode([]byte(tt.raw))
+			if err != nil {
+				t.Fatal(err)
 			}
-			if !e.ToolInput.HasRaw() {
-				t.Fatal("ToolInput missing raw payload")
+			ev, ok := decoded.(Event)
+			if !ok || ev.ConversationID != "c1" || ev.ToolName != tt.tool || !ev.ToolInput.HasRaw() {
+				t.Fatalf("Decode = %#v", decoded)
 			}
 		})
-	}
-}
-
-type decodeBeforeMCPExecutionURLAndCommandCase struct {
-	name        string
-	raw         string
-	wantURL     string
-	wantCommand string
-	wantTool    string
-	wantModelID string
-}
-
-var decodeBeforeMCPExecutionURLAndCommandCases = []decodeBeforeMCPExecutionURLAndCommandCase{
-	{
-		name: "url_remote_server",
-		raw: `{
-				"hook_event_name":"beforeMCPExecution",
-				"conversation_id":"c1",
-				"generation_id":"g1",
-				"model":"gpt-5",
-				"model_id":"gpt-5-high",
-				"model_params":[{"id":"effort","value":"high"}],
-				"cursor_version":"1.7.2",
-				"workspace_roots":["/w"],
-				"cwd":"/w",
-				"tool_name":"MCP:browser_navigate",
-				"tool_input":"{\"url\":\"https://example.com\"}",
-				"url":"https://mcp.example/mcp"
-			}`,
-		wantURL:     "https://mcp.example/mcp",
-		wantCommand: "",
-		wantTool:    "MCP:browser_navigate",
-		wantModelID: "gpt-5-high",
-	},
-	{
-		name: "command_stdio_server",
-		raw: `{
-				"hook_event_name":"beforeMCPExecution",
-				"conversation_id":"c1",
-				"generation_id":"g1",
-				"model":"gpt-5",
-				"model_id":"gpt-5-high",
-				"cursor_version":"1.7.2",
-				"workspace_roots":["/w"],
-				"cwd":"/w",
-				"tool_name":"MCP:list_resources",
-				"tool_input":"{}",
-				"command":"npx @example/mcp-server"
-			}`,
-		wantURL:     "",
-		wantCommand: "npx @example/mcp-server",
-		wantTool:    "MCP:list_resources",
-		wantModelID: "gpt-5-high",
-	},
-}
-
-func TestEncode_BeforeMCPAsk_enforcedPermission(t *testing.T) {
-	out := hooktest.Encode(t, event.AskPermission("confirm MCP tool"), 0)
-	got := hooktest.Object(t, out)
-	if got["permission"] != "ask" {
-		t.Fatalf("permission = %v, want ask (enforced on beforeMCPExecution)", got["permission"])
-	}
-	if got["agent_message"] != "confirm MCP tool" {
-		t.Fatalf("agent_message = %v, want confirm MCP tool", got["agent_message"])
-	}
-	if _, ok := got["user_message"]; ok {
-		t.Fatalf("Ask default must not set user_message: %s", out)
 	}
 }

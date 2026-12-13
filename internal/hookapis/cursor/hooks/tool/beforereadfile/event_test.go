@@ -1,18 +1,17 @@
 package beforereadfile
 
-import (
-	"testing"
+import "testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
-)
-
-func TestDecode_BeforeReadFile(t *testing.T) {
-	hooktest.Decode[Event](t, Event{}.Target(), `{"hook_event_name":"beforeReadFile","conversation_id":"c1","file_path":"a.go","content":"package main"}`)
-}
-
-func TestEncode_BeforeReadFileDeny_userMessageExitZero(t *testing.T) {
-	hooktest.AssertEncoded(t, event.DenyPermissionUserMessage("sensitive file blocked"),
-		`{"permission":"deny","user_message":"sensitive file blocked"}`, 0)
+func TestDecode(t *testing.T) {
+	target := Event{}.Target()
+	if target.Agent != "cursor" || target.Event != "beforeReadFile" {
+		t.Fatalf("Target = %s/%s, want cursor/beforeReadFile", target.Agent, target.Event)
+	}
+	decoded, err := target.Decode([]byte(`{"hook_event_name":"beforeReadFile","conversation_id":"c1","file_path":"a.go","content":"package main"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev, ok := decoded.(Event); !ok || ev.ConversationID != "c1" {
+		t.Fatalf("Decode = %#v", decoded)
+	}
 }

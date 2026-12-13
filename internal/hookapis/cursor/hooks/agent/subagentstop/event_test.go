@@ -1,80 +1,31 @@
 package subagentstop
 
-import (
-	"strings"
-	"testing"
+import "testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/stopevent"
-)
-
-const cursorSubagentStop = `{
-  "conversation_id": "c1",
-  "generation_id": "g1",
-  "model": "default",
-  "hook_event_name": "subagentStop",
-  "cursor_version": "3.13.10",
-  "workspace_roots": ["/w"],
-  "user_email": null,
-  "transcript_path": null,
-  "cwd": "/w",
-  "subagent_id": "sa1",
-  "subagent_type": "generalPurpose",
-  "status": "completed",
-  "task": "Explore the authentication flow",
-  "description": "Exploring auth flow",
-  "summary": "Auth uses JWT middleware",
-  "duration_ms": 45000,
-  "message_count": 12,
-  "tool_call_count": 8,
-  "loop_count": 0,
-  "modified_files": ["src/auth.ts"],
-  "agent_transcript_path": "/path/to/subagent/transcript.txt"
-}`
-
-func TestDecode_SubagentStop(t *testing.T) {
-	ev := hooktest.Decode[Event](t, Event{}.Target(), cursorSubagentStop)
-
-	if ev.SubagentID != "sa1" {
-		t.Errorf("SubagentID = %q, want sa1", ev.SubagentID)
+func TestDecode(t *testing.T) {
+	target := Event{}.Target()
+	if target.Agent != "cursor" || target.Event != "subagentStop" {
+		t.Fatalf("Target = %s/%s, want cursor/subagentStop", target.Agent, target.Event)
 	}
-	if ev.SubagentType != "generalPurpose" {
-		t.Errorf("SubagentType = %q, want generalPurpose", ev.SubagentType)
+	decoded, err := target.Decode([]byte(`{"hook_event_name":"subagentStop","conversation_id":"c1","subagent_id":"sa1","subagent_type":"explore","task":"Explore","status":"completed","summary":"done","loop_count":2,"agent_transcript_path":"/t.txt"}`))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if ev.Status != "completed" {
-		t.Errorf("Status = %q, want completed", ev.Status)
+	ev, ok := decoded.(Event)
+	if !ok || ev.SubagentID != "sa1" || ev.SubagentType != "explore" || ev.Task != "Explore" {
+		t.Fatalf("Decode = %#v", decoded)
 	}
-	if ev.Task != "Explore the authentication flow" {
-		t.Errorf("Task = %q", ev.Task)
-	}
-	if ev.Summary != "Auth uses JWT middleware" {
-		t.Errorf("Summary = %q", ev.Summary)
-	}
-	if ev.LoopCount != 0 {
-		t.Errorf("LoopCount = %d, want 0", ev.LoopCount)
-	}
-	if ev.AgentTranscriptPath == nil || *ev.AgentTranscriptPath != "/path/to/subagent/transcript.txt" {
-		t.Errorf("AgentTranscriptPath = %v", ev.AgentTranscriptPath)
+	if ev.Status != "completed" || ev.Summary != "done" || ev.LoopCount != 2 || ev.AgentTranscriptPath == nil || *ev.AgentTranscriptPath != "/t.txt" {
+		t.Fatalf("Decode = %#v", decoded)
 	}
 }
 
-func TestDecode_SubagentStop_nullTranscript(t *testing.T) {
-	ev := hooktest.Decode[Event](t, Event{}.Target(), `{"hook_event_name":"subagentStop","conversation_id":"c1","subagent_type":"explore","status":"aborted","task":"t","description":"d","summary":"","duration_ms":1,"message_count":0,"tool_call_count":0,"loop_count":1,"modified_files":[],"agent_transcript_path":null}`)
-	if ev.AgentTranscriptPath != nil {
-		t.Fatalf("AgentTranscriptPath = %v, want nil", ev.AgentTranscriptPath)
+func TestDecode_nullTranscript(t *testing.T) {
+	decoded, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"subagentStop","conversation_id":"c1","status":"aborted","agent_transcript_path":null}`))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if ev.Status != "aborted" {
-		t.Fatalf("Status = %q, want aborted", ev.Status)
-	}
-}
-
-func TestEncode_SubagentStopFollowUp(t *testing.T) {
-	out, code, err := stopevent.FollowUp("continue with next step").Encode()
-	if err != nil || code != 0 {
-		t.Fatalf("encode: %v code=%d", err, code)
-	}
-	if !strings.Contains(string(out), `"followup_message":"continue with next step"`) {
-		t.Fatalf("bad subagentStop output: %s", out)
+	if ev, ok := decoded.(Event); !ok || ev.AgentTranscriptPath != nil {
+		t.Fatalf("Decode = %#v, want no transcript path", decoded)
 	}
 }

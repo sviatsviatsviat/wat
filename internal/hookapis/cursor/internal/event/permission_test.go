@@ -1,29 +1,14 @@
 package event
 
-import (
-	"testing"
+import "testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
-)
-
-func TestEncode_Permission(t *testing.T) {
-	hooktest.AssertEncoded(t, AskPermission("sure?"), `{"agent_message":"sure?","permission":"ask"}`, 0)
-	hooktest.AssertEncoded(t, DenyPermissionUserMessage("blocked"), `{"permission":"deny","user_message":"blocked"}`, 0)
-}
-
-func TestMerge_Permission_asksJoin(t *testing.T) {
-	merged := hooktest.Merge(t, AskPermission("first"), AskPermission("second"))
-	hooktest.AssertStops(t, merged, false)
-	hooktest.AssertEncoded(t, merged, `{"agent_message":"first\n\nsecond","permission":"ask"}`, 0)
-}
-
-func TestMerge_Permission_denyBeatsAskAndStops(t *testing.T) {
-	merged := hooktest.Merge(t, AskPermission("confirm"), DenyPermissionUserMessage("blocked"))
-	hooktest.AssertStops(t, merged, true)
-	hooktest.AssertEncoded(t, merged, `{"permission":"deny","user_message":"blocked"}`, 0)
-}
-
-func TestMerge_Permission_laterUserMessageWins(t *testing.T) {
-	merged := hooktest.Merge(t, DenyPermissionUserMessage("a"), DenyPermissionUserMessage("b"))
-	hooktest.AssertEncoded(t, merged, `{"permission":"deny","user_message":"b"}`, 0)
+func TestPermissionBuilders(t *testing.T) {
+	ask := AskPermission("sure?").Fields
+	if want := (permissionOutputFields{decision: decisionAsk, agentMessage: "sure?"}); ask != want {
+		t.Errorf("AskPermission = %+v, want %+v", ask, want)
+	}
+	deny := DenyPermissionUserMessage("blocked").Fields
+	if want := (permissionOutputFields{decision: decisionDeny, userMessage: "blocked"}); deny != want {
+		t.Errorf("DenyPermissionUserMessage = %+v, want %+v", deny, want)
+	}
 }

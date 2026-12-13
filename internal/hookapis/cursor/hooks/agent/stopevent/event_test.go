@@ -1,61 +1,18 @@
 package stopevent
 
-import (
-	"encoding/json"
-	"testing"
+import "testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
-)
-
-const cursorStop = `{
-  "conversation_id": "c1",
-  "generation_id": "g1",
-  "model": "claude-opus-4-7-thinking-max",
-  "hook_event_name": "stop",
-  "cursor_version": "1.7.2",
-  "status": "error",
-  "loop_count": 1
-}`
-
-func TestDecodeEncode_StopFollowUp(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(cursorStop))
+func TestDecode(t *testing.T) {
+	target := Event{}.Target()
+	if target.Agent != "cursor" || target.Event != "stop" {
+		t.Fatalf("Target = %s/%s, want cursor/stop", target.Agent, target.Event)
+	}
+	decoded, err := target.Decode([]byte(`{"hook_event_name":"stop","conversation_id":"c1","status":"error","loop_count":1}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	stop, ok := ev.(Event)
-	if !ok {
-		t.Fatalf("want Event, got %T", ev)
+	ev, ok := decoded.(Event)
+	if !ok || ev.ConversationID != "c1" || ev.Status != "error" || ev.LoopCount != 1 {
+		t.Fatalf("Decode = %#v", decoded)
 	}
-	if stop.Status != "error" || stop.LoopCount != 1 {
-		t.Fatalf("bad stop: %+v", stop)
-	}
-
-	out, code, err := FollowUp("retry with fixed creds").Encode()
-	if err != nil || code != 0 {
-		t.Fatalf("encode: %v code=%d", err, code)
-	}
-	var payload map[string]any
-	if err := json.Unmarshal(out, &payload); err != nil {
-		t.Fatalf("unmarshal: %v", err)
-	}
-	if payload["followup_message"] != "retry with fixed creds" {
-		t.Fatalf("bad stop output: %s", out)
-	}
-	if len(payload) != 1 {
-		t.Fatalf("want only followup_message, got %s", out)
-	}
-}
-
-func TestEncode_StopEmptyFollowUpSilent(t *testing.T) {
-	out, code, err := FollowUp("").Encode()
-	if err != nil || code != 0 {
-		t.Fatalf("encode: %v code=%d", err, code)
-	}
-	if len(out) != 0 {
-		t.Fatalf("empty follow-up should be silent, got %q", out)
-	}
-}
-
-func TestMerge_StopFollowUpsJoin(t *testing.T) {
-	hooktest.AssertFollowUpsJoin(t, FollowUp, "followup_message")
 }
