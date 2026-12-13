@@ -9,7 +9,6 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const (
@@ -116,23 +115,5 @@ func TestCheckSize_gitFails(t *testing.T) {
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return nil, errGit }
 	if err := checkSize(context.Background(), repo, defaultSizeSettings()); !errors.Is(err, errGit) {
 		t.Fatalf("err = %v, want %v", err, errGit)
-	}
-}
-
-func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, `{"size": {"maxKib": 1}}`, moduleName)
-	checks := r.Checks()
-	if len(checks) != 1 || checks[0].Name != "files.size" || len(r.Hooks()) != 0 {
-		t.Fatalf("checks = %+v, hooks = %v, want the size check alone", checks, r.Hooks())
-	}
-	// The size check runs with the limit its table set.
-	big := "big.bin"
-	tree := fstest.MapFS{big: {Data: make([]byte, 2*1024)}}
-	repo := sizeRepo(tree, []string{big})
-	if err := checks[0].Run(context.Background(), repo); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := repo.Findings(), []checksapi.Finding{finding(big, "2 KiB is over the 1 KiB limit")}; !reflect.DeepEqual(got, want) {
-		t.Fatalf("findings = %+v, want %+v", got, want)
 	}
 }

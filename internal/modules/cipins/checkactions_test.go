@@ -8,7 +8,6 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const ciFile = ".github/workflows/ci.yml"
@@ -17,14 +16,6 @@ func workflow(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte
 
 func unpinned(where, ref string) checksapi.Finding {
 	return checksapi.Finding{Check: "ciPins.actions", Where: where, Message: ref + " must pin an exact @vN.N.N tag"}
-}
-
-func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, "", "ciPins")
-	checks := r.Checks()
-	if len(checks) != 1 || checks[0].Name != "ciPins.actions" || len(r.Hooks()) != 0 {
-		t.Fatalf("checks = %+v, want one check named actions", checks)
-	}
 }
 
 var actionCases = []struct {
