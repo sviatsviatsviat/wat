@@ -14,7 +14,8 @@ type Cmd struct {
 	Deps `kong:"-"`
 }
 
-// New returns the command that checks the project of deps and runs its doctors.
+// New returns the command that checks the project of deps and the hook configs of
+// its agents.
 func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
