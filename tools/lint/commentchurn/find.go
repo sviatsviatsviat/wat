@@ -13,7 +13,8 @@ import (
 	"github.com/sviatsviatsviat/wat/tools/lint/internal/prose"
 )
 
-const advice = "name what made the old wording wrong, or revert it"
+const advice = "likely a defect: a comment that goes stale while its code does not change describes implementation, not the contract. " +
+	"Revert it if the old wording is still true; otherwise state only the contract and report what made the old wording wrong"
 
 // Find returns the comment changes of changes, by path and line, with the
 // package overviews last. A file that does not parse is an error.
