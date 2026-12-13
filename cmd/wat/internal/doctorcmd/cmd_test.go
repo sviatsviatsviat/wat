@@ -56,7 +56,7 @@ func TestRun_configAndPath(t *testing.T) {
 	root := t.TempDir()
 	onPath := fmt.Sprintf("PASS  install    wat on PATH at %s\n", filepath.Join(root, "bin", "wat"))
 	const valid = "PASS  config     project-settings.json configuration is valid\n"
-	const noHooks = "PASS  install    no enabled hook; no install entries required\n"
+	const noProblems = "PASS  install    no install problems\n"
 	tests := []struct {
 		name    string
 		statErr error
@@ -66,18 +66,18 @@ func TestRun_configAndPath(t *testing.T) {
 		{
 			name:    "missing config uses defaults",
 			statErr: os.ErrNotExist,
-			want:    fmt.Sprintf("PASS  config     no project-settings.json in %s; the defaults apply\n%s%s", root, onPath, noHooks),
+			want:    fmt.Sprintf("PASS  config     no project-settings.json in %s; the defaults apply\n%s%s", root, onPath, noProblems),
 		},
 		{
-			name: "valid config with no enabled hooks passes",
-			want: fmt.Sprint(valid, onPath, noHooks),
+			name: "a report without a failure ends with a passing row",
+			want: fmt.Sprint(valid, onPath, noProblems),
 		},
 		{
 			name:    "wat missing from PATH only warns",
 			pathErr: os.ErrNotExist,
 			want: fmt.Sprint(valid, `WARN  install    wat not found on PATH
       fix: install wat and ensure it is on PATH (or use wat install --wat-path)
-`, noHooks),
+`, noProblems),
 		},
 	}
 	for _, tt := range tests {
@@ -87,6 +87,28 @@ func TestRun_configAndPath(t *testing.T) {
 				t.Fatalf("Run = %d, %v, stdout = %q, want success and %q", code, err, stdout, tt.want)
 			}
 		})
+	}
+}
+
+func TestRun_warningsEndWithThePassingRow(t *testing.T) {
+	root := t.TempDir()
+	deps := reportDeps(t, root, nil, nil)
+	deps.GetHooks = func(string) []common.Hook {
+		return []common.Hook{{Target: common.Target{Event: "Stop"}}}
+	}
+	deps.Doctors = []common.Doctor{{Agent: "alpha", Config: common.FlatHookConfig{File: "alpha.json"}.HookConfig()}}
+	deps.ReadFile = func(string) ([]byte, error) { return nil, os.ErrNotExist }
+
+	stdout, code, err := runDoctor(deps)
+
+	want := fmt.Sprintf(`PASS  config     project-settings.json configuration is valid
+PASS  install    wat on PATH at %s
+WARN  alpha      hook config file missing: alpha.json
+      fix: run wat install --agent alpha
+PASS  install    no install problems
+`, filepath.Join(root, "bin", "wat"))
+	if code != 0 || err != nil || stdout != want {
+		t.Fatalf("Run = %d, %v, stdout = %q, want success and %q", code, err, stdout, want)
 	}
 }
 
