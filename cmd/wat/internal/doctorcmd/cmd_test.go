@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,7 +17,8 @@ import (
 func runDoctor(t *testing.T, deps Deps, project shared.Project) (int, string) {
 	t.Helper()
 	stdout := &strings.Builder{}
-	err := New(deps, testAgents, project, stdout).Run()
+	deps.Agents, deps.Project, deps.Stdout = testAgents, project, stdout
+	err := New(deps).Run()
 	if err == nil {
 		return 0, stdout.String()
 	}
@@ -98,7 +100,7 @@ func TestRun_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("getwd: boom")
 	stdout := &strings.Builder{}
 
-	err := New(Deps{}, testAgents, shared.Project{Err: boom}, stdout).Run()
+	err := New(Deps{Agents: testAgents, Project: shared.Project{Err: boom}, Stdout: stdout}).Run()
 
 	if !errors.Is(err, boom) || stdout.Len() != 0 {
 		t.Fatalf("Run = %v, stdout = %q, want only the getwd error", err, stdout.String())
@@ -137,7 +139,7 @@ func runChecksOf(deps Deps, project shared.Project) []result {
 
 func runDeps(t *testing.T, dir string) (Deps, shared.Project) {
 	t.Helper()
-	deps := DefaultDeps()
+	deps := osDeps()
 	deps.Getenv = func(string) string { return "" }
 	deps.LookPath = func(string) (string, error) { return filepath.Join(dir, "bin", "wat"), nil }
 	return deps, shared.Project{Root: dir, Hooks: hooktest.Load(t, dir, testModules).Hooks()}
@@ -215,5 +217,15 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 	}
 	if failCount(results) != 1 {
 		t.Fatalf("fail count = %d, want 1\n%#v", failCount(results), results)
+	}
+}
+
+func osDeps() Deps {
+	return Deps{
+		Getenv:    os.Getenv,
+		LookupEnv: os.LookupEnv,
+		Stat:      os.Stat,
+		ReadFile:  os.ReadFile,
+		LookPath:  exec.LookPath,
 	}
 }

@@ -175,7 +175,7 @@ func TestInstall_reusesCachedStats(t *testing.T) {
 	}
 
 	statCalls := map[string]int{}
-	deps := DefaultDeps()
+	deps := osDeps()
 	deps.LookPath = func(string) (string, error) { return "/usr/bin/wat", nil }
 	baseStat := deps.Stat
 	deps.Stat = func(path string) (os.FileInfo, error) {

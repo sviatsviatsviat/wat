@@ -12,7 +12,7 @@ import (
 func TestRun_printsModuleVersion(t *testing.T) {
 	var outBuf, errBuf bytes.Buffer
 
-	err := New(&outBuf, &errBuf).report("v0.1.1-alpha")
+	err := New(Deps{Stdout: &outBuf, Stderr: &errBuf}).report("v0.1.1-alpha")
 
 	if err != nil {
 		t.Fatalf("report = %v", err)
@@ -29,7 +29,7 @@ func TestRun_missingBuildInfo(t *testing.T) {
 	for _, version := range []string{"", "(devel)"} {
 		var outBuf, errBuf bytes.Buffer
 
-		err := New(&outBuf, &errBuf).report(version)
+		err := New(Deps{Stdout: &outBuf, Stderr: &errBuf}).report(version)
 
 		var code shared.Status
 		if !errors.As(err, &code) || code != shared.ExitRuntimeFailure {

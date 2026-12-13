@@ -2,7 +2,6 @@ package versioncmd
 
 import (
 	"fmt"
-	"io"
 	"runtime/debug"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
@@ -10,13 +9,12 @@ import (
 
 // Cmd is the wat version command. New builds one.
 type Cmd struct {
-	stdout io.Writer
-	stderr io.Writer
+	deps Deps
 }
 
 // New returns the command that prints the version of this build.
-func New(stdout, stderr io.Writer) Cmd {
-	return Cmd{stdout: stdout, stderr: stderr}
+func New(deps Deps) Cmd {
+	return Cmd{deps: deps}
 }
 
 // Run prints the version. It returns nil, or a shared.Status of 3 when the
@@ -32,10 +30,10 @@ func (c Cmd) Run() error {
 func (c Cmd) report(version string) error {
 	// A build without VCS information reports "(devel)" as its version.
 	if version == "" || version == "(devel)" {
-		_, _ = fmt.Fprintln(c.stderr, "wat version: determine wat module version (build with -buildvcs=true or use a tagged build)")
+		_, _ = fmt.Fprintln(c.deps.Stderr, "wat version: determine wat module version (build with -buildvcs=true or use a tagged build)")
 		return shared.Status(shared.ExitRuntimeFailure)
 	}
-	_, _ = fmt.Fprintln(c.stdout, version)
+	_, _ = fmt.Fprintln(c.deps.Stdout, version)
 	return nil
 }
 

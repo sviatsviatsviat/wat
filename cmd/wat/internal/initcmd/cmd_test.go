@@ -40,7 +40,7 @@ func initIn(t *testing.T, dir string, out, errOut io.Writer) int {
 	t.Helper()
 	t.Chdir(dir)
 	project := shared.OpenProject(os.Getwd, initTestModules)
-	err := New(DefaultDeps(), project, out, errOut).Run()
+	err := New(depsOf(project, out, errOut)).Run()
 	if err == nil {
 		return 0
 	}
@@ -149,7 +149,7 @@ func initDir(t *testing.T, dir string) string {
 	t.Helper()
 	t.Chdir(dir)
 	var out bytes.Buffer
-	if err := writeConfig([]byte(content), DefaultDeps(), &out); err != nil {
+	if err := writeConfig([]byte(content), osDeps(), &out); err != nil {
 		t.Fatal(err)
 	}
 	return out.String()
@@ -197,7 +197,7 @@ func TestWriteConfig_errors(t *testing.T) {
 	t.Run("write failure", func(t *testing.T) {
 		t.Chdir(t.TempDir())
 		var out bytes.Buffer
-		deps := DefaultDeps()
+		deps := osDeps()
 		deps.WriteFile = func(string, []byte, os.FileMode) error { return boom }
 		err := writeConfig([]byte(content), deps, &out)
 		if !errors.Is(err, boom) || out.Len() != 0 {
@@ -206,10 +206,20 @@ func TestWriteConfig_errors(t *testing.T) {
 	})
 
 	t.Run("stat failure", func(t *testing.T) {
-		deps := DefaultDeps()
+		deps := osDeps()
 		deps.Stat = func(string) (os.FileInfo, error) { return nil, boom }
 		if err := writeConfig([]byte(content), deps, &bytes.Buffer{}); !errors.Is(err, boom) {
 			t.Fatalf("err = %v, want it to wrap the stat error", err)
 		}
 	})
+}
+
+func osDeps() Deps {
+	return Deps{Stat: os.Stat, WriteFile: os.WriteFile}
+}
+
+func depsOf(project shared.Project, stdout, stderr io.Writer) Deps {
+	deps := osDeps()
+	deps.Project, deps.Stdout, deps.Stderr = project, stdout, stderr
+	return deps
 }

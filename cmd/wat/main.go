@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 
 	"github.com/alecthomas/kong"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
@@ -74,8 +75,23 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 
 func newCLI(agents *common.Registry, found shared.Project, stdout, stderr io.Writer) *cli {
 	return &cli{
-		Init:    initcmd.New(initcmd.DefaultDeps(), found, stdout, stderr),
-		Install: installcmd.New(installcmd.DefaultDeps(), agents, found, stderr),
+		Init: initcmd.New(initcmd.Deps{
+			Project:   found,
+			Stdout:    stdout,
+			Stderr:    stderr,
+			Stat:      os.Stat,
+			WriteFile: os.WriteFile,
+		}),
+		Install: installcmd.New(installcmd.Deps{
+			Agents:    agents,
+			Project:   found,
+			Stderr:    stderr,
+			Stat:      os.Stat,
+			ReadFile:  os.ReadFile,
+			MkdirAll:  os.MkdirAll,
+			WriteFile: os.WriteFile,
+			LookPath:  exec.LookPath,
+		}),
 		Hook: hookcmd.New(hookcmd.Deps{
 			Agents:     agents,
 			Root:       found.Root,
@@ -92,7 +108,26 @@ func newCLI(agents *common.Registry, found shared.Project, stdout, stderr io.Wri
 			Stdout:     stdout,
 			Stderr:     stderr,
 		}),
-		Doctor:  doctorcmd.New(doctorcmd.DefaultDeps(), agents, found, stdout),
-		Version: versioncmd.New(stdout, stderr),
+		Doctor: doctorcmd.New(doctorcmd.Deps{
+			Agents:     agents,
+			Project:    found,
+			Stdout:     stdout,
+			Getenv:     os.Getenv,
+			LookupEnv:  os.LookupEnv,
+			Stat:       os.Stat,
+			ReadFile:   os.ReadFile,
+			LookPath:   exec.LookPath,
+			IsTerminal: isTerminal,
+		}),
+		Version: versioncmd.New(versioncmd.Deps{Stdout: stdout, Stderr: stderr}),
 	}
+}
+
+func isTerminal(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
