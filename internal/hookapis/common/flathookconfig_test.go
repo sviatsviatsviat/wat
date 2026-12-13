@@ -20,17 +20,17 @@ func TestFlatHookConfig_Reconcile(t *testing.T) {
 		file string
 		want string
 	}{
-		{name: "empty file", file: `{}`, want: `{"version":1,"hooks":{"stop":[{"type":"command","command":"wat new"}]}}`},
+		{name: "empty file", file: `{}`, want: `{"version":1,"hooks":{"stop":[{"type":"command","command":"wat new && x"}]}}`},
 		{
 			name: "cwd, version and other keys and handlers",
 			cwd:  ".",
 			file: `{"version":2,"x":true,"hooks":{"old":[{"command":"wat a"}],"stop":[{"command":"echo"},{"type":"command","command":"wat b"},{"type":"prompt","command":"wat c"},null]}}`,
-			want: `{"version":2,"x":true,"hooks":{"stop":[{"command":"echo"},{"type":"prompt","command":"wat c"},null,{"type":"command","command":"wat new","cwd":"."}]}}`,
+			want: `{"version":2,"x":true,"hooks":{"stop":[{"command":"echo"},{"type":"prompt","command":"wat c"},null,{"type":"command","command":"wat new && x","cwd":"."}]}}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			hooktest.CheckReconcile(t, common.FlatHookConfig{Cwd: tt.cwd}, isWat, map[string]string{flatStop: "wat new"}, tt.file, tt.want)
+			hooktest.CheckReconcile(t, common.FlatHookConfig{Cwd: tt.cwd}, isWat, map[string]string{flatStop: "wat new && x"}, tt.file, tt.want)
 		})
 	}
 }

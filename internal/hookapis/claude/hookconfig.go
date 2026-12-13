@@ -2,6 +2,7 @@ package claude
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -61,7 +62,12 @@ func (hookConfig) Reconcile(file *common.JSONObject, managed func(string) bool, 
 	for event, command := range commands {
 		// Claude Code runs a hook in the session's current directory, which follows
 		// cd: https://code.claude.com/docs/en/hooks
-		raw, err := json.Marshal(handler{Type: commandType, Command: fmt.Sprintf("%s%s", rootPrefix, command)})
+		// json.Marshal would write the "&&" of rootPrefix as "\u0026\u0026".
+		var added common.JSONObject
+		if err := errors.Join(added.Set("type", commandType), added.Set("command", fmt.Sprintf("%s%s", rootPrefix, command))); err != nil {
+			return err
+		}
+		raw, err := added.MarshalJSON()
 		if err != nil {
 			return err
 		}

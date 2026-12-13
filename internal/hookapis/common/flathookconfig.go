@@ -68,7 +68,7 @@ func (c FlatHookConfig) Reconcile(file *JSONObject, managed func(string) bool, c
 		hooks[event] = kept
 	}
 	for event, command := range commands {
-		raw, err := json.Marshal(flatHandler{Type: commandHandlerType, Command: command, Cwd: c.Cwd})
+		raw, err := encode(flatHandler{Type: commandHandlerType, Command: command, Cwd: c.Cwd})
 		if err != nil {
 			return err
 		}
