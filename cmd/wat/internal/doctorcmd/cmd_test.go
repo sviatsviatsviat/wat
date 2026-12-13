@@ -22,6 +22,7 @@ func reportDeps(t *testing.T, root string, statErr, pathErr error) Deps {
 	return Deps{
 		Root:       root,
 		ConfigPath: testConfigPath,
+		GetHooks:   func(string) []common.Hook { return nil },
 		Stat: func(path string) (os.FileInfo, error) {
 			if want := filepath.Join(root, testConfigPath); path != want {
 				t.Fatalf("Stat(%q), want %q", path, want)
@@ -131,7 +132,12 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 		}
 	}
 	deps := reportDeps(t, root, nil, nil)
-	deps.Hooks = common.AgentHooks{"beta": {{Target: common.Target{Agent: "beta", Event: "Stop"}}}}
+	deps.GetHooks = func(agent string) []common.Hook {
+		if agent != "beta" {
+			return nil
+		}
+		return []common.Hook{{Target: common.Target{Agent: "beta", Event: "Stop"}}}
+	}
 	deps.Doctors = []common.Doctor{
 		doctor("beta", common.Diagnosis{Level: common.Fail, Message: "broken entry", Fix: "repair the entry"}),
 		doctor("alpha", common.Diagnosis{Level: common.Warn, Message: "hooks are off"}),

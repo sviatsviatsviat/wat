@@ -3,7 +3,6 @@ package common
 import (
 	"context"
 	"fmt"
-	"strings"
 )
 
 // Env is what a running hook gets: the repository it guards. Settings are not
@@ -50,12 +49,3 @@ func NewHook[E Event, O Output](run func(ctx context.Context, env Env, e E) (O, 
 // Adapter returns one agent's native hooks that run h, none when the agent does
 // not support it.
 type Adapter func(h Hook) []Hook
-
-// AgentHooks holds each agent's native hooks, in invocation order, under its
-// lower-case name. The nil AgentHooks holds none.
-type AgentHooks map[string][]Hook
-
-// Of returns the hooks of agent, ignoring case.
-func (h AgentHooks) Of(agent string) []Hook {
-	return h[strings.ToLower(agent)]
-}

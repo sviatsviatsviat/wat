@@ -112,6 +112,7 @@ func TestRunHook_passesFlagsAndExitStatus(t *testing.T) {
 				return 2
 			}, true
 		},
+		GetHooks:  func(string) []common.Hook { return nil },
 		Stdout:    &stdout,
 		Stderr:    &stderr,
 		SetResult: func(code int) { commands.result = code },

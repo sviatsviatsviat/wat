@@ -13,8 +13,8 @@ type Deps struct {
 	GetInstallers func(string) ([]common.Installer, bool)
 	// Root is the absolute path of the directory wat runs in.
 	Root string
-	// Hooks are the enabled hooks, whose events are installed. Nil holds none.
-	Hooks     common.AgentHooks
+	// GetHooks returns the enabled hooks of an agent, in invocation order.
+	GetHooks  func(agent string) []common.Hook
 	Stat      func(string) (os.FileInfo, error)
 	ReadFile  func(string) ([]byte, error)
 	MkdirAll  func(string, os.FileMode) error

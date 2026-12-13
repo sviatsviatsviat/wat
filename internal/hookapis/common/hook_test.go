@@ -99,16 +99,6 @@ func TestNewHook_pointerOutput(t *testing.T) {
 	}
 }
 
-func TestAgentHooks_Of(t *testing.T) {
-	hooks := AgentHooks{"alpha": {{Target: Target{Event: pingEventName}}}}
-	if got := hooks.Of("Alpha"); len(got) != 1 || got[0].Target.Event != pingEventName {
-		t.Fatalf("Of(Alpha) = %+v", got)
-	}
-	if got := AgentHooks(nil).Of("alpha"); got != nil {
-		t.Fatalf("Of on nil = %+v, want none", got)
-	}
-}
-
 func checkErr(t *testing.T, err, want error, anyErr bool) {
 	t.Helper()
 	switch {

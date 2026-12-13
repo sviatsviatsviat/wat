@@ -35,7 +35,7 @@ func TestAgentInstaller_install(t *testing.T) {
 			path := filepath.Join(root, "alpha", "hooks.json")
 			var written []byte
 			call := InstallCall{
-				Root: root, WatPath: testWat,
+				Root: root, WatPath: testWat, GetHooks: hooksOfTestAgent(),
 				Stat: func(string) (os.FileInfo, error) { return nil, configError(tt.file) },
 				ReadFile: func(pathRead string) ([]byte, error) {
 					if pathRead != path {
@@ -53,7 +53,7 @@ func TestAgentInstaller_install(t *testing.T) {
 				},
 			}
 			if tt.enabled {
-				call.Hooks = AgentHooks{testAgent: {testHook, testHook}, "beta": {{Target: Target{Event: "Stop"}}}}
+				call.GetHooks = hooksOfTestAgent(testHook, testHook)
 			}
 			if err := installer.install(call); err != nil {
 				t.Fatal(err)
@@ -77,7 +77,7 @@ func TestAgentInstaller_installLeavesMalformedConfigUntouched(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, installer.config.Path)
 	err := installer.install(InstallCall{
-		Root: root, WatPath: testWat, Hooks: AgentHooks{testAgent: {{Target: Target{Event: testEvent}}}},
+		Root: root, WatPath: testWat, GetHooks: hooksOfTestAgent(testHook),
 		ReadFile: func(string) ([]byte, error) { return []byte(`{"hooks":`), nil },
 		WriteFile: func(string, []byte, os.FileMode) error {
 			t.Fatal("wrote a malformed config")
@@ -90,6 +90,15 @@ func TestAgentInstaller_installLeavesMalformedConfigUntouched(t *testing.T) {
 }
 
 var testHook = Hook{Target: Target{Agent: testAgent, Event: testEvent}}
+
+func hooksOfTestAgent(hooks ...Hook) func(string) []Hook {
+	return func(agent string) []Hook {
+		if agent != testAgent {
+			return nil
+		}
+		return hooks
+	}
+}
 
 func testAgentInstaller() agentInstaller {
 	return agentInstaller{agent: testAgent, config: FlatHookConfig{File: "alpha/hooks.json"}.HookConfig()}

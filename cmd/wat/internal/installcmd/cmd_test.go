@@ -16,7 +16,7 @@ const betaAgent = "beta"
 func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	root := t.TempDir()
 	watPath := filepath.Join(root, "bin", "wat")
-	hooks := common.AgentHooks{betaAgent: {{Target: common.Target{Event: "Stop"}}}}
+	hooks := []common.Hook{{Target: common.Target{Event: "Stop"}}}
 	var operations []string
 	var calls int
 	deps := Deps{
@@ -26,8 +26,8 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 			}
 			return []common.Installer{func(call common.InstallCall) error {
 				calls++
-				if call.Root != root || call.WatPath != watPath || !reflect.DeepEqual(call.Hooks, hooks) {
-					t.Fatalf("installer received root %q, executable %q, hooks %v", call.Root, call.WatPath, call.Hooks)
+				if call.Root != root || call.WatPath != watPath || !reflect.DeepEqual(call.GetHooks(betaAgent), hooks) {
+					t.Fatalf("installer received root %q, executable %q, hooks %v", call.Root, call.WatPath, call.GetHooks(betaAgent))
 				}
 				_, _ = call.Stat(root)
 				_, _ = call.ReadFile(root)
@@ -36,7 +36,13 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 				return nil
 			}}, true
 		},
-		Root: root, Hooks: hooks,
+		Root: root,
+		GetHooks: func(agent string) []common.Hook {
+			if agent != betaAgent {
+				return nil
+			}
+			return hooks
+		},
 		Stat: func(string) (os.FileInfo, error) {
 			operations = append(operations, "stat")
 			return nil, nil

@@ -17,8 +17,8 @@ type Deps struct {
 	Root string
 	// ConfigPath is the path of the project configuration relative to Root.
 	ConfigPath string
-	// Hooks are what the installed hook entries must match. Nil holds none.
-	Hooks common.AgentHooks
+	// GetHooks returns the enabled hooks of an agent, in invocation order.
+	GetHooks func(agent string) []common.Hook
 	// LoadErr is why the project or its configuration could not be loaded. Run
 	// reports it.
 	LoadErr error
