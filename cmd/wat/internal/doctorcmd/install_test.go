@@ -21,19 +21,20 @@ const (
 )
 
 const (
-	installTestWatAbs     = "/usr/bin/wat"
-	installTestClaudePath = "/project/.claude/settings.json"
+	installTestWatAbs = "/usr/bin/wat"
+	installTestPath   = "/project/alpha/hooks.json"
 )
 
 var installTestExpected = []string{preToolUseEvent}
 
-func claudeInstallResults(body []byte) []result {
-	return agentInstall(installTestConfig(body), "claude", installTestClaudePath, installTestWatAbs, installTestExpected)
+func alphaInstallResults(body []byte) []result {
+	cfg := agentConfig{agent: agentNamed("alpha"), path: installTestPath}
+	return agentInstall(installTestConfig(body), testAgents, cfg, installTestWatAbs, installTestExpected)
 }
 
 func TestAgentInstall_results(t *testing.T) {
 	t.Run("missing", func(t *testing.T) {
-		results := claudeInstallResults([]byte(`{"hooks":{}}`))
+		results := alphaInstallResults([]byte(`{"hooks":{}}`))
 		if statusCount(results, warn) == 0 {
 			t.Fatalf("expected missing Warn results, got %#v", results)
 		}
@@ -46,22 +47,22 @@ func TestAgentInstall_results(t *testing.T) {
 	})
 
 	t.Run("single", func(t *testing.T) {
-		body, err := claudeConfigJSON(installTestWatAbs, false)
+		body, err := alphaConfigJSON(installTestWatAbs, false)
 		if err != nil {
 			t.Fatal(err)
 		}
-		results := claudeInstallResults(body)
+		results := alphaInstallResults(body)
 		if len(results) != 1 || results[0].status != pass {
 			t.Fatalf("want single Pass, got %#v", results)
 		}
 	})
 
 	t.Run("duplicate", func(t *testing.T) {
-		body, err := claudeConfigJSON(installTestWatAbs, true)
+		body, err := alphaConfigJSON(installTestWatAbs, true)
 		if err != nil {
 			t.Fatal(err)
 		}
-		results := claudeInstallResults(body)
+		results := alphaInstallResults(body)
 		if !hasMessageContaining(results, "duplicate wat-managed entries") {
 			t.Fatalf("expected duplicate message, got %#v", results)
 		}
@@ -70,11 +71,9 @@ func TestAgentInstall_results(t *testing.T) {
 
 func TestAgentInstall_commandMismatches(t *testing.T) {
 	t.Run("invalid-command", func(t *testing.T) {
-		results := claudeInstallResults([]byte(`{
+		results := alphaInstallResults([]byte(`{
 			"hooks": {
-				"PreToolUse": [{
-					"hooks": [{"type":"command","command":"/usr/bin/wat hook --agent claude --event NotARealEvent"}]
-				}]
+				"PreToolUse": [{"type":"command","command":"/usr/bin/wat hook --agent alpha --event NotARealEvent"}]
 			}
 		}`))
 		if !hasMessageContaining(results, "unregistered --event") {
@@ -86,11 +85,9 @@ func TestAgentInstall_commandMismatches(t *testing.T) {
 	})
 
 	t.Run("event-slot-mismatch", func(t *testing.T) {
-		results := claudeInstallResults([]byte(`{
+		results := alphaInstallResults([]byte(`{
 			"hooks": {
-				"SessionStart": [{
-					"hooks": [{"type":"command","command":"/usr/bin/wat hook --agent claude --event PreToolUse"}]
-				}]
+				"SessionStart": [{"type":"command","command":"/usr/bin/wat hook --agent alpha --event PreToolUse"}]
 			}
 		}`))
 		if !hasMessageContaining(results, `hooks["SessionStart"] has --event "PreToolUse"`) {
@@ -102,14 +99,12 @@ func TestAgentInstall_commandMismatches(t *testing.T) {
 	})
 
 	t.Run("agent-slot-mismatch", func(t *testing.T) {
-		results := claudeInstallResults([]byte(`{
+		results := alphaInstallResults([]byte(`{
 			"hooks": {
-				"PreToolUse": [{
-					"hooks": [{"type":"command","command":"/usr/bin/wat hook --agent cursor --event PreToolUse"}]
-				}]
+				"PreToolUse": [{"type":"command","command":"/usr/bin/wat hook --agent beta --event PreToolUse"}]
 			}
 		}`))
-		if !hasMessageContaining(results, `hooks["PreToolUse"] has --agent "cursor"`) {
+		if !hasMessageContaining(results, `hooks["PreToolUse"] has --agent "beta"`) {
 			t.Fatalf("expected agent slot Warn, got %#v", results)
 		}
 		if statusCount(results, fail) != 0 {
@@ -118,109 +113,26 @@ func TestAgentInstall_commandMismatches(t *testing.T) {
 	})
 }
 
-func TestCollectWatCommands_claude(t *testing.T) {
-	t.Run("claude", func(t *testing.T) {
-		body := []byte(`{
-			"hooks": {
-				"PreToolUse": [{
-					"hooks": [
-						{"type":"command","command":"/usr/bin/wat hook --agent claude --event PreToolUse"},
-						{"type":"prompt","prompt":"skip"},
-						{"type":"command","command":"echo other"}
-					]
-				}]
-			}
-		}`)
-		deps := installTestConfig(body)
-		cmds, err := collectWatCommands(deps, "claude", "settings.json")
+func TestCollectWatCommands(t *testing.T) {
+	config := agentNamed("alpha").Config
+
+	t.Run("wat commands only", func(t *testing.T) {
+		deps := installTestConfig([]byte(`{"hooks":{"preToolUse":[{"command":"/usr/bin/wat hook --agent alpha --event preToolUse"},{"command":"echo other"}]}}`))
+		cmds, err := collectWatCommands(deps, config, "hooks.json")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(cmds) != 1 || cmds[0].configEvent != preToolUseEvent || !strings.Contains(cmds[0].command, preToolUseEvent) {
+		if len(cmds) != 1 || cmds[0].Event != lowerPreToolUseEvent || !strings.Contains(cmds[0].Command, lowerPreToolUseEvent) {
 			t.Fatalf("cmds = %#v", cmds)
 		}
 	})
 
-	t.Run("claude malformed", func(t *testing.T) {
-		body := []byte(`{"hooks":{"PreToolUse":[{"hooks":["not-an-object"]}]}}`)
-		deps := installTestConfig(body)
-		_, err := collectWatCommands(deps, "claude", "settings.json")
-		if err == nil || !strings.Contains(err.Error(), "malformed hook entry") {
-			t.Fatalf("got err %v, want malformed hook entry", err)
+	t.Run("malformed", func(t *testing.T) {
+		_, err := collectWatCommands(installTestConfig([]byte(`{"hooks":[]}`)), config, "hooks.json")
+		if err == nil || !strings.Contains(err.Error(), "hooks.json: ") {
+			t.Fatalf("err = %v, want one that names the file", err)
 		}
 	})
-}
-
-func TestCollectWatCommands_flatAgents(t *testing.T) {
-	t.Run("copilot", func(t *testing.T) {
-		body := []byte(`{
-			"version": 1,
-			"hooks": {
-				"preToolUse": [
-					{"type":"command","command":"/usr/bin/wat hook --agent copilot --event preToolUse"},
-					{"type":"prompt","prompt":"skip"}
-				]
-			}
-		}`)
-		deps := installTestConfig(body)
-		cmds, err := collectWatCommands(deps, "copilot", "wat.json")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(cmds) != 1 || cmds[0].configEvent != lowerPreToolUseEvent {
-			t.Fatalf("cmds = %#v", cmds)
-		}
-	})
-
-	t.Run("cursor", func(t *testing.T) {
-		body := []byte(`{
-			"version": 1,
-			"hooks": {
-				"preToolUse": [
-					{"command":"/usr/bin/wat hook --agent cursor --event preToolUse"},
-					{"type":"prompt","prompt":"skip"}
-				]
-			}
-		}`)
-		deps := installTestConfig(body)
-		cmds, err := collectWatCommands(deps, "cursor", "hooks.json")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(cmds) != 1 || cmds[0].configEvent != lowerPreToolUseEvent {
-			t.Fatalf("cmds = %#v", cmds)
-		}
-	})
-}
-
-func TestFlatWatCommands_filters(t *testing.T) {
-	hooks := map[string][]json.RawMessage{
-		lowerPreToolUseEvent: {
-			json.RawMessage(`{"type":"command","command":"wat hook --agent copilot --event preToolUse"}`),
-			json.RawMessage(`{"type":"command","command":"echo hi"}`),
-			json.RawMessage(`{"type":"prompt","prompt":"x"}`),
-			json.RawMessage(`not-json`),
-		},
-	}
-	cmds, err := flatWatCommands(hooks, func(raw json.RawMessage) (string, bool) {
-		var h struct {
-			Type    string `json:"type"`
-			Command string `json:"command"`
-		}
-		if json.Unmarshal(raw, &h) != nil {
-			return "", false
-		}
-		if h.Type != "" && h.Type != commandType {
-			return "", false
-		}
-		return h.Command, true
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(cmds) != 1 || cmds[0].configEvent != lowerPreToolUseEvent || cmds[0].command != "wat hook --agent copilot --event preToolUse" {
-		t.Fatalf("cmds = %#v", cmds)
-	}
 }
 
 func TestValidateWatCommand(t *testing.T) {
@@ -230,14 +142,14 @@ func TestValidateWatCommand(t *testing.T) {
 		ok      bool
 		wantSub string
 	}{
-		{name: "valid", command: "wat hook --agent claude --event PreToolUse", ok: true},
-		{name: "malformed flags", command: "wat hook --agent claude", ok: false, wantSub: "invalid wat hook command"},
+		{name: "valid", command: "wat hook --agent alpha --event PreToolUse", ok: true},
+		{name: "malformed flags", command: "wat hook --agent alpha", ok: false, wantSub: "invalid wat hook command"},
 		{name: "invalid agent", command: "wat hook --agent nosuch --event PreToolUse", ok: false, wantSub: "invalid --agent"},
-		{name: "unregistered event is syntactically valid", command: "wat hook --agent claude --event NotReal", ok: true},
+		{name: "unregistered event is syntactically valid", command: "wat hook --agent alpha --event NotReal", ok: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			msg, ok := validateWatCommand(tt.command)
+			msg, ok := validateWatCommand(testAgents, tt.command)
 			if ok != tt.ok {
 				t.Fatalf("ok = %v, want %v (msg %q)", ok, tt.ok, msg)
 			}
@@ -250,15 +162,15 @@ func TestValidateWatCommand(t *testing.T) {
 
 func TestInstall_reusesCachedStats(t *testing.T) {
 	root := t.TempDir()
-	claudePath := filepath.Join(root, ".claude", "settings.json")
-	if err := os.MkdirAll(filepath.Join(root, ".claude"), 0o755); err != nil {
+	alphaPath := filepath.Join(root, "alpha", "hooks.json")
+	if err := os.MkdirAll(filepath.Join(root, "alpha"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	body, err := claudeConfigJSON("/usr/bin/wat", false)
+	body, err := alphaConfigJSON("/usr/bin/wat", false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(claudePath, body, 0o644); err != nil {
+	if err := os.WriteFile(alphaPath, body, 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -271,39 +183,26 @@ func TestInstall_reusesCachedStats(t *testing.T) {
 		return baseStat(path)
 	}
 	deps.ReadFile = func(path string) ([]byte, error) {
-		if path == claudePath {
+		if path == alphaPath {
 			return body, nil
 		}
 		return nil, os.ErrNotExist
 	}
 
-	_ = install(deps, shared.Project{Root: root, Hooks: hooksForEvents("claude", preToolUseEvent)})
-	// One Stat from the presence scan, one from disableAllHooks — not a third from the install loop.
-	if n := statCalls[claudePath]; n != 2 {
-		t.Fatalf("stat(%s) called %d times, want 2", claudePath, n)
+	_ = install(deps, testAgents, shared.Project{Root: root, Hooks: hooksForEvents("alpha", preToolUseEvent)})
+	// Only the presence scan stats a config.
+	if n := statCalls[alphaPath]; n != 1 {
+		t.Fatalf("stat(%s) called %d times, want 1", alphaPath, n)
 	}
 }
 
-func claudeConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
-	events := []string{preToolUseEvent}
-	hooks := map[string][]map[string]any{}
-	for _, event := range events {
-		cmd := fmt.Sprintf("%s hook --agent claude --event %s", watAbs, event)
-		entries := []map[string]any{{
-			typeKey:     commandType,
-			commandType: cmd,
-		}}
-		if duplicate && event == events[0] {
-			entries = append(entries, map[string]any{
-				typeKey:     commandType,
-				commandType: cmd,
-			})
-		}
-		hooks[event] = []map[string]any{{
-			hooksKey: entries,
-		}}
+func alphaConfigJSON(watAbs string, duplicate bool) ([]byte, error) {
+	entry := map[string]any{typeKey: commandType, commandType: fmt.Sprintf("%s hook --agent alpha --event %s", watAbs, preToolUseEvent)}
+	entries := []map[string]any{entry}
+	if duplicate {
+		entries = append(entries, entry)
 	}
-	return json.Marshal(map[string]any{hooksKey: hooks})
+	return json.Marshal(map[string]any{hooksKey: map[string]any{preToolUseEvent: entries}})
 }
 
 func hooksForEvents(agent string, events ...string) []common.Hook {
@@ -331,6 +230,14 @@ func hasMessageContaining(results []result, sub string) bool {
 		}
 	}
 	return false
+}
+
+func agentNamed(name string) common.Agent {
+	agent, err := shared.FindAgent(testAgents, name)
+	if err != nil {
+		panic(err)
+	}
+	return agent
 }
 
 func installTestConfig(body []byte) Deps {

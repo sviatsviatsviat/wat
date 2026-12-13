@@ -1,22 +1,29 @@
 package common
 
-// Registry holds the agents' Manifests in the order added; each agent's
-// Register adds its own. The zero Registry holds no agent.
+import "slices"
+
+// Registry holds the Agents in the order added; each agent's Register adds its
+// own. The zero Registry holds no agent.
 type Registry struct {
-	manifests []Manifest
+	agents []Agent
 }
 
-// Add appends the Manifest of one agent.
-func (r *Registry) Add(m Manifest) {
-	r.manifests = append(r.manifests, m)
+// Add appends one agent.
+func (r *Registry) Add(a Agent) {
+	r.agents = append(r.agents, a)
+}
+
+// Agents returns the agents in the order added.
+func (r *Registry) Agents() []Agent {
+	return slices.Clone(r.agents)
 }
 
 // Adopt returns the Group of native hooks that run h, in agent order. It is
 // empty when no agent adopts h, as for a native hook.
 func (r *Registry) Adopt(h Hook) Group {
 	var g Group
-	for _, m := range r.manifests {
-		if native, ok := m.Adopt(h); ok {
+	for _, a := range r.agents {
+		if native, ok := a.Manifest.Adopt(h); ok {
 			g = append(g, native)
 		}
 	}

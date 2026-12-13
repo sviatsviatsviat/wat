@@ -3,30 +3,34 @@ package installcmd
 import (
 	"fmt"
 	"io"
+	"path/filepath"
+	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Cmd is the wat install command, whose flags Kong parses into it. New builds
 // one.
 type Cmd struct {
 	deps    Deps
+	agents  *common.Registry
 	project shared.Project
 	stderr  io.Writer
 	Agent   string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
 	WatPath string `help:"path to wat executable (defaults to resolving wat from PATH)"`
 }
 
-// New returns the command that installs the hooks of project, and reports
-// errors to stderr.
-func New(deps Deps, project shared.Project, stderr io.Writer) Cmd {
-	return Cmd{deps: deps, project: project, stderr: stderr}
+// New returns the command that installs the hooks of project for agents, and
+// reports errors to stderr.
+func New(deps Deps, agents *common.Registry, project shared.Project, stderr io.Writer) Cmd {
+	return Cmd{deps: deps, agents: agents, project: project, stderr: stderr}
 }
 
 // Run writes the hook entries. It returns nil, or a shared.Status: 1 for an
 // unknown agent, 3 for errors.
 func (c Cmd) Run() error {
-	plan, err := parseAgentPlan(c.Agent)
+	agents, err := selectAgents(c.agents, c.Agent)
 	if err != nil {
 		_, _ = fmt.Fprintf(c.stderr, "wat install: %v\n", err)
 		return shared.Status(shared.ExitUsage)
@@ -35,7 +39,7 @@ func (c Cmd) Run() error {
 		_, _ = fmt.Fprintf(c.stderr, "wat install: %v\n", c.project.Err)
 		return shared.Status(shared.ExitRuntimeFailure)
 	}
-	cfg := config{Root: c.project.Root, Hooks: c.project.Hooks, Agents: plan, WatPath: c.WatPath}
+	cfg := config{Root: c.project.Root, Hooks: c.project.Hooks, Agents: agents, WatPath: c.WatPath}
 	if err := install(cfg, c.deps); err != nil {
 		_, _ = fmt.Fprintf(c.stderr, "wat install: %v\n", err)
 		return shared.Status(shared.ExitRuntimeFailure)
@@ -61,3 +65,49 @@ or shell metacharacters is double-quoted and escaped.`
 
 // Help returns the long help of wat install, which Kong prints.
 func (Cmd) Help() string { return help }
+
+func selectAgents(agents *common.Registry, name string) ([]common.Agent, error) {
+	switch strings.TrimSpace(strings.ToLower(name)) {
+	case "", "all":
+		return agents.Agents(), nil
+	}
+	agent, err := shared.FindAgent(agents, name)
+	if err != nil {
+		return nil, fmt.Errorf("unknown agent %q (want %s)", name, shared.AgentChoice(agents.Agents(), "all"))
+	}
+	return []common.Agent{agent}, nil
+}
+
+func install(cfg config, deps Deps) error {
+	watAbs, err := resolveWatPath(cfg.WatPath, deps)
+	if err != nil {
+		return err
+	}
+
+	events := shared.HookEvents(cfg.Hooks)
+	for _, agent := range cfg.Agents {
+		if err := installAgent(cfg.Root, agent, watAbs, events[agent.Name], deps); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func resolveWatPath(flagValue string, deps Deps) (string, error) {
+	if strings.TrimSpace(flagValue) != "" {
+		abs, err := filepath.Abs(flagValue)
+		if err == nil {
+			return abs, nil
+		}
+		return flagValue, nil
+	}
+	p, err := deps.LookPath("wat")
+	if err != nil {
+		return "", fmt.Errorf("resolve wat executable: %w", err)
+	}
+	abs, err := filepath.Abs(p)
+	if err == nil {
+		return abs, nil
+	}
+	return p, nil
+}

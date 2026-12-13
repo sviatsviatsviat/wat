@@ -5,6 +5,9 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
+// WatFile is the name of the configuration file in the directory wat runs in.
+const WatFile = ".wat.json"
+
 // Project is a directory's .wat.json applied to the modules. A missing file
 // leaves every module at its defaults.
 type Project struct {

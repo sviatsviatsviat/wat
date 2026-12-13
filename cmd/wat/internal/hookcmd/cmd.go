@@ -6,9 +6,7 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
-	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
-	sdkcopilot "github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
-	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Cmd is the wat hook command, whose flags Kong parses into it. New builds one.
@@ -27,13 +25,17 @@ func New(deps Deps) Cmd {
 // Run runs the hooks. It returns nil or a shared.Status: the agent's code, or 1
 // for invalid usage. A failure exits 1, or with FailClosed the agent's deny code.
 func (c Cmd) Run() error {
-	if err := shared.ValidateDialect(c.Agent); err != nil {
-		_, _ = fmt.Fprintf(c.deps.Stderr, "wat hook: %v\n", err)
-		return shared.Status(shared.ExitUsage)
+	var agent common.Agent
+	if c.Agent != "" {
+		found, err := shared.FindAgent(c.deps.Agents, c.Agent)
+		if err != nil {
+			_, _ = fmt.Fprintf(c.deps.Stderr, "wat hook: %v\n", err)
+			return shared.Status(shared.ExitUsage)
+		}
+		agent = found
 	}
-	agent := shared.ParseDialect(c.Agent)
 	event := strings.TrimSpace(c.Event)
-	if agent == "" || event == "" {
+	if agent.Name == "" || event == "" {
 		_, _ = fmt.Fprintln(c.deps.Stderr, "wat hook: --agent and --event are required")
 		return shared.Status(shared.ExitUsage)
 	}
@@ -43,18 +45,18 @@ func (c Cmd) Run() error {
 	return nil
 }
 
-func (c Cmd) runHooks(ctx context.Context, agent, event string) int {
+func (c Cmd) runHooks(ctx context.Context, agent common.Agent, event string) int {
 	// Claude Code and Cursor treat exit 1 as fail-open.
 	fail := exitError
 	if c.FailClosed {
-		fail = failClosedExit(agent)
+		fail = agent.FailClosedExit
 	}
 	if c.deps.ProjectErr != nil {
 		_, _ = fmt.Fprintf(c.deps.Stderr, "wat hook: %v\n", c.deps.ProjectErr)
 		return fail
 	}
 	code := dispatch(ctx,
-		request{Root: c.deps.Root, Hooks: c.deps.Hooks, Agent: agent, Event: event},
+		request{Root: c.deps.Root, Hooks: c.deps.Hooks, Agent: agent.Name, Event: event},
 		streams{In: c.deps.Stdin, Out: c.deps.Stdout, Err: c.deps.Stderr})
 	if code == exitError {
 		return fail
@@ -80,16 +82,3 @@ are unchanged.`
 func (Cmd) Help() string { return help }
 
 const exitError = 1
-
-func failClosedExit(agent string) int {
-	switch agent {
-	case sdkclaude.Dialect:
-		return sdkclaude.FailClosedExit
-	case sdkcopilot.Dialect:
-		return sdkcopilot.FailClosedExit
-	case sdkcursor.Dialect:
-		return sdkcursor.FailClosedExit
-	default:
-		return 1
-	}
-}

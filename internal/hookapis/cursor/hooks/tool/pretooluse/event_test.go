@@ -42,3 +42,7 @@ func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
 func TestTargetDecode_missingToolNameIsAnError(t *testing.T) {
 	hooktest.AssertDecodeError(t, Event{}.Target(), []byte(`{"hook_event_name":"preToolUse","conversation_id":"c1"}`))
 }
+
+func TestResultHook_PreToolUse(t *testing.T) {
+	hooktest.AssertResultHook[Event, *Output](t, Event{}.Target(), `{"hook_event_name":"preToolUse","tool_name":"Shell","tool_input":{"command":"ls"}}`, &Output{})
+}

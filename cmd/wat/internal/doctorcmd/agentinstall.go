@@ -4,12 +4,14 @@ import (
 	"fmt"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-func agentInstall(deps Deps, agent, path, watAbs string, expected []string) []result {
+func agentInstall(deps Deps, agents *common.Registry, cfg agentConfig, watAbs string, expected []string) []result {
 	var results []result
+	agent, path := cfg.agent.Name, cfg.path
 
-	commands, err := collectWatCommands(deps, agent, path)
+	commands, err := collectWatCommands(deps, cfg.agent.Config, path)
 	if err != nil {
 		return []result{{
 			group:   groupInstall,
@@ -19,7 +21,7 @@ func agentInstall(deps Deps, agent, path, watAbs string, expected []string) []re
 		}}
 	}
 
-	results = append(results, checkInstalledCommands(agent, watAbs, expected, commands)...)
+	results = append(results, checkInstalledCommands(agents, agent, watAbs, expected, commands)...)
 	results = append(results, checkExpectedCoverage(agent, watAbs, expected, commands)...)
 
 	if len(results) == 0 && len(expected) > 0 {
@@ -32,12 +34,12 @@ func agentInstall(deps Deps, agent, path, watAbs string, expected []string) []re
 	return results
 }
 
-func checkExpectedCoverage(agent, watAbs string, expected []string, commands []installedCommand) []result {
+func checkExpectedCoverage(agent, watAbs string, expected []string, commands []common.InstalledCommand) []result {
 	var results []result
 	for _, event := range expected {
 		count := 0
 		for _, entry := range commands {
-			if shared.IsWatManagedCommand(entry.command, agent, event, watAbs) {
+			if shared.IsWatManagedCommand(entry.Command, agent, event, watAbs) {
 				count++
 			}
 		}
@@ -63,7 +65,20 @@ func checkExpectedCoverage(agent, watAbs string, expected []string, commands []i
 	return results
 }
 
-type installedCommand struct {
-	configEvent string
-	command     string
+func collectWatCommands(deps Deps, config common.HookConfig, path string) ([]common.InstalledCommand, error) {
+	var file common.JSONObject
+	if err := shared.ReadHookFile(path, &file, deps.ReadFile); err != nil {
+		return nil, err
+	}
+	all, err := config.Commands(file)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	var out []common.InstalledCommand
+	for _, c := range all {
+		if shared.MentionsWatCommand(c.Command) {
+			out = append(out, c)
+		}
+	}
+	return out, nil
 }

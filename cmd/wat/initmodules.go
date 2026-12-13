@@ -17,13 +17,16 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-func initModules(cfg settings.Config) *modules.Registry {
+func initAgents() *common.Registry {
 	var agents common.Registry
 	claude.Register(&agents)
 	copilot.Register(&agents)
 	cursor.Register(&agents)
+	return &agents
+}
 
-	r := modules.NewRegistry(&agents, cfg)
+func initModules(cfg settings.Config) *modules.Registry {
+	r := modules.NewRegistry(initAgents(), cfg)
 	agentcontext.Register(r)
 	docs.Register(r)
 	files.Register(r)

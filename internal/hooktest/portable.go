@@ -129,7 +129,7 @@ func targetNamed(t *testing.T, targets []common.Target, native string) common.Ta
 func resolve(h common.Hook, manifests ...common.Manifest) common.Hook {
 	var agents common.Registry
 	for _, m := range manifests {
-		agents.Add(m)
+		agents.Add(common.Agent{Manifest: m})
 	}
 	return agents.Adopt(h)
 }

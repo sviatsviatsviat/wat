@@ -1,7 +1,6 @@
 package doctorcmd
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -10,16 +9,14 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func runDoctor(t *testing.T, deps Deps, project shared.Project) (int, string) {
 	t.Helper()
 	stdout := &strings.Builder{}
-	err := New(deps, project, stdout).Run()
+	err := New(deps, testAgents, project, stdout).Run()
 	if err == nil {
 		return 0, stdout.String()
 	}
@@ -61,21 +58,17 @@ func TestRun_watNotOnPath(t *testing.T) {
 	}
 }
 
-func TestRun_disableAllHooks(t *testing.T) {
+func TestRun_configWarnings(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".claude"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	body := []byte(`{"disableAllHooks": true}`)
-	if err := os.WriteFile(filepath.Join(dir, ".claude", "settings.json"), body, 0o600); err != nil {
-		t.Fatal(err)
-	}
-
+	writeHookFile(t, dir, "delta", `{}`)
+	agents := hooktest.FakeAgents()
+	agents.Add(common.Agent{Name: "delta", Config: warningConfig{common.FlatHookConfig{File: "delta/hooks.json"}}})
 	deps, project := runDeps(t, dir)
-	code, out := runDoctor(t, deps, project)
 
-	if code != 0 || !strings.Contains(out, "disableAllHooks is true") {
-		t.Fatalf("exit = %d, output: %s", code, out)
+	results := runChecks(deps, agents, project)
+
+	if failCount(results) != 0 || !hasMessageContaining(results, "delta hooks are off") {
+		t.Fatalf("results = %#v", results)
 	}
 }
 
@@ -105,7 +98,7 @@ func TestRun_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("getwd: boom")
 	stdout := &strings.Builder{}
 
-	err := New(Deps{}, shared.Project{Err: boom}, stdout).Run()
+	err := New(Deps{}, testAgents, shared.Project{Err: boom}, stdout).Run()
 
 	if !errors.Is(err, boom) || stdout.Len() != 0 {
 		t.Fatalf("Run = %v, stdout = %q, want only the getwd error", err, stdout.String())
@@ -120,11 +113,27 @@ func offDemo() hooktest.Module {
 	return demo
 }
 
+var testAgents = hooktest.FakeAgents()
+
 var testModules = hooktest.Build(
-	hooktest.Agents(claude.Register, copilot.Register, cursor.Register),
+	testAgents,
 	offDemo(),
 	hooktest.Module{Name: "bare"},
 )
+
+func writeHookFile(t *testing.T, dir, agent, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(dir, agent), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, agent, "hooks.json"), []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func runChecksOf(deps Deps, project shared.Project) []result {
+	return runChecks(deps, testAgents, project)
+}
 
 func runDeps(t *testing.T, dir string) (Deps, shared.Project) {
 	t.Helper()
@@ -136,7 +145,7 @@ func runDeps(t *testing.T, dir string) (Deps, shared.Project) {
 
 func TestRun_withoutConfigFile(t *testing.T) {
 	dir := t.TempDir()
-	results := runChecks(runDeps(t, dir))
+	results := runChecksOf(runDeps(t, dir))
 
 	if got := failCount(results); got != 0 {
 		t.Fatalf("fail count = %d, want none\n%#v", got, results)
@@ -149,7 +158,7 @@ func TestRun_withoutConfigFile(t *testing.T) {
 func TestRun_invalidConfig(t *testing.T) {
 	deps, project := runDeps(t, t.TempDir())
 	project.Hooks, project.Err = nil, errors.New(`.wat.json: no module named "nosuch"`)
-	results := runChecks(deps, project)
+	results := runChecks(deps, testAgents, project)
 
 	if !hasMessageContaining(results, `no module named "nosuch"`) {
 		t.Fatalf("config error missing: %#v", results)
@@ -163,7 +172,7 @@ func TestRun_invalidConfig(t *testing.T) {
 }
 
 func TestRun_emptyProject(t *testing.T) {
-	results := runChecks(runDeps(t, hooktest.Project(t, "")))
+	results := runChecksOf(runDeps(t, hooktest.Project(t, "")))
 
 	if failCount(results) != 0 || statusCount(results, warn) != 0 {
 		t.Fatalf("an empty project must pass cleanly: %#v", results)
@@ -175,7 +184,7 @@ func TestRun_emptyProject(t *testing.T) {
 
 func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 	dir := hooktest.Project(t, demoOn)
-	results := runChecks(runDeps(t, dir))
+	results := runChecksOf(runDeps(t, dir))
 
 	if failCount(results) != 0 {
 		t.Fatalf("missing install entries must only warn: %#v", results)
@@ -183,7 +192,7 @@ func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 	if !hasMessageContaining(results, ".wat.json configuration is valid") {
 		t.Fatalf("results = %#v", results)
 	}
-	for _, agent := range []string{"claude", "copilot", "cursor"} {
+	for _, agent := range []string{"alpha", "beta", "gamma"} {
 		if !hasMessageContaining(results, agent+": hook config file missing") {
 			t.Fatalf("no warning for %s: %#v", agent, results)
 		}
@@ -194,21 +203,13 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 	// demo has a hook but the repository leaves the module off, so a leftover
 	// wat entry is stale.
 	dir := hooktest.Project(t, `{"bare": {}}`)
-	claudeDir := filepath.Join(dir, ".claude")
-	if err := os.MkdirAll(claudeDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	body, err := json.Marshal(map[string]any{hooksKey: map[string]any{"SessionEnd": []any{map[string]any{
-		hooksKey: []any{map[string]any{typeKey: commandType, commandType: filepath.Join(dir, "bin", "wat") + " hook --agent claude --event SessionEnd"}},
-	}}}})
+	body, err := alphaConfigJSON(filepath.Join(dir, "bin", "wat"), false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(claudeDir, "settings.json"), body, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	writeHookFile(t, dir, "alpha", strings.ReplaceAll(string(body), preToolUseEvent, "SessionEnd"))
 
-	results := runChecks(runDeps(t, dir))
+	results := runChecksOf(runDeps(t, dir))
 	if !hasMessageContaining(results, `unregistered --event "SessionEnd" is still installed`) {
 		t.Fatalf("stale entry not reported: %#v", results)
 	}

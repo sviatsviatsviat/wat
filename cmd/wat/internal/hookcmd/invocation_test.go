@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
+	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 type invocation struct {
@@ -14,6 +15,7 @@ type invocation struct {
 
 func (i invocation) run(t *testing.T, deps Deps) int {
 	t.Helper()
+	deps.Agents = hooktest.FakeAgents()
 	cmd := New(deps)
 	cmd.Agent, cmd.Event, cmd.FailClosed = i.Agent, i.Event, i.FailClosed
 	err := cmd.Run()
