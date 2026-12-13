@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
@@ -69,13 +68,14 @@ func TestLoad_appliesConfiguration(t *testing.T) {
 
 func TestLoad_returnsOnlyRootOnConfigError(t *testing.T) {
 	const dir = "repo"
+	const configPath = ".wat.json"
 	tests := []struct {
 		name, data, want string
 		readErr          error
 		wantBuild        bool
 	}{
 		{name: "unknown module", data: unknownModuleFile, want: `.wat.json: no module named "nope"`, wantBuild: true},
-		{name: "unreadable file", readErr: fs.ErrPermission, want: fmt.Sprintf("read %s: %v", filepath.Join(dir, shared.WatFile), fs.ErrPermission)},
+		{name: "unreadable file", readErr: fs.ErrPermission, want: fmt.Sprintf("read %s: %v", filepath.Join(dir, configPath), fs.ErrPermission)},
 		{name: "invalid JSON", data: `{"gh": `, want: `.wat.json: jsontext: unexpected EOF within "/gh" after offset 7`},
 		{name: "an empty file", data: " ", want: ".wat.json: jsontext: unexpected EOF after offset 1"},
 		{name: "a repeated module", data: `{"gh": {}, "gh": {}}`, want: `.wat.json: jsontext: duplicate object member name "gh"`},
@@ -86,7 +86,7 @@ func TestLoad_returnsOnlyRootOnConfigError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var built bool
 			root, registry, encode, err := load(
-				shared.WatFile,
+				configPath,
 				func() (string, error) { return dir, nil },
 				func(string) ([]byte, error) { return []byte(tt.data), tt.readErr },
 				func(cfg settings.Config) *modules.Registry {

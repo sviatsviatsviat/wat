@@ -14,14 +14,13 @@ type Cmd struct {
 	Deps `kong:"-"`
 }
 
-// New returns the command that writes the effective settings of the project of
-// deps to .wat.json.
+// New returns the command that writes the project's effective settings to deps.ConfigPath.
 func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
 
-// Run writes .wat.json. It returns nil, or a shared.Status of 3 when the file
-// cannot be written.
+// Run writes the configuration to ConfigPath. It returns nil on success
+// or a shared.Status of 3 on failure.
 func (c Cmd) Run() error {
 	content, err := c.EncodeConfig()
 	if err == nil {
@@ -48,18 +47,19 @@ Prints "created .wat.json" or "updated .wat.json" on stdout. Safe to re-run.`
 func (Cmd) Help() string { return help }
 
 func writeConfig(content []byte, deps Deps, out io.Writer) error {
-	existed, err := pathExists(shared.WatFile, deps)
+	path := deps.ConfigPath
+	existed, err := pathExists(path, deps)
 	if err != nil {
 		return err
 	}
-	if err := deps.WriteFile(shared.WatFile, content, 0o644); err != nil {
-		return fmt.Errorf("write %s: %w", shared.WatFile, err)
+	if err := deps.WriteFile(path, content, 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", path, err)
 	}
 	verb := "created"
 	if existed {
 		verb = "updated"
 	}
-	_, _ = fmt.Fprintf(out, "%s %s\n", verb, shared.WatFile)
+	_, _ = fmt.Fprintf(out, "%s %s\n", verb, path)
 	return nil
 }
 

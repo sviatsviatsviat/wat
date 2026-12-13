@@ -16,7 +16,6 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
@@ -25,7 +24,7 @@ import (
 )
 
 func newCLI(agents *common.Registry, getwd func() (string, error), build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
-	const configPath = shared.WatFile
+	const configPath = ".wat.json"
 	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build)
 	var (
 		checks []checksapi.Check
@@ -37,6 +36,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(se
 	return &cli{
 		loadErr: loadErr,
 		Init: initcmd.New(initcmd.Deps{
+			ConfigPath:   configPath,
 			EncodeConfig: encode,
 			Stdout:       stdout,
 			Stderr:       stderr,
