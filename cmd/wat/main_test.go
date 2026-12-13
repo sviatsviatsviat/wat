@@ -63,7 +63,7 @@ const (
 
 func fixtureCLI(dir string, build func(settings.Config) *modules.Registry, out, errOut io.Writer) *cli {
 	getwd := func() (string, error) { return dir, nil }
-	return newCLI(shared.OpenProject(getwd, build), out, errOut)
+	return newCLI(initAgents(), shared.OpenProject(getwd, build), out, errOut)
 }
 
 func TestRun_invalidUsage(t *testing.T) {
@@ -175,7 +175,7 @@ func testHookCLI(root string, out, errOut io.Writer) *cli {
 	commands := fixtureCLI(root, build, out, errOut)
 	found := shared.OpenProject(func() (string, error) { return root, nil }, build)
 	commands.Hook = hookcmd.New(hookcmd.Deps{
-		Root: root, Hooks: found.Hooks, ProjectErr: found.Err,
+		Agents: initAgents(), Root: root, Hooks: found.Hooks, ProjectErr: found.Err,
 		Stdin: strings.NewReader(`{}`), Stdout: out, Stderr: errOut,
 	})
 	return commands
@@ -275,7 +275,7 @@ func TestRunDoctor_noWorkingDirectory(t *testing.T) {
 	build := hooktest.Build(hooktest.Agents())
 	found := shared.OpenProject(func() (string, error) { return "", errors.New("boom") }, build)
 
-	code := run([]string{cmdDoctor}, newCLI(found, outBuf, errBuf), outBuf, errBuf)
+	code := run([]string{cmdDoctor}, newCLI(initAgents(), found, outBuf, errBuf), outBuf, errBuf)
 
 	if code != shared.ExitRuntimeFailure || outBuf.Len() != 0 || !strings.Contains(errBuf.String(), "getwd: boom") {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want only the getwd error", code, outBuf.String(), errBuf.String())

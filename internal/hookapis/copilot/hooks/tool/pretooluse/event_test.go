@@ -105,3 +105,8 @@ func TestDecode_PreToolUse_MissingToolName(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestResultHook_PreToolUse(t *testing.T) {
+	hooktest.AssertResultHook[Event, *Output](t, Event{}.Target(), `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls"}}`, Ask("no"))
+	hooktest.AssertEncoded(t, Ask("sure?"), `{"permission_decision":"ask","permission_decision_reason":"sure?"}`, 0)
+}

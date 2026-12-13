@@ -1,6 +1,6 @@
 # Architecture
 
-`wat` separates native hook protocols, portable policy, process dispatch, and CLI orchestration. The central design rule is that protocol-specific behavior stays in its agent package. `internal/hookapis/portable` defines the portable model and how to adopt it, each agent's `portable` subpackage adapts that agent to the model, and the agent package's `Register` adds that adapter.
+`wat` separates native hook protocols, portable policy, process dispatch, and CLI orchestration. The central design rule is that protocol-specific behavior stays in its agent package. `internal/hookapis/portable` defines the portable model and how to adopt it, each agent's `portable` subpackage adapts that agent to the model, and the agent package's `Register` adds the agent, with that adapter and everything else the CLI needs to know about it.
 
 ## Dependency direction
 
@@ -16,8 +16,7 @@ cmd/wat/internal/<command>cmd   (one package per command)
   -> cmd/wat/internal/shared      (never another command package)
 
 cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcmd, cmd/wat/internal/shared
-  -> internal/hookapis/common
-  -> internal/hookapis/{claude,copilot,cursor}   (dialect names and fail-closed exit codes)
+  -> internal/hookapis/common     (never an agent package: what is agent-specific comes from the common.Registry)
 
 cmd/wat/internal/shared
   -> internal/modules, internal/checksapi
@@ -65,7 +64,7 @@ The only third-party runtime dependency is [Kong](decisions/0001-parse-the-comma
 
 ### `cmd/wat/internal`
 
-It holds one package per command, named `<command>cmd`, and `shared`, and nothing else. A command package declares its command's arguments, help and exit status, and owns everything only that command needs. `shared` owns what two or more commands need: exit statuses, agent dialects, the hook config files and the command line written into them, and loading the project from `.wat.json`.
+It holds one package per command, named `<command>cmd`, and `shared`, and nothing else. A command package declares its command's arguments, help and exit status, and owns everything only that command needs. `shared` owns what two or more commands need: exit statuses, finding an agent by name, reading hook config files, the command line written into them, and loading the project from `.wat.json`. Which agents exist, where each keeps its hooks and in what format come from the `common.Registry` that `cmd/wat` fills, so no command names an agent.
 
 ### `e2e`
 
@@ -79,17 +78,18 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 
 `internal/hookapis/claude`, `internal/hookapis/copilot`, and `internal/hookapis/cursor` own the native wire contracts of the events wat handles:
 
-- event-name and dialect constants;
+- event names and the agent name;
 - typed event payloads, with the fields wat reads, and embedded native envelopes;
 - typed result builders and outputs;
 - output merge, stop, encode, and exit behavior;
-- decode errors that name the agent.
+- decode errors that name the agent;
+- the hook config file: its path and format, and the settings in it that turn hooks off.
 
 Wire fields and native concepts shared by several events stay in the owning agent. Each agent's protocol can evolve independently.
 
 ### `internal/hookapis/portable`
 
-Portable owns the normalized hook model and how compiled-in modules adopt it. Each agent's adapter owns the mapping between portable events and its native protocol, and the agent package's `Register` adds the adapter's manifest to the `common.Registry` that the composition root creates. The `modules.Registry` resolves a module's portable hooks to native targets with that registry when the module registers, before validation, installation, or dispatch.
+Portable owns the normalized hook model and how compiled-in modules adopt it. Each agent's adapter owns the mapping between portable events and its native protocol, and the agent package's `Register` adds a `common.Agent` holding the adapter's manifest to the `common.Registry` that the composition root creates. The `modules.Registry` resolves a module's portable hooks to native targets with that registry when the module registers, before validation, installation, or dispatch.
 
 Canonical tool names and typed portable inputs live in `internal/hookapis/portable/tools`. Native names are always preserved on `ToolCall.Native`; normalization must not discard protocol information.
 
@@ -105,12 +105,13 @@ Each module merges its settings during registration and adds its individual chec
 
 ### `internal/hookapis/common`
 
-`common` is the protocol machinery the native agent packages share, and the hook contracts (`Hook`, `Env`, `Group`, `Manifest`, and the `Registry` of the agents' manifests) that modules, agents and portable all use. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
+`common` is the protocol machinery the native agent packages share, and the contracts (`Hook`, `Env`, `Group`, `Manifest`, `HookConfig`, and the `Registry` of agents) that modules, agents, portable and the CLI use. The config format that Copilot and Cursor share is there too. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
 
 ## Architectural invariants
 
 - Inside `internal/hookapis`, every package may import `common`, only `claude`, `copilot` and `cursor` may import `portable`, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
 - `cmd/wat/internal` holds only the command packages and `shared`. A command package imports no other command package, and `shared` imports none. `depguard` in `.golangci.yml` enforces this: `cmd/wat/internal` can import only `shared` from `cmd/wat`, and the command package only `shared` and the command packages.
+- Outside an agent package's own tree, only the command package `cmd/wat` imports it, to call its `Register`; this covers tests. Everything else takes what is agent-specific from the `common.Registry`. `depguard` in `.golangci.yml` enforces this.
 - The command package `cmd/wat`, tests included, imports no package below `internal/hookapis/<name>`. `depguard` in `.golangci.yml` enforces this.
 - Nothing under `internal` imports `cmd`; apart from the dependency below, `cmd/wat` imports only `internal` and the standard library.
 - Native wire encoding stays inside the owning agent package.

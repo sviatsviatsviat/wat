@@ -8,18 +8,21 @@ import (
 	"path/filepath"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Cmd is the wat doctor command. New builds one.
 type Cmd struct {
 	deps    Deps
+	agents  *common.Registry
 	project shared.Project
 	stdout  io.Writer
 }
 
-// New returns the command that checks project and reports to stdout.
-func New(deps Deps, project shared.Project, stdout io.Writer) Cmd {
-	return Cmd{deps: deps, project: project, stdout: stdout}
+// New returns the command that checks project and the hook configs of agents, and
+// reports to stdout.
+func New(deps Deps, agents *common.Registry, project shared.Project, stdout io.Writer) Cmd {
+	return Cmd{deps: deps, agents: agents, project: project, stdout: stdout}
 }
 
 // Run reports on the project. It returns nil, a shared.Status of 4 when a check
@@ -30,7 +33,7 @@ func (c Cmd) Run() error {
 	if c.project.Root == "" {
 		return c.project.Err
 	}
-	results := runChecks(c.deps, c.project)
+	results := runChecks(c.deps, c.agents, c.project)
 
 	failed := failCount(results)
 	color := colorEnabled(c.deps, c.stdout)
@@ -142,7 +145,7 @@ func failCount(results []result) int {
 	return n
 }
 
-func runChecks(deps Deps, project shared.Project) []result {
+func runChecks(deps Deps, agents *common.Registry, project shared.Project) []result {
 	config := result{
 		group:   "config",
 		status:  pass,
@@ -157,5 +160,5 @@ func runChecks(deps Deps, project shared.Project) []result {
 	case errors.Is(statErr, os.ErrNotExist):
 		config.message = fmt.Sprintf("no %s in %s; the defaults apply", shared.WatFile, project.Root)
 	}
-	return append([]result{config}, install(deps, project)...)
+	return append([]result{config}, install(deps, agents, project)...)
 }

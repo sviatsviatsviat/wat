@@ -49,9 +49,8 @@ func (g Group) Invoke(ctx context.Context, env Env, t Target, ev Event) (Output,
 	return nil, fmt.Errorf("no hook handles %s %s", t.Agent, t.Event)
 }
 
-// Manifest is how one agent adopts portable hooks. Each agent declares its own
-// and adds it to the Registry that wat resolves the portable hooks of modules
-// with.
+// Manifest is how one agent adopts portable hooks. Each agent declares its own,
+// as the Manifest of the Agent it adds to the Registry.
 type Manifest interface {
 	// Adopt returns the native hook of the agent that runs h. It returns false
 	// when h is nil, already native, or unsupported by the agent.

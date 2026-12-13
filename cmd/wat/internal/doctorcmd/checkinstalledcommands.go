@@ -6,12 +6,13 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-func checkInstalledCommands(agent, watAbs string, expected []string, commands []installedCommand) []result {
+func checkInstalledCommands(agents *common.Registry, agent, watAbs string, expected []string, commands []common.InstalledCommand) []result {
 	var results []result
 	for _, entry := range commands {
-		if r, ok := validateWatCommand(entry.command); !ok {
+		if r, ok := validateWatCommand(agents, entry.Command); !ok {
 			results = append(results, result{
 				group:   groupInstall,
 				status:  fail,
@@ -20,24 +21,24 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 			})
 			continue
 		}
-		parsedAgent, event, _ := shared.ParseWatFlags(entry.command)
+		parsedAgent, event, _ := shared.ParseWatFlags(entry.Command)
 		if parsedAgent != agent {
 			results = append(results, result{
 				group:   groupInstall,
 				status:  warn,
-				message: fmt.Sprintf("%s: hooks[%q] has --agent %q", agent, entry.configEvent, parsedAgent),
+				message: fmt.Sprintf("%s: hooks[%q] has --agent %q", agent, entry.Event, parsedAgent),
 				fix:     fmt.Sprintf("run wat install --agent %s", agent),
 			})
 		}
-		if event != entry.configEvent {
+		if event != entry.Event {
 			results = append(results, result{
 				group:   groupInstall,
 				status:  warn,
-				message: fmt.Sprintf("%s: hooks[%q] has --event %q", agent, entry.configEvent, event),
+				message: fmt.Sprintf("%s: hooks[%q] has --event %q", agent, entry.Event, event),
 				fix:     fmt.Sprintf("run wat install --agent %s", agent),
 			})
 		}
-		if shared.IsWatManagedAgentCommand(entry.command, agent, watAbs) &&
+		if shared.IsWatManagedAgentCommand(entry.Command, agent, watAbs) &&
 			!slices.Contains(expected, event) {
 			results = append(results, result{
 				group:   groupInstall,
@@ -50,12 +51,12 @@ func checkInstalledCommands(agent, watAbs string, expected []string, commands []
 	return results
 }
 
-func validateWatCommand(command string) (string, bool) {
+func validateWatCommand(agents *common.Registry, command string) (string, bool) {
 	agent, _, ok := shared.ParseWatFlags(command)
 	if !ok {
 		return "invalid wat hook command in config: " + firstLine(command), false
 	}
-	if err := shared.ValidateDialect(agent); err != nil {
+	if _, err := shared.FindAgent(agents, agent); err != nil {
 		return fmt.Sprintf("invalid --agent %q in config command", agent), false
 	}
 	return "", true

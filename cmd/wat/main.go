@@ -13,11 +13,13 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 func main() {
+	agents := initAgents()
 	found := shared.OpenProject(os.Getwd, initModules)
-	commands := newCLI(found, os.Stdout, os.Stderr)
+	commands := newCLI(agents, found, os.Stdout, os.Stderr)
 	os.Exit(run(os.Args[1:], commands, os.Stdout, os.Stderr))
 }
 
@@ -70,11 +72,12 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func newCLI(found shared.Project, stdout, stderr io.Writer) *cli {
+func newCLI(agents *common.Registry, found shared.Project, stdout, stderr io.Writer) *cli {
 	return &cli{
 		Init:    initcmd.New(initcmd.DefaultDeps(), found, stdout, stderr),
-		Install: installcmd.New(installcmd.DefaultDeps(), found, stderr),
+		Install: installcmd.New(installcmd.DefaultDeps(), agents, found, stderr),
 		Hook: hookcmd.New(hookcmd.Deps{
+			Agents:     agents,
 			Root:       found.Root,
 			Hooks:      found.Hooks,
 			ProjectErr: found.Err,
@@ -89,7 +92,7 @@ func newCLI(found shared.Project, stdout, stderr io.Writer) *cli {
 			Stdout:     stdout,
 			Stderr:     stderr,
 		}),
-		Doctor:  doctorcmd.New(doctorcmd.DefaultDeps(), found, stdout),
+		Doctor:  doctorcmd.New(doctorcmd.DefaultDeps(), agents, found, stdout),
 		Version: versioncmd.New(stdout, stderr),
 	}
 }

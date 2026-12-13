@@ -8,6 +8,8 @@ import (
 
 // Deps holds the injectable dependencies of Run.
 type Deps struct {
+	// Agents are the agents that --agent selects from.
+	Agents *common.Registry
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// Hooks are the enabled hooks in invocation order. Nil holds none.

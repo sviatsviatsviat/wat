@@ -7,16 +7,14 @@ import (
 	"path/filepath"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
-	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
-	sdkcopilot "github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
-	sdkcursor "github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 const (
 	groupInstall = "install"
 )
 
-func install(deps Deps, project shared.Project) []result {
+func install(deps Deps, agents *common.Registry, project shared.Project) []result {
 	// Missing entries are warnings: hooks will not run, but the project is not
 	// broken.
 	if project.Err != nil {
@@ -29,27 +27,31 @@ func install(deps Deps, project shared.Project) []result {
 	}
 	watAbs, results := checkWatOnPath(deps)
 
-	configs := agentConfigs(project.Root)
+	configs := agentConfigs(agents, project.Root)
 	present, statFailures := statConfigs(deps, configs)
 	results = append(results, statFailures...)
 	events := shared.HookEvents(project.Hooks)
 	for _, cfg := range configs {
-		expected := events[cfg.agent]
+		expected := events[cfg.agent.Name]
 		if _, ok := present[cfg.path]; !ok {
 			if len(expected) > 0 {
 				results = append(results, result{
 					group:   groupInstall,
 					status:  warn,
-					message: fmt.Sprintf("%s: hook config file missing", cfg.agent),
-					fix:     fmt.Sprintf("run wat install --agent %s", cfg.agent),
+					message: fmt.Sprintf("%s: hook config file missing", cfg.agent.Name),
+					fix:     fmt.Sprintf("run wat install --agent %s", cfg.agent.Name),
 				})
 			}
 			continue
 		}
-		results = append(results, agentInstall(deps, cfg.agent, cfg.path, watAbs, expected)...)
+		results = append(results, agentInstall(deps, agents, cfg, watAbs, expected)...)
 	}
 
-	results = append(results, disableAllHooks(deps, shared.ConfigPath(sdkclaude.Dialect, project.Root))...)
+	for _, cfg := range configs {
+		if _, ok := present[cfg.path]; ok {
+			results = append(results, configWarnings(deps, cfg)...)
+		}
+	}
 	if len(events) == 0 && failCount(results) == 0 {
 		results = append(results, result{
 			group:   groupInstall,
@@ -100,39 +102,28 @@ func statConfigs(deps Deps, configs []agentConfig) (map[string]os.FileInfo, []re
 	return present, results
 }
 
-func disableAllHooks(deps Deps, path string) []result {
-	if _, err := deps.Stat(path); err != nil {
+func configWarnings(deps Deps, cfg agentConfig) []result {
+	// agentInstall reports a file that cannot be read.
+	var file common.JSONObject
+	if err := shared.ReadHookFile(cfg.path, &file, deps.ReadFile); err != nil {
 		return nil
 	}
-	var settings claudeSettings
-	if err := shared.ReadHookFile(path, &settings, deps.ReadFile); err != nil {
-		return nil
+	var results []result
+	for _, w := range cfg.agent.Config.Warnings(file) {
+		results = append(results, result{group: groupInstall, status: warn, message: w.Message, fix: w.Fix})
 	}
-	if settings.DisableAllHooks {
-		return []result{{
-			group:   groupInstall,
-			status:  warn,
-			message: "claude disableAllHooks is true",
-			fix:     "set disableAllHooks to false in .claude/settings.json",
-		}}
-	}
-	return nil
+	return results
 }
 
 type agentConfig struct {
-	agent string
+	agent common.Agent
 	path  string
 }
 
-func agentConfigs(root string) []agentConfig {
+func agentConfigs(agents *common.Registry, root string) []agentConfig {
 	var configs []agentConfig
-	for _, agent := range []string{sdkclaude.Dialect, sdkcopilot.Dialect, sdkcursor.Dialect} {
-		configs = append(configs, agentConfig{agent: agent, path: shared.ConfigPath(agent, root)})
+	for _, agent := range agents.Agents() {
+		configs = append(configs, agentConfig{agent: agent, path: filepath.Join(root, agent.Config.Path())})
 	}
 	return configs
-}
-
-type claudeSettings struct {
-	Hooks           map[string][]shared.ClaudeMatcherGroup `json:"hooks"`
-	DisableAllHooks bool                                   `json:"disableAllHooks,omitempty"`
 }

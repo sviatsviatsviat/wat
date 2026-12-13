@@ -84,50 +84,36 @@ linters:
     # paths and "$test" is every _test.go file; never add an exclusion.
     depguard:
       rules:
-        portable-imports-only-common:
+        # An agent package is reached by its own tree and by cmd/wat, which calls
+        # its Register. Tests included.
+        claude-only-in-wiring:
           files:
-            - "**/internal/hookapis/portable/**"
+            - "$all"
+            - "!**/cmd/wat/*.go"
+            - "!**/internal/hookapis/claude/**"
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
-              desc: portable defines the model and imports no agent; an agent adapts to it
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
-              desc: portable defines the model and imports no agent; an agent adapts to it
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
-              desc: portable defines the model and imports no agent; an agent adapts to it
-        claude-imports-no-other-agent:
+              desc: only cmd/wat imports an agent, to call its Register; take what it supplies from the common.Registry
+        copilot-only-in-wiring:
           files:
-            - "**/internal/hookapis/claude/**"
+            - "$all"
+            - "!**/cmd/wat/*.go"
+            - "!**/internal/hookapis/copilot/**"
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
-              desc: each agent owns its protocol and imports only common and portable
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
-              desc: each agent owns its protocol and imports only common and portable
-        copilot-imports-no-other-agent:
+              desc: only cmd/wat imports an agent, to call its Register; take what it supplies from the common.Registry
+        cursor-only-in-wiring:
           files:
-            - "**/internal/hookapis/copilot/**"
+            - "$all"
+            - "!**/cmd/wat/*.go"
+            - "!**/internal/hookapis/cursor/**"
           deny:
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
-              desc: each agent owns its protocol and imports only common and portable
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
-              desc: each agent owns its protocol and imports only common and portable
-        cursor-imports-no-other-agent:
-          files:
-            - "**/internal/hookapis/cursor/**"
-          deny:
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
-              desc: each agent owns its protocol and imports only common and portable
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
-              desc: each agent owns its protocol and imports only common and portable
+              desc: only cmd/wat imports an agent, to call its Register; take what it supplies from the common.Registry
         common-imports-no-other-hookapi:
           files:
             - "**/internal/hookapis/common/**"
           deny:
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
-              desc: common is the base of hookapis and imports no other hookapis package
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
-              desc: common is the base of hookapis and imports no other hookapis package
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
-              desc: common is the base of hookapis and imports no other hookapis package
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/portable
               desc: common is the base of hookapis and imports no other hookapis package
         checksapi-imports-no-hookapis:
@@ -136,16 +122,6 @@ linters:
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis
               desc: checks run the same in CI and import no hook or agent package
-        modules-import-no-agent:
-          files:
-            - "**/internal/modules/**"
-          deny:
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
-              desc: modules declare portable hooks, which the modules registry adopts with the agents the composition root registers
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
-              desc: modules declare portable hooks, which the modules registry adopts with the agents the composition root registers
-            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
-              desc: modules declare portable hooks, which the modules registry adopts with the agents the composition root registers
         internal-imports-no-cmd:
           files:
             - "**/internal/**"
@@ -163,6 +139,18 @@ linters:
             - $gostd
             - github.com/sviatsviatsviat/wat/internal
             - github.com/sviatsviatsviat/wat/cmd/wat/internal/shared$
+        # shared takes what is agent-specific from the registry of agents.
+        shared-imports-no-agent:
+          files:
+            - "**/cmd/wat/internal/shared/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/sviatsviatsviat/wat/internal/checksapi$
+            - github.com/sviatsviatsviat/wat/internal/hookapis/common$
+            - github.com/sviatsviatsviat/wat/internal/hooktest$
+            - github.com/sviatsviatsviat/wat/internal/modules$
+            - github.com/sviatsviatsviat/wat/internal/settings$
         command-imports-internal-and-kong:
           files:
             - "**/cmd/wat/*.go"

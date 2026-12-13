@@ -45,3 +45,7 @@ func TestMerge_PreToolUse_reasonsJoin(t *testing.T) {
 func TestTargetDecode_missingToolNameIsAnError(t *testing.T) {
 	hooktest.AssertDecodeError(t, Event{}.Target(), []byte(`{"hook_event_name":"PreToolUse","session_id":"s1"}`))
 }
+
+func TestResultHook_PreToolUse(t *testing.T) {
+	hooktest.AssertResultHook[Event, *Output](t, Event{}.Target(), `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls"}}`, Ask("no"))
+}

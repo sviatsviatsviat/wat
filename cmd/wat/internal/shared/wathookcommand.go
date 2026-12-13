@@ -4,23 +4,13 @@ import (
 	"fmt"
 	"strings"
 	"unicode"
-
-	sdkclaude "github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 )
 
-const claudeRootPrefix = `cd "$CLAUDE_PROJECT_DIR" && `
-
-// WatHookCommand returns the command line that wat install writes for agent's
-// event, running the wat executable at watAbs.
+// WatHookCommand returns the wat hook command line for agent's event, running
+// the executable at watAbs. The agent's HookConfig writes it, and may wrap it.
 func WatHookCommand(watAbs, agent, event string) string {
 	// The path is quoted so that host shells invoke the binary literally.
-	command := fmt.Sprintf("%s %s --agent %s --event %s", quoteShellArg(watAbs), hookCommand, agent, event)
-	if agent == sdkclaude.Dialect {
-		// Claude Code runs a hook in the session's current directory, which
-		// follows cd: https://code.claude.com/docs/en/hooks
-		return claudeRootPrefix + command
-	}
-	return command
+	return fmt.Sprintf("%s %s --agent %s --event %s", quoteShellArg(watAbs), hookCommand, agent, event)
 }
 
 func quoteShellArg(s string) string {
