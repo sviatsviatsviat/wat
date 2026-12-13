@@ -39,9 +39,15 @@ var findCases = []struct {
 	want    []commentchurn.Finding
 }{
 	{
-		name:    "only comments",
+		name:    "only comments are reported at the first changed line",
 		changes: []commentchurn.Change{change(source, base, reworded)},
-		want: []commentchurn.Finding{{Path: source, Line: 1,
+		want: []commentchurn.Finding{{Path: source, Line: 3,
+			Message: "only comments changed; " + wantAdvice}},
+	},
+	{
+		name:    "only a comment at the end removed",
+		changes: []commentchurn.Change{change(source, "package p\n\nfunc F() {}\n\n// end\n", "package p\n\nfunc F() {}\n")},
+		want: []commentchurn.Finding{{Path: source, Line: 3,
 			Message: "only comments changed; " + wantAdvice}},
 	},
 	{
