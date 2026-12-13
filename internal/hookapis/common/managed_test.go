@@ -17,14 +17,14 @@ func TestParseWatFlags(t *testing.T) {
 
 func TestWatHookCommand_quotesPathsWithSpaces(t *testing.T) {
 	watAbs := filepath.Join("C:", "Program Files", "wat", "wat.exe")
-	got := WatHookCommand(watAbs, "claude", "PreToolUse")
+	got := watHookCommand(watAbs, "claude", "PreToolUse")
 	if !strings.HasPrefix(got, `"`) || !strings.Contains(got, `" hook --agent claude --event PreToolUse`) {
 		t.Fatalf("watHookCommand = %q", got)
 	}
 	if !isWatManagedCommand(got, "claude", "PreToolUse", watAbs) {
 		t.Fatalf("quoted command not recognized as managed: %q", got)
 	}
-	plain := WatHookCommand(`/usr/bin/wat`, "cursor", "sessionStart")
+	plain := watHookCommand(`/usr/bin/wat`, "cursor", "sessionStart")
 	if plain != `/usr/bin/wat hook --agent cursor --event sessionStart` {
 		t.Fatalf("plain watHookCommand = %q", plain)
 	}
@@ -54,7 +54,7 @@ func TestWatHookCommand_escapesShellMetacharacters(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := WatHookCommand(tt.watAbs, "claude", "PreToolUse")
+			got := watHookCommand(tt.watAbs, "claude", "PreToolUse")
 			if got != tt.want {
 				t.Fatalf("watHookCommand = %q, want %q", got, tt.want)
 			}
@@ -80,10 +80,10 @@ func TestIsWatManagedCommand_exactEvent(t *testing.T) {
 
 func TestIsWatManagedAgentCommand_ignoresEvent(t *testing.T) {
 	watAbs := "/usr/bin/wat"
-	if !IsWatManagedAgentCommand(watAbs+" hook --agent cursor --event beforeShellExecution", "cursor", watAbs) {
+	if !isWatManagedAgentCommand(watAbs+" hook --agent cursor --event beforeShellExecution", "cursor", watAbs) {
 		t.Fatal("expected cursor command to match regardless of event")
 	}
-	if IsWatManagedAgentCommand(watAbs+" hook --agent claude --event PreToolUse", "cursor", watAbs) {
+	if isWatManagedAgentCommand(watAbs+" hook --agent claude --event PreToolUse", "cursor", watAbs) {
 		t.Fatal("command for another agent must not match")
 	}
 }
@@ -137,9 +137,9 @@ func TestIsWatManagedCommand_recognizesQuotedAndBasename(t *testing.T) {
 			if got != tt.want {
 				t.Fatalf("isWatManagedCommand(%q) = %v, want %v", tt.command, got, tt.want)
 			}
-			gotAgent := IsWatManagedAgentCommand(tt.command, "claude", watAbs)
+			gotAgent := isWatManagedAgentCommand(tt.command, "claude", watAbs)
 			if gotAgent != tt.want {
-				t.Fatalf("IsWatManagedAgentCommand(%q) = %v, want %v", tt.command, gotAgent, tt.want)
+				t.Fatalf("isWatManagedAgentCommand(%q) = %v, want %v", tt.command, gotAgent, tt.want)
 			}
 		})
 	}

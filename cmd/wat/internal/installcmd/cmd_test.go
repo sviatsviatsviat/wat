@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -47,7 +46,7 @@ func hooksFile(project, agent string) string {
 func TestInstallProject_freshInstallAll(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
 
-	installFixture(t, project, watAbs, agentsNamed(agentAlpha, agentBeta, agentGamma))
+	installFixture(t, project, "all", watAbs, installHooks()...)
 
 	for _, agent := range []string{agentAlpha, agentBeta, agentGamma} {
 		file := readFixtureJSON[flatHooksFile](t, hooksFile(project, agent))
@@ -64,9 +63,10 @@ func oldCommand(project, agent, event string) string {
 
 func assertWatCommand(t *testing.T, command, watAbs, agent, event string) {
 	t.Helper()
+	program, found := strings.CutSuffix(command, fmt.Sprintf(" hook --agent %s --event %s", agent, event))
 	// A quoted Windows path is written with each backslash doubled.
-	namesWat := strings.Contains(strings.ReplaceAll(command, `\\`, `\`), watAbs)
-	if !namesWat || !common.IsWatManagedAgentCommand(command, agent, watAbs) || !strings.HasSuffix(command, " --event "+event) {
+	program = strings.ReplaceAll(strings.Trim(program, `"`), `\\`, `\`)
+	if !found || program != watAbs {
 		t.Fatalf("command = %q, want %s hook for --agent %s --event %s", command, watAbs, agent, event)
 	}
 }
@@ -86,7 +86,7 @@ func TestInstallProject_mergePreservesUnrelated(t *testing.T) {
 	writeFixtureJSON(t, betaPath, unrelated)
 
 	watAbs := filepath.Join(project, "bin", watBinary)
-	installFixture(t, project, watAbs, agentsNamed(agentBeta))
+	installFixture(t, project, agentBeta, watAbs, installHooks()...)
 
 	got := readFixtureJSON[flatHooks](t, betaPath)
 	raw := got.Hooks["sessionStart"][0]
@@ -109,7 +109,7 @@ func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
 		},
 	})
 
-	installFixture(t, project, watAbs, agentsNamed(agentBeta))
+	installFixture(t, project, agentBeta, watAbs, installHooks()...)
 
 	got := readFixtureJSON[flatHooks](t, betaPath)
 	if _, ok := got.Hooks["stop"]; ok {
@@ -127,7 +127,7 @@ func TestInstallProject_reinstallReplacesWatEntries(t *testing.T) {
 
 func TestInstallProject_agentFiltering(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
-	installFixture(t, project, watAbs, agentsNamed(agentBeta))
+	installFixture(t, project, " BeTa ", watAbs, installHooks()...)
 
 	if _, err := os.Stat(hooksFile(project, agentBeta)); err != nil {
 		t.Fatalf("beta hooks not written: %v", err)
@@ -142,10 +142,7 @@ func TestInstallProject_agentFiltering(t *testing.T) {
 func TestInstallProject_noHooksDoesNotCreateConfigs(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
 
-	deps := installDeps(project)
-	if err := installWithFixture(config{Agents: testAgents.Agents(), WatPath: watAbs}, deps); err != nil {
-		t.Fatal(err)
-	}
+	installFixture(t, project, "all", watAbs)
 
 	for _, agent := range []string{agentAlpha, agentBeta, agentGamma} {
 		if _, err := os.Stat(hooksFile(project, agent)); !errors.Is(err, os.ErrNotExist) {
@@ -162,7 +159,7 @@ func TestInstallProject_keepsKeysItDoesNotModel(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	installFixture(t, project, watAbs, agentsNamed(agentAlpha))
+	installFixture(t, project, agentAlpha, watAbs, installHooks()...)
 
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -193,13 +190,7 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 		},
 	})
 
-	deps := installDeps(project, installHooks()...)
-	if err := installWithFixture(config{
-		Agents:  agentsNamed(agentBeta),
-		WatPath: watAbs,
-	}, deps); err != nil {
-		t.Fatal(err)
-	}
+	installFixture(t, project, agentBeta, watAbs, installHooks()...)
 
 	var got flatHooks
 	installed, err := os.ReadFile(betaPath)
@@ -249,10 +240,6 @@ func parseHandler(t *testing.T, raw json.RawMessage) handlerJSON {
 
 var testAgents = hooktest.FakeAgents()
 
-func agentsNamed(names ...string) []common.Agent {
-	return slices.DeleteFunc(testAgents.Agents(), func(a common.Agent) bool { return !slices.Contains(names, a.Name) })
-}
-
 type handlerJSON struct {
 	Type    string `json:"type,omitempty"`
 	Command string `json:"command,omitempty"`
@@ -261,13 +248,8 @@ type handlerJSON struct {
 
 func installDeps(dir string, hooks ...common.Hook) Deps {
 	deps := osDeps()
-	deps.Agents, deps.Root, deps.Hooks = testAgents, dir, hooks
+	deps.GetInstallers, deps.Root, deps.Hooks = testAgents.Installers, dir, hooks
 	return deps
-}
-
-func installWithFixture(cfg config, deps Deps) error {
-	cfg.Root, cfg.Hooks = deps.Root, deps.Hooks
-	return install(cfg, deps)
 }
 
 func runInstall(t *testing.T, project, agent, watPath string, errOut io.Writer) int {
@@ -289,11 +271,7 @@ func runInstall(t *testing.T, project, agent, watPath string, errOut io.Writer) 
 
 func TestInstallProject_anAgentWithoutHooksGetsNoConfig(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
-	cfg := config{Agents: agentsNamed(agentAlpha, agentBeta), WatPath: watAbs}
-
-	if err := installWithFixture(cfg, installDeps(project, nativeHook(agentAlpha))); err != nil {
-		t.Fatal(err)
-	}
+	installFixture(t, project, "all", watAbs, nativeHook(agentAlpha))
 
 	if _, err := os.Stat(hooksFile(project, agentAlpha)); err != nil {
 		t.Fatalf("the alpha hook was not installed: %v", err)
@@ -305,14 +283,8 @@ func TestInstallProject_anAgentWithoutHooksGetsNoConfig(t *testing.T) {
 
 func TestInstallProject_removingTheHooksRemovesTheirEntries(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
-	cfg := config{Agents: agentsNamed(agentAlpha), WatPath: watAbs}
-	if err := installWithFixture(cfg, installDeps(project, installHooks()...)); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := installWithFixture(cfg, installDeps(project)); err != nil {
-		t.Fatal(err)
-	}
+	installFixture(t, project, agentAlpha, watAbs, installHooks()...)
+	installFixture(t, project, agentAlpha, watAbs)
 
 	data, err := os.ReadFile(hooksFile(project, agentAlpha))
 	if err != nil {
@@ -364,17 +336,48 @@ func TestRun_exitCodes(t *testing.T) {
 	})
 }
 
+func TestRun_malformedHookConfig(t *testing.T) {
+	project, watAbs := installTestWorkspace(t)
+	path := hooksFile(project, agentAlpha)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const malformed = `{"hooks":`
+	if err := os.WriteFile(path, []byte(malformed), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var stderr bytes.Buffer
+	if code := runInstall(t, project, agentAlpha, watAbs, &stderr); code != shared.ExitRuntimeFailure {
+		t.Fatalf("exit = %d, want %d, stderr = %q", code, shared.ExitRuntimeFailure, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), fmt.Sprintf("parse %s:", path)) {
+		t.Fatalf("stderr = %q, want a parse error for %s", stderr.String(), path)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != malformed {
+		t.Fatalf("config changed to %q", data)
+	}
+}
+
 func installTestWorkspace(t *testing.T) (string, string) {
 	t.Helper()
 	project := t.TempDir()
 	return project, filepath.Join(project, "bin", watBinary)
 }
 
-func installFixture(t *testing.T, project, watPath string, agents []common.Agent) {
+func installFixture(t *testing.T, project, agent, watPath string, hooks ...common.Hook) {
 	t.Helper()
-	cfg := config{Agents: agents, WatPath: watPath}
-	if err := installWithFixture(cfg, installDeps(project, installHooks()...)); err != nil {
-		t.Fatalf("install fixture: %v", err)
+	deps := installDeps(project, hooks...)
+	var stderr bytes.Buffer
+	deps.Stderr = &stderr
+	cmd := New(deps)
+	cmd.Agent, cmd.WatPath = agent, watPath
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("install fixture: %v, stderr = %q", err, stderr.String())
 	}
 }
 

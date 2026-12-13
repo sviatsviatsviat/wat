@@ -18,9 +18,7 @@ func parseWatFlags(command string) (agent, event string, ok bool) {
 	return agent, event, agent != "" && event != ""
 }
 
-// IsWatManagedAgentCommand reports whether command is a wat-managed hook entry
-// for agent, regardless of its native event.
-func IsWatManagedAgentCommand(command, agent, watAbs string) bool {
+func isWatManagedAgentCommand(command, agent, watAbs string) bool {
 	parsedAgent, _, ok := parseWatFlags(command)
 	if !ok || parsedAgent != agent {
 		return false
