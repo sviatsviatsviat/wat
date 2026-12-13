@@ -17,8 +17,8 @@ const (
 	docFile   = "docs/doc.md"
 )
 
-func finding(line, message string) checksapi.Finding {
-	return checksapi.Finding{Check: moduleName + "." + checkName, Where: fmt.Sprintf("%s:%s", docFile, line), Message: message}
+func finding(line, message string) string {
+	return fmt.Sprintf("%s.%s: %s:%s: %s", moduleName, checkName, docFile, line, message)
 }
 
 func linkRepo(t *testing.T, markdown string) *checksapi.Repo {
@@ -42,7 +42,7 @@ func TestCheckLinks(t *testing.T) {
 	tests := []struct {
 		name     string
 		markdown string
-		want     []checksapi.Finding
+		want     []string
 	}{
 		{
 			name: "links that resolve",
@@ -61,7 +61,7 @@ func TestCheckLinks(t *testing.T) {
 		{
 			name:     "broken links at their lines",
 			markdown: "# t\n\n```md\n[x](in-code.md)\n```\n[a](missing.md) and [b](guide.md/x)\n[c](/nope.md#top)\n",
-			want: []checksapi.Finding{
+			want: []string{
 				finding("6", "broken link missing.md"),
 				finding("6", "broken link guide.md/x"),
 				finding("7", "broken link /nope.md#top"),
@@ -70,7 +70,7 @@ func TestCheckLinks(t *testing.T) {
 		{
 			name:     "malformed and escaping links",
 			markdown: "[a](bad%zz.md)\n[b](../../outside.md)\n",
-			want: []checksapi.Finding{
+			want: []string{
 				finding("1", "malformed link bad%zz.md"),
 				finding("2", "link ../../outside.md leaves the repository"),
 			},

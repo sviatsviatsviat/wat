@@ -46,7 +46,7 @@ func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
 func findings(repo *checksapi.Repo) []string {
 	var out []string
 	for _, f := range repo.Findings() {
-		out = append(out, fmt.Sprintf("%s: %s", f.Where, f.Message))
+		out = append(out, strings.TrimPrefix(f, "changelog.format: "))
 	}
 	return out
 }

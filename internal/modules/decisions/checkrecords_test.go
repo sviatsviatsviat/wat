@@ -127,7 +127,7 @@ func problems(t *testing.T, tree fstest.MapFS, opts recordsSettings) []string {
 	}
 	var got []string
 	for _, f := range repo.Findings() {
-		got = append(got, fmt.Sprintf("%s: %s", f.Where, f.Message))
+		got = append(got, strings.TrimPrefix(f, "decisions."+nameRecords+": "))
 	}
 	return got
 }

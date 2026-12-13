@@ -13,7 +13,7 @@ import (
 
 const importCheck = "agentsImport"
 
-func runCheck(t *testing.T, checkName string, run func(context.Context, *checksapi.Repo) error, tree fstest.MapFS) []checksapi.Finding {
+func runCheck(t *testing.T, checkName string, run func(context.Context, *checksapi.Repo) error, tree fstest.MapFS) []string {
 	t.Helper()
 	repo := checksapi.NewRepo("/r", fmt.Sprintf("%s.%s", moduleName, checkName))
 	repo.FS = tree
@@ -24,11 +24,11 @@ func runCheck(t *testing.T, checkName string, run func(context.Context, *checksa
 }
 
 func TestCheckAgentsImport(t *testing.T) {
-	missing := []checksapi.Finding{{Check: moduleName + "." + importCheck, Where: claudeMD, Message: "must import @AGENTS.md"}}
+	missing := []string{moduleName + "." + importCheck + ": " + claudeMD + ": must import @AGENTS.md"}
 	tests := []struct {
 		name string
 		tree fstest.MapFS
-		want []checksapi.Finding
+		want []string
 	}{
 		{name: "the import on its own", tree: fstest.MapFS{claudeMD: {Data: []byte("@AGENTS.md\n")}}},
 		{name: "the import among other lines", tree: fstest.MapFS{claudeMD: {Data: []byte("# Notes\n\n@AGENTS.md\n\nMore.\n")}}},
@@ -40,7 +40,7 @@ func TestCheckAgentsImport(t *testing.T) {
 		{
 			name: "no CLAUDE.md",
 			tree: fstest.MapFS{"AGENTS.md": {Data: []byte("x")}},
-			want: []checksapi.Finding{{Check: moduleName + "." + importCheck, Where: claudeMD, Message: "is missing"}},
+			want: []string{moduleName + "." + importCheck + ": " + claudeMD + ": is missing"},
 		},
 	}
 	for _, tt := range tests {

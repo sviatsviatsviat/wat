@@ -29,17 +29,14 @@ func TestRepo_Fail(t *testing.T) {
 
 	repo.Fail("a.md:1", "first")
 	repo.Fail("", "second")
-	want := []Finding{
-		{Check: "gh/pr-title", Where: "a.md:1", Message: "first"},
-		{Check: "gh/pr-title", Message: "second"},
-	}
+	want := []string{"gh/pr-title: a.md:1: first", "gh/pr-title: second"}
 	got := repo.Findings()
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Findings = %v, want %v", got, want)
 	}
 
-	got[0].Message = "changed"
-	if repo.Findings()[0].Message != "first" {
+	got[0] = "changed"
+	if repo.Findings()[0] != want[0] {
 		t.Fatal("modifying the returned slice changed the repo's findings")
 	}
 }

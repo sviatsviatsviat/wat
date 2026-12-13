@@ -2,6 +2,7 @@ package cipins
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"reflect"
 	"testing"
@@ -14,14 +15,14 @@ const ciFile = ".github/workflows/ci.yml"
 
 func workflow(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(text)} }
 
-func unpinned(where, ref string) checksapi.Finding {
-	return checksapi.Finding{Check: "ciPins.actions", Where: where, Message: ref + " must pin an exact @vN.N.N tag"}
+func unpinned(where, ref string) string {
+	return fmt.Sprintf("ciPins.actions: %s: %s must pin an exact @vN.N.N tag", where, ref)
 }
 
 var actionCases = []struct {
 	name string
 	tree fstest.MapFS
-	want []checksapi.Finding
+	want []string
 }{
 	{name: "no workflows directory", tree: fstest.MapFS{"README.md": workflow("x")}},
 	{name: "an empty workflows directory", tree: fstest.MapFS{".github/workflows": {Mode: fs.ModeDir}}},
@@ -33,7 +34,7 @@ var actionCases = []struct {
 		name: "unpinned references",
 		tree: fstest.MapFS{ciFile: workflow(
 			"steps:\n  - uses: actions/checkout@v4\n  - uses: a/b@main\n  - name: x\n    uses: c/d@abc123\n  - uses: e/f@v1.2.3-rc1\n  - uses: g/h\n  - uses: docker://alpine:3.19\n")},
-		want: []checksapi.Finding{
+		want: []string{
 			unpinned(".github/workflows/ci.yml:2", "actions/checkout@v4"),
 			unpinned(".github/workflows/ci.yml:3", "a/b@main"),
 			unpinned(".github/workflows/ci.yml:5", "c/d@abc123"),
@@ -49,7 +50,7 @@ var actionCases = []struct {
 	{
 		name: "reusable workflows are references too",
 		tree: fstest.MapFS{ciFile: workflow("jobs:\n  a:\n    uses: o/r/.github/workflows/x.yml@v1.0.0\n  b:\n    uses: o/r/.github/workflows/x.yml@main\n")},
-		want: []checksapi.Finding{
+		want: []string{
 			unpinned(".github/workflows/ci.yml:5", "o/r/.github/workflows/x.yml@main"),
 		},
 	},
@@ -62,7 +63,7 @@ var actionCases = []struct {
 			".github/workflows/d.yml/x":    workflow("- uses: d/d@v4\n"),
 			".github/workflows/e.yml.orig": workflow("- uses: e/e@v5\n"),
 		},
-		want: []checksapi.Finding{
+		want: []string{
 			unpinned(".github/workflows/a.yml:1", "a/a@v1"),
 			unpinned(".github/workflows/b.yaml:1", "b/b@v2"),
 		},
@@ -73,7 +74,7 @@ var actionCases = []struct {
 	},
 }
 
-func findingsOf(t *testing.T, tree fstest.MapFS) []checksapi.Finding {
+func findingsOf(t *testing.T, tree fstest.MapFS) []string {
 	t.Helper()
 	repo := checksapi.NewRepo("/r", "ciPins.actions")
 	repo.FS = tree
@@ -98,7 +99,7 @@ func TestCheckActions_order(t *testing.T) {
 		".github/workflows/b.yml": workflow("- uses: b/b@main\n"),
 		".github/workflows/a.yml": workflow("- uses: a/a@main\n\n- uses: a/c@main\n"),
 	})
-	want := []checksapi.Finding{
+	want := []string{
 		unpinned(".github/workflows/a.yml:1", "a/a@main"),
 		unpinned(".github/workflows/a.yml:3", "a/c@main"),
 		unpinned(".github/workflows/b.yml:1", "b/b@main"),
