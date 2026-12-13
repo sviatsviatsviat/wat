@@ -10,7 +10,7 @@ import (
 type ModuleHook struct {
 	// Module is the name of the module that added the hook.
 	Module string
-	// Hook is the hook the module added, or its native one once adapted.
+	// Hook is the module's hook.
 	Hook
 }
 

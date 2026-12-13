@@ -13,8 +13,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
-// HookCase is one native event of a portable hook, for the agent whose
-// adapter CheckHooks resolves it with, and what the hook must do with it.
+// HookCase is one native event of a portable hook and what the hook must do
+// with it.
 type HookCase struct {
 	// Hook names the portable event: "pretool", "stop" or "subagentstop".
 	Hook string

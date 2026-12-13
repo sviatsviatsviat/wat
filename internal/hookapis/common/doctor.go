@@ -15,7 +15,7 @@ import (
 type Doctor struct {
 	// Agent is the agent in --agent flags, Targets and installed commands.
 	Agent string
-	// PortableAdapter tells which native events the enabled hooks target.
+	// PortableAdapter adapts portable hooks to the agent.
 	PortableAdapter PortableAdapter
 	// Config reads the agent's hook config file.
 	Config HookConfig
