@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,248 +13,174 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-func runDoctor(t *testing.T, deps Deps) (int, string) {
+func reportDeps(t *testing.T, root string, statErr, pathErr error) Deps {
 	t.Helper()
-	stdout := &strings.Builder{}
-	deps.Stdout = stdout
-	err := New(deps).Run()
-	if err == nil {
-		return 0, stdout.String()
-	}
-	var code shared.Status
-	if !errors.As(err, &code) {
-		t.Fatalf("Run = %v, want a shared.Status", err)
-	}
-	return int(code), stdout.String()
-}
-
-func TestRun_withoutConfigFilePasses(t *testing.T) {
-	deps := runDeps(t, t.TempDir())
-	code, out := runDoctor(t, deps)
-
-	if code != 0 || !strings.Contains(out, "PASS  config     no .wat.json in") {
-		t.Fatalf("exit = %d, output: %s", code, out)
-	}
-}
-
-func TestRun_failedCheckExitsWithItsCode(t *testing.T) {
-	deps := runDeps(t, t.TempDir())
-	deps.Hooks, deps.LoadErr = nil, errors.New(`.wat.json: no module named "nosuch"`)
-
-	code, out := runDoctor(t, deps)
-
-	if code != exitCheckFailed || !strings.Contains(out, `FAIL  config     .wat.json: no module named "nosuch"`) {
-		t.Fatalf("exit = %d, output: %s", code, out)
-	}
-}
-
-func TestRun_watNotOnPath(t *testing.T) {
-	deps := runDeps(t, t.TempDir())
-	deps.LookPath = func(string) (string, error) { return "", os.ErrNotExist }
-
-	code, out := runDoctor(t, deps)
-
-	if code != 0 || !strings.Contains(out, "wat not found on PATH") {
-		t.Fatalf("exit = %d, output: %s", code, out)
-	}
-}
-
-func TestRun_runsEveryDoctor(t *testing.T) {
-	dir := t.TempDir()
-	writeHookFile(t, dir, "delta", `{}`)
-	deps := runDeps(t, dir)
-	deps.Doctors = []common.Doctor{{
-		Agent:  "delta",
-		Config: common.FlatHookConfig{File: "delta/hooks.json"},
-		Settings: func(common.JSONObject) []common.Diagnosis {
-			return []common.Diagnosis{{Level: common.Warn, Message: "delta hooks are off", Fix: "turn them on"}}
+	return Deps{
+		Root: root,
+		Stat: func(path string) (os.FileInfo, error) {
+			if want := filepath.Join(root, ".wat.json"); path != want {
+				t.Fatalf("Stat(%q), want %q", path, want)
+			}
+			return nil, statErr
 		},
-	}}
-
-	code, out := runDoctor(t, deps)
-
-	if code != 0 || !strings.Contains(out, "WARN  delta      delta hooks are off") {
-		t.Fatalf("exit = %d, output: %s", code, out)
+		LookPath: func(name string) (string, error) {
+			if name != "wat" {
+				t.Fatalf("LookPath(%q), want wat", name)
+			}
+			if pathErr != nil {
+				return "", pathErr
+			}
+			return filepath.Join(root, "bin", "wat"), nil
+		},
+		Getenv:    func(string) string { return "" },
+		LookupEnv: func(string) (string, bool) { return "", false },
 	}
 }
 
-func TestRun_looksUpOnlyWat(t *testing.T) {
-	deps := runDeps(t, t.TempDir())
-	lookPath := deps.LookPath
-	deps.LookPath = func(name string) (string, error) {
-		if name != "wat" {
-			t.Errorf("doctor looked up %q, want only wat", name)
-		}
-		return lookPath(name)
+func runDoctor(deps Deps) (string, error) {
+	var stdout strings.Builder
+	deps.Stdout = &stdout
+	err := New(deps).Run()
+	return stdout.String(), err
+}
+
+func TestRun_configAndPath(t *testing.T) {
+	root := t.TempDir()
+	onPath := fmt.Sprintf("PASS  install    wat on PATH at %s\n", filepath.Join(root, "bin", "wat"))
+	const valid = "PASS  config     .wat.json configuration is valid\n"
+	const noHooks = "PASS  install    no enabled hook; no install entries required\n"
+	tests := []struct {
+		name    string
+		statErr error
+		pathErr error
+		want    string
+	}{
+		{
+			name:    "missing config uses defaults",
+			statErr: os.ErrNotExist,
+			want:    fmt.Sprintf("PASS  config     no .wat.json in %s; the defaults apply\n%s%s", root, onPath, noHooks),
+		},
+		{
+			name: "valid config with no enabled hooks passes",
+			want: fmt.Sprint(valid, onPath, noHooks),
+		},
+		{
+			name:    "wat missing from PATH only warns",
+			pathErr: os.ErrNotExist,
+			want: fmt.Sprint(valid, `WARN  install    wat not found on PATH
+      fix: install wat and ensure it is on PATH (or use wat install --wat-path)
+`, noHooks),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stdout, err := runDoctor(reportDeps(t, root, tt.statErr, tt.pathErr))
+			if err != nil || stdout != tt.want {
+				t.Fatalf("Run = %v, stdout = %q, want success and %q", err, stdout, tt.want)
+			}
+		})
+	}
+}
+
+func TestRun_invalidConfig(t *testing.T) {
+	deps := Deps{
+		Root:      t.TempDir(),
+		LoadErr:   errors.New(`.wat.json: no module named "nosuch"`),
+		Doctors:   []common.Doctor{{Config: common.FlatHookConfig{File: "alpha.json"}}},
+		Getenv:    func(string) string { return "" },
+		LookupEnv: func(string) (string, bool) { return "", false },
 	}
 
-	code, out := runDoctor(t, deps)
+	stdout, err := runDoctor(deps)
 
-	if code != 0 {
-		t.Fatalf("exit = %d\n%s", code, out)
-	}
-	for _, gone := range []string{"toolchain", "script", "cache"} {
-		if strings.Contains(out, gone) {
-			t.Fatalf("output mentions %q: %s", gone, out)
-		}
+	const want = `FAIL  config     .wat.json: no module named "nosuch"
+      fix: fix the problems named above in .wat.json and re-run wat doctor
+FAIL  install    cannot verify install without a valid .wat.json
+      fix: fix .wat.json and re-run wat doctor
+
+wat doctor: 2 check(s) failed
+`
+	if err != shared.Status(4) || stdout != want {
+		t.Fatalf("Run = %v, stdout = %q, want exit 4 and %q", err, stdout, want)
 	}
 }
 
 func TestRun_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("getwd: boom")
-	stdout := &strings.Builder{}
-
-	err := New(Deps{LoadErr: boom, Stdout: stdout}).Run()
-
-	if !errors.Is(err, boom) || stdout.Len() != 0 {
-		t.Fatalf("Run = %v, stdout = %q, want only the getwd error", err, stdout.String())
+	stdout, err := runDoctor(Deps{LoadErr: boom})
+	if !errors.Is(err, boom) || stdout != "" {
+		t.Fatalf("Run = %v, stdout = %q, want only the getwd error", err, stdout)
 	}
 }
 
-var testAgents = hooktest.FakeAgents()
-
-func writeHookFile(t *testing.T, dir, agent, content string) {
-	t.Helper()
-	if err := os.MkdirAll(filepath.Join(dir, agent), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, agent, "hooks.json"), []byte(content), 0o600); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func runDeps(t *testing.T, dir string) Deps {
-	t.Helper()
-	deps := osDeps()
-	deps.Doctors = testAgents.Doctors()
-	deps.Getenv = func(string) string { return "" }
-	deps.LookPath = func(string) (string, error) { return filepath.Join(dir, "bin", "wat"), nil }
-	deps.Root = dir
-	return deps
-}
-
-func TestRun_withoutConfigFile(t *testing.T) {
-	dir := t.TempDir()
-	results := runChecks(runDeps(t, dir))
-
-	if got := failCount(results); got != 0 {
-		t.Fatalf("fail count = %d, want none\n%#v", got, results)
-	}
-	if !hasMessageContaining(results, fmt.Sprintf("no .wat.json in %s; the defaults apply", dir)) {
-		t.Fatalf("results = %#v", results)
-	}
-}
-
-func TestRun_invalidConfig(t *testing.T) {
-	deps := runDeps(t, t.TempDir())
-	deps.Hooks, deps.LoadErr = nil, errors.New(`.wat.json: no module named "nosuch"`)
-	results := runChecks(deps)
-
-	if !hasMessageContaining(results, `no module named "nosuch"`) {
-		t.Fatalf("config error missing: %#v", results)
-	}
-	if !hasMessageContaining(results, "cannot verify install without a valid .wat.json") {
-		t.Fatalf("install check must report it cannot run: %#v", results)
-	}
-	if failCount(results) != 2 {
-		t.Fatalf("fail count = %d, want 2\n%#v", failCount(results), results)
-	}
-}
-
-func TestRun_emptyProject(t *testing.T) {
-	results := runChecks(runDeps(t, hooktest.Project(t, "")))
-
-	if failCount(results) != 0 || statusCount(results, common.Warn) != 0 {
-		t.Fatalf("an empty project must pass cleanly: %#v", results)
-	}
-	if !hasMessageContaining(results, ".wat.json configuration is valid") || !hasMessageContaining(results, "no enabled hook") {
-		t.Fatalf("results = %#v", results)
-	}
-}
-
-func TestRun_aHookNeedsInstall(t *testing.T) {
-	deps := runDeps(t, hooktest.Project(t, ""))
-	deps.Hooks = hooktest.StopModule().Hooks
-	results := runChecks(deps)
-
-	if failCount(results) != 0 {
-		t.Fatalf("missing install entries must only warn: %#v", results)
-	}
-	if !hasMessageContaining(results, ".wat.json configuration is valid") {
-		t.Fatalf("results = %#v", results)
-	}
-	for _, agent := range []string{"alpha", "beta", "gamma"} {
-		if !slices.ContainsFunc(results, func(r common.Diagnosis) bool {
-			return r.Subject == agent && strings.Contains(r.Message, "hook config file missing")
-		}) {
-			t.Fatalf("no warning for %s: %#v", agent, results)
+func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
+	root := t.TempDir()
+	hook := new(common.Group)
+	var adaptations int
+	doctor := func(agent string, diagnosis common.Diagnosis) common.Doctor {
+		return common.Doctor{
+			Agent:  agent,
+			Config: common.FlatHookConfig{File: fmt.Sprintf("%s.json", agent)},
+			PortableAdapter: func(got common.Hook) (common.Hook, bool) {
+				adaptations++
+				if got != hook {
+					t.Fatalf("%s received hook %v, want %v", agent, got, hook)
+				}
+				return nil, false
+			},
+			Settings: func(common.JSONObject) []common.Diagnosis { return []common.Diagnosis{diagnosis} },
 		}
 	}
+	deps := reportDeps(t, root, nil, nil)
+	deps.Hooks = []common.Hook{hook}
+	deps.Doctors = []common.Doctor{
+		doctor("beta", common.Diagnosis{Level: common.Fail, Message: "broken entry", Fix: "repair the entry"}),
+		doctor("alpha", common.Diagnosis{Level: common.Warn, Message: "hooks are off"}),
+	}
+	var reads []string
+	deps.ReadFile = func(path string) ([]byte, error) {
+		reads = append(reads, path)
+		return []byte("{}"), nil
+	}
+
+	stdout, err := runDoctor(deps)
+
+	if adaptations != len(deps.Doctors) {
+		t.Errorf("adapted hooks %d times, want once per doctor", adaptations)
+	}
+	if want := []string{filepath.Join(root, "beta.json"), filepath.Join(root, "alpha.json")}; !slices.Equal(reads, want) {
+		t.Errorf("ReadFile calls = %q, want %q", reads, want)
+	}
+	want := fmt.Sprintf(`PASS  config     .wat.json configuration is valid
+PASS  install    wat on PATH at %s
+FAIL  beta       broken entry
+      fix: repair the entry
+WARN  alpha      hooks are off
+
+wat doctor: 1 check(s) failed
+`, filepath.Join(root, "bin", "wat"))
+	if err != shared.Status(4) || stdout != want {
+		t.Fatalf("Run = %v, stdout = %q, want exit 4 and %q", err, stdout, want)
+	}
 }
 
-func TestRun_anEntryWithoutAHookIsStale(t *testing.T) {
-	dir := hooktest.Project(t, "")
-	command := filepath.ToSlash(filepath.Join(dir, "bin", "wat")) + " hook --agent alpha --event SessionEnd"
-	writeHookFile(t, dir, "alpha", fmt.Sprintf(`{"hooks":{"SessionEnd":[{"command":%q}]}}`, command))
-
-	results := runChecks(runDeps(t, dir))
-	if !hasMessageContaining(results, `unregistered --event "SessionEnd" is still installed`) {
-		t.Fatalf("stale entry not reported: %#v", results)
-	}
-	if failCount(results) != 1 {
-		t.Fatalf("fail count = %d, want 1\n%#v", failCount(results), results)
-	}
-}
-
-func osDeps() Deps {
-	return Deps{
-		Getenv:    os.Getenv,
-		LookupEnv: os.LookupEnv,
-		Stat:      os.Stat,
-		ReadFile:  os.ReadFile,
-		LookPath:  exec.LookPath,
-	}
-}
-
-func statusCount(results []common.Diagnosis, want common.Level) int {
-	n := 0
-	for _, r := range results {
-		if r.Level == want {
-			n++
-		}
-	}
-	return n
-}
-
-func hasMessageContaining(results []common.Diagnosis, sub string) bool {
-	for _, r := range results {
-		if strings.Contains(r.Message, sub) {
-			return true
-		}
-	}
-	return false
-}
-
-const (
-	cacheGroup = "cache"
-)
+const sampleSubject = "demo"
 
 func TestPrintResult_knownStatuses(t *testing.T) {
 	var buf bytes.Buffer
-	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Pass, Message: "ok"}, false)
+	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Pass, Message: "ok"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "PASS") {
 		t.Fatalf("pass prefix = %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Fail, Message: "bad", Fix: "fix it"}, false)
+	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Fail, Message: "bad", Fix: "fix it"}, false)
 	if got := buf.String(); !strings.Contains(got, "FAIL") || !strings.Contains(got, "fix: fix it") {
 		t.Fatalf("fail output = %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Warn, Message: "maybe"}, false)
+	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Warn, Message: "maybe"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "WARN") {
 		t.Fatalf("warn prefix = %q", got)
 	}
@@ -263,7 +188,7 @@ func TestPrintResult_knownStatuses(t *testing.T) {
 
 func TestPrintResult_unknownStatus(t *testing.T) {
 	var buf bytes.Buffer
-	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Level(99), Message: "odd"}, false)
+	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Level(99), Message: "odd"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "????") {
 		t.Fatalf("unknown prefix = %q", got)
 	}
@@ -271,7 +196,7 @@ func TestPrintResult_unknownStatus(t *testing.T) {
 
 func TestPrintResult_color(t *testing.T) {
 	var buf bytes.Buffer
-	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Pass, Message: "ok"}, true)
+	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Pass, Message: "ok"}, true)
 	got := buf.String()
 	if !strings.Contains(got, ansiGreen) || !strings.Contains(got, ansiReset) {
 		t.Fatalf("expected green PASS, got %q", got)
