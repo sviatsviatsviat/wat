@@ -1,6 +1,7 @@
 package commentchurn
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"go/doc/comment"
@@ -46,7 +47,8 @@ func Find(changes []Change) ([]Finding, error) {
 		case path.Base(change.Path) == "doc.go":
 			overviews = append(overviews, change.Path)
 		default:
-			findings = append(findings, Finding{Path: change.Path, Line: 1, Message: "only comments changed; " + advice})
+			findings = append(findings, Finding{Path: change.Path, Line: firstChange(change.Old, change.New),
+				Message: "only comments changed; " + advice})
 		}
 	}
 	for key, now := range after {
@@ -64,6 +66,17 @@ func Find(changes []Change) ([]Finding, error) {
 		})
 	}
 	return findings, nil
+}
+
+func firstChange(old, updated []byte) int {
+	// GitHub shows a warning beside the diff only on a line that is in it.
+	was, now := slices.Collect(bytes.Lines(old)), slices.Collect(bytes.Lines(updated))
+	for i, line := range now {
+		if i >= len(was) || !bytes.Equal(was[i], line) {
+			return i + 1
+		}
+	}
+	return len(now)
 }
 
 func add(into, from map[string]declaration) {
