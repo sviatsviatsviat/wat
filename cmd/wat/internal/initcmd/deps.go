@@ -7,7 +7,9 @@ import (
 
 // Deps holds the injectable dependencies of Cmd.
 type Deps struct {
-	// EncodeConfig returns .wat.json with every module's effective settings.
+	// ConfigPath is the path of the project configuration relative to the working directory.
+	ConfigPath string
+	// EncodeConfig returns every module's effective settings as JSON.
 	EncodeConfig func() ([]byte, error)
 	// Stdout receives what was written.
 	Stdout io.Writer
