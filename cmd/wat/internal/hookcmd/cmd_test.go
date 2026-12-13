@@ -156,27 +156,3 @@ func TestRun_passesThroughHookExitCodes(t *testing.T) {
 		}
 	})
 }
-
-func TestCmd_FailureExit(t *testing.T) {
-	tests := []struct {
-		name       string
-		agent      string
-		failClosed bool
-		want       int
-	}{
-		{name: "fail-open", agent: agentAlpha, want: exitError},
-		{name: "deny code", agent: agentAlpha, failClosed: true, want: 2},
-		{name: "deny code of 1", agent: agentGamma, failClosed: true, want: 1},
-		{name: "unknown agent", agent: "nosuch", failClosed: true, want: exitError},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cmd := New(Deps{Agents: hooktest.FakeAgents()})
-			cmd.Agent, cmd.FailClosed = tt.agent, tt.failClosed
-
-			if got := cmd.FailureExit(); got != tt.want {
-				t.Fatalf("FailureExit = %d, want %d", got, tt.want)
-			}
-		})
-	}
-}

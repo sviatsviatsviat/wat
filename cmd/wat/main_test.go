@@ -205,17 +205,15 @@ func TestRunHook_invalidUsage(t *testing.T) {
 	}
 }
 
-func TestRunHook_projectErrorsFailClosed(t *testing.T) {
+func TestRunHook_projectErrorsIgnoreFailClosed(t *testing.T) {
 	tests := []struct {
-		name     string
-		args     []string
-		wantCode int
+		name string
+		args []string
 	}{
-		{name: "open", args: []string{flagAgent, agentClaude, flagEvent, stopEvent}, wantCode: shared.ExitUsage},
-		{name: "closed", args: []string{flagAgent, agentClaude, flagEvent, stopEvent, flagFailClosed}, wantCode: 2},
-		{name: "closed cursor", args: []string{flagAgent, agentCursor, flagEvent, "stop", flagFailClosed}, wantCode: 2},
-		// Copilot blocks on exit 1 and takes exit 2 for a warning.
-		{name: "closed copilot", args: []string{flagAgent, "copilot", flagEvent, stopEvent, flagFailClosed}, wantCode: shared.ExitUsage},
+		{name: "open", args: []string{flagAgent, agentClaude, flagEvent, stopEvent}},
+		{name: "closed", args: []string{flagAgent, agentClaude, flagEvent, stopEvent, flagFailClosed}},
+		{name: "closed cursor", args: []string{flagAgent, agentCursor, flagEvent, "stop", flagFailClosed}},
+		{name: "closed copilot", args: []string{flagAgent, "copilot", flagEvent, stopEvent, flagFailClosed}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -223,8 +221,8 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 			code := run(append([]string{cmdHook}, tt.args...), testHookCLI(root, outBuf, errBuf), outBuf, errBuf)
 
-			if code != tt.wantCode {
-				t.Fatalf("exit = %d, want %d", code, tt.wantCode)
+			if code != shared.ExitRuntimeFailure {
+				t.Fatalf("exit = %d, want %d", code, shared.ExitRuntimeFailure)
 			}
 			if outBuf.Len() != 0 || !strings.Contains(errBuf.String(), "wat hook:") {
 				t.Fatalf("stdout = %q, stderr = %q", outBuf.String(), errBuf.String())
