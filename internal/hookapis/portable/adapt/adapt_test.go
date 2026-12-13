@@ -9,10 +9,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
 )
 
-type portable struct{}
-
-type result struct{}
-
 func toEvent(n native) *portable {
 	if n.skip {
 		return nil
@@ -24,16 +20,16 @@ func toOutput(*result) (*output, error) { return &output{}, nil }
 
 func TestEmit(t *testing.T) {
 	boom := errors.New("boom")
-	run := func(res *result, err error, called *bool) adapt.Run[portable, result] {
-		return func(context.Context, common.Env, portable) (*result, error) {
+	hook := func(res common.Output, err error, called *bool) common.Hook {
+		return common.NewHook(func(context.Context, common.Env, portable) (common.Output, error) {
 			*called = true
 			return res, err
-		}
+		})
 	}
 	tests := []struct {
 		name       string
 		ev         native
-		res        *result
+		res        common.Output
 		err        error
 		nilRun     bool
 		wantOut    bool
@@ -42,18 +38,19 @@ func TestEmit(t *testing.T) {
 	}{
 		{name: "a result is mapped", res: &result{}, wantOut: true, wantCalled: true},
 		{name: "a nil result is no opinion", wantCalled: true},
-		{name: "an event the portable one does not cover skips Run", ev: native{skip: true}},
-		{name: "a Run error is returned", err: boom, wantErr: true, wantCalled: true},
-		{name: "a nil Run is an error", nilRun: true, wantErr: true},
+		{name: "an event the portable one does not cover skips the hook", ev: native{skip: true}},
+		{name: "a hook error is returned", err: boom, wantErr: true, wantCalled: true},
+		{name: "a nil run is an error", nilRun: true, wantErr: true},
+		{name: "a result of another type is an error", res: &output{}, wantErr: true, wantCalled: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var called bool
-			var r adapt.Run[portable, result]
-			if !tt.nilRun {
-				r = run(tt.res, tt.err, &called)
+			h := hook(tt.res, tt.err, &called)
+			if tt.nilRun {
+				h = common.NewHook[portable, common.Output](nil)
 			}
-			out, err := adapt.Emit(toEvent, toOutput, r)(context.Background(), nil, tt.ev)
+			out, err := adapt.Emit[native, portable, result](toEvent, toOutput, h)(context.Background(), nil, tt.ev)
 			if (err != nil) != tt.wantErr || (out != nil) != tt.wantOut || called != tt.wantCalled {
 				t.Fatalf("out = %v, err = %v, called = %v", out, err, called)
 			}

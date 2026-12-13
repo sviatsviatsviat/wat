@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/beforemcpexecution"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/beforereadfile"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/beforeshellexecution"
@@ -115,8 +116,8 @@ func TestPreToolVerdicts(t *testing.T) {
 
 func TestPreTool(t *testing.T) {
 	var got []string
-	for _, target := range preTool(nil).Targets() {
-		got = append(got, fmt.Sprintf("%s/%s", target.Agent, target.Event))
+	for _, h := range preTool(common.Hook{}) {
+		got = append(got, fmt.Sprintf("%s/%s", h.Target.Agent, h.Target.Event))
 	}
 	want := []string{"cursor/preToolUse", "cursor/beforeShellExecution", "cursor/beforeMCPExecution", "cursor/beforeReadFile"}
 	if !slices.Equal(got, want) {

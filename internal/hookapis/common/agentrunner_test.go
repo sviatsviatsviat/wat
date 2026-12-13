@@ -9,25 +9,25 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-func adaptedRunner(native Hook) Runner {
+func testRunner() Runner {
 	var r Registry
-	r.Register("a", stubAdapter(native), hooks.HookConfig{}, 2, nil)
+	r.Register("a", nil, hooks.HookConfig{}, 2, nil)
 	runner, _ := r.Runner("a")
 	return runner
 }
 
 func TestAgentRunner_Run_responsesThatCannotBeMerged(t *testing.T) {
 	responses := []pingOutput{mapOutput{}, &textOutput{}}
-	ping := ResultHook[pingEvent, pingOutput]{Run: func(context.Context, Env, pingEvent) (pingOutput, error) {
+	ping := NewHook(func(context.Context, Env, pingEvent) (pingOutput, error) {
 		next := responses[0]
 		responses = responses[1:]
 		return next, nil
-	}}
-	runner := adaptedRunner(ping)
+	})
+	runner := testRunner()
 	var stdout, stderr bytes.Buffer
 
 	code := runner(context.Background(), HookCall{
-		Hooks: []Hook{stubHook{}, stubHook{}}, Event: pingEventName,
+		Hooks: []Hook{ping, ping}, Event: pingEventName,
 		Stdin: strings.NewReader("{}"), Stdout: &stdout, Stderr: &stderr,
 	})
 
@@ -36,12 +36,12 @@ func TestAgentRunner_Run_responsesThatCannotBeMerged(t *testing.T) {
 	}
 }
 
-func TestAgentRunner_Run_skipsAHookItsAgentDoesNotAdapt(t *testing.T) {
-	runner := adaptedRunner(nil)
+func TestAgentRunner_Run_skipsAHookOfAnotherEvent(t *testing.T) {
+	runner := testRunner()
 	var stdout, stderr bytes.Buffer
 
 	code := runner(context.Background(), HookCall{
-		Hooks: []Hook{stubHook{}}, Event: pingEventName,
+		Hooks: []Hook{{Target: Target{Event: otherEventName}}}, Event: pingEventName,
 		Stdin: strings.NewReader("{}"), Stdout: &stdout, Stderr: &stderr,
 	})
 

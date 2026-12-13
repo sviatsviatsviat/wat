@@ -18,7 +18,7 @@ type Deps struct {
 	// ConfigPath is the path of the project configuration relative to Root.
 	ConfigPath string
 	// Hooks are what the installed hook entries must match. Nil holds none.
-	Hooks []common.Hook
+	Hooks common.AgentHooks
 	// LoadErr is why the project or its configuration could not be loaded. Run
 	// reports it.
 	LoadErr error

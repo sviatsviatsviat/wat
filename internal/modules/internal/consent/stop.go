@@ -40,5 +40,5 @@ func continuing(e stop.Event) bool {
 // GuardHooks returns a guard's hooks: pre on PreTool, and run on Stop and
 // SubagentStop, so that it reports before the agent or a subagent finishes.
 func GuardHooks(pre pretool.Run, run stop.Run) []common.Hook {
-	return []common.Hook{pretool.Hook{Run: pre}, stop.Hook{Run: run}, subagentstop.Hook{Run: run}}
+	return []common.Hook{pretool.NewHook(pre), stop.NewHook(run), subagentstop.NewHook(run)}
 }

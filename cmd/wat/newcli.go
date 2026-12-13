@@ -21,12 +21,12 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
-func newCLI(agents *common.Registry, getwd func() (string, error), build func(*settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
+func newCLI(agents *common.Registry, getwd func() (string, error), build func(*settings.Config, map[string]common.Adapter) *modules.Registry, stdout, stderr io.Writer) *cli {
 	const configPath = ".wat.json"
-	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build)
+	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build, agents.Adapters())
 	var (
 		checks []checks.Check
-		hooks  []common.Hook
+		hooks  common.AgentHooks
 	)
 	if loadErr == nil {
 		checks, hooks = registry.Checks(), registry.Hooks()
@@ -84,7 +84,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 	return commands
 }
 
-func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(*settings.Config) *modules.Registry) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
+func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(*settings.Config, map[string]common.Adapter) *modules.Registry, adapters map[string]common.Adapter) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
 	root, err = getwd()
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("getwd: %w", err)
@@ -93,7 +93,7 @@ func load(configPath string, getwd func() (string, error), readFile func(string)
 	if err != nil {
 		return root, nil, nil, err
 	}
-	registry = build(cfg)
+	registry = build(cfg, adapters)
 	if err := cfg.Validate(configPath); err != nil {
 		return root, nil, nil, err
 	}

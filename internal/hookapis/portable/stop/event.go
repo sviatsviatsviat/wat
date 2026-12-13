@@ -20,12 +20,9 @@ func FromTurn(env model.Envelope, turn model.TurnEnd) *Event {
 	return &Event{Envelope: env, Turn: &turn}
 }
 
-// Result is what a Stop or SubagentStop hook tells the agent. A nil *Result
-// means no opinion and writes nothing. Build one with FollowUp.
-type Result struct {
-	// FollowUp is the instruction that blocks completion and makes the agent
-	// continue. Empty asks for nothing.
-	FollowUp string
+// Target returns the portable target of the event, which no agent sends.
+func (Event) Target() common.Target {
+	return common.Target{Agent: model.Dialect, Event: "Stop"}
 }
 
 // NativeFollowUp converts a non-nil portable result using the agent's native
@@ -35,17 +32,6 @@ func NativeFollowUp[O common.Output](build func(string) O) func(*Result) (O, err
 }
 
 // NativeHook binds the event mapping and the agent's native follow-up builder.
-func NativeHook[N common.Event, O common.Output](toEvent func(N) *Event, build func(string) O) func(Run) common.Hook {
+func NativeHook[N, E common.Event, O common.Output](toEvent func(N) *E, build func(string) O) func(common.Hook) []common.Hook {
 	return adapt.Emitting(toEvent, NativeFollowUp(build))
-}
-
-// Run handles one Event of the portable stop event. A nil Result means the
-// hook has no opinion and a non-nil error means it failed.
-type Run = adapt.Run[Event, Result]
-
-// Hook is the portable Stop hook.
-type Hook struct {
-	adapt.Unresolved
-	// Run handles the normalized event. A nil Run fails when a resolved hook is invoked.
-	Run Run
 }

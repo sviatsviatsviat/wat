@@ -25,9 +25,9 @@ const onStop = "stop"
 const stopPayload = `{"hook_event_name":"stop","conversation_id":"c1","status":"completed","loop_count":0}`
 
 func preTool(result *pretool.Result, err error) common.Hook {
-	return pretool.Hook{Run: func(context.Context, common.Env, pretool.Event) (*pretool.Result, error) {
+	return pretool.NewHook(func(context.Context, common.Env, pretool.Event) (*pretool.Result, error) {
 		return result, err
-	}}
+	})
 }
 
 func ask(message string) common.Hook { return preTool(pretool.Ask(message), nil) }
@@ -35,9 +35,9 @@ func ask(message string) common.Hook { return preTool(pretool.Ask(message), nil)
 var broken = preTool(nil, errors.New("boom"))
 
 func followUp(text func(common.Env) string) common.Hook {
-	return stop.Hook{Run: func(_ context.Context, env common.Env, _ stop.Event) (*stop.Result, error) {
+	return stop.NewHook(func(_ context.Context, env common.Env, _ stop.Event) (*stop.Result, error) {
 		return stop.FollowUp(text(env)), nil
-	}}
+	})
 }
 
 func say(text string) common.Hook {
@@ -60,12 +60,17 @@ func checkRunner(t *testing.T, tests []runnerCase) {
 	if !ok {
 		t.Fatal("Register added no cursor runner")
 	}
+	adapt := r.Adapters()["cursor"]
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			var native []common.Hook
+			for _, h := range tt.hooks {
+				native = append(native, adapt(h)...)
+			}
 			var stdout, stderr bytes.Buffer
 			stdin := strings.NewReader(tt.payload)
 			code := runner(context.Background(), common.HookCall{
-				Root: "/repo", Hooks: tt.hooks, Event: tt.event, FailClosed: tt.failClosed,
+				Root: "/repo", Hooks: native, Event: tt.event, FailClosed: tt.failClosed,
 				Stdin: stdin, Stdout: &stdout, Stderr: &stderr,
 			})
 			if code != tt.code || stdout.String() != tt.stdout || !strings.HasPrefix(stderr.String(), tt.stderr) || (tt.stderr == "") != (stderr.Len() == 0) {

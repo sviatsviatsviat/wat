@@ -7,6 +7,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
+	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
 func mapAgentStop(e agentstop.Event) *portablestop.Event {
@@ -20,7 +21,7 @@ func mapAgentStop(e agentstop.Event) *portablestop.Event {
 	})
 }
 
-func mapAgentStopAsSubagent(e agentstop.Event) *portablestop.Event {
+func mapAgentStopAsSubagent(e agentstop.Event) *portablesubagentstop.Event {
 	if !e.IsSubagent() {
 		return nil
 	}
@@ -28,7 +29,7 @@ func mapAgentStopAsSubagent(e agentstop.Event) *portablestop.Event {
 	if typ == "" {
 		typ = e.DisplayName()
 	}
-	return &portablestop.Event{
+	return &portablesubagentstop.Event{Event: portablestop.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Subagent: &model.Subagent{
 			Type:   typ,
@@ -38,11 +39,11 @@ func mapAgentStopAsSubagent(e agentstop.Event) *portablestop.Event {
 			Status:         e.Reason(),
 			StopHookActive: e.StopHookActive,
 		},
-	}
+	}}
 }
 
-func mapSubagentStop(e subagentstop.Event) *portablestop.Event {
-	return &portablestop.Event{
+func mapSubagentStop(e subagentstop.Event) *portablesubagentstop.Event {
+	return &portablesubagentstop.Event{Event: portablestop.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Subagent: &model.Subagent{
 			Type:    e.Name(),
@@ -53,12 +54,12 @@ func mapSubagentStop(e subagentstop.Event) *portablestop.Event {
 			Status:               e.Reason(),
 			LastAssistantMessage: e.LastAssistantMessage,
 		},
-	}
+	}}
 }
 
-func subagentStop(run portablestop.Run) common.Hook {
-	return common.Group{
-		subagentstop.Hook{Run: adapt.Emit(mapSubagentStop, portablestop.NativeFollowUp(subagentstop.FollowUp), run)},
-		agentstop.Hook{Run: adapt.Emit(mapAgentStopAsSubagent, portablestop.NativeFollowUp(agentstop.FollowUp), run)},
+func subagentStop(h common.Hook) []common.Hook {
+	return []common.Hook{
+		common.NewHook(adapt.Emit(mapSubagentStop, portablestop.NativeFollowUp(subagentstop.FollowUp), h)),
+		common.NewHook(adapt.Emit(mapAgentStopAsSubagent, portablestop.NativeFollowUp(agentstop.FollowUp), h)),
 	}
 }

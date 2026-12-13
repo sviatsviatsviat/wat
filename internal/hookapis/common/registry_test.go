@@ -46,6 +46,20 @@ func TestRegistry_Installers(t *testing.T) {
 	}
 }
 
+func TestRegistry_Adapters(t *testing.T) {
+	var r Registry
+	r.Register("Alpha", func(h Hook) []Hook { return []Hook{h} }, hooks.HookConfig{}, 0, nil)
+
+	got := r.Adapters()
+	if len(got) != 1 || len(got["alpha"](Hook{})) != 1 {
+		t.Fatalf("Adapters = %v, want the adapter under alpha", got)
+	}
+	delete(got, "alpha")
+	if len(r.Adapters()) != 1 {
+		t.Fatal("a caller's change to its copy reached the Registry")
+	}
+}
+
 func TestRegistry_Runner_ignoresCase(t *testing.T) {
 	var r Registry
 	r.Register("Alpha", nil, hooks.HookConfig{}, 0, nil)

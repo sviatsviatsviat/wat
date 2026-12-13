@@ -63,11 +63,11 @@ func beforeReadFileOutput(r *portablepretool.Result) (*beforereadfile.Output, er
 	return event.DenyPermissionUserMessage(r.Reason), nil
 }
 
-func preTool(run portablepretool.Run) common.Hook {
-	return common.Group{
-		pretooluse.Hook{Run: adapt.Emit(mapPreToolUse, cursorVerdict, run)},
-		beforeshellexecution.Hook{Run: adapt.Emit(mapBeforeShellExecution, cursorVerdict, run)},
-		beforemcpexecution.Hook{Run: adapt.Emit(mapBeforeMCPExecution, cursorVerdict, run)},
-		beforereadfile.Hook{Run: adapt.Emit(mapBeforeReadFile, beforeReadFileOutput, run)},
+func preTool(h common.Hook) []common.Hook {
+	return []common.Hook{
+		common.NewHook(adapt.Emit(mapPreToolUse, cursorVerdict, h)),
+		common.NewHook(adapt.Emit(mapBeforeShellExecution, cursorVerdict, h)),
+		common.NewHook(adapt.Emit(mapBeforeMCPExecution, cursorVerdict, h)),
+		common.NewHook(adapt.Emit(mapBeforeReadFile, beforeReadFileOutput, h)),
 	}
 }

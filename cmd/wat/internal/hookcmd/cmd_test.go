@@ -10,8 +10,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-type stubHook struct{ common.Hook }
-
 func TestRun(t *testing.T) {
 	const alpha, stop = "alpha", "Stop"
 	const required = "wat hook: --agent and --event are required"
@@ -43,7 +41,7 @@ func TestRun(t *testing.T) {
 					code, reported = result, true
 				},
 				Root:   "/repo",
-				Hooks:  []common.Hook{stubHook{}},
+				Hooks:  common.AgentHooks{alpha: {{Target: common.Target{Event: stop}}}, "beta": {{}}},
 				Stdin:  strings.NewReader(""),
 				Stdout: &stdout,
 				Stderr: &stderr,
@@ -62,7 +60,7 @@ func TestRun(t *testing.T) {
 			var want []common.HookCall
 			if tt.ran {
 				want = []common.HookCall{{
-					Root: deps.Root, Hooks: deps.Hooks, Event: stop, FailClosed: tt.failClosed,
+					Root: deps.Root, Hooks: []common.Hook{{Target: common.Target{Event: stop}}}, Event: stop, FailClosed: tt.failClosed,
 					Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr,
 				}}
 			}

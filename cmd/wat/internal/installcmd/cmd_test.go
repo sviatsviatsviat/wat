@@ -13,12 +13,10 @@ import (
 
 const betaAgent = "beta"
 
-type stubHook struct{ common.Hook }
-
 func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	root := t.TempDir()
 	watPath := filepath.Join(root, "bin", "wat")
-	hooks := []common.Hook{stubHook{}}
+	hooks := common.AgentHooks{betaAgent: {{Target: common.Target{Event: "Stop"}}}}
 	var operations []string
 	var calls int
 	deps := Deps{

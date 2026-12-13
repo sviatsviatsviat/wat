@@ -7,7 +7,6 @@ import (
 )
 
 type agentRunner struct {
-	adapter        PortableAdapter
 	failClosedExit int
 }
 
@@ -40,7 +39,7 @@ func (r agentRunner) dispatch(ctx context.Context, call HookCall) int {
 		_, _ = fmt.Fprintln(call.Stderr, "wat hook: empty stdin")
 		return exitFailure
 	}
-	ev, err := hooks[0].target.Decode(raw)
+	ev, err := hooks[0].Target.Decode(raw)
 	if err != nil {
 		_, _ = fmt.Fprintf(call.Stderr, "wat hook: decode: %v\n", err)
 		return exitFailure
@@ -53,28 +52,21 @@ func (r agentRunner) dispatch(ctx context.Context, call HookCall) int {
 	return r.write(call, acc)
 }
 
-func (r agentRunner) selectHooks(call HookCall) []selectedHook {
-	var out []selectedHook
+func (r agentRunner) selectHooks(call HookCall) []Hook {
+	var out []Hook
 	for _, h := range call.Hooks {
-		native, ok := r.adapter(h)
-		if !ok {
-			continue
-		}
-		for _, t := range native.Targets() {
-			if t.Event == call.Event {
-				out = append(out, selectedHook{hook: native, target: t})
-				break
-			}
+		if h.Target.Event == call.Event {
+			out = append(out, h)
 		}
 	}
 	return out
 }
 
-func (r agentRunner) invokeAll(ctx context.Context, call HookCall, hooks []selectedHook, ev Event) (Output, int) {
+func (r agentRunner) invokeAll(ctx context.Context, call HookCall, hooks []Hook, ev Event) (Output, int) {
 	env := repoEnv{root: call.Root}
 	var acc Output
 	for _, h := range hooks {
-		out, err := h.hook.Invoke(ctx, env, h.target, ev)
+		out, err := h.Run(ctx, env, ev)
 		if err != nil {
 			_, _ = fmt.Fprintf(call.Stderr, "wat hook: %v\n", err)
 			return nil, exitFailure

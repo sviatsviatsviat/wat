@@ -20,45 +20,14 @@ type pingOutput interface {
 	isPing()
 }
 
-var (
-	_ Hook = ResultHook[pingEvent, pingOutput]{}
-	_ Hook = ResultHook[pingEvent, *textOutput]{}
-)
-
-func TestResultHook_Targets(t *testing.T) {
-	got := ResultHook[pingEvent, pingOutput]{}.Targets()
-	if len(got) != 1 || got[0].Agent != testTarget.Agent || got[0].Event != testTarget.Event {
-		t.Fatalf("Targets = %+v", got)
+func TestNewHook_target(t *testing.T) {
+	got := NewHook[pingEvent, pingOutput](nil).Target
+	if got.Agent != testTarget.Agent || got.Event != testTarget.Event {
+		t.Fatalf("Target = %+v", got)
 	}
 }
 
-func TestGroup(t *testing.T) {
-	ping := ResultHook[pingEvent, pingOutput]{Run: func(context.Context, Env, pingEvent) (pingOutput, error) {
-		return mapOutput{m: map[string]string{"k": "v"}}, nil
-	}}
-	other := stubHook{targets: []Target{{Agent: testAgentClaude, Event: otherEventName}}}
-	g := Group{other, ping}
-
-	targets := g.Targets()
-	if len(targets) != 2 || targets[0].Event != otherEventName || targets[1].Event != pingEventName {
-		t.Fatalf("Targets = %+v, want Other then Ping", targets)
-	}
-
-	out, err := g.Invoke(context.Background(), fakeEnv{}, testTarget, pingEvent{N: 1})
-	if err != nil || out == nil {
-		t.Fatalf("Invoke(Ping) = (%v, %v), want the ping output", out, err)
-	}
-
-	_, err = g.Invoke(context.Background(), fakeEnv{}, Target{Agent: "claude", Event: "Unknown"}, pingEvent{})
-	if err == nil {
-		t.Fatal("Invoke of an unhandled target = nil error, want an error")
-	}
-	if len(Group(nil).Targets()) != 0 {
-		t.Fatal("the zero Group has targets")
-	}
-}
-
-func TestResultHook_Invoke_interfaceOutput(t *testing.T) {
+func TestNewHook_interfaceOutput(t *testing.T) {
 	boom := errors.New("boom")
 	want := mapOutput{m: map[string]string{"k": "v"}}
 	tests := []struct {
@@ -72,11 +41,11 @@ func TestResultHook_Invoke_interfaceOutput(t *testing.T) {
 		{name: "success returns the output", run: func(context.Context, Env, pingEvent) (pingOutput, error) { return want, nil }, event: pingEvent{N: 1}, wantOut: want},
 		{name: "nil output is a nil interface", run: func(context.Context, Env, pingEvent) (pingOutput, error) { return nil, nil }, event: pingEvent{N: 1}},
 		{name: "run error drops the output", run: func(context.Context, Env, pingEvent) (pingOutput, error) { return want, boom }, event: pingEvent{N: 1}, wantErr: boom},
-		{name: "nil Run is an error", event: pingEvent{N: 1}, anyErr: true},
+		{name: "nil run is an error", event: pingEvent{N: 1}, anyErr: true},
 		{
 			name: "another event type is an error",
 			run: func(context.Context, Env, pingEvent) (pingOutput, error) {
-				t.Fatal("Run must not be called")
+				t.Fatal("run must not be called")
 				return nil, nil
 			},
 			event:  otherEvent{},
@@ -94,7 +63,7 @@ func TestResultHook_Invoke_interfaceOutput(t *testing.T) {
 					return inner(ctx, env, e)
 				}
 			}
-			out, err := ResultHook[pingEvent, pingOutput]{Run: run}.Invoke(context.Background(), fakeEnv{}, testTarget, tt.event)
+			out, err := NewHook(run).Run(context.Background(), fakeEnv{}, tt.event)
 			checkErr(t, err, tt.wantErr, tt.anyErr)
 			if tt.wantOut == nil {
 				if out != nil {
@@ -107,18 +76,18 @@ func TestResultHook_Invoke_interfaceOutput(t *testing.T) {
 				t.Fatalf("output = %#v, want %#v", out, tt.wantOut)
 			}
 			if got.N != 1 {
-				t.Fatalf("Run got %+v", got)
+				t.Fatalf("run got %+v", got)
 			}
 		})
 	}
 }
 
-func TestResultHook_Invoke_pointerOutput(t *testing.T) {
+func TestNewHook_pointerOutput(t *testing.T) {
 	run := func(out *textOutput, err error) func(context.Context, Env, pingEvent) (*textOutput, error) {
 		return func(context.Context, Env, pingEvent) (*textOutput, error) { return out, err }
 	}
 	invoke := func(out *textOutput, err error) (Output, error) {
-		return ResultHook[pingEvent, *textOutput]{Run: run(out, err)}.Invoke(context.Background(), fakeEnv{}, testTarget, pingEvent{})
+		return NewHook(run(out, err)).Run(context.Background(), fakeEnv{}, pingEvent{})
 	}
 	out, err := invoke(&textOutput{text: "hi"}, nil)
 	if err != nil || out == nil || out.(*textOutput).text != "hi" {
@@ -127,6 +96,16 @@ func TestResultHook_Invoke_pointerOutput(t *testing.T) {
 	out, err = invoke(nil, nil)
 	if err != nil || out != nil {
 		t.Fatalf("a nil pointer must become a nil interface, got %#v, err = %v", out, err)
+	}
+}
+
+func TestAgentHooks_Of(t *testing.T) {
+	hooks := AgentHooks{"alpha": {{Target: Target{Event: pingEventName}}}}
+	if got := hooks.Of("Alpha"); len(got) != 1 || got[0].Target.Event != pingEventName {
+		t.Fatalf("Of(Alpha) = %+v", got)
+	}
+	if got := AgentHooks(nil).Of("alpha"); got != nil {
+		t.Fatalf("Of on nil = %+v, want none", got)
 	}
 }
 

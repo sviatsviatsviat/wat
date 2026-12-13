@@ -6,7 +6,8 @@ import "io"
 type HookCall struct {
 	// Root is the absolute path of the directory wat runs in.
 	Root string
-	// Hooks are the enabled hooks in invocation order. Nil holds none.
+	// Hooks are the native hooks of the runner's agent, in invocation order. Nil
+	// holds none.
 	Hooks []Hook
 	// Event is the native event the agent reported.
 	Event string

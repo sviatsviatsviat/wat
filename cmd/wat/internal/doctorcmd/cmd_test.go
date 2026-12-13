@@ -123,24 +123,15 @@ func TestRun_noWorkingDirectory(t *testing.T) {
 
 func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 	root := t.TempDir()
-	hook := new(common.Group)
-	var adaptations int
 	doctor := func(agent string, diagnosis common.Diagnosis) common.Doctor {
 		return common.Doctor{
-			Agent:  agent,
-			Config: common.FlatHookConfig{File: fmt.Sprintf("%s.json", agent)}.HookConfig(),
-			PortableAdapter: func(got common.Hook) (common.Hook, bool) {
-				adaptations++
-				if got != hook {
-					t.Fatalf("%s received hook %v, want %v", agent, got, hook)
-				}
-				return nil, false
-			},
+			Agent:    agent,
+			Config:   common.FlatHookConfig{File: fmt.Sprintf("%s.json", agent)}.HookConfig(),
 			Settings: func(hooks.JSONObject) []common.Diagnosis { return []common.Diagnosis{diagnosis} },
 		}
 	}
 	deps := reportDeps(t, root, nil, nil)
-	deps.Hooks = []common.Hook{hook}
+	deps.Hooks = common.AgentHooks{"beta": {{Target: common.Target{Agent: "beta", Event: "Stop"}}}}
 	deps.Doctors = []common.Doctor{
 		doctor("beta", common.Diagnosis{Level: common.Fail, Message: "broken entry", Fix: "repair the entry"}),
 		doctor("alpha", common.Diagnosis{Level: common.Warn, Message: "hooks are off"}),
@@ -153,14 +144,13 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 
 	stdout, code, err := runDoctor(deps)
 
-	if adaptations != len(deps.Doctors) {
-		t.Errorf("adapted hooks %d times, want once per doctor", adaptations)
-	}
 	if want := []string{filepath.Join(root, "beta.json"), filepath.Join(root, "alpha.json")}; !slices.Equal(reads, want) {
 		t.Errorf("ReadFile calls = %q, want %q", reads, want)
 	}
 	want := fmt.Sprintf(`PASS  config     project-settings.json configuration is valid
 PASS  install    wat on PATH at %s
+WARN  beta       missing hook entry for Stop
+      fix: run wat install --agent beta
 FAIL  beta       broken entry
       fix: repair the entry
 WARN  alpha      hooks are off

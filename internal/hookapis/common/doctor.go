@@ -17,8 +17,6 @@ import (
 type Doctor struct {
 	// Agent is the agent in --agent flags, Targets and installed commands.
 	Agent string
-	// PortableAdapter adapts portable hooks to the agent.
-	PortableAdapter PortableAdapter
 	// Config reads the agent's hook config file.
 	Config hooks.HookConfig
 	// Settings reports the settings of the file that keep hooks from running. Nil
@@ -29,7 +27,7 @@ type Doctor struct {
 // Diagnose returns the diagnoses for the agent's config file, with the agent as
 // their Subject. A missing file is a diagnosis only when a hook targets the agent.
 func (d Doctor) Diagnose(in Installation) []Diagnosis {
-	diagnoses := d.checkHookFile(in, hookEvents(d.PortableAdapter, in.Hooks))
+	diagnoses := d.checkHookFile(in, hookEvents(in.Hooks))
 	for i := range diagnoses {
 		diagnoses[i].Subject = d.Agent
 	}

@@ -27,8 +27,8 @@ func runChecks(deps Deps) []common.Diagnosis {
 	}
 	watPath, onPath := checkWatOnPath(deps)
 	results := []common.Diagnosis{config, onPath}
-	install := common.Installation{Root: deps.Root, WatPath: watPath, Hooks: deps.Hooks, ReadFile: deps.ReadFile}
 	for _, doctor := range deps.Doctors {
+		install := common.Installation{Root: deps.Root, WatPath: watPath, Hooks: deps.Hooks.Of(doctor.Agent), ReadFile: deps.ReadFile}
 		results = append(results, doctor.Diagnose(install)...)
 	}
 	if len(deps.Hooks) == 0 && failCount(results) == 0 {

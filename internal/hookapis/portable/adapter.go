@@ -2,36 +2,37 @@ package portable
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
-// Adapter contains the native hook constructors of an agent. Each constructor
-// accepts the handler for the corresponding portable event. A nil constructor
-// leaves that event unsupported.
+// Adapter turns portable hooks into one agent's native hooks. Each field builds
+// them for one portable event; a nil field leaves that event unsupported.
 type Adapter struct {
-	PreTool      func(pretool.Run) common.Hook
-	SubagentStop func(subagentstop.Run) common.Hook
-	Stop         func(stop.Run) common.Hook
+	PreTool      func(common.Hook) []common.Hook
+	SubagentStop func(common.Hook) []common.Hook
+	Stop         func(common.Hook) []common.Hook
 }
 
-// Adapt builds the native hook that runs h and returns false for hooks the agent cannot adapt.
-func (m Adapter) Adapt(h common.Hook) (common.Hook, bool) {
-	switch h := h.(type) {
-	case pretool.Hook:
-		return adapt(m.PreTool, h.Run)
-	case subagentstop.Hook:
-		return adapt(m.SubagentStop, h.Run)
-	case stop.Hook:
-		return adapt(m.Stop, h.Run)
+// Adapt returns the native hooks that run h, none when h is not portable or the
+// agent does not support its event.
+func (m Adapter) Adapt(h common.Hook) []common.Hook {
+	if h.Target.Agent != model.Dialect {
+		return nil
 	}
-	return nil, false
-}
-
-func adapt[R any](build func(R) common.Hook, run R) (common.Hook, bool) {
+	var build func(common.Hook) []common.Hook
+	switch h.Target.Event {
+	case pretool.Event{}.Target().Event:
+		build = m.PreTool
+	case subagentstop.Event{}.Target().Event:
+		build = m.SubagentStop
+	case stop.Event{}.Target().Event:
+		build = m.Stop
+	}
 	if build == nil {
-		return nil, false
+		return nil
 	}
-	return build(run), true
+	return build(h)
 }

@@ -1,6 +1,7 @@
 package common
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -8,22 +9,31 @@ import (
 )
 
 // Registry holds Doctors and Installers in the order registered, and Runners
-// by name. The zero Registry holds none.
+// and Adapters by name. The zero Registry holds none.
 type Registry struct {
 	doctors    []Doctor
 	installers []agentInstaller
 	runners    map[string]Runner
+	adapters   map[string]Adapter
 }
 
 // Register adds an agent, name being its --agent value. failClosedExit makes it
 // deny when wat or a hook fails; settings are its Doctor's, nil for none.
-func (r *Registry) Register(name string, adapter PortableAdapter, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis) {
+func (r *Registry) Register(name string, adapter Adapter, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis) {
 	if r.runners == nil {
 		r.runners = map[string]Runner{}
+		r.adapters = map[string]Adapter{}
 	}
-	r.runners[strings.ToLower(name)] = agentRunner{adapter: adapter, failClosedExit: failClosedExit}.run
-	r.doctors = append(r.doctors, Doctor{Agent: name, PortableAdapter: adapter, Config: config, Settings: settings})
-	r.installers = append(r.installers, agentInstaller{agent: name, adapter: adapter, config: config})
+	r.runners[strings.ToLower(name)] = agentRunner{failClosedExit: failClosedExit}.run
+	r.adapters[strings.ToLower(name)] = adapter
+	r.doctors = append(r.doctors, Doctor{Agent: name, Config: config, Settings: settings})
+	r.installers = append(r.installers, agentInstaller{agent: name, config: config})
+}
+
+// Adapters returns the adapter of each agent, under its lower-case name. Each
+// call returns a new map that the caller may modify.
+func (r *Registry) Adapters() map[string]Adapter {
+	return maps.Clone(r.adapters)
 }
 
 // Doctors returns the doctors in the order added.

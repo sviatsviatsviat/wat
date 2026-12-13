@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/modules/agentcontext"
 	"github.com/sviatsviatsviat/wat/internal/modules/changelog"
@@ -13,8 +14,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
 )
 
-func initModules(cfg *settings.Config) *modules.Registry {
-	r := modules.NewRegistry(cfg)
+func initModules(cfg *settings.Config, adapters map[string]common.Adapter) *modules.Registry {
+	r := modules.NewRegistry(cfg, adapters)
 	agentcontext.Register(r)
 	docs.Register(r)
 	files.Register(r)

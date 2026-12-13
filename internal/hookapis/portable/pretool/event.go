@@ -1,7 +1,7 @@
 package pretool
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 )
 
@@ -13,13 +13,7 @@ type Event struct {
 	Tool *model.ToolCall
 }
 
-// Run handles one Event of the portable pretool event. A nil Result means the
-// hook has no opinion and a non-nil error means it failed.
-type Run = adapt.Run[Event, Result]
-
-// Hook is the portable PreTool hook.
-type Hook struct {
-	adapt.Unresolved
-	// Run handles the normalized event. A nil Run fails when a resolved hook is invoked.
-	Run Run
+// Target returns the portable target of the event, which no agent sends.
+func (Event) Target() common.Target {
+	return common.Target{Agent: model.Dialect, Event: "PreTool"}
 }

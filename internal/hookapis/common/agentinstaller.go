@@ -12,13 +12,12 @@ import (
 )
 
 type agentInstaller struct {
-	agent   string
-	adapter PortableAdapter
-	config  hooks.HookConfig
+	agent  string
+	config hooks.HookConfig
 }
 
 func (i agentInstaller) install(in InstallCall) error {
-	events := hookEvents(i.adapter, in.Hooks)
+	events := hookEvents(in.Hooks.Of(i.agent))
 	path := filepath.Join(in.Root, i.config.Path)
 	file, skip, err := readConfig(path, events, in)
 	if err != nil || skip {

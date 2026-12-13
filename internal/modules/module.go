@@ -23,9 +23,16 @@ func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx contex
 	}
 }
 
-// AddHook adds hooks, in order, unless the module is off.
+// AddHook adds, in order, the native hooks that each agent's adapter makes of
+// the portable hooks, unless the module is off. A hook that no adapter supports
+// is dropped.
 func (m Module) AddHook(hooks ...common.Hook) {
-	if m.on {
-		m.registry.hooks = append(m.registry.hooks, hooks...)
+	if !m.on {
+		return
+	}
+	for agent, adapt := range m.registry.adapters {
+		for _, h := range hooks {
+			m.registry.hooks[agent] = append(m.registry.hooks[agent], adapt(h)...)
+		}
 	}
 }
