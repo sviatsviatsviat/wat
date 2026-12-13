@@ -14,7 +14,6 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 const (
@@ -183,8 +182,11 @@ func TestRunVersion_ignoresLoadFailure(t *testing.T) {
 
 func TestRunDoctor_noWorkingDirectory(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	getwd := func() (string, error) { return "", errors.New("boom") }
-	commands := newCLI(&common.Registry{}, getwd, modules.NewRegistry, &stdout, &stderr)
+	loadErr := errors.New("getwd: boom")
+	commands := &cli{
+		loadErr: loadErr,
+		Doctor:  doctorcmd.New(doctorcmd.Deps{LoadErr: loadErr, Stdout: &stdout}),
+	}
 
 	code := run([]string{cmdDoctor}, commands, &stdout, &stderr)
 
