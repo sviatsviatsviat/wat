@@ -10,10 +10,5 @@ import (
 // Register adds Claude Code to r, the Registry that the composition root takes
 // every agent from.
 func Register(r *common.Registry) {
-	agent := common.Agent{
-		Name:            runtime.Dialect,
-		PortableAdapter: portable.Adapter().Adapt,
-		Config:          hookConfig{},
-	}
-	r.Register(agent, event.FailClosedExit, disabledHooks)
+	r.Register(runtime.Dialect, portable.Adapter().Adapt, hookConfig{}, event.FailClosedExit, disabledHooks)
 }

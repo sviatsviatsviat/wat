@@ -15,7 +15,7 @@ func TestAgentRunner_Run_responsesThatCannotBeMerged(t *testing.T) {
 		return next, nil
 	}}
 	var r Registry
-	r.Register(Agent{Name: "a", PortableAdapter: stubAdapter(ping)}, 2, nil)
+	r.Register("a", stubAdapter(ping), nil, 2, nil)
 	runner, _ := r.Runner("a")
 	var stdout, stderr bytes.Buffer
 
@@ -31,7 +31,7 @@ func TestAgentRunner_Run_responsesThatCannotBeMerged(t *testing.T) {
 
 func TestAgentRunner_Run_skipsAHookItsAgentDoesNotAdapt(t *testing.T) {
 	var r Registry
-	r.Register(Agent{Name: "a", PortableAdapter: stubAdapter(nil)}, 2, nil)
+	r.Register("a", stubAdapter(nil), nil, 2, nil)
 	runner, _ := r.Runner("a")
 	var stdout, stderr bytes.Buffer
 
