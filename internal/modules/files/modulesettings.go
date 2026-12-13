@@ -1,6 +1,6 @@
 package files
 
-import "github.com/sviatsviatsviat/wat/internal/settings"
+import "github.com/sviatsviatsviat/wat/internal/core/settings"
 
 type moduleSettings struct {
 	settings.Switch

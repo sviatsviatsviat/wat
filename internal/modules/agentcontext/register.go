@@ -1,8 +1,8 @@
 package agentcontext
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/core/settings"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 type moduleSettings struct {

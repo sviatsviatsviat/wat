@@ -16,9 +16,9 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
+	"github.com/sviatsviatsviat/wat/internal/core/settings"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 func newCLI(agents *common.Registry, getwd func() (string, error), build func(*settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {

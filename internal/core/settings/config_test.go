@@ -1,4 +1,4 @@
-package settings_test
+package settings
 
 import (
 	"errors"
@@ -6,8 +6,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 const (
@@ -27,16 +25,16 @@ func defaultSample() sample {
 	return sample{Enabled: true, Limit: 10, Names: []string{}, Plain: "p"}
 }
 
-func testConfig(t *testing.T, content string) *settings.Config {
+func testConfig(t *testing.T, content string) *Config {
 	t.Helper()
-	file, err := settings.Parse([]byte(content))
+	file, err := Parse([]byte(content))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return file
 }
 
-func registered(t *testing.T, content string) (*settings.Config, sample, sample) {
+func registered(t *testing.T, content string) (*Config, sample, sample) {
 	t.Helper()
 	file := testConfig(t, content)
 	a, b := defaultSample(), defaultSample()
@@ -125,8 +123,8 @@ func TestConfig_BindSettings_skipsValidateOnADecodeError(t *testing.T) {
 }
 
 func TestConfig_Validate(t *testing.T) {
-	negative := settings.Field("limit", errors.New("must not be negative"))
-	empty := settings.Field("plain", errors.New("must not be empty"))
+	negative := Field("limit", errors.New("must not be negative"))
+	empty := Field("plain", errors.New("must not be empty"))
 	tests := []struct {
 		name, config string
 		a, b         []error
