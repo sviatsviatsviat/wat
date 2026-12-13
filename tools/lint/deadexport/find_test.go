@@ -84,14 +84,34 @@ func (embedded) Never() {}
 
 type outer struct{ embedded }
 
+type joined interface{ Unwrap() []error }
+
+type wrapper struct{}
+
+func (wrapper) Error() string { return "" }
+func (wrapper) Unwrap() error { return nil }
+
+type keyed[K comparable] interface{ Keys(map[K]bool) }
+
+type set struct{}
+
+func (set) Keys(map[string]bool) {}
+
+func keys[S keyed[string]](s S) { s.Keys(nil) }
+
 func Run() {
+	keys(set{})
+	var err error = wrapper{}
+	if j, ok := err.(joined); ok {
+		j.Unwrap()
+	}
 	var d Doer = impl{}
 	d.Do()
 	d = outer{}
 	fmt.Println(join(list{}), d)
 }
 `},
-		want: []string{never, never, never, "method Other"},
+		want: []string{never, never, never, "method Other", "method Unwrap"},
 	},
 	{
 		name: "fields written by an encoder or an unkeyed literal",
