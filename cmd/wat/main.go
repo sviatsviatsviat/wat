@@ -33,8 +33,8 @@ Commands read .wat.json in the current directory, which configures the checks an
 Exit codes:
 
 	0  success, or a wat check with no findings
-	1  invalid usage, a hook runtime or protocol error, a wat hook
-	   that cannot load .wat.json, or a wat check with findings
+	1  invalid usage, a hook runtime or protocol error, or a wat check
+	   with findings
 	2  a wat hook --fail-closed failure for Claude Code or Cursor,
 	   or a host denial that uses exit 2
 	3  runtime failure: failed install, missing version
@@ -64,13 +64,10 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 		parser.Errorf("%v", err)
 		return shared.ExitUsage
 	}
-	// A failed load stops every command that its field of cli does not tag noproject.
+	// A failed load stops every command that its field of cli does not tag noproject,
+	// wat hook too: https://code.claude.com/docs/en/hooks.md lets the action proceed on 3.
 	if node := parsed.Selected(); commands.loadErr != nil && !node.Tag.Has("noproject") {
 		_, _ = fmt.Fprintf(stderr, "wat %s: %v\n", node.Name, commands.loadErr)
-		// An agent blocks or not by the exit code, so wat hook has its own.
-		if hook, ok := node.Target.Addr().Interface().(interface{ FailureExit() int }); ok {
-			return hook.FailureExit()
-		}
 		return shared.ExitRuntimeFailure
 	}
 	err = parsed.Run()

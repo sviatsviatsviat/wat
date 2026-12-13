@@ -118,7 +118,7 @@ func TestWatHook_withoutEnabledHooksWritesNoResponse(t *testing.T) {
 	}
 }
 
-func TestWatHook_projectErrorsFailClosed(t *testing.T) {
+func TestWatHook_projectErrorsIgnoreFailClosed(t *testing.T) {
 	binary := buildWat(t)
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, ".wat.json"), []byte(`{"nosuch": {}}`), 0o600); err != nil {
@@ -126,22 +126,20 @@ func TestWatHook_projectErrorsFailClosed(t *testing.T) {
 	}
 
 	for _, tt := range []struct {
-		name     string
-		agent    string
-		extra    []string
-		wantCode int
+		name  string
+		agent string
+		extra []string
 	}{
-		{name: "open", agent: agentClaude, wantCode: 1},
-		{name: "closed claude", agent: agentClaude, extra: []string{flagFailClosed}, wantCode: 2},
-		{name: "closed cursor", agent: "cursor", extra: []string{flagFailClosed}, wantCode: 2},
-		// Copilot treats exit 2 as a warning, so its fail-closed code is 1.
-		{name: "closed copilot", agent: "copilot", extra: []string{flagFailClosed}, wantCode: 1},
+		{name: "open", agent: agentClaude},
+		{name: "closed claude", agent: agentClaude, extra: []string{flagFailClosed}},
+		{name: "closed cursor", agent: "cursor", extra: []string{flagFailClosed}},
+		{name: "closed copilot", agent: "copilot", extra: []string{flagFailClosed}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			args := append([]string{cmdHook, flagAgent, tt.agent, flagEvent, stopEvent}, tt.extra...)
 			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(`{}`), args...)
-			if code != tt.wantCode {
-				t.Fatalf("exit = %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.wantCode, stdout, stderr)
+			if code != 3 {
+				t.Fatalf("exit = %d, want 3\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 			}
 			if stdout != "" || !strings.Contains(stderr, `no module named "nosuch"`) {
 				t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
