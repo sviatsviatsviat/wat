@@ -56,7 +56,7 @@ func (r agentRunner) dispatch(ctx context.Context, call HookCall) int {
 func (r agentRunner) selectHooks(call HookCall) []selectedHook {
 	var out []selectedHook
 	for _, h := range call.Hooks {
-		native, ok := adapt(r.adapter, h)
+		native, ok := r.adapter(h)
 		if !ok {
 			continue
 		}
@@ -76,7 +76,6 @@ func (r agentRunner) invokeAll(ctx context.Context, call HookCall, hooks []selec
 	for _, h := range hooks {
 		out, err := h.hook.Invoke(ctx, env, h.target, ev)
 		if err != nil {
-			// The hook's error names its module and event (ModuleHook).
 			_, _ = fmt.Fprintf(call.Stderr, "wat hook: %v\n", err)
 			return nil, exitFailure
 		}

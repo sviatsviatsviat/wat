@@ -31,10 +31,6 @@ func (r *Registry) Module[S interface{ On() bool }](name string, defaults S) (*S
 	return &s, Module{registry: r, name: name, on: s.On()}
 }
 
-func (r *Registry) addHook(module string, h common.Hook) {
-	r.hooks = append(r.hooks, common.ModuleHook{Module: module, Hook: h})
-}
-
 // Checks returns the enabled checks, in the order added. Each call returns a new
 // slice that the caller may modify.
 func (r *Registry) Checks() []checksapi.Check {

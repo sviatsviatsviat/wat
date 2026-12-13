@@ -25,10 +25,7 @@ func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx contex
 
 // AddHook adds hooks, in order, unless the module is off.
 func (m Module) AddHook(hooks ...common.Hook) {
-	if !m.on {
-		return
-	}
-	for _, h := range hooks {
-		m.registry.addHook(m.name, h)
+	if m.on {
+		m.registry.hooks = append(m.registry.hooks, hooks...)
 	}
 }

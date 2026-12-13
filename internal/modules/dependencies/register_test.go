@@ -16,7 +16,7 @@ func TestRegister(t *testing.T) {
 		t.Fatalf("checks = %+v, hooks = %v, want one hook", r.Checks(), hooks)
 	}
 	// The PreTool hook guards with the commands its table set.
-	run := hooktest.Unwrapped(hooks[0]).(pretool.Hook).Run
+	run := hooks[0].(pretool.Hook).Run
 	got, err := run(context.Background(), consenttest.Env{}, bash("npm install lodash"))
 	if err != nil || askReason(got) == "" {
 		t.Fatalf("Run = %+v, %v, want an ask for the configured command", got, err)
