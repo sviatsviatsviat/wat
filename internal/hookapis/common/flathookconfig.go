@@ -6,10 +6,10 @@ import (
 	"slices"
 )
 
-// FlatHookConfig is the HookConfig of a file that lists, per event, its command
+// FlatHookConfig describes a file that lists, per event, its command
 // handlers directly, as Copilot and Cursor do.
 type FlatHookConfig struct {
-	// File is what Path returns.
+	// File is the HookConfig's Path.
 	File string
 	// Cwd is the "cwd" of each written handler; empty omits it.
 	Cwd string
@@ -20,8 +20,10 @@ const (
 	flatHooksKey   = "hooks"
 )
 
-// Path returns File.
-func (c FlatHookConfig) Path() string { return c.File }
+// HookConfig returns the HookConfig of the file.
+func (c FlatHookConfig) HookConfig() HookConfig {
+	return HookConfig{Path: c.File, Commands: c.Commands, Reconcile: c.Reconcile}
+}
 
 // Commands returns the handlers whose type is empty or command; others are not
 // commands.

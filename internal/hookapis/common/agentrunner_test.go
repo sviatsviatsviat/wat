@@ -7,6 +7,13 @@ import (
 	"testing"
 )
 
+func adaptedRunner(native Hook) Runner {
+	var r Registry
+	r.Register("a", stubAdapter(native), HookConfig{}, 2, nil)
+	runner, _ := r.Runner("a")
+	return runner
+}
+
 func TestAgentRunner_Run_responsesThatCannotBeMerged(t *testing.T) {
 	responses := []pingOutput{mapOutput{}, &textOutput{}}
 	ping := ResultHook[pingEvent, pingOutput]{Run: func(context.Context, Env, pingEvent) (pingOutput, error) {
@@ -14,9 +21,7 @@ func TestAgentRunner_Run_responsesThatCannotBeMerged(t *testing.T) {
 		responses = responses[1:]
 		return next, nil
 	}}
-	var r Registry
-	r.Register("a", stubAdapter(ping), nil, 2, nil)
-	runner, _ := r.Runner("a")
+	runner := adaptedRunner(ping)
 	var stdout, stderr bytes.Buffer
 
 	code := runner(context.Background(), HookCall{
@@ -30,9 +35,7 @@ func TestAgentRunner_Run_responsesThatCannotBeMerged(t *testing.T) {
 }
 
 func TestAgentRunner_Run_skipsAHookItsAgentDoesNotAdapt(t *testing.T) {
-	var r Registry
-	r.Register("a", stubAdapter(nil), nil, 2, nil)
-	runner, _ := r.Runner("a")
+	runner := adaptedRunner(nil)
 	var stdout, stderr bytes.Buffer
 
 	code := runner(context.Background(), HookCall{

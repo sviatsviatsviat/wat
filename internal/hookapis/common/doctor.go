@@ -36,16 +36,16 @@ func (d Doctor) Diagnose(in Installation) []Diagnosis {
 
 func (d Doctor) checkHookFile(in Installation, events []string) []Diagnosis {
 	var file JSONObject
-	data, err := in.ReadFile(filepath.Join(in.Root, d.Config.Path()))
+	data, err := in.ReadFile(filepath.Join(in.Root, d.Config.Path))
 	if errors.Is(err, os.ErrNotExist) {
 		if len(events) == 0 {
 			return nil
 		}
-		return []Diagnosis{{Level: Warn, Message: "hook config file missing: " + d.Config.Path(), Fix: d.reinstall()}}
+		return []Diagnosis{{Level: Warn, Message: "hook config file missing: " + d.Config.Path, Fix: d.reinstall()}}
 	}
 	if err != nil {
 		// wat install reads the same file, so it cannot repair this.
-		return []Diagnosis{{Level: Fail, Message: err.Error(), Fix: fmt.Sprintf("make %s a readable file", d.Config.Path())}}
+		return []Diagnosis{{Level: Fail, Message: err.Error(), Fix: fmt.Sprintf("make %s a readable file", d.Config.Path)}}
 	}
 	if err := json.Unmarshal(data, &file); err != nil {
 		return []Diagnosis{d.unreadable(err)}
@@ -117,7 +117,7 @@ func (d Doctor) checkExpectedEvent(event string, commands []InstalledCommand, wa
 }
 
 func (d Doctor) unreadable(err error) Diagnosis {
-	return Diagnosis{Level: Fail, Message: fmt.Sprintf("cannot read %s: %v", d.Config.Path(), err), Fix: d.reinstall()}
+	return Diagnosis{Level: Fail, Message: fmt.Sprintf("cannot read %s: %v", d.Config.Path, err), Fix: d.reinstall()}
 }
 
 func (d Doctor) reinstall() string {
