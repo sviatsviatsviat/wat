@@ -11,9 +11,9 @@ import (
 // every agent from.
 func Register(r *common.Registry) {
 	agent := common.Agent{
-		Name:     runtime.Dialect,
-		Manifest: portable.Manifest(),
-		Config:   hookConfig{},
+		Name:            runtime.Dialect,
+		PortableAdapter: portable.Adapter().Adapt,
+		Config:          hookConfig{},
 	}
 	r.Register(agent, event.FailClosedExit, disabledHooks)
 }

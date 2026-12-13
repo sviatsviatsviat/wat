@@ -20,8 +20,8 @@ func (r *Registry) Register(a Agent, failClosedExit int, settings func(file JSON
 	if r.runners == nil {
 		r.runners = map[string]Runner{}
 	}
-	r.runners[strings.ToLower(a.Name)] = agentRunner{manifest: a.Manifest, failClosedExit: failClosedExit}.run
-	r.doctors = append(r.doctors, Doctor{Agent: a.Name, Manifest: a.Manifest, Config: a.Config, Settings: settings})
+	r.runners[strings.ToLower(a.Name)] = agentRunner{adapter: a.PortableAdapter, failClosedExit: failClosedExit}.run
+	r.doctors = append(r.doctors, Doctor{Agent: a.Name, PortableAdapter: a.PortableAdapter, Config: a.Config, Settings: settings})
 }
 
 // Agents returns the agents in the order added.

@@ -4,8 +4,8 @@ package common
 type Agent struct {
 	// Name is the agent in --agent flags, Targets and installed commands.
 	Name string
-	// Manifest adapts portable hooks to the agent.
-	Manifest Manifest
+	// PortableAdapter adapts portable hooks to the agent.
+	PortableAdapter PortableAdapter
 	// Config reads and rewrites the agent's hook config file.
 	Config HookConfig
 }

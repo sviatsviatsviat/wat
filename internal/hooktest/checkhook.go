@@ -11,9 +11,9 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-func checkHook(t *testing.T, spec hookSpec, manifest common.Manifest, rows []HookCase) {
+func checkHook(t *testing.T, spec hookSpec, adapter common.PortableAdapter, rows []HookCase) {
 	t.Helper()
-	hook := func(see func(any) error) common.Hook { return resolve(spec.observe(see), manifest) }
+	hook := func(see func(any) error) common.Hook { return resolve(spec.observe(see), adapter) }
 	targets := hook(nil).Targets()
 	if len(targets) == 0 {
 		t.Fatal("the hook targets nothing")
@@ -32,12 +32,12 @@ func checkHook(t *testing.T, spec hookSpec, manifest common.Manifest, rows []Hoo
 				invoke(t, hook(func(event any) error { got = event; return nil }), c)
 				requireEvent(t, got, row.Event)
 			}
-			checkResults(t, spec, manifest, c, row.Responses)
+			checkResults(t, spec, adapter, c, row.Responses)
 		})
 	}
 }
 
-func checkResults(t *testing.T, spec hookSpec, manifest common.Manifest, c nativeCase, want map[string]Response) {
+func checkResults(t *testing.T, spec hookSpec, adapter common.PortableAdapter, c nativeCase, want map[string]Response) {
 	t.Helper()
 	if len(want) != len(spec.results) {
 		t.Fatalf("%d expected responses for %d results", len(want), len(spec.results))
@@ -47,7 +47,7 @@ func checkResults(t *testing.T, spec hookSpec, manifest common.Manifest, c nativ
 		if !ok {
 			t.Fatalf("no expected response for result %q", name)
 		}
-		if got := invoke(t, resolve(build(), manifest), c); got != expected {
+		if got := invoke(t, resolve(build(), adapter), c); got != expected {
 			t.Fatalf("response to %q = %+v, want %+v", name, got, expected)
 		}
 	}

@@ -7,8 +7,8 @@ import (
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// Manifest returns the adapter of GitHub Copilot.
-func Manifest() portable.Adapter {
+// Adapter returns the portable adapter of GitHub Copilot.
+func Adapter() portable.Adapter {
 	return portable.Adapter{
 		PreTool:      adapt.Emitting(mapPreToolUse, preToolUseOutput),
 		SubagentStop: subagentStop,

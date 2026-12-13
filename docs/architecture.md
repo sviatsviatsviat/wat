@@ -72,7 +72,7 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 
 ### `cmd/wat/internal/hookcmd`
 
-`hookcmd` is the process boundary of `wat hook`: it picks the `common.Runner` of the agent and hands it the event and the hooks of the enabled modules. The runner adopts the portable hooks with the agent's manifest, selects those that target the event, in module and hook order, decodes the payload once, invokes each hook with the repository's `common.Env`, folds the outputs and encodes once. `wat install` and `wat doctor` adopt the same hooks with each agent's manifest and derive the events from the same `common.Target` lists, so which events are installed is never maintained in a separate CLI table.
+`hookcmd` is the process boundary of `wat hook`: it picks the `common.Runner` of the agent and hands it the event and the hooks of the enabled modules. The runner adapts the portable hooks with the agent's `common.PortableAdapter`, selects those that target the event, in module and hook order, decodes the payload once, invokes each hook with the repository's `common.Env`, folds the outputs and encodes once. `wat install` and `wat doctor` adapt the same hooks with each agent's adapter and derive the events from the same `common.Target` lists, so which events are installed is never maintained in a separate CLI table.
 
 ### Per-agent packages
 
@@ -89,7 +89,7 @@ Wire fields and native concepts shared by several events stay in the owning agen
 
 ### `internal/hookapis/portable`
 
-Portable owns the normalized hook model and how compiled-in modules adopt it. Each agent's adapter owns the mapping between portable events and its native protocol, and the agent package's `Register` adds a `common.Agent` holding the adapter's manifest to the `common.Registry` that the composition root creates. The `modules.Registry` keeps a module's hooks portable; validation, installation and dispatch each adopt them with an agent's manifest.
+Portable owns the normalized hook model and how compiled-in modules adopt it. Each agent's adapter owns the mapping between portable events and its native protocol, and the agent package's `Register` adds a `common.Agent` holding that adapter to the `common.Registry` that the composition root creates. The `modules.Registry` keeps a module's hooks portable; validation, installation and dispatch each adapt them with an agent's adapter.
 
 Canonical tool names and typed portable inputs live in `internal/hookapis/portable/tools`. Native names are always preserved on `ToolCall.Native`; normalization must not discard protocol information.
 
@@ -105,7 +105,7 @@ Each module merges its settings during registration and adds its individual chec
 
 ### `internal/hookapis/common`
 
-`common` is the protocol machinery the native agent packages share, and the contracts (`Hook`, `Env`, `Group`, `Manifest`, `HookConfig`, and the `Registry` of agents) that modules, agents, portable and the CLI use. The config format that Copilot and Cursor share is there too. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
+`common` is the protocol machinery the native agent packages share, and the contracts (`Hook`, `Env`, `Group`, `PortableAdapter`, `HookConfig`, and the `Registry` of agents) that modules, agents, portable and the CLI use. The config format that Copilot and Cursor share is there too. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
 
 ## Architectural invariants
 

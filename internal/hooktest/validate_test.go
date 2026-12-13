@@ -19,7 +19,7 @@ const (
 
 func noRun(context.Context, *checksapi.Repo) error { return nil }
 
-func unadopted() hooktest.Targeting {
+func unadapted() hooktest.Targeting {
 	return hooktest.Targeting{{Agent: "delta", Event: "PreToolUse"}}
 }
 
@@ -62,9 +62,9 @@ func TestValidate(t *testing.T) {
 		{name: "duplicate check", mods: []hooktest.Module{{Name: "gh", Checks: plain("x", "x")}}, wantErr: `check "x" is defined more than once`},
 		{name: "valid hooks", mods: []hooktest.Module{{Name: "gh", Hooks: []common.Hook{portable(), portable()}}, {Name: "docs", Hooks: []common.Hook{portable()}}}},
 		{
-			name:    "hook no agent adopts",
-			mods:    []hooktest.Module{{Name: "gh", Hooks: []common.Hook{portable(), unadopted()}}},
-			wantErr: `no agent adopts hook 2`,
+			name:    "hook no agent adapts",
+			mods:    []hooktest.Module{{Name: "gh", Hooks: []common.Hook{portable(), unadapted()}}},
+			wantErr: `no agent adapts hook 2`,
 		},
 	}
 	for _, tt := range tests {

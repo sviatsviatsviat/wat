@@ -11,8 +11,8 @@ import (
 // every agent from.
 func Register(r *common.Registry) {
 	agent := common.Agent{
-		Name:     runtime.Dialect,
-		Manifest: portable.Manifest(),
+		Name:            runtime.Dialect,
+		PortableAdapter: portable.Adapter().Adapt,
 		// Copilot resolves cwd against the repository root, and does not document
 		// where a command without one runs:
 		// https://docs.github.com/en/copilot/reference/hooks-configuration

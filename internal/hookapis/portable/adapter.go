@@ -16,20 +16,20 @@ type Adapter struct {
 	Stop         func(stop.Run) common.Hook
 }
 
-// Adopt builds the native hook that runs h and returns false for hooks the agent cannot adopt.
-func (m Adapter) Adopt(h common.Hook) (common.Hook, bool) {
+// Adapt builds the native hook that runs h and returns false for hooks the agent cannot adapt.
+func (m Adapter) Adapt(h common.Hook) (common.Hook, bool) {
 	switch h := h.(type) {
 	case pretool.Hook:
-		return adopt(m.PreTool, h.Run)
+		return adapt(m.PreTool, h.Run)
 	case subagentstop.Hook:
-		return adopt(m.SubagentStop, h.Run)
+		return adapt(m.SubagentStop, h.Run)
 	case stop.Hook:
-		return adopt(m.Stop, h.Run)
+		return adapt(m.Stop, h.Run)
 	}
 	return nil, false
 }
 
-func adopt[R any](build func(R) common.Hook, run R) (common.Hook, bool) {
+func adapt[R any](build func(R) common.Hook, run R) (common.Hook, bool) {
 	if build == nil {
 		return nil, false
 	}

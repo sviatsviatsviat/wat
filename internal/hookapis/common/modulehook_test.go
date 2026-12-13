@@ -31,22 +31,22 @@ func TestModuleHook_Invoke(t *testing.T) {
 	}
 }
 
-func TestModuleHook_adoption(t *testing.T) {
+func TestModuleHook_adaptation(t *testing.T) {
 	native := stubHook{targets: []Target{{Event: pingEventName}}}
 	tests := []struct {
-		name     string
-		manifest Manifest
-		want     Hook
+		name    string
+		adapter PortableAdapter
+		want    Hook
 	}{
-		{name: "the manifest sees the module's hook", manifest: adoptingManifest{native}, want: ModuleHook{Module: "gh", Hook: native}},
-		{name: "not adopted", manifest: adoptingManifest{}},
+		{name: "the adapter sees the module's hook", adapter: stubAdapter(native), want: ModuleHook{Module: "gh", Hook: native}},
+		{name: "not adapted", adapter: stubAdapter(nil)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := adopt(tt.manifest, ModuleHook{Module: "gh", Hook: stubHook{}})
+			got, ok := adapt(tt.adapter, ModuleHook{Module: "gh", Hook: stubHook{}})
 
 			if !reflect.DeepEqual(got, tt.want) || ok != (tt.want != nil) {
-				t.Fatalf("adopt = (%#v, %t), want %#v", got, ok, tt.want)
+				t.Fatalf("adapt = (%#v, %t), want %#v", got, ok, tt.want)
 			}
 		})
 	}

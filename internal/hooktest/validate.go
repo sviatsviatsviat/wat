@@ -14,7 +14,7 @@ import (
 var validName = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 
 // Validate builds the modules with everything switched on and reports invalid,
-// repeated or reserved names, and hooks that no agent of agents adopts.
+// repeated or reserved names, and hooks that no agent of agents adapts.
 func Validate(agents *common.Registry, build func(settings.Config) *modules.Registry) error {
 	cfg := &allOn{}
 	r := build(cfg)
@@ -46,9 +46,9 @@ func Validate(agents *common.Registry, build func(settings.Config) *modules.Regi
 	}
 
 	for i, h := range r.Hooks() {
-		adopts := func(a common.Agent) bool { return len(common.HookEvents(a.Manifest, []common.Hook{h})) > 0 }
-		if !slices.ContainsFunc(agents.Agents(), adopts) {
-			return fmt.Errorf("no agent adopts hook %d", i+1)
+		adapts := func(a common.Agent) bool { return len(common.HookEvents(a.PortableAdapter, []common.Hook{h})) > 0 }
+		if !slices.ContainsFunc(agents.Agents(), adapts) {
+			return fmt.Errorf("no agent adapts hook %d", i+1)
 		}
 	}
 	return nil

@@ -8,8 +8,8 @@ import (
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// Manifest returns the adapter of Claude Code.
-func Manifest() portable.Adapter {
+// Adapter returns the portable adapter of Claude Code.
+func Adapter() portable.Adapter {
 	return portable.Adapter{
 		PreTool:      adapt.Emitting(mapPreToolUse, preToolUseOutput),
 		SubagentStop: portablestop.NativeHook(mapSubagentStop, subagentstop.FollowUp),
