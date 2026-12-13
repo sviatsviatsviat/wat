@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
@@ -31,11 +30,11 @@ type HookCase struct {
 	Responses map[string]Response
 }
 
-// Response is what a hook command writes for one payload: the process's
-// stdout and stderr and its exit code.
+// Response is what a hook command writes for one payload: the process's stdout
+// and its exit code.
 type Response struct {
-	Stdout, Stderr string
-	Exit           int
+	Stdout string
+	Exit   int
 }
 
 type hookSpec struct {
@@ -129,7 +128,7 @@ func targetNamed(t *testing.T, targets []common.Target, native string) common.Ta
 func resolve(h common.Hook, manifests ...common.Manifest) common.Hook {
 	var agents common.Registry
 	for _, m := range manifests {
-		agents.Add(common.Agent{Manifest: m})
+		agents.Register(common.Agent{Manifest: m}, 0, nil)
 	}
 	return agents.Adopt(h)
 }
@@ -160,12 +159,6 @@ func render(t *testing.T, out common.Output) Response {
 	body, exit, err := out.Encode()
 	if err != nil {
 		t.Fatalf("encode: %v", err)
-	}
-	if len(body) == 0 {
-		return Response{Exit: exit}
-	}
-	if s, ok := out.(common.BodyOnStderr); ok && s.BodyOnStderr() {
-		return Response{Stderr: strings.TrimRight(string(body), "\r\n") + "\n", Exit: exit}
 	}
 	return Response{Stdout: string(body), Exit: exit}
 }

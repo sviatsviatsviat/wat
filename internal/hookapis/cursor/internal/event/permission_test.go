@@ -23,7 +23,7 @@ func TestMerge_Permission_denyBeatsAskAndStops(t *testing.T) {
 	hooktest.AssertEncoded(t, merged, `{"permission":"deny","user_message":"blocked"}`, 0)
 }
 
-func TestMerge_Permission_laterUserMessageWarns(t *testing.T) {
-	merged := hooktest.Merge(t, DenyPermissionUserMessage("a"), DenyPermissionUserMessage("b"), "userMessage: overwritten by later handler")
+func TestMerge_Permission_laterUserMessageWins(t *testing.T) {
+	merged := hooktest.Merge(t, DenyPermissionUserMessage("a"), DenyPermissionUserMessage("b"))
 	hooktest.AssertEncoded(t, merged, `{"permission":"deny","user_message":"b"}`, 0)
 }

@@ -18,6 +18,6 @@ func (f toolPermissionFields) EncodeFields() ([]byte, int, error) {
 	return common.EncodeObject(out)
 }
 
-func (f toolPermissionFields) MergeFields(b toolPermissionFields) (common.Output, []string, error) {
-	return toolPermissionFields{reason: common.JoinReasons(f.reason, b.reason)}.response(), nil, nil
+func (f toolPermissionFields) MergeFields(b toolPermissionFields) (common.Output, error) {
+	return toolPermissionFields{reason: common.JoinReasons(f.reason, b.reason)}.response(), nil
 }

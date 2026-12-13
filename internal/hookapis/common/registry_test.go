@@ -22,7 +22,7 @@ func TestRegistry_Adopt(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var r Registry
 			for _, m := range tt.manifests {
-				r.Add(Agent{Manifest: m})
+				r.Register(Agent{Manifest: m}, 0, nil)
 			}
 			if got := r.Adopt(nativeHook{}); !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("Adopt = %#v, want %#v", got, tt.want)
@@ -39,8 +39,8 @@ func (nativeHook) Invoke(context.Context, Env, Target, Event) (Output, error) { 
 
 func TestRegistry_Agents(t *testing.T) {
 	var r Registry
-	r.Add(Agent{Name: "a"})
-	r.Add(Agent{Name: "b"})
+	r.Register(Agent{Name: "a"}, 0, nil)
+	r.Register(Agent{Name: "b"}, 0, nil)
 	r.Agents()[0].Name = "changed"
 	if got := r.Agents(); len(got) != 2 || got[0].Name != "a" || got[1].Name != "b" {
 		t.Fatalf("Agents = %v", got)

@@ -23,6 +23,6 @@ func (f followUpFields) EncodeFields() ([]byte, int, error) {
 	})
 }
 
-func (f followUpFields) MergeFields(b followUpFields) (common.Output, []string, error) {
-	return followUpFields{eventName: f.eventName, reason: common.JoinReasons(f.reason, b.reason)}.response(), nil, nil
+func (f followUpFields) MergeFields(b followUpFields) (common.Output, error) {
+	return followUpFields{eventName: f.eventName, reason: common.JoinReasons(f.reason, b.reason)}.response(), nil
 }

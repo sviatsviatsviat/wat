@@ -1,4 +1,4 @@
-package hookcmd
+package common
 
 type repoEnv struct {
 	root string

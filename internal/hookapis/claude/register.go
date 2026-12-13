@@ -11,11 +11,9 @@ import (
 // every agent from.
 func Register(r *common.Registry) {
 	agent := common.Agent{
-		Name:           runtime.Dialect,
-		Manifest:       portable.Manifest(),
-		FailClosedExit: event.FailClosedExit,
-		Config:         hookConfig{},
+		Name:     runtime.Dialect,
+		Manifest: portable.Manifest(),
+		Config:   hookConfig{},
 	}
-	r.Add(agent)
-	r.AddDoctor(common.Doctor{Agent: agent.Name, Config: agent.Config, Settings: disabledHooks})
+	r.Register(agent, event.FailClosedExit, disabledHooks)
 }

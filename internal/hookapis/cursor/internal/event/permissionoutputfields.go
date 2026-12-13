@@ -1,6 +1,10 @@
 package event
 
-import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
+import (
+	"cmp"
+
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+)
 
 type permissionOutputFields struct {
 	decision     PermissionDecision
@@ -26,16 +30,15 @@ func (f permissionOutputFields) EncodeFields() ([]byte, int, error) {
 	return common.EncodeObject(out)
 }
 
-func (f permissionOutputFields) MergeFields(b permissionOutputFields) (common.Output, []string, error) {
+func (f permissionOutputFields) MergeFields(b permissionOutputFields) (common.Output, error) {
 	decision, agentMessage := common.MergeRankedString(
 		string(f.decision), f.agentMessage,
 		string(b.decision), b.agentMessage,
 		common.PermissionRankString,
 	)
-	userMessage, w := common.TakeLastString("userMessage", f.userMessage, b.userMessage)
 	return permissionOutputFields{
 		decision:     PermissionDecision(decision),
-		userMessage:  userMessage,
+		userMessage:  cmp.Or(b.userMessage, f.userMessage),
 		agentMessage: agentMessage,
-	}.response(), common.Warnings(w), nil
+	}.response(), nil
 }

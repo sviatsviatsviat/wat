@@ -5,34 +5,6 @@ import (
 	"strings"
 )
 
-func overwriteWarning(field string) string {
-	return field + ": overwritten by later handler"
-}
-
-// Warnings returns the non-empty warnings of ws in order, or nil when there are
-// none, so a merge can pass the warning of each TakeLast call as it is.
-func Warnings(ws ...string) []string {
-	var out []string
-	for _, w := range ws {
-		if w != "" {
-			out = append(out, w)
-		}
-	}
-	return out
-}
-
-// TakeLastString keeps src when non-empty, else dst. When both are non-empty,
-// returns src and an overwrite warning for field.
-func TakeLastString(field, dst, src string) (val, warning string) {
-	if src == "" {
-		return dst, ""
-	}
-	if dst != "" {
-		return src, overwriteWarning(field)
-	}
-	return src, ""
-}
-
 // MergeRankedString keeps the stricter (higher rank) decision with its detail,
 // even an empty one. Equal ranks join details in call order with
 // [JoinReasons].

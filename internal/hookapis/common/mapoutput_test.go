@@ -10,6 +10,6 @@ func (mapOutput) Stop() bool { return false }
 
 func (mapOutput) Encode() ([]byte, int, error) { return nil, 0, nil }
 
-func (o mapOutput) Merge(Output) (Output, []string, error) {
-	return o, nil, nil
+func (o mapOutput) Merge(Output) (Output, error) {
+	return o, nil
 }

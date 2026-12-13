@@ -148,6 +148,30 @@ func TestWatHook_projectErrorsIgnoreFailClosed(t *testing.T) {
 	}
 }
 
+func TestWatHook_failuresExitByAgent(t *testing.T) {
+	binary := buildWat(t)
+	dir := t.TempDir()
+
+	for _, tt := range []struct {
+		name, agent, event string
+		extra              []string
+		want               int
+	}{
+		{name: "open", agent: agentClaude, event: hookPreTool, want: 1},
+		{name: "closed claude", agent: agentClaude, event: hookPreTool, extra: []string{flagFailClosed}, want: 2},
+		{name: "closed cursor", agent: "cursor", event: "preToolUse", extra: []string{flagFailClosed}, want: 2},
+		{name: "closed copilot", agent: "copilot", event: hookPreTool, extra: []string{flagFailClosed}, want: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			args := append([]string{cmdHook, flagAgent, tt.agent, flagEvent, tt.event}, tt.extra...)
+			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(`not json`), args...)
+			if code != tt.want || stdout != "" || !strings.Contains(stderr, "decode") {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %d and a decode error", code, stdout, stderr, tt.want)
+			}
+		})
+	}
+}
+
 func TestWatHook_withoutConfigFileRunsTheDefaultHooks(t *testing.T) {
 	binary := buildWat(t)
 	dir := t.TempDir()

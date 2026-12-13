@@ -3,6 +3,7 @@ package hookcmd
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
@@ -25,39 +26,29 @@ func New(deps Deps) Cmd {
 // Run runs the hooks. It returns nil or a shared.Status: the agent's code, or 1
 // for invalid usage. A failure exits 1, or with FailClosed the agent's deny code.
 func (c Cmd) Run() error {
-	var agent common.Agent
-	if c.Agent != "" {
-		found, err := shared.FindAgent(c.Agents, c.Agent)
-		if err != nil {
-			_, _ = fmt.Fprintf(c.Stderr, "wat hook: %v\n", err)
-			return shared.Status(shared.ExitUsage)
-		}
-		agent = found
-	}
-	event := strings.TrimSpace(c.Event)
-	if agent.Name == "" || event == "" {
+	agent, event := strings.TrimSpace(c.Agent), strings.TrimSpace(c.Event)
+	if agent == "" || event == "" {
 		_, _ = fmt.Fprintln(c.Stderr, "wat hook: --agent and --event are required")
 		return shared.Status(shared.ExitUsage)
 	}
-	if code := c.runHooks(context.Background(), agent, event); code != 0 {
+	i := slices.IndexFunc(c.Runners, func(r common.Runner) bool { return strings.EqualFold(r.Agent, agent) })
+	if i < 0 {
+		_, _ = fmt.Fprintf(c.Stderr, "wat hook: unknown agent dialect %q\n", c.Agent)
+		return shared.Status(shared.ExitUsage)
+	}
+	code := c.Runners[i].Run(context.Background(), common.HookCall{
+		Root:       c.Root,
+		Hooks:      c.Hooks,
+		Event:      event,
+		FailClosed: c.FailClosed,
+		Stdin:      c.Stdin,
+		Stdout:     c.Stdout,
+		Stderr:     c.Stderr,
+	})
+	if code != 0 {
 		return shared.Status(code)
 	}
 	return nil
-}
-
-func (c Cmd) runHooks(ctx context.Context, agent common.Agent, event string) int {
-	// Claude Code and Cursor treat exit 1 as fail-open.
-	fail := exitError
-	if c.FailClosed {
-		fail = agent.FailClosedExit
-	}
-	code := dispatch(ctx,
-		request{Root: c.Root, Hooks: c.Hooks, Agent: agent.Name, Event: event},
-		streams{In: c.Stdin, Out: c.Stdout, Err: c.Stderr})
-	if code == exitError {
-		return fail
-	}
-	return code
 }
 
 const help = `Run the hooks of the modules that the repository's .wat.json enables, for
@@ -78,5 +69,3 @@ and Cursor proceed, and Copilot blocks. Without .wat.json every module runs with
 
 // Help returns the long help of wat hook, which Kong prints.
 func (Cmd) Help() string { return help }
-
-const exitError = 1
