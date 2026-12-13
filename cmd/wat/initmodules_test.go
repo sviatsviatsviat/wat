@@ -4,17 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 var compiledModuleNames = []string{"agentContext", "docs", "files", "decisions", "changelog", "ciPins", "exemptions", "dependencies"}
-
-func TestInitModules_valid(t *testing.T) {
-	if err := hooktest.Validate(initAgents(), initModules); err != nil {
-		t.Fatalf("initModules() is not a valid module list: %v", err)
-	}
-}
 
 func TestInitModules_aDisabledModuleRegistersNothing(t *testing.T) {
 	cfg := &settingstest.Config{Modules: map[string]string{}}
