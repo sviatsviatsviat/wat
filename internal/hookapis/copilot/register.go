@@ -18,5 +18,5 @@ func Register(r *common.Registry) {
 		// where a command without one runs:
 		// https://docs.github.com/en/copilot/reference/hooks-configuration
 		Config: common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."},
-	})
+	}.WithDoctor(nil))
 }

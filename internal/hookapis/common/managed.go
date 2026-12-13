@@ -1,12 +1,11 @@
-package shared
+package common
 
 import (
 	"path/filepath"
 	"strings"
 )
 
-// ParseWatFlags extracts --agent and --event from a wat hook shell command.
-func ParseWatFlags(command string) (agent, event string, ok bool) {
+func parseWatFlags(command string) (agent, event string, ok bool) {
 	fields := splitCommandFields(command)
 	for i := 0; i < len(fields)-1; i++ {
 		switch fields[i] {
@@ -19,21 +18,10 @@ func ParseWatFlags(command string) (agent, event string, ok bool) {
 	return agent, event, agent != "" && event != ""
 }
 
-// IsWatManagedCommand reports whether command is a wat-managed hook entry for
-// agent and event; any other entry, however it mentions wat, is foreign and
-// left untouched.
-func IsWatManagedCommand(command, agent, event, watAbs string) bool {
-	parsedAgent, parsedEvent, ok := ParseWatFlags(command)
-	if !ok || parsedAgent != agent || parsedEvent != event {
-		return false
-	}
-	return isWatHookCommand(command, watAbs)
-}
-
 // IsWatManagedAgentCommand reports whether command is a wat-managed hook entry
 // for agent, regardless of its native event.
 func IsWatManagedAgentCommand(command, agent, watAbs string) bool {
-	parsedAgent, _, ok := ParseWatFlags(command)
+	parsedAgent, _, ok := parseWatFlags(command)
 	if !ok || parsedAgent != agent {
 		return false
 	}
@@ -55,12 +43,6 @@ func isWatHookCommand(command, watAbs string) bool {
 }
 
 const hookCommand = "hook"
-
-// MentionsWatCommand cheaply finds candidates for entries wat install writes;
-// ParseWatFlags and the IsWatManaged functions decide whether one is valid.
-func MentionsWatCommand(command string) bool {
-	return strings.Contains(command, hookCommand+" --agent ")
-}
 
 func commandBaseName(program string) string {
 	program = strings.ReplaceAll(program, "\\", "/")

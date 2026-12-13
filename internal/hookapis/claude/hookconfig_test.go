@@ -68,10 +68,10 @@ func TestHookConfig_malformed(t *testing.T) {
 	}
 }
 
-func TestHookConfig_Warnings(t *testing.T) {
+func TestDisabledHooks(t *testing.T) {
 	for content, want := range map[string]int{`{}`: 0, `{"disableAllHooks":false}`: 0, `{"disableAllHooks":true}`: 1} {
-		if got := (hookConfig{}).Warnings(hooktest.ParseConfig(t, content)); len(got) != want {
-			t.Errorf("Warnings(%s) = %v, want %d", content, got, want)
+		if got := disabledHooks(hooktest.ParseConfig(t, content)); len(got) != want {
+			t.Errorf("disabledHooks(%s) = %v, want %d", content, got, want)
 		}
 	}
 }

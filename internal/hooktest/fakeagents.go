@@ -19,7 +19,7 @@ func FakeAgents() *common.Registry {
 			Manifest:       fakeManifest(a.name),
 			FailClosedExit: a.failClosedExit,
 			Config:         common.FlatHookConfig{File: fmt.Sprintf("%s/hooks.json", a.name)},
-		})
+		}.WithDoctor(nil))
 	}
 	return &r
 }

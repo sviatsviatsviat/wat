@@ -77,9 +77,6 @@ func (c FlatHookConfig) Reconcile(file *JSONObject, managed func(string) bool, c
 	return file.Set(flatHooksKey, hooks)
 }
 
-// Warnings returns none: no setting of the file turns hooks off.
-func (FlatHookConfig) Warnings(JSONObject) []ConfigWarning { return nil }
-
 const commandHandlerType = "command"
 
 func flatCommand(raw json.RawMessage) (string, bool) {

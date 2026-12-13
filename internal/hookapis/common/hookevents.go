@@ -1,15 +1,13 @@
-package shared
+package common
 
 import (
 	"maps"
 	"slices"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // HookEvents returns the native event names the hooks target, by agent, sorted and
 // deduplicated. Nil hooks give an empty map.
-func HookEvents(hooks []common.Hook) map[string][]string {
+func HookEvents(hooks []Hook) map[string][]string {
 	targets := make(map[string]map[string]struct{})
 	for _, hook := range hooks {
 		for _, target := range hook.Targets() {

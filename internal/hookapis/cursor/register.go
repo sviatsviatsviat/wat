@@ -17,5 +17,5 @@ func Register(r *common.Registry) {
 		// Cursor runs project hooks from the project root:
 		// https://cursor.com/docs/hooks
 		Config: common.FlatHookConfig{File: ".cursor/hooks.json"},
-	})
+	}.WithDoctor(nil))
 }

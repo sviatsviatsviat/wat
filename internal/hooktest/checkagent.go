@@ -20,6 +20,9 @@ func CheckAgent(t *testing.T, register func(*common.Registry), name string, fail
 	if a.Name != name || a.FailClosedExit != failClosedExit || a.Config.Path() != path || a.Manifest == nil {
 		t.Fatalf("agent = %q, exit %d, path %q, manifest %v, want %q, %d, %q and a manifest", a.Name, a.FailClosedExit, a.Config.Path(), a.Manifest, name, failClosedExit, path)
 	}
+	if a.Doctor.Agent != name || a.Doctor.Config != a.Config {
+		t.Fatalf("doctor = %#v, want one of %q with the agent's config", a.Doctor, name)
+	}
 	CheckReconcile(t, a.Config, func(string) bool { return false }, map[string]string{"Stop": "wat"}, `{}`, written)
 }
 

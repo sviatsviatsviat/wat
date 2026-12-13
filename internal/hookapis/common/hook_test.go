@@ -34,7 +34,7 @@ func TestGroup(t *testing.T) {
 	ping := ResultHook[pingEvent, pingOutput]{Run: func(context.Context, Env, pingEvent) (pingOutput, error) {
 		return mapOutput{m: map[string]string{"k": "v"}}, nil
 	}}
-	other := stubHook{targets: []Target{{Agent: "claude", Event: otherEventName}}}
+	other := stubHook{targets: []Target{{Agent: testAgentClaude, Event: otherEventName}}}
 	g := Group{other, ping}
 
 	targets := g.Targets()

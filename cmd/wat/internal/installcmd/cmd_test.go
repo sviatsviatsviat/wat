@@ -66,7 +66,7 @@ func assertWatCommand(t *testing.T, command, watAbs, agent, event string) {
 	t.Helper()
 	// A quoted Windows path is written with each backslash doubled.
 	namesWat := strings.Contains(strings.ReplaceAll(command, `\\`, `\`), watAbs)
-	if !namesWat || !shared.IsWatManagedCommand(command, agent, event, watAbs) {
+	if !namesWat || !common.IsWatManagedAgentCommand(command, agent, watAbs) || !strings.HasSuffix(command, " --event "+event) {
 		t.Fatalf("command = %q, want %s hook for --agent %s --event %s", command, watAbs, agent, event)
 	}
 }

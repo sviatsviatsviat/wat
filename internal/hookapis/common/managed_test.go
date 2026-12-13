@@ -1,4 +1,4 @@
-package shared
+package common
 
 import (
 	"path/filepath"
@@ -6,9 +6,11 @@ import (
 	"testing"
 )
 
+const testAgentClaude = "claude"
+
 func TestParseWatFlags(t *testing.T) {
-	agent, event, ok := ParseWatFlags("/usr/bin/wat hook --agent claude --event PreToolUse")
-	if !ok || agent != "claude" || event != "PreToolUse" {
+	agent, event, ok := parseWatFlags("/usr/bin/wat hook --agent claude --event PreToolUse")
+	if !ok || agent != testAgentClaude || event != "PreToolUse" {
 		t.Fatalf("got %q %q %v", agent, event, ok)
 	}
 }
@@ -19,7 +21,7 @@ func TestWatHookCommand_quotesPathsWithSpaces(t *testing.T) {
 	if !strings.HasPrefix(got, `"`) || !strings.Contains(got, `" hook --agent claude --event PreToolUse`) {
 		t.Fatalf("watHookCommand = %q", got)
 	}
-	if !IsWatManagedCommand(got, "claude", "PreToolUse", watAbs) {
+	if !isWatManagedCommand(got, "claude", "PreToolUse", watAbs) {
 		t.Fatalf("quoted command not recognized as managed: %q", got)
 	}
 	plain := WatHookCommand(`/usr/bin/wat`, "cursor", "sessionStart")
@@ -56,7 +58,7 @@ func TestWatHookCommand_escapesShellMetacharacters(t *testing.T) {
 			if got != tt.want {
 				t.Fatalf("watHookCommand = %q, want %q", got, tt.want)
 			}
-			if !IsWatManagedCommand(got, "claude", "PreToolUse", tt.watAbs) {
+			if !isWatManagedCommand(got, "claude", "PreToolUse", tt.watAbs) {
 				t.Fatalf("escaped command not recognized as managed: %q", got)
 			}
 		})
@@ -65,13 +67,13 @@ func TestWatHookCommand_escapesShellMetacharacters(t *testing.T) {
 
 func TestIsWatManagedCommand_exactEvent(t *testing.T) {
 	watAbs := "/usr/bin/wat"
-	if !IsWatManagedCommand(watAbs+" hook --agent claude --event PostToolUse", "claude", "PostToolUse", watAbs) {
+	if !isWatManagedCommand(watAbs+" hook --agent claude --event PostToolUse", "claude", "PostToolUse", watAbs) {
 		t.Fatal("expected match for PostToolUse")
 	}
-	if IsWatManagedCommand(watAbs+" hook --agent claude --event PostToolUseFailure", "claude", "PostToolUse", watAbs) {
+	if isWatManagedCommand(watAbs+" hook --agent claude --event PostToolUseFailure", "claude", "PostToolUse", watAbs) {
 		t.Fatal("PostToolUseFailure must not match PostToolUse")
 	}
-	if IsWatManagedCommand(watAbs+" hook --agent claude --event PostToolUse && echo", "claude", "PostToolUse", watAbs) {
+	if isWatManagedCommand(watAbs+" hook --agent claude --event PostToolUse && echo", "claude", "PostToolUse", watAbs) {
 		t.Fatal("trailing shell tokens must not match")
 	}
 }
@@ -131,9 +133,9 @@ func TestIsWatManagedCommand_recognizesQuotedAndBasename(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := IsWatManagedCommand(tt.command, "claude", "PreToolUse", watAbs)
+			got := isWatManagedCommand(tt.command, "claude", "PreToolUse", watAbs)
 			if got != tt.want {
-				t.Fatalf("IsWatManagedCommand(%q) = %v, want %v", tt.command, got, tt.want)
+				t.Fatalf("isWatManagedCommand(%q) = %v, want %v", tt.command, got, tt.want)
 			}
 			gotAgent := IsWatManagedAgentCommand(tt.command, "claude", watAbs)
 			if gotAgent != tt.want {
@@ -149,8 +151,8 @@ func TestMentionsWatCommand(t *testing.T) {
 		"echo unrelated":     false,
 		"/usr/bin/wat check": false,
 	} {
-		if got := MentionsWatCommand(command); got != want {
-			t.Fatalf("MentionsWatCommand(%q) = %v, want %v", command, got, want)
+		if got := mentionsWatCommand(command); got != want {
+			t.Fatalf("mentionsWatCommand(%q) = %v, want %v", command, got, want)
 		}
 	}
 }

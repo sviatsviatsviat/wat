@@ -76,12 +76,13 @@ func (hookConfig) Reconcile(file *common.JSONObject, managed func(string) bool, 
 	return file.Set(hooksKey, hooks)
 }
 
-func (hookConfig) Warnings(file common.JSONObject) []common.ConfigWarning {
+func disabledHooks(file common.JSONObject) []common.Finding {
 	var disabled bool
 	if err := file.Get("disableAllHooks", &disabled); err != nil || !disabled {
 		return nil
 	}
-	return []common.ConfigWarning{{
+	return []common.Finding{{
+		Level:   common.Warn,
 		Message: "disableAllHooks is true",
 		Fix:     "set disableAllHooks to false in .claude/settings.json",
 	}}
