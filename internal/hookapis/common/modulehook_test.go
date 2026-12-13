@@ -32,13 +32,13 @@ func TestModuleHook_Invoke(t *testing.T) {
 }
 
 func TestModuleHook_adoption(t *testing.T) {
-	native := stubHook{targets: []Target{testTarget}}
+	native := stubHook{targets: []Target{{Event: pingEventName}}}
 	tests := []struct {
 		name     string
 		manifest Manifest
 		want     Hook
 	}{
-		{name: "the manifest sees the module's hook", manifest: stubOnlyManifest{native}, want: ModuleHook{Module: "gh", Hook: native}},
+		{name: "the manifest sees the module's hook", manifest: adoptingManifest{native}, want: ModuleHook{Module: "gh", Hook: native}},
 		{name: "not adopted", manifest: adoptingManifest{}},
 	}
 	for _, tt := range tests {

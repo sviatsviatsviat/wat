@@ -32,10 +32,10 @@ func TestRun(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			var calls []common.HookCall
-			runner := runnerFunc(func(_ context.Context, call common.HookCall) int {
+			runner := func(_ context.Context, call common.HookCall) int {
 				calls = append(calls, call)
 				return tt.exit
-			})
+			}
 			deps := Deps{
 				GetRunner: func(agent string) (common.Runner, bool) { return runner, agent == alpha },
 				Root:      "/repo",

@@ -11,7 +11,9 @@ const (
 	pingEventName  = "Ping"
 )
 
-var testTarget = Target{Agent: "test", Event: pingEventName}
+var testTarget = Target{Agent: "test", Event: pingEventName, Decode: func([]byte) (Event, error) {
+	return pingEvent{}, nil
+}}
 
 type pingOutput interface {
 	Output

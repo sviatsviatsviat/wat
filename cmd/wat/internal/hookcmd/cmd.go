@@ -35,7 +35,7 @@ func (c Cmd) Run() error {
 		_, _ = fmt.Fprintf(c.Stderr, "wat hook: unknown agent dialect %q\n", c.Agent)
 		return shared.Status(shared.ExitUsage)
 	}
-	code := runner.Run(context.Background(), common.HookCall{
+	code := runner(context.Background(), common.HookCall{
 		Root:       c.Root,
 		Hooks:      c.Hooks,
 		Event:      event,
