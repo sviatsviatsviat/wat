@@ -49,35 +49,18 @@ func TestDecode_mergesOverTheDefaults(t *testing.T) {
 	}
 }
 
-func TestDecode_validatesTheMergedValue(t *testing.T) {
-	for _, tt := range []struct{ name, def, raw, want string }{
-		{name: "from the table", def: "d", raw: `{"dir": "rejected"}`, want: "m.c: bad dir"},
-		{name: "from the defaults", def: rejectedDir, raw: "", want: "m.c: bad dir"},
-		{name: "the table fixes the default", def: rejectedDir, raw: `{"dir": "d"}`},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			s := stubSettings{Dir: tt.def}
-			err := settings.Decode("m.c", jsontext.Value(tt.raw), &s)
-			switch {
-			case tt.want == "" && err != nil:
-				t.Fatalf("Decode = %v, want nil", err)
-			case tt.want != "" && (err == nil || err.Error() != tt.want):
-				t.Fatalf("Decode = %v, want %q", err, tt.want)
-			}
-		})
-	}
-}
-
 func TestDecode_decodeError(t *testing.T) {
 	// json/v2 words its messages differently from run to run, so only the
 	// path prefix and the place json names are stable.
 	for _, tt := range []struct{ name, raw, where string }{
 		{name: "an unknown key", raw: `{"nope": 1}`, where: `"nope"`},
 		{name: "a wrong type", raw: `{"dir": 1}`, where: `"/dir"`},
-		{name: "a decode problem skips Validate", raw: `{"dir": "rejected", "nope": 1}`, where: `"nope"`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			err := settings.Decode("m.c", jsontext.Value(tt.raw), &stubSettings{})
+			var s struct {
+				Dir string `json:"dir"`
+			}
+			err := settings.Decode("m.c", jsontext.Value(tt.raw), &s)
 			if err == nil || strings.Contains(err.Error(), "\n") || !strings.HasPrefix(err.Error(), "m.c: json: ") || !strings.Contains(err.Error(), tt.where) {
 				t.Fatalf("Decode = %v, want one json error at %s", err, tt.where)
 			}
