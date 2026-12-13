@@ -21,7 +21,7 @@ func (f agentStopFields) EncodeFields() ([]byte, int, error) {
 	return common.EncodeJSON(out, 0)
 }
 
-func (f agentStopFields) MergeFields(b agentStopFields) (common.Output, []string, error) {
+func (f agentStopFields) MergeFields(b agentStopFields) (common.Output, error) {
 	reason := common.JoinReasons(f.reason, b.reason)
-	return agentStopFields{reason: reason}.response(), nil, nil
+	return agentStopFields{reason: reason}.response(), nil
 }

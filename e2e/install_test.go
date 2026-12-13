@@ -50,3 +50,20 @@ func TestWatInstall_keepsForeignEntries(t *testing.T) {
 		t.Fatalf("hooks.json after install:\n%s", got)
 	}
 }
+
+func TestWatInstall_copilotEntriesRunInTheRepository(t *testing.T) {
+	binary := buildWat(t)
+	dir := t.TempDir()
+
+	stdout, stderr, code := runWat(t, binary, dir, "install", flagAgent, "copilot")
+	if code != 0 {
+		t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, ".github", "hooks", "wat.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `"cwd": "."`) {
+		t.Fatalf("wat.json after install:\n%s", got)
+	}
+}

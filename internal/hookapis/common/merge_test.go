@@ -11,27 +11,6 @@ const (
 	joinedReasons = "first\n\nsecond"
 )
 
-func TestTakeLastString(t *testing.T) {
-	got, w := TakeLastString("field", "a", "b")
-	if got != "b" || w != overwriteWarning("field") {
-		t.Fatalf("got=%q warn=%q", got, w)
-	}
-	got, w = TakeLastString("field", "a", "")
-	if got != "a" || w != "" {
-		t.Fatalf("empty src: got=%q warn=%q", got, w)
-	}
-}
-
-func TestWarnings(t *testing.T) {
-	if got := Warnings("", ""); got != nil {
-		t.Fatalf("no warnings: got=%q, want nil", got)
-	}
-	got := Warnings("a", "", "b")
-	if len(got) != 2 || got[0] != "a" || got[1] != "b" {
-		t.Fatalf("got=%q, want [a b]", got)
-	}
-}
-
 func TestMergeRankedString(t *testing.T) {
 	d, r := MergeRankedString("allow", "ok", denyDecision, "blocked", PermissionRankString)
 	if d != denyDecision || r != "blocked" {

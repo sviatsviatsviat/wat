@@ -18,17 +18,10 @@ type Output interface {
 	IsZero() bool
 	Encode() (stdout []byte, exit int, err error)
 	// Merge combines other into the receiver. other must be the same concrete type.
-	// warnings lists non-fatal issues (e.g. last-wins overwrite of a message).
-	Merge(other Output) (merged Output, warnings []string, err error)
+	Merge(other Output) (Output, error)
 	// Stop reports whether the dispatcher skips the remaining hooks: true for
 	// a settled event, such as a denial, false to keep the agent working.
 	Stop() bool
-}
-
-// BodyOnStderr is an optional Output extension: true sends the body to stderr,
-// for hosts that ignore stdout for an exit code.
-type BodyOnStderr interface {
-	BodyOnStderr() bool
 }
 
 // Target is one native event a hook can receive. wat hook decodes a payload

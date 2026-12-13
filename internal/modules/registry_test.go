@@ -16,8 +16,8 @@ const (
 
 func TestRegistry_addHook(t *testing.T) {
 	var agents common.Registry
-	agents.Add(common.Agent{Manifest: stubManifest{claudeAgent, []string{stopEvent}}})
-	agents.Add(common.Agent{Manifest: stubManifest{"cursor", []string{stopEvent, "Other"}}})
+	agents.Register(common.Agent{Manifest: stubManifest{claudeAgent, []string{stopEvent}}}, 0, nil)
+	agents.Register(common.Agent{Manifest: stubManifest{"cursor", []string{stopEvent, "Other"}}}, 0, nil)
 	native := stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "Native"}}}
 	r := NewRegistry(&agents, nil)
 	for _, h := range []common.Hook{native, portableStub{stopEvent}, portableStub{"Nobody"}} {

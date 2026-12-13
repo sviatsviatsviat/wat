@@ -2,7 +2,6 @@ package hooktest
 
 import (
 	"encoding/json"
-	"slices"
 	"strings"
 	"testing"
 
@@ -58,16 +57,13 @@ func AssertStops(t testing.TB, out common.Output, want bool) {
 	}
 }
 
-// Merge requires two native responses to merge successfully with the given
-// warnings in order and returns the merged response.
-func Merge(t testing.TB, a, b common.Output, wantWarnings ...string) common.Output {
+// Merge requires two native responses to merge successfully and returns the
+// merged response.
+func Merge(t testing.TB, a, b common.Output) common.Output {
 	t.Helper()
-	merged, warnings, err := a.Merge(b)
+	merged, err := a.Merge(b)
 	if err != nil {
 		t.Fatal(err)
-	}
-	if !slices.Equal(warnings, wantWarnings) {
-		t.Fatalf("warnings = %v, want %v", warnings, wantWarnings)
 	}
 	return merged
 }

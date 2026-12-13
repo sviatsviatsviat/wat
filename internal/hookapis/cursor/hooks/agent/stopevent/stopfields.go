@@ -14,7 +14,7 @@ func (f stopFields) EncodeFields() ([]byte, int, error) {
 	return common.EncodeStringField("followup_message", f.followUpMessage)
 }
 
-func (f stopFields) MergeFields(b stopFields) (common.Output, []string, error) {
+func (f stopFields) MergeFields(b stopFields) (common.Output, error) {
 	followUpMessage := common.JoinReasons(f.followUpMessage, b.followUpMessage)
-	return stopFields{followUpMessage: followUpMessage}.response(), nil, nil
+	return stopFields{followUpMessage: followUpMessage}.response(), nil
 }

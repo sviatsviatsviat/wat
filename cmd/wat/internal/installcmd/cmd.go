@@ -3,6 +3,7 @@ package installcmd
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
@@ -58,15 +59,16 @@ or shell metacharacters is double-quoted and escaped.`
 func (Cmd) Help() string { return help }
 
 func selectAgents(agents *common.Registry, name string) ([]common.Agent, error) {
-	switch strings.TrimSpace(strings.ToLower(name)) {
-	case "", "all":
-		return agents.Agents(), nil
+	all := agents.Agents()
+	want := strings.TrimSpace(strings.ToLower(name))
+	if want == "" || want == "all" {
+		return all, nil
 	}
-	agent, err := shared.FindAgent(agents, name)
-	if err != nil {
-		return nil, fmt.Errorf("unknown agent %q (want %s)", name, shared.AgentChoice(agents.Agents(), "all"))
+	i := slices.IndexFunc(all, func(a common.Agent) bool { return strings.EqualFold(a.Name, want) })
+	if i < 0 {
+		return nil, fmt.Errorf("unknown agent %q", name)
 	}
-	return []common.Agent{agent}, nil
+	return all[i : i+1], nil
 }
 
 func install(cfg config, deps Deps) error {

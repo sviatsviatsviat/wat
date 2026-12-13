@@ -8,8 +8,8 @@ import (
 
 // Deps holds the injectable dependencies of Run.
 type Deps struct {
-	// Agents are the agents that --agent selects from.
-	Agents *common.Registry
+	// Runners run the hooks of one agent each; --agent selects one.
+	Runners []common.Runner
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// Hooks are the enabled hooks in invocation order. Nil holds none.
@@ -18,7 +18,6 @@ type Deps struct {
 	Stdin io.Reader
 	// Stdout receives the response to the agent.
 	Stdout io.Writer
-	// Stderr receives diagnostics and any response the agent reads from
-	// stderr.
+	// Stderr receives diagnostics.
 	Stderr io.Writer
 }

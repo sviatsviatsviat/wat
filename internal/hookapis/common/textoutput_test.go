@@ -10,6 +10,6 @@ func (*textOutput) Stop() bool { return false }
 
 func (*textOutput) Encode() ([]byte, int, error) { return []byte("x"), 0, nil }
 
-func (o *textOutput) Merge(Output) (Output, []string, error) {
-	return o, nil, nil
+func (o *textOutput) Merge(Output) (Output, error) {
+	return o, nil
 }

@@ -11,13 +11,11 @@ import (
 // agent from.
 func Register(r *common.Registry) {
 	agent := common.Agent{
-		Name:           runtime.Dialect,
-		Manifest:       portable.Manifest(),
-		FailClosedExit: event.FailClosedExit,
+		Name:     runtime.Dialect,
+		Manifest: portable.Manifest(),
 		// Cursor runs project hooks from the project root:
 		// https://cursor.com/docs/hooks
 		Config: common.FlatHookConfig{File: ".cursor/hooks.json"},
 	}
-	r.Add(agent)
-	r.AddDoctor(common.Doctor{Agent: agent.Name, Config: agent.Config})
+	r.Register(agent, event.FailClosedExit, nil)
 }

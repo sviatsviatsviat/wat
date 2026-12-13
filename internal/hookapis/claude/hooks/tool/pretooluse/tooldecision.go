@@ -24,6 +24,6 @@ func (f toolDecision) encodeInto(_, hso map[string]any) {
 	}
 }
 
-func (f toolDecision) MergeFields(b toolDecision) (common.Output, []string, error) {
-	return toolDecision{reason: common.JoinReasons(f.reason, b.reason)}.response(), nil, nil
+func (f toolDecision) MergeFields(b toolDecision) (common.Output, error) {
+	return toolDecision{reason: common.JoinReasons(f.reason, b.reason)}.response(), nil
 }

@@ -11,14 +11,12 @@ import (
 // every agent from.
 func Register(r *common.Registry) {
 	agent := common.Agent{
-		Name:           runtime.Dialect,
-		Manifest:       portable.Manifest(),
-		FailClosedExit: event.FailClosedExit,
+		Name:     runtime.Dialect,
+		Manifest: portable.Manifest(),
 		// Copilot resolves cwd against the repository root, and does not document
 		// where a command without one runs:
 		// https://docs.github.com/en/copilot/reference/hooks-configuration
 		Config: common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."},
 	}
-	r.Add(agent)
-	r.AddDoctor(common.Doctor{Agent: agent.Name, Config: agent.Config})
+	r.Register(agent, event.FailClosedExit, nil)
 }
