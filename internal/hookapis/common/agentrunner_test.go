@@ -5,11 +5,13 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 func adaptedRunner(native Hook) Runner {
 	var r Registry
-	r.Register("a", stubAdapter(native), HookConfig{}, 2, nil)
+	r.Register("a", stubAdapter(native), hooks.HookConfig{}, 2, nil)
 	runner, _ := r.Runner("a")
 	return runner
 }

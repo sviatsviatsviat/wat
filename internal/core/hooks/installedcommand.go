@@ -1,4 +1,4 @@
-package common
+package hooks
 
 // InstalledCommand is a command handler of a hook config file.
 type InstalledCommand struct {

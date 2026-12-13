@@ -1,4 +1,4 @@
-package common
+package hooks
 
 // HookConfig is the format of one agent's hook config file. Its commands are wat
 // hook command lines: what it adds to them on writing, it strips on reading.

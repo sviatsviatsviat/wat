@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -135,7 +136,7 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 				}
 				return nil, false
 			},
-			Settings: func(common.JSONObject) []common.Diagnosis { return []common.Diagnosis{diagnosis} },
+			Settings: func(hooks.JSONObject) []common.Diagnosis { return []common.Diagnosis{diagnosis} },
 		}
 	}
 	deps := reportDeps(t, root, nil, nil)

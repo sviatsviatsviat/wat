@@ -6,30 +6,30 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-func reconcile(file *common.JSONObject, managed func(string) bool, commands map[string]string) error {
-	var hooks map[string][]matcherGroup
-	if err := file.Get(hooksKey, &hooks); err != nil {
+func reconcile(file *hooks.JSONObject, managed func(string) bool, commands map[string]string) error {
+	var byEvent map[string][]matcherGroup
+	if err := file.Get(hooksKey, &byEvent); err != nil {
 		return err
 	}
-	if hooks == nil {
-		hooks = map[string][]matcherGroup{}
+	if byEvent == nil {
+		byEvent = map[string][]matcherGroup{}
 	}
-	for event, groups := range hooks {
+	for event, groups := range byEvent {
 		groups = withoutManaged(groups, managed)
 		if len(groups) == 0 {
-			delete(hooks, event)
+			delete(byEvent, event)
 			continue
 		}
-		hooks[event] = groups
+		byEvent[event] = groups
 	}
 	for event, command := range commands {
 		// Claude Code runs a hook in the session's current directory, which follows
 		// cd: https://code.claude.com/docs/en/hooks
 		// json.Marshal would write the "&&" of rootPrefix as "\u0026\u0026".
-		var added common.JSONObject
+		var added hooks.JSONObject
 		if err := errors.Join(added.Set("type", commandType), added.Set("command", fmt.Sprintf("%s%s", rootPrefix, command))); err != nil {
 			return err
 		}
@@ -37,9 +37,9 @@ func reconcile(file *common.JSONObject, managed func(string) bool, commands map[
 		if err != nil {
 			return err
 		}
-		hooks[event] = withHandler(hooks[event], raw)
+		byEvent[event] = withHandler(byEvent[event], raw)
 	}
-	return file.Set(hooksKey, hooks)
+	return file.Set(hooksKey, byEvent)
 }
 
 func withoutManaged(groups []matcherGroup, managed func(string) bool) []matcherGroup {

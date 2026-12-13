@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 type agentInstaller struct {
 	agent   string
 	adapter PortableAdapter
-	config  HookConfig
+	config  hooks.HookConfig
 }
 
 func (i agentInstaller) install(in InstallCall) error {
@@ -33,7 +35,7 @@ func (i agentInstaller) install(in InstallCall) error {
 	return writeConfig(path, file, in)
 }
 
-func readConfig(path string, events []string, in InstallCall) (file JSONObject, skip bool, err error) {
+func readConfig(path string, events []string, in InstallCall) (file hooks.JSONObject, skip bool, err error) {
 	if len(events) == 0 {
 		absent, err := configAbsent(path, in)
 		if err != nil || absent {
@@ -64,7 +66,7 @@ func configAbsent(path string, in InstallCall) (bool, error) {
 	return false, fmt.Errorf("stat %s: %w", path, err)
 }
 
-func writeConfig(path string, file JSONObject, in InstallCall) error {
+func writeConfig(path string, file hooks.JSONObject, in InstallCall) error {
 	compact, err := file.MarshalJSON()
 	if err != nil {
 		return fmt.Errorf("encode %s: %w", path, err)

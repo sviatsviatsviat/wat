@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 const (
@@ -15,9 +15,9 @@ const (
 
 func isManaged(command string) bool { return strings.HasPrefix(command, "wat ") }
 
-func parseConfig(t *testing.T, content string) common.JSONObject {
+func parseConfig(t *testing.T, content string) hooks.JSONObject {
 	t.Helper()
-	var file common.JSONObject
+	var file hooks.JSONObject
 	if err := file.UnmarshalJSON([]byte(content)); err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,7 @@ func parseConfig(t *testing.T, content string) common.JSONObject {
 func TestHookConfig_Commands(t *testing.T) {
 	file := parseConfig(t, `{"hooks":{"Stop":[{"hooks":[{"command":"cd \"$CLAUDE_PROJECT_DIR\" && wat a"},{"type":"prompt","command":"no"},{"type":"command","command":"cd /tmp && wat b"}]}]}}`)
 	got, err := hookConfig().Commands(file)
-	want := []common.InstalledCommand{{Event: stopEvent, Command: "wat a"}, {Event: stopEvent, Command: "cd /tmp && wat b"}}
+	want := []hooks.InstalledCommand{{Event: stopEvent, Command: "wat a"}, {Event: stopEvent, Command: "cd /tmp && wat b"}}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("Commands = %v, %v, want %v", got, err, want)
 	}
