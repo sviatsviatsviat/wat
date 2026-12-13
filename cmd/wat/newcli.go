@@ -1,8 +1,6 @@
 package main
 
 import (
-	"encoding/json/jsontext"
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -23,7 +21,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-func newCLI(agents *common.Registry, getwd func() (string, error), build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
+func newCLI(agents *common.Registry, getwd func() (string, error), build func(*settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
 	const configPath = ".wat.json"
 	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build)
 	var (
@@ -86,7 +84,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(se
 	return commands
 }
 
-func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(settings.Config) *modules.Registry) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
+func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(*settings.Config) *modules.Registry) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
 	root, err = getwd()
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("getwd: %w", err)
@@ -96,13 +94,13 @@ func load(configPath string, getwd func() (string, error), readFile func(string)
 		return root, nil, nil, err
 	}
 	registry = build(cfg)
-	if err := cfg.validate(configPath); err != nil {
+	if err := cfg.Validate(configPath); err != nil {
 		return root, nil, nil, err
 	}
-	return root, registry, cfg.encode, nil
+	return root, registry, cfg.Encode, nil
 }
 
-func readConfig(root, configPath string, readFile func(string) ([]byte, error)) (*config, error) {
+func readConfig(root, configPath string, readFile func(string) ([]byte, error)) (*settings.Config, error) {
 	// A missing file is an empty object: every module runs with its defaults.
 	path := filepath.Join(root, configPath)
 	data, err := readFile(filepath.Clean(path))
@@ -112,9 +110,9 @@ func readConfig(root, configPath string, readFile func(string) ([]byte, error)) 
 	case err != nil:
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	var raw map[string]jsontext.Value
-	if err := json.Unmarshal(data, &raw); err != nil {
+	cfg, err := settings.Parse(data)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", configPath, err)
 	}
-	return &config{raw: raw}, nil
+	return cfg, nil
 }

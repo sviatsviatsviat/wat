@@ -14,7 +14,7 @@ import (
 // Register adds the module's check to r, with the settings .wat.json holds for
 // the module, enabled by default.
 func Register(r *modules.Registry) {
-	s, m := r.Module(moduleName, defaultSettings())
+	s, m := r.Module(moduleName, defaultSettings(), (*moduleSettings).Validate)
 	sizeSummary := fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most maxKib KiB (default %d).", defaultMaxKiB)
 	m.AddCheck(s.Size.Enabled, "size", sizeSummary, func(ctx context.Context, repo *checks.Repo) error {
 		return checkSize(ctx, repo, s.Size)
