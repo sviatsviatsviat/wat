@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 
 	"github.com/alecthomas/kong"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
@@ -15,13 +14,10 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
-	"github.com/sviatsviatsviat/wat/internal/modules"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 func main() {
@@ -91,66 +87,6 @@ func initAgents() *common.Registry {
 	copilot.Register(&agents)
 	cursor.Register(&agents)
 	return &agents
-}
-
-func newCLI(agents *common.Registry, getwd func() (string, error), build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
-	root, registry, encode, loadErr := shared.Load(getwd, os.ReadFile, build)
-	var (
-		checks []checksapi.Check
-		hooks  []common.Hook
-	)
-	if loadErr == nil {
-		checks, hooks = registry.Checks(), registry.Hooks()
-	}
-	return &cli{
-		loadErr: loadErr,
-		Init: initcmd.New(initcmd.Deps{
-			EncodeConfig: encode,
-			Stdout:       stdout,
-			Stderr:       stderr,
-			Stat:         os.Stat,
-			WriteFile:    os.WriteFile,
-		}),
-		Install: installcmd.New(installcmd.Deps{
-			GetInstallers: agents.Installers,
-			Root:          root,
-			Hooks:         hooks,
-			Stderr:        stderr,
-			Stat:          os.Stat,
-			ReadFile:      os.ReadFile,
-			MkdirAll:      os.MkdirAll,
-			WriteFile:     os.WriteFile,
-			LookPath:      exec.LookPath,
-		}),
-		Hook: hookcmd.New(hookcmd.Deps{
-			GetRunner: agents.Runner,
-			Root:      root,
-			Hooks:     hooks,
-			Stdin:     os.Stdin,
-			Stdout:    stdout,
-			Stderr:    stderr,
-		}),
-		Check: checkcmd.New(checkcmd.Deps{
-			Root:   root,
-			Checks: checks,
-			Stdout: stdout,
-			Stderr: stderr,
-		}),
-		Doctor: doctorcmd.New(doctorcmd.Deps{
-			Doctors:    agents.Doctors(),
-			Root:       root,
-			Hooks:      hooks,
-			LoadErr:    loadErr,
-			Stdout:     stdout,
-			Getenv:     os.Getenv,
-			LookupEnv:  os.LookupEnv,
-			Stat:       os.Stat,
-			ReadFile:   os.ReadFile,
-			LookPath:   exec.LookPath,
-			IsTerminal: isTerminal,
-		}),
-		Version: versioncmd.New(versioncmd.Deps{Stdout: stdout, Stderr: stderr}),
-	}
 }
 
 func isTerminal(w io.Writer) bool {
