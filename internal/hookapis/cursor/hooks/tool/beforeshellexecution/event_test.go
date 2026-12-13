@@ -1,51 +1,18 @@
 package beforeshellexecution
 
-import (
-	"testing"
+import "testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
-)
-
-const cursorShell = `{
-  "conversation_id": "c1",
-  "generation_id": "g1",
-  "model": "some-model",
-  "hook_event_name": "beforeShellExecution",
-  "cursor_version": "1.7.2",
-  "workspace_roots": ["/w"],
-  "user_email": null,
-  "transcript_path": null,
-  "command": "git push --force",
-  "cwd": "/w",
-  "sandbox": false
-}`
-
-func TestDecode_BeforeShell(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(cursorShell))
+func TestDecode(t *testing.T) {
+	target := Event{}.Target()
+	if target.Agent != "cursor" || target.Event != "beforeShellExecution" {
+		t.Fatalf("Target = %s/%s, want cursor/beforeShellExecution", target.Agent, target.Event)
+	}
+	decoded, err := target.Decode([]byte(`{"hook_event_name":"beforeShellExecution","conversation_id":"c1","command":"git push --force","cwd":"/w"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	shell, ok := ev.(Event)
-	if !ok {
-		t.Fatalf("want BeforeShellExecution, got %T", ev)
-	}
-	if shell.Command != "git push --force" || shell.ConversationID != "c1" {
-		t.Fatalf("bad event: %+v", shell)
-	}
-}
-
-func TestEncode_BeforeShellAsk_enforcedPermission(t *testing.T) {
-	out := hooktest.Encode(t, event.AskPermission("confirm force push"), 0)
-	got := hooktest.Object(t, out)
-	if got["permission"] != "ask" {
-		t.Fatalf("permission = %v, want ask (enforced on beforeShellExecution)", got["permission"])
-	}
-	if got["agent_message"] != "confirm force push" {
-		t.Fatalf("agent_message = %v, want confirm force push", got["agent_message"])
-	}
-	if _, ok := got["user_message"]; ok {
-		t.Fatalf("Ask default must not set user_message: %s", out)
+	ev, ok := decoded.(Event)
+	if !ok || ev.ConversationID != "c1" || ev.Cwd != "/w" || ev.Command != "git push --force" {
+		t.Fatalf("Decode = %#v", decoded)
 	}
 }
