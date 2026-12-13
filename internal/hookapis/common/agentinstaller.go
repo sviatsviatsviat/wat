@@ -17,7 +17,7 @@ type agentInstaller struct {
 }
 
 func (i agentInstaller) install(in InstallCall) error {
-	events := hookEvents(in.Hooks.Of(i.agent))
+	events := hookEvents(in.GetHooks(i.agent))
 	path := filepath.Join(in.Root, i.config.Path)
 	file, skip, err := readConfig(path, events, in)
 	if err != nil || skip {

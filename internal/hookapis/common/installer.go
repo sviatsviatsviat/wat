@@ -14,8 +14,8 @@ type InstallCall struct {
 	Root string
 	// WatPath is the executable that installed commands should name.
 	WatPath string
-	// Hooks are the enabled hooks of every agent. Nil holds none.
-	Hooks     AgentHooks
+	// GetHooks returns the enabled hooks of an agent.
+	GetHooks  func(agent string) []Hook
 	ReadFile  func(string) ([]byte, error)
 	Stat      func(string) (os.FileInfo, error)
 	MkdirAll  func(string, os.FileMode) error

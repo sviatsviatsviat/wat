@@ -24,12 +24,10 @@ import (
 func newCLI(agents *common.Registry, getwd func() (string, error), build func(*settings.Config, map[string]common.Adapter) *modules.Registry, stdout, stderr io.Writer) *cli {
 	const configPath = ".wat.json"
 	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build, agents.Adapters())
-	var (
-		checks []checks.Check
-		hooks  common.AgentHooks
-	)
+	var checks []checks.Check
+	getHooks := func(string) []common.Hook { return nil }
 	if loadErr == nil {
-		checks, hooks = registry.Checks(), registry.Hooks()
+		checks, getHooks = registry.Checks(), registry.Hooks
 	}
 	commands := &cli{loadErr: loadErr}
 	setResult := func(code int) { commands.result = code }
@@ -43,7 +41,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 	commands.Install = installcmd.New(installcmd.Deps{
 		GetInstallers: agents.Installers,
 		Root:          root,
-		Hooks:         hooks,
+		GetHooks:      getHooks,
 		Stat:          os.Stat,
 		ReadFile:      os.ReadFile,
 		MkdirAll:      os.MkdirAll,
@@ -54,7 +52,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 		GetRunner: agents.Runner,
 		SetResult: setResult,
 		Root:      root,
-		Hooks:     hooks,
+		GetHooks:  getHooks,
 		Stdin:     os.Stdin,
 		Stdout:    stdout,
 		Stderr:    stderr,
@@ -69,7 +67,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 		Doctors:    agents.Doctors(),
 		Root:       root,
 		ConfigPath: configPath,
-		Hooks:      hooks,
+		GetHooks:   getHooks,
 		LoadErr:    loadErr,
 		Stdout:     stdout,
 		SetResult:  setResult,

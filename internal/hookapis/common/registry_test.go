@@ -21,10 +21,13 @@ func TestRegistry_Installers(t *testing.T) {
 		t.Fatalf("lookup found %d installers, ok = %t", len(all), ok)
 	}
 	var paths []string
-	call := InstallCall{Stat: func(path string) (os.FileInfo, error) {
-		paths = append(paths, path)
-		return nil, os.ErrNotExist
-	}}
+	call := InstallCall{
+		GetHooks: func(string) []Hook { return nil },
+		Stat: func(path string) (os.FileInfo, error) {
+			paths = append(paths, path)
+			return nil, os.ErrNotExist
+		},
+	}
 	for _, install := range all {
 		if err := install(call); err != nil {
 			t.Fatal(err)

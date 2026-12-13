@@ -65,7 +65,7 @@ func (c Cmd) install(installers []common.Installer) error {
 	in := common.InstallCall{
 		Root:      c.Root,
 		WatPath:   watAbs,
-		Hooks:     c.Hooks,
+		GetHooks:  c.GetHooks,
 		ReadFile:  c.ReadFile,
 		Stat:      c.Stat,
 		MkdirAll:  c.MkdirAll,

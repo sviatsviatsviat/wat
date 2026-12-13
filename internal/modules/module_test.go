@@ -27,9 +27,9 @@ func TestRegistryModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 		m.AddCheck(false, "off", "", nil)
 		m.AddHook(common.Hook{})
 
-		hooks := r.Hooks()
-		if s.Enabled != (want == 1) || len(r.Checks()) != want || len(hooks.Of("alpha")) != want || len(hooks.Of("beta")) != 0 {
-			t.Errorf("%s: settings = %+v, checks = %+v, hooks = %v, want %d of each for alpha", content, *s, r.Checks(), hooks, want)
+		alpha, beta := r.Hooks("Alpha"), r.Hooks("beta")
+		if s.Enabled != (want == 1) || len(r.Checks()) != want || len(alpha) != want || len(beta) != 0 {
+			t.Errorf("%s: settings = %+v, checks = %+v, hooks = %v and %v, want %d of each for alpha", content, *s, r.Checks(), alpha, beta, want)
 		}
 	}
 }

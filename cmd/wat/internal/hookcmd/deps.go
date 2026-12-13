@@ -16,9 +16,8 @@ type Deps struct {
 	SetResult cli.SetResult
 	// Root is the absolute path of the directory wat runs in.
 	Root string
-	// Hooks are the enabled hooks of every agent, in invocation order. Nil holds
-	// none.
-	Hooks common.AgentHooks
+	// GetHooks returns the enabled hooks of an agent, in invocation order.
+	GetHooks func(agent string) []common.Hook
 	// Stdin carries the agent's event payload.
 	Stdin io.Reader
 	// Stdout receives the response to the agent.

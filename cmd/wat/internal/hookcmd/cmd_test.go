@@ -10,6 +10,15 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
+func hooksOf(owner, event string) func(string) []common.Hook {
+	return func(agent string) []common.Hook {
+		if agent != owner {
+			return nil
+		}
+		return []common.Hook{{Target: common.Target{Event: event}}}
+	}
+}
+
 func TestRun(t *testing.T) {
 	const alpha, stop = "alpha", "Stop"
 	const required = "wat hook: --agent and --event are required"
@@ -40,11 +49,11 @@ func TestRun(t *testing.T) {
 				SetResult: func(result int) {
 					code, reported = result, true
 				},
-				Root:   "/repo",
-				Hooks:  common.AgentHooks{alpha: {{Target: common.Target{Event: stop}}}, "beta": {{}}},
-				Stdin:  strings.NewReader(""),
-				Stdout: &stdout,
-				Stderr: &stderr,
+				Root:     "/repo",
+				GetHooks: hooksOf(alpha, stop),
+				Stdin:    strings.NewReader(""),
+				Stdout:   &stdout,
+				Stderr:   &stderr,
 			}
 			cmd := New(deps)
 			cmd.Agent, cmd.Event, cmd.FailClosed = tt.agent, tt.event, tt.failClosed
