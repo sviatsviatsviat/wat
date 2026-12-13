@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 )
 
 const (
+	testConfigPath       = "project-settings.json"
 	unknownModuleFile    = `{"nope": {}}`
 	unknownModuleProblem = `no module named "nope"`
 )
@@ -61,7 +63,7 @@ func TestConfig_BindSettings(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			file, a, b := registered(t, tt.config)
-			if err := file.validate(); err != nil {
+			if err := file.validate(testConfigPath); err != nil {
 				t.Fatal(err)
 			}
 			if !reflect.DeepEqual(a, tt.want) || !reflect.DeepEqual(b, defaultSample()) {
@@ -98,7 +100,7 @@ func TestConfig_Validate(t *testing.T) {
 			file := testConfig(t, tt.config)
 			file.BindSettings("b", tt.b)
 			file.BindSettings("a", tt.a)
-			err := file.validate()
+			err := file.validate(testConfigPath)
 			if err == nil {
 				t.Fatal("validate = nil, want an error")
 			}
@@ -107,8 +109,9 @@ func TestConfig_Validate(t *testing.T) {
 				t.Fatalf("errors = %q, want %q", got, tt.want)
 			}
 			for i, want := range tt.want {
-				if got[i] != ".wat.json: "+want {
-					t.Errorf("error %d = %q, want %q", i+1, got[i], ".wat.json: "+want)
+				wantError := fmt.Sprintf("%s: %s", testConfigPath, want)
+				if got[i] != wantError {
+					t.Errorf("error %d = %q, want %q", i+1, got[i], wantError)
 				}
 			}
 		})
@@ -119,8 +122,8 @@ func TestConfig_Validate_decodeError(t *testing.T) {
 	// json/v2 words its messages differently from run to run, so only the
 	// module prefix and the location are stable.
 	file, _, _ := registered(t, `{"a": {"limit": "x", "typo": 1}}`)
-	err := file.validate()
-	if err == nil || strings.Contains(err.Error(), "\n") || !strings.HasPrefix(err.Error(), ".wat.json: a: json: ") || !strings.Contains(err.Error(), `"/limit"`) {
+	err := file.validate(testConfigPath)
+	if err == nil || strings.Contains(err.Error(), "\n") || !strings.HasPrefix(err.Error(), testConfigPath+": a: json: ") || !strings.Contains(err.Error(), `"/limit"`) {
 		t.Fatalf("validate = %v, want one problem of a at /limit", err)
 	}
 }
@@ -149,7 +152,7 @@ func TestConfig_Encode(t *testing.T) {
 
 	// The effective configuration reads back to itself.
 	again, _, _ := registered(t, string(got))
-	if err := again.validate(); err != nil {
+	if err := again.validate(testConfigPath); err != nil {
 		t.Fatal(err)
 	}
 	if second, err := again.encode(); err != nil || string(second) != defaults {
