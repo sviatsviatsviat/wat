@@ -9,7 +9,7 @@ import (
 // by name. The zero Registry holds none.
 type Registry struct {
 	doctors    []Doctor
-	installers []Installer
+	installers []agentInstaller
 	runners    map[string]Runner
 }
 
@@ -21,7 +21,7 @@ func (r *Registry) Register(a Agent, failClosedExit int, settings func(file JSON
 	}
 	r.runners[strings.ToLower(a.Name)] = agentRunner{adapter: a.PortableAdapter, failClosedExit: failClosedExit}.run
 	r.doctors = append(r.doctors, Doctor{Agent: a.Name, PortableAdapter: a.PortableAdapter, Config: a.Config, Settings: settings})
-	r.installers = append(r.installers, Installer{agent: a.Name, adapter: a.PortableAdapter, config: a.Config})
+	r.installers = append(r.installers, agentInstaller{agent: a.Name, adapter: a.PortableAdapter, config: a.Config})
 }
 
 // Doctors returns the doctors in the order added.
@@ -33,11 +33,15 @@ func (r *Registry) Doctors() []Doctor {
 // exists. An empty name returns all installers in registration order and true.
 func (r *Registry) Installers(name string) ([]Installer, bool) {
 	if name == "" {
-		return slices.Clone(r.installers), true
+		installers := make([]Installer, len(r.installers))
+		for i, installer := range r.installers {
+			installers[i] = installer.install
+		}
+		return installers, true
 	}
 	for _, installer := range r.installers {
 		if strings.EqualFold(installer.agent, name) {
-			return []Installer{installer}, true
+			return []Installer{installer.install}, true
 		}
 	}
 	return nil, false

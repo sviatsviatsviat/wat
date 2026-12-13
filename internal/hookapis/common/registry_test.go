@@ -1,21 +1,43 @@
 package common
 
-import "testing"
+import (
+	"os"
+	"slices"
+	"testing"
+)
 
 func TestRegistry_Installers(t *testing.T) {
 	var r Registry
 	if got, ok := r.Installers(""); !ok || len(got) != 0 {
 		t.Fatalf("empty registry Installers = %v, %t, want no installers and success", got, ok)
 	}
-	r.Register(Agent{Name: "b"}, 0, nil)
-	r.Register(Agent{Name: "a"}, 0, nil)
+	const bPath = "b.json"
+	r.Register(Agent{Name: "b", Config: FlatHookConfig{File: bPath}}, 0, nil)
+	r.Register(Agent{Name: "a", Config: FlatHookConfig{File: "a.json"}}, 0, nil)
 	all, ok := r.Installers("")
-	if !ok || len(all) != 2 || all[0].agent != "b" || all[1].agent != "a" {
-		t.Fatalf("Installers = %v, %t, want b and a in registration order", all, ok)
+	if !ok || len(all) != 2 {
+		t.Fatalf("lookup found %d installers, ok = %t", len(all), ok)
 	}
-	all[0].agent = "changed"
-	if got, ok := r.Installers("B"); !ok || len(got) != 1 || got[0].agent != "b" {
-		t.Fatalf("Installers(B) = %v, %t, want b", got, ok)
+	var paths []string
+	call := InstallCall{Stat: func(path string) (os.FileInfo, error) {
+		paths = append(paths, path)
+		return nil, os.ErrNotExist
+	}}
+	for _, install := range all {
+		if err := install(call); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !slices.Equal(paths, []string{bPath, "a.json"}) {
+		t.Fatalf("checked %v, want b.json then a.json", paths)
+	}
+	selected, ok := r.Installers("B")
+	if !ok || len(selected) != 1 {
+		t.Fatalf("lookup B found %d installers, ok = %t", len(selected), ok)
+	}
+	paths = nil
+	if err := selected[0](call); err != nil || !slices.Equal(paths, []string{bPath}) {
+		t.Fatalf("installer B checked %v, err = %v", paths, err)
 	}
 	if got, ok := r.Installers("c"); ok || len(got) != 0 {
 		t.Fatalf("Installers(c) = %v, %t, want no installers and failure", got, ok)
