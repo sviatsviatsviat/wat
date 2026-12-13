@@ -84,7 +84,7 @@ func colorEnabled(deps Deps, w io.Writer) bool {
 	return false
 }
 
-func printResult(w io.Writer, r common.Finding, color bool) {
+func printResult(w io.Writer, r common.Diagnosis, color bool) {
 	label, ansi := statusLabel(r.Level)
 	prefix := fmt.Sprintf("%-4s", label)
 	if color && ansi != "" {
@@ -124,7 +124,7 @@ func printFailureSummary(w io.Writer, failCount int, color bool) {
 	_, _ = fmt.Fprintf(w, "\n%s\n", msg)
 }
 
-func failCount(results []common.Finding) int {
+func failCount(results []common.Diagnosis) int {
 	n := 0
 	for _, r := range results {
 		if r.Level == common.Fail {

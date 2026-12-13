@@ -15,11 +15,11 @@ const (
 	subjectInstall = "install"
 )
 
-func runChecks(deps Deps, project shared.Project) []common.Finding {
+func runChecks(deps Deps, project shared.Project) []common.Diagnosis {
 	config := checkConfig(deps, project)
 	// The installed hooks can only be compared with a project that loaded.
 	if project.Err != nil {
-		return []common.Finding{config, {
+		return []common.Diagnosis{config, {
 			Subject: subjectInstall,
 			Level:   common.Fail,
 			Message: fmt.Sprintf("cannot verify install without a valid %s", shared.WatFile),
@@ -27,13 +27,13 @@ func runChecks(deps Deps, project shared.Project) []common.Finding {
 		}}
 	}
 	watPath, onPath := checkWatOnPath(deps)
-	results := []common.Finding{config, onPath}
+	results := []common.Diagnosis{config, onPath}
 	install := common.Installation{Root: project.Root, WatPath: watPath, Hooks: project.Hooks, ReadFile: deps.ReadFile}
 	for _, doctor := range deps.Doctors {
 		results = append(results, doctor.Diagnose(install)...)
 	}
 	if len(project.Hooks) == 0 && failCount(results) == 0 {
-		results = append(results, common.Finding{
+		results = append(results, common.Diagnosis{
 			Subject: subjectInstall,
 			Level:   common.Pass,
 			Message: "no enabled hook; no install entries required",
@@ -42,9 +42,9 @@ func runChecks(deps Deps, project shared.Project) []common.Finding {
 	return results
 }
 
-func checkConfig(deps Deps, project shared.Project) common.Finding {
+func checkConfig(deps Deps, project shared.Project) common.Diagnosis {
 	if project.Err != nil {
-		return common.Finding{
+		return common.Diagnosis{
 			Subject: subjectConfig,
 			Level:   common.Fail,
 			Message: project.Err.Error(),
@@ -55,14 +55,14 @@ func checkConfig(deps Deps, project shared.Project) common.Finding {
 	if _, err := deps.Stat(filepath.Join(project.Root, shared.WatFile)); errors.Is(err, os.ErrNotExist) {
 		message = fmt.Sprintf("no %s in %s; the defaults apply", shared.WatFile, project.Root)
 	}
-	return common.Finding{Subject: subjectConfig, Level: common.Pass, Message: message}
+	return common.Diagnosis{Subject: subjectConfig, Level: common.Pass, Message: message}
 }
 
-func checkWatOnPath(deps Deps) (string, common.Finding) {
+func checkWatOnPath(deps Deps) (string, common.Diagnosis) {
 	watAbs, err := deps.LookPath("wat")
 	if err != nil {
 		// The bare name still recognizes the entries installed for it.
-		return "wat", common.Finding{
+		return "wat", common.Diagnosis{
 			Subject: subjectInstall,
 			Level:   common.Warn,
 			Message: "wat not found on PATH",
@@ -72,5 +72,5 @@ func checkWatOnPath(deps Deps) (string, common.Finding) {
 	if abs, err := filepath.Abs(watAbs); err == nil {
 		watAbs = abs
 	}
-	return watAbs, common.Finding{Subject: subjectInstall, Level: common.Pass, Message: "wat on PATH at " + watAbs}
+	return watAbs, common.Diagnosis{Subject: subjectInstall, Level: common.Pass, Message: "wat on PATH at " + watAbs}
 }
