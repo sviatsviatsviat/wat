@@ -11,7 +11,7 @@ Read these committed references before changing behavior:
 
 ## Commands
 
-- `./scripts/check.sh` is the full check. Run it after the final change; coding agents must get a passing run before reporting completion. It prints nothing on success, except warnings that do not fail it: a comment that changed where the code did not likely describes implementation rather than the contract, so revert it if the old wording is still true, and otherwise state only the contract and report what made the old wording wrong; for a long package overview section, cut it. It needs `origin/main` and, outside the Dev Container, the tools that `./scripts/doctor.sh` checks for. CI also runs `govulncheck` and checks Windows. [Dev Container](.devcontainer/README.md)
+- `./scripts/check.sh` is the full check. Run it after the final change; coding agents must get a passing run before reporting completion. It prints nothing on success, except warnings that do not fail it: act on each before reporting completion, as its text says. It needs `origin/main` and, outside the Dev Container, the tools that `./scripts/doctor.sh` checks for. CI also runs `govulncheck` and checks Windows. [Dev Container](.devcontainer/README.md)
 - `./scripts/doctor.sh` tells whether the tools that the check and the contribution workflow need are installed; it installs none.
 - `./scripts/build.sh` builds the CLI in the repository root, to try it by hand.
 - `go test` runs some of the tests while you work. One package: `go test ./cmd/wat/internal/checkcmd`. By name: `go test ./internal/hookapis/claude/... -run TestDecode_PreToolUse`. End to end, through the built CLI: `go test ./e2e`.
@@ -30,7 +30,7 @@ Read these committed references before changing behavior:
 - **Unit tests:** copy [cmd_test.go](cmd/wat/internal/checkcmd/cmd_test.go), [event_test.go](internal/hookapis/claude/hooks/tool/pretooluse/event_test.go) for a native event, or [versioncmd](cmd/wat/internal/versioncmd/cmd_test.go) for a command. Never run `wat init` or the built CLI. A merge that takes a map or slice asserts the caller's is unchanged.
 - **End-to-end tests:** copy [hooks_test.go](e2e/hooks_test.go). They also run on Windows: no hard-coded `/` paths, shells or executable names.
 - **Package overviews:** one or two sentences that say what the package is for, as [hookcmd](cmd/wat/internal/hookcmd/doc.go) does. Never narrate its steps, call order or fields: each contract goes on the declaration that owns it, and adding a declaration never means adding to the overview. The only additions allowed are what no single declaration can hold: the portable events, what an agent does with hook output, with the link to its documentation, and, in `tools/lint`, what a lint reports and how its command is used.
-- **Comments:** document exported contracts: defaults, units, ownership, failure modes or protocol sources, where they affect a caller's decision. A body comment explains a reason the code cannot express. Copy `Group` in [hook.go](internal/hookapis/common/hook.go).
+- **Comments:** document exported contracts: defaults, units, ownership, failure modes or protocol sources, where they affect a caller's decision. A body comment explains a reason the code cannot express. Copy `Group` in [hook.go](internal/hookapis/common/hook.go). A comment that has to change where its code does not likely describes implementation rather than the contract: revert it if the old wording is still true, and otherwise state only the contract and report what made the old wording wrong.
 
 ## Starting a change
 
