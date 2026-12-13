@@ -13,12 +13,8 @@ type Deps struct {
 	// Checks are the enabled checks of every module, in run order. Nil holds
 	// none.
 	Checks []checksapi.Check
-	// ProjectErr is why the project or its configuration could not be loaded.
-	// Run reports it before using Root or Checks.
-	ProjectErr error
 	// Stdout receives findings, one per line.
 	Stdout io.Writer
-	// Stderr receives usage and configuration errors and the errors checks
-	// return.
+	// Stderr receives usage errors and the errors checks return.
 	Stderr io.Writer
 }

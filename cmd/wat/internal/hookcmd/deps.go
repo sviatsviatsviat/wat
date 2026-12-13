@@ -14,9 +14,6 @@ type Deps struct {
 	Root string
 	// Hooks are the enabled hooks in invocation order. Nil holds none.
 	Hooks []common.Hook
-	// ProjectErr is why the project or its configuration could not be loaded.
-	// Run reports it without reading the payload.
-	ProjectErr error
 	// Stdin carries the agent's event payload.
 	Stdin io.Reader
 	// Stdout receives the response to the agent.

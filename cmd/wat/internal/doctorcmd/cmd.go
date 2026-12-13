@@ -21,14 +21,14 @@ func New(deps Deps) Cmd {
 }
 
 // Run reports on the project. It returns nil, a shared.Status of 4 when a check
-// fails, or the project's Err when its Root is empty.
+// fails, or LoadErr when Root is empty.
 func (c Cmd) Run() error {
 	// An empty root means getwd failed, which is no problem of the
 	// configuration.
-	if c.Project.Root == "" {
-		return c.Project.Err
+	if c.Root == "" {
+		return c.LoadErr
 	}
-	results := runChecks(c.Deps, c.Project)
+	results := runChecks(c.Deps)
 
 	failed := failCount(results)
 	color := colorEnabled(c.Deps, c.Stdout)

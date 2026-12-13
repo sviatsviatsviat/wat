@@ -45,21 +45,24 @@ func (c Cmd) Run() error {
 	return nil
 }
 
-func (c Cmd) runHooks(ctx context.Context, agent common.Agent, event string) int {
+// FailureExit returns the exit code of a failed wat hook: 1, or with FailClosed
+// the deny code of the agent that Agent names, if any.
+func (c Cmd) FailureExit() int {
 	// Claude Code and Cursor treat exit 1 as fail-open.
-	fail := exitError
 	if c.FailClosed {
-		fail = agent.FailClosedExit
+		if agent, err := shared.FindAgent(c.Agents, c.Agent); err == nil {
+			return agent.FailClosedExit
+		}
 	}
-	if c.ProjectErr != nil {
-		_, _ = fmt.Fprintf(c.Stderr, "wat hook: %v\n", c.ProjectErr)
-		return fail
-	}
+	return exitError
+}
+
+func (c Cmd) runHooks(ctx context.Context, agent common.Agent, event string) int {
 	code := dispatch(ctx,
 		request{Root: c.Root, Hooks: c.Hooks, Agent: agent.Name, Event: event},
 		streams{In: c.Stdin, Out: c.Stdout, Err: c.Stderr})
 	if code == exitError {
-		return fail
+		return c.FailureExit()
 	}
 	return code
 }

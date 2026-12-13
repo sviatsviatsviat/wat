@@ -246,16 +246,3 @@ func TestCmd_Run_passesRootToChecks(t *testing.T) {
 		t.Fatalf("Repo.Root = %q, want %q", gotRoot, root)
 	}
 }
-
-func TestCmd_Run_projectError(t *testing.T) {
-	var out, errOut bytes.Buffer
-	deps := Deps{ProjectErr: errors.New("permission denied"), Stdout: &out, Stderr: &errOut}
-
-	code := exitCode(t, New(deps).Run())
-	if code != shared.ExitRuntimeFailure {
-		t.Fatalf("exit = %d, want %d", code, shared.ExitRuntimeFailure)
-	}
-	if out.Len() != 0 || !strings.Contains(errOut.String(), "permission denied") {
-		t.Fatalf("stdout %q, stderr %q", out.String(), errOut.String())
-	}
-}

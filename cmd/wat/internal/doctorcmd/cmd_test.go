@@ -17,10 +17,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-func runDoctor(t *testing.T, deps Deps, project shared.Project) (int, string) {
+func runDoctor(t *testing.T, deps Deps) (int, string) {
 	t.Helper()
 	stdout := &strings.Builder{}
-	deps.Project, deps.Stdout = project, stdout
+	deps.Stdout = stdout
 	err := New(deps).Run()
 	if err == nil {
 		return 0, stdout.String()
@@ -33,8 +33,8 @@ func runDoctor(t *testing.T, deps Deps, project shared.Project) (int, string) {
 }
 
 func TestRun_withoutConfigFilePasses(t *testing.T) {
-	deps, project := runDeps(t, t.TempDir())
-	code, out := runDoctor(t, deps, project)
+	deps := runDeps(t, t.TempDir())
+	code, out := runDoctor(t, deps)
 
 	if code != 0 || !strings.Contains(out, "PASS  config     no .wat.json in") {
 		t.Fatalf("exit = %d, output: %s", code, out)
@@ -42,10 +42,10 @@ func TestRun_withoutConfigFilePasses(t *testing.T) {
 }
 
 func TestRun_failedCheckExitsWithItsCode(t *testing.T) {
-	deps, project := runDeps(t, t.TempDir())
-	project.Hooks, project.Err = nil, errors.New(`.wat.json: no module named "nosuch"`)
+	deps := runDeps(t, t.TempDir())
+	deps.Hooks, deps.LoadErr = nil, errors.New(`.wat.json: no module named "nosuch"`)
 
-	code, out := runDoctor(t, deps, project)
+	code, out := runDoctor(t, deps)
 
 	if code != exitCheckFailed || !strings.Contains(out, `FAIL  config     .wat.json: no module named "nosuch"`) {
 		t.Fatalf("exit = %d, output: %s", code, out)
@@ -53,10 +53,10 @@ func TestRun_failedCheckExitsWithItsCode(t *testing.T) {
 }
 
 func TestRun_watNotOnPath(t *testing.T) {
-	deps, project := runDeps(t, t.TempDir())
+	deps := runDeps(t, t.TempDir())
 	deps.LookPath = func(string) (string, error) { return "", os.ErrNotExist }
 
-	code, out := runDoctor(t, deps, project)
+	code, out := runDoctor(t, deps)
 
 	if code != 0 || !strings.Contains(out, "wat not found on PATH") {
 		t.Fatalf("exit = %d, output: %s", code, out)
@@ -66,7 +66,7 @@ func TestRun_watNotOnPath(t *testing.T) {
 func TestRun_runsEveryDoctor(t *testing.T) {
 	dir := t.TempDir()
 	writeHookFile(t, dir, "delta", `{}`)
-	deps, project := runDeps(t, dir)
+	deps := runDeps(t, dir)
 	deps.Doctors = []common.Doctor{{
 		Agent:  "delta",
 		Config: common.FlatHookConfig{File: "delta/hooks.json"},
@@ -75,7 +75,7 @@ func TestRun_runsEveryDoctor(t *testing.T) {
 		},
 	}}
 
-	code, out := runDoctor(t, deps, project)
+	code, out := runDoctor(t, deps)
 
 	if code != 0 || !strings.Contains(out, "WARN  delta      delta hooks are off") {
 		t.Fatalf("exit = %d, output: %s", code, out)
@@ -83,7 +83,7 @@ func TestRun_runsEveryDoctor(t *testing.T) {
 }
 
 func TestRun_looksUpOnlyWat(t *testing.T) {
-	deps, project := runDeps(t, t.TempDir())
+	deps := runDeps(t, t.TempDir())
 	lookPath := deps.LookPath
 	deps.LookPath = func(name string) (string, error) {
 		if name != "wat" {
@@ -92,7 +92,7 @@ func TestRun_looksUpOnlyWat(t *testing.T) {
 		return lookPath(name)
 	}
 
-	code, out := runDoctor(t, deps, project)
+	code, out := runDoctor(t, deps)
 
 	if code != 0 {
 		t.Fatalf("exit = %d\n%s", code, out)
@@ -108,7 +108,7 @@ func TestRun_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("getwd: boom")
 	stdout := &strings.Builder{}
 
-	err := New(Deps{Project: shared.Project{Err: boom}, Stdout: stdout}).Run()
+	err := New(Deps{LoadErr: boom, Stdout: stdout}).Run()
 
 	if !errors.Is(err, boom) || stdout.Len() != 0 {
 		t.Fatalf("Run = %v, stdout = %q, want only the getwd error", err, stdout.String())
@@ -141,22 +141,19 @@ func writeHookFile(t *testing.T, dir, agent, content string) {
 	}
 }
 
-func runChecksOf(deps Deps, project shared.Project) []common.Diagnosis {
-	return runChecks(deps, project)
-}
-
-func runDeps(t *testing.T, dir string) (Deps, shared.Project) {
+func runDeps(t *testing.T, dir string) Deps {
 	t.Helper()
 	deps := osDeps()
 	deps.Doctors = testAgents.Doctors()
 	deps.Getenv = func(string) string { return "" }
 	deps.LookPath = func(string) (string, error) { return filepath.Join(dir, "bin", "wat"), nil }
-	return deps, shared.Project{Root: dir, Hooks: hooktest.Load(t, dir, testModules).Hooks()}
+	deps.Root, deps.Hooks = dir, hooktest.Load(t, dir, testModules).Hooks()
+	return deps
 }
 
 func TestRun_withoutConfigFile(t *testing.T) {
 	dir := t.TempDir()
-	results := runChecksOf(runDeps(t, dir))
+	results := runChecks(runDeps(t, dir))
 
 	if got := failCount(results); got != 0 {
 		t.Fatalf("fail count = %d, want none\n%#v", got, results)
@@ -167,9 +164,9 @@ func TestRun_withoutConfigFile(t *testing.T) {
 }
 
 func TestRun_invalidConfig(t *testing.T) {
-	deps, project := runDeps(t, t.TempDir())
-	project.Hooks, project.Err = nil, errors.New(`.wat.json: no module named "nosuch"`)
-	results := runChecks(deps, project)
+	deps := runDeps(t, t.TempDir())
+	deps.Hooks, deps.LoadErr = nil, errors.New(`.wat.json: no module named "nosuch"`)
+	results := runChecks(deps)
 
 	if !hasMessageContaining(results, `no module named "nosuch"`) {
 		t.Fatalf("config error missing: %#v", results)
@@ -183,7 +180,7 @@ func TestRun_invalidConfig(t *testing.T) {
 }
 
 func TestRun_emptyProject(t *testing.T) {
-	results := runChecksOf(runDeps(t, hooktest.Project(t, "")))
+	results := runChecks(runDeps(t, hooktest.Project(t, "")))
 
 	if failCount(results) != 0 || statusCount(results, common.Warn) != 0 {
 		t.Fatalf("an empty project must pass cleanly: %#v", results)
@@ -195,7 +192,7 @@ func TestRun_emptyProject(t *testing.T) {
 
 func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 	dir := hooktest.Project(t, demoOn)
-	results := runChecksOf(runDeps(t, dir))
+	results := runChecks(runDeps(t, dir))
 
 	if failCount(results) != 0 {
 		t.Fatalf("missing install entries must only warn: %#v", results)
@@ -219,7 +216,7 @@ func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
 	command := filepath.ToSlash(filepath.Join(dir, "bin", "wat")) + " hook --agent alpha --event SessionEnd"
 	writeHookFile(t, dir, "alpha", fmt.Sprintf(`{"hooks":{"SessionEnd":[{"command":%q}]}}`, command))
 
-	results := runChecksOf(runDeps(t, dir))
+	results := runChecks(runDeps(t, dir))
 	if !hasMessageContaining(results, `unregistered --event "SessionEnd" is still installed`) {
 		t.Fatalf("stale entry not reported: %#v", results)
 	}

@@ -25,10 +25,6 @@ func New(deps Deps) Cmd {
 // Run executes the selected checks. It returns nil, or a shared.Status: 1
 // for findings or a selector that matches no check, 3 for errors.
 func (c Cmd) Run() error {
-	if c.ProjectErr != nil {
-		_, _ = fmt.Fprintf(c.Stderr, "wat check: %v\n", c.ProjectErr)
-		return shared.Status(shared.ExitRuntimeFailure)
-	}
 	selected, err := selectChecks(c.Checks, c.Selectors)
 	if err != nil {
 		_, _ = fmt.Fprintf(c.Stderr, "wat check: %v\n", err)

@@ -157,39 +157,26 @@ func TestRun_passesThroughHookExitCodes(t *testing.T) {
 	})
 }
 
-func TestRun_projectError(t *testing.T) {
-	agents := []struct {
+func TestCmd_FailureExit(t *testing.T) {
+	tests := []struct {
+		name       string
 		agent      string
-		wantClosed int
+		failClosed bool
+		want       int
 	}{
-		{agent: agentAlpha, wantClosed: 2},
-		{agent: agentGamma, wantClosed: 1},
+		{name: "fail-open", agent: agentAlpha, want: exitError},
+		{name: "deny code", agent: agentAlpha, failClosed: true, want: 2},
+		{name: "deny code of 1", agent: agentGamma, failClosed: true, want: 1},
+		{name: "unknown agent", agent: "nosuch", failClosed: true, want: exitError},
 	}
-	for _, a := range agents {
-		for _, failClosed := range []bool{false, true} {
-			var name strings.Builder
-			fmt.Fprintf(&name, "%s", a.agent)
-			want := exitError
-			if failClosed {
-				name.WriteString(" fail-closed")
-				want = a.wantClosed
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cmd := New(Deps{Agents: hooktest.FakeAgents()})
+			cmd.Agent, cmd.FailClosed = tt.agent, tt.failClosed
+
+			if got := cmd.FailureExit(); got != tt.want {
+				t.Fatalf("FailureExit = %d, want %d", got, tt.want)
 			}
-			t.Run(name.String(), func(t *testing.T) {
-				var stdout, stderr bytes.Buffer
-				cfg := invocation{Agent: a.agent, Event: stopEvent, FailClosed: failClosed}
-				code := cfg.run(t, Deps{
-					ProjectErr: errors.New("permission denied"),
-					Stdin:      strings.NewReader(stopPayload),
-					Stdout:     &stdout,
-					Stderr:     &stderr,
-				})
-				if code != want {
-					t.Fatalf("exit = %d, want %d (stderr %q)", code, want, stderr.String())
-				}
-				if stdout.Len() != 0 || !strings.Contains(stderr.String(), "wat hook: permission denied") {
-					t.Fatalf("stdout = %q, stderr = %q, want a wat hook diagnostic", stdout.String(), stderr.String())
-				}
-			})
-		}
+		})
 	}
 }
