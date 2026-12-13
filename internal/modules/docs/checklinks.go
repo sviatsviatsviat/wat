@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
-func checkLinks(ctx context.Context, repo *checksapi.Repo) error {
+func checkLinks(ctx context.Context, repo *checks.Repo) error {
 	files, err := repo.UnignoredFiles(ctx)
 	if err != nil {
 		return err

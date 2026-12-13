@@ -3,12 +3,12 @@ package modules
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 func TestRegistry_returnsCopies(t *testing.T) {
 	r := NewRegistry(nil)
-	r.checks = append(r.checks, checksapi.New("gh", "x", "", nil))
+	r.checks = append(r.checks, checks.New("gh", "x", "", nil))
 	r.hooks = append(r.hooks, stubHook{})
 	r.Checks()[0].Name = "changed"
 	r.Hooks()[0] = nil

@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 const (
@@ -14,7 +14,7 @@ const (
 	agentsImport = "@AGENTS.md"
 )
 
-func checkAgentsImport(_ context.Context, repo *checksapi.Repo) error {
+func checkAgentsImport(_ context.Context, repo *checks.Repo) error {
 	data, err := fs.ReadFile(repo.FS, claudeMD)
 	if errors.Is(err, fs.ErrNotExist) {
 		repo.Fail(claudeMD, "is missing")

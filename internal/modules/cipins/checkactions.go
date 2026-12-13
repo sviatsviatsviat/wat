@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 const workflowsDir = ".github/workflows"
@@ -20,7 +20,7 @@ var (
 	workflowFile = regexp.MustCompile(`\.ya?ml$`)
 )
 
-func checkActions(_ context.Context, repo *checksapi.Repo) error {
+func checkActions(_ context.Context, repo *checks.Repo) error {
 	entries, err := fs.ReadDir(repo.FS, workflowsDir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil

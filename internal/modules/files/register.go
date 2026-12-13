@@ -7,7 +7,7 @@ import (
 	"io/fs"
 	"syscall"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
@@ -16,7 +16,7 @@ import (
 func Register(r *modules.Registry) {
 	s, m := r.Module(moduleName, defaultSettings())
 	sizeSummary := fmt.Sprintf("Every regular file git tracks, except the exempt ones, is at most maxKib KiB (default %d).", defaultMaxKiB)
-	m.AddCheck(s.Size.Enabled, "size", sizeSummary, func(ctx context.Context, repo *checksapi.Repo) error {
+	m.AddCheck(s.Size.Enabled, "size", sizeSummary, func(ctx context.Context, repo *checks.Repo) error {
 		return checkSize(ctx, repo, s.Size)
 	})
 }
@@ -31,7 +31,7 @@ func defaultSizeSettings() sizeSettings {
 	return sizeSettings{Enabled: true, MaxKiB: defaultMaxKiB, Exempt: []string{}}
 }
 
-func checkSize(ctx context.Context, repo *checksapi.Repo, s sizeSettings) error {
+func checkSize(ctx context.Context, repo *checks.Repo, s sizeSettings) error {
 	paths, err := repo.TrackedFiles(ctx)
 	if err != nil {
 		return err

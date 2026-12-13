@@ -11,10 +11,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
-func checkSkills(_ context.Context, repo *checksapi.Repo) error {
+func checkSkills(_ context.Context, repo *checks.Repo) error {
 	entries, err := fs.ReadDir(repo.FS, skillsDir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return checkNoStrayLink(repo)
@@ -46,7 +46,7 @@ const claudeDir = ".claude"
 
 const linkWant = "../.agents/skills"
 
-func checkNoStrayLink(repo *checksapi.Repo) error {
+func checkNoStrayLink(repo *checks.Repo) error {
 	_, err := fs.Lstat(repo.FS, claudeSkillsDir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -58,7 +58,7 @@ func checkNoStrayLink(repo *checksapi.Repo) error {
 	return nil
 }
 
-func checkSkill(repo *checksapi.Repo, dir string) error {
+func checkSkill(repo *checks.Repo, dir string) error {
 	where := path.Join(skillsDir, dir, skillFile)
 	data, err := fs.ReadFile(repo.FS, where)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -104,7 +104,7 @@ func valueOf(re *regexp.Regexp, text string) string {
 	return ""
 }
 
-func checkLink(repo *checksapi.Repo) error {
+func checkLink(repo *checks.Repo) error {
 	info, err := fs.Lstat(repo.FS, claudeSkillsDir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err

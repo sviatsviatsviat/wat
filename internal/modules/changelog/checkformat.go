@@ -9,10 +9,10 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
-func checkFormat(ctx context.Context, repo *checksapi.Repo, opts formatSettings) error {
+func checkFormat(ctx context.Context, repo *checks.Repo, opts formatSettings) error {
 	data, err := fs.ReadFile(repo.FS, changelogFile)
 	if errors.Is(err, fs.ErrNotExist) {
 		repo.Fail(changelogFile, "is missing")
@@ -45,7 +45,7 @@ const unreleased = "[Unreleased]"
 
 const packageFile = "package.json"
 
-func checkPackageVersion(repo *checksapi.Repo, newest string) error {
+func checkPackageVersion(repo *checks.Repo, newest string) error {
 	data, err := fs.ReadFile(repo.FS, packageFile)
 	if err != nil {
 		return err
@@ -65,7 +65,7 @@ func checkPackageVersion(repo *checksapi.Repo, newest string) error {
 	return nil
 }
 
-func checkTags(ctx context.Context, repo *checksapi.Repo, releases []string) error {
+func checkTags(ctx context.Context, repo *checks.Repo, releases []string) error {
 	// A release without a tag passes: it is tagged after the commit that writes
 	// its section.
 	tags, err := repo.Tags(ctx)

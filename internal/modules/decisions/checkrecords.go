@@ -12,10 +12,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
-func checkRecords(ctx context.Context, repo *checksapi.Repo, s recordsSettings) error {
+func checkRecords(ctx context.Context, repo *checks.Repo, s recordsSettings) error {
 	dir := s.dir()
 	if err := checkLocation(ctx, repo, dir); err != nil {
 		return err
@@ -133,7 +133,7 @@ type record struct {
 	source, text string
 }
 
-func checkLocation(ctx context.Context, repo *checksapi.Repo, dir string) error {
+func checkLocation(ctx context.Context, repo *checks.Repo, dir string) error {
 	listed, err := repo.UnignoredFiles(ctx)
 	if err != nil {
 		return err
@@ -160,7 +160,7 @@ func checkLocation(ctx context.Context, repo *checksapi.Repo, dir string) error 
 	return nil
 }
 
-func checkNumbering(repo *checksapi.Repo, dir string, numbers map[string]string) {
+func checkNumbering(repo *checks.Repo, dir string, numbers map[string]string) {
 	highest := 0
 	for number := range numbers {
 		n, _ := strconv.Atoi(number)
@@ -173,7 +173,7 @@ func checkNumbering(repo *checksapi.Repo, dir string, numbers map[string]string)
 	}
 }
 
-func checkSourceReferences(repo *checksapi.Repo, r record) {
+func checkSourceReferences(repo *checks.Repo, r record) {
 	for _, reference := range sourceReferences(r.source) {
 		repo.Fail(r.path, "refers to source code: "+reference)
 	}
@@ -200,7 +200,7 @@ func sourceReferences(text string) []string {
 
 var technologyName = regexp.MustCompile(`^[\w-]+\.js$`)
 
-func checkSections(repo *checksapi.Repo, r record) {
+func checkSections(repo *checks.Repo, r record) {
 	if !titleLine.MatchString(r.text) {
 		repo.Fail(r.path, "must start with a # title")
 	}
@@ -224,7 +224,7 @@ func checkSections(repo *checksapi.Repo, r record) {
 
 var sections = []string{"## Context and Problem Statement", headingOptions, headingOutcome, headingProsCons}
 
-func checkOutcome(repo *checksapi.Repo, r record) {
+func checkOutcome(repo *checks.Repo, r record) {
 	outcome, ok := sectionOf(r.text, headingOutcome)
 	if !ok {
 		return
@@ -240,7 +240,7 @@ func checkOutcome(repo *checksapi.Repo, r record) {
 	}
 }
 
-func checkPlaceholders(repo *checksapi.Repo, r record) {
+func checkPlaceholders(repo *checks.Repo, r record) {
 	if found := placeholder.FindString(r.text); found != "" {
 		repo.Fail(r.path, "has an unfilled placeholder "+found)
 	}
@@ -249,7 +249,7 @@ func checkPlaceholders(repo *checksapi.Repo, r record) {
 	}
 }
 
-func checkReferences(repo *checksapi.Repo, r record, numbers map[string]string) {
+func checkReferences(repo *checks.Repo, r record, numbers map[string]string) {
 	for _, m := range adrNumber.FindAllStringSubmatch(r.text, -1) {
 		if _, ok := numbers[m[1]]; !ok {
 			repo.Fail(r.path, fmt.Sprintf("refers to ADR %s, which does not exist", m[1]))

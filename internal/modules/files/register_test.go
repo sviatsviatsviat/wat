@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 const (
@@ -22,8 +22,8 @@ const (
 	lockGlob     = "*.lock"
 )
 
-func sizeRepo(tree fstest.MapFS, tracked []string) *checksapi.Repo {
-	repo := checksapi.NewRepo("/r")
+func sizeRepo(tree fstest.MapFS, tracked []string) *checks.Repo {
+	repo := checks.NewRepo("/r")
 	repo.FS = tree
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return tracked, nil }
 	return repo
@@ -96,7 +96,7 @@ func TestCheckSize_settings(t *testing.T) {
 	}
 }
 
-func wantFindings(t *testing.T, repo *checksapi.Repo, s sizeSettings, want []string) {
+func wantFindings(t *testing.T, repo *checks.Repo, s sizeSettings, want []string) {
 	t.Helper()
 	if err := checkSize(context.Background(), repo, s); err != nil {
 		t.Fatal(err)
@@ -112,7 +112,7 @@ func finding(where, message string) string {
 
 func TestCheckSize_gitFails(t *testing.T) {
 	errGit := errors.New("not a git repository")
-	repo := checksapi.NewRepo("/r")
+	repo := checks.NewRepo("/r")
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return nil, errGit }
 	if err := checkSize(context.Background(), repo, defaultSizeSettings()); !errors.Is(err, errGit) {
 		t.Fatalf("err = %v, want %v", err, errGit)

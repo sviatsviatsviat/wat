@@ -13,28 +13,28 @@ cmd/wat                         (the composition root)
   -> the standard library       (and Kong, in cmd/wat only)
 
 cmd/wat/internal/<command>cmd   (one package per command)
-  -> internal/core                (shared command contracts)
+  -> internal/core/cli            (shared command contracts)
 
 cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcmd
   -> internal/hookapis/common     (never an agent package: what is agent-specific comes from the common.Registry)
 
-internal/core
+internal/core/cli
   -> (no imports)
 
 internal/modules
-  -> internal/checksapi
+  -> internal/core/checks
   -> internal/hookapis/common
   -> internal/settings            (the Config that Registry.Module binds each module's settings from)
 
 internal/modules/<module>
   -> internal/modules             (the Registry and the Module its Register adds checks and hooks to)
-  -> internal/checksapi
+  -> internal/core/checks
   -> internal/settings            (Switch, and the rules of its settings)
   -> internal/hookapis/common, internal/hookapis/portable/<event>
   -> internal/modules/internal/*  (what modules share: git and the guards' consent code)
 
-internal/checksapi
-  -> (no hookapis package)
+internal/core/checks
+  -> the standard library       (nothing else in the repository)
 
 internal/settings
   -> the standard library       (nothing else in the repository)
@@ -98,7 +98,7 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 `internal/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module passes its defaults to `Registry.Module`, which has the `Config` that the composition root gave the registry merge the file over them. `go doc ./internal/settings` shows how a settings object is decoded and the rules.
 
-### `internal/modules` and `internal/checksapi`
+### `internal/modules` and `internal/core/checks`
 
 Each module merges its settings during registration and adds its individual checks and hooks in execution order, through the handle that applies the module's switch. The registry keeps only the checks whose module and object leave them enabled, so to `wat check` a disabled check does not exist, and a module that is off adds no hooks. A check can report violations while completing successfully. An execution error means the check could not finish.
 
@@ -110,14 +110,13 @@ Each module merges its settings during registration and adds its individual chec
 
 - Inside `internal/hookapis`, every package may import `common`, only `claude`, `copilot` and `cursor` may import `portable`, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
 - `cmd/wat/internal` holds only command packages. Each command package imports only the standard library and packages under `internal`. `depguard` in `.golangci.yml` enforces the import rule.
-- `internal/core` imports nothing. Packages can import it for shared contracts.
+- `internal/core` imports only the standard library, so checks run the same in CI, and `internal/core/cli` imports nothing at all. Packages can import them for shared contracts. `depguard` in `.golangci.yml` enforces this.
 - Outside an agent package's own tree, only the command package `cmd/wat` imports it, to call its `Register`; this covers tests. Everything else takes what is agent-specific from the `common.Registry`. `depguard` in `.golangci.yml` enforces this.
 - The command package `cmd/wat`, tests included, imports no package below `internal/hookapis/<name>`. `depguard` in `.golangci.yml` enforces this.
 - Nothing under `internal` imports `cmd`; apart from the dependency below, `cmd/wat` imports only `internal` and the standard library.
 - Native wire encoding stays inside the owning agent package.
 - `wat install` and `wat doctor` derive native events from the `Targets` of the enabled modules' hooks; the CLI keeps no event table of its own.
 - The only third-party runtime dependency is Kong, which only the command package `cmd/wat` imports.
-- `internal/checksapi` imports no `internal/hookapis` package, so checks run the same in CI.
 - Portable APIs expose only behavior all three agents can represent.
 - An exported name has a use in non-test code, and an exported func, const or var has one in another package, which `deadexport` in `scripts/check.sh` enforces.
 - Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's and module's `Register`.

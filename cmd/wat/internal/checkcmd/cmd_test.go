@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/core"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
+	"github.com/sviatsviatsviat/wat/internal/core/cli"
 )
 
 const (
@@ -20,26 +20,26 @@ const (
 	betaFailed = "beta.fail: a.md:1: bad\nbeta.fail: worse\n"
 )
 
-func passing(module string) checksapi.Check {
-	return checksapi.New(module, "pass", "", func(context.Context, *checksapi.Repo) error { return nil })
+func passing(module string) checks.Check {
+	return checks.New(module, "pass", "", func(context.Context, *checks.Repo) error { return nil })
 }
 
-func failing(module string) checksapi.Check {
-	return checksapi.New(module, "fail", "", func(_ context.Context, repo *checksapi.Repo) error {
+func failing(module string) checks.Check {
+	return checks.New(module, "fail", "", func(_ context.Context, repo *checks.Repo) error {
 		repo.Fail("a.md:1", "bad")
 		repo.Fail("", "worse")
 		return nil
 	})
 }
 
-func erroring(module string) checksapi.Check {
-	return checksapi.New(module, "error", "", func(_ context.Context, repo *checksapi.Repo) error {
+func erroring(module string) checks.Check {
+	return checks.New(module, "error", "", func(_ context.Context, repo *checks.Repo) error {
 		repo.Fail("partial", "seen before the error")
 		return errors.New("disk on fire")
 	})
 }
 
-func setup(t *testing.T, checks ...checksapi.Check) (Deps, *bytes.Buffer) {
+func setup(t *testing.T, checks ...checks.Check) (Deps, *bytes.Buffer) {
 	t.Helper()
 	var out bytes.Buffer
 	deps := Deps{Root: t.TempDir(), Checks: checks, Stdout: &out}
@@ -78,14 +78,14 @@ func TestCmd_Run(t *testing.T) {
 
 type runCase struct {
 	name     string
-	checks   []checksapi.Check
+	checks   []checks.Check
 	args     []string
 	wantCode int
 	wantOut  string
 	wantErr  []string
 }
 
-var alpha = []checksapi.Check{passing("alpha"), failing("alpha")}
+var alpha = []checks.Check{passing("alpha"), failing("alpha")}
 
 var runCases = []runCase{
 	{
@@ -94,40 +94,40 @@ var runCases = []runCase{
 	},
 	{
 		name:     "passing checks only",
-		checks:   []checksapi.Check{passing("alpha")},
+		checks:   []checks.Check{passing("alpha")},
 		wantCode: exitOK,
 	},
 	{
 		name:     "findings exit 1 and print module.check: where: message",
-		checks:   []checksapi.Check{passing("beta"), failing("beta")},
-		wantCode: core.ExitFailure,
+		checks:   []checks.Check{passing("beta"), failing("beta")},
+		wantCode: cli.ExitFailure,
 		wantOut:  betaFailed,
 	},
 	{
 		name:    "check errors keep their findings and allow later checks to run",
-		checks:  []checksapi.Check{failing("alpha"), erroring("alpha"), erroring("beta"), failing("beta")},
+		checks:  []checks.Check{failing("alpha"), erroring("alpha"), erroring("beta"), failing("beta")},
 		wantOut: "alpha.fail: a.md:1: bad\nalpha.fail: worse\nalpha.error: partial: seen before the error\nbeta.error: partial: seen before the error\nbeta.fail: a.md:1: bad\nbeta.fail: worse\n",
 		wantErr: []string{"alpha.error: could not check: disk on fire", "beta.error: could not check: disk on fire"},
 	},
 	{
 		name:     "module.* runs only that module's checks",
-		checks:   []checksapi.Check{failing("alpha"), passing("beta"), failing("beta")},
+		checks:   []checks.Check{failing("alpha"), passing("beta"), failing("beta")},
 		args:     []string{"beta.*"},
-		wantCode: core.ExitFailure,
+		wantCode: cli.ExitFailure,
 		wantOut:  betaFailed,
 	},
 	{
 		name:     "check argument runs one check",
-		checks:   []checksapi.Check{failing("alpha"), erroring("alpha")},
+		checks:   []checks.Check{failing("alpha"), erroring("alpha")},
 		args:     []string{alphaFail},
-		wantCode: core.ExitFailure,
+		wantCode: cli.ExitFailure,
 		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\n",
 	},
 	{
 		name:     "a check selected more than once runs once",
-		checks:   []checksapi.Check{passing("beta"), failing("beta")},
+		checks:   []checks.Check{passing("beta"), failing("beta")},
 		args:     []string{"beta.*", "beta.fail", "beta.fail"},
-		wantCode: core.ExitFailure,
+		wantCode: cli.ExitFailure,
 		wantOut:  betaFailed,
 	},
 	{
@@ -175,7 +175,7 @@ var runCases = []runCase{
 
 func TestCmd_Run_passesRootToChecks(t *testing.T) {
 	var gotRoot string
-	deps, _ := setup(t, checksapi.New("alpha", "root", "", func(_ context.Context, repo *checksapi.Repo) error {
+	deps, _ := setup(t, checks.New("alpha", "root", "", func(_ context.Context, repo *checks.Repo) error {
 		gotRoot = repo.Root
 		return nil
 	}))

@@ -1,4 +1,4 @@
-package checksapi
+package checks
 
 import (
 	"bytes"

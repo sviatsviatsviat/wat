@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 const ciFile = ".github/workflows/ci.yml"
@@ -76,7 +76,7 @@ var actionCases = []struct {
 
 func findingsOf(t *testing.T, tree fstest.MapFS) []string {
 	t.Helper()
-	repo := checksapi.NewRepo("/r")
+	repo := checks.NewRepo("/r")
 	repo.FS = tree
 	if err := checkActions(context.Background(), repo); err != nil {
 		t.Fatal(err)

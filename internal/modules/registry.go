@@ -3,7 +3,7 @@ package modules
 import (
 	"slices"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
@@ -13,7 +13,7 @@ import (
 // registers itself.
 type Registry struct {
 	config settings.Config
-	checks []checksapi.Check
+	checks []checks.Check
 	hooks  []common.Hook
 }
 
@@ -33,7 +33,7 @@ func (r *Registry) Module[S interface{ On() bool }](name string, defaults S) (*S
 
 // Checks returns the enabled checks, in the order added. Each call returns a new
 // slice that the caller may modify.
-func (r *Registry) Checks() []checksapi.Check {
+func (r *Registry) Checks() []checks.Check {
 	return slices.Clone(r.checks)
 }
 
