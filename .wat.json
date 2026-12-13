@@ -31,9 +31,10 @@
     "hooks": {
       "base": "main",
       "records": [
-        "docs/decisions/*.md"
+        "docs/decisions/*.md",
+        "docs/architecture.md"
       ],
-      "cite": "(AGENTS.md \"Decision records need the user's consent to change\")"
+      "cite": "(AGENTS.md \"Decision records and the architecture need the user's consent to change\")"
     }
   },
   "changelog": {
