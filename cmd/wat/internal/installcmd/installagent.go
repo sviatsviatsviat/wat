@@ -20,9 +20,9 @@ func installAgent(root string, agent common.Agent, watAbs string, events []strin
 	}
 	commands := make(map[string]string, len(events))
 	for _, event := range events {
-		commands[event] = shared.WatHookCommand(watAbs, agent.Name, event)
+		commands[event] = common.WatHookCommand(watAbs, agent.Name, event)
 	}
-	managed := func(command string) bool { return shared.IsWatManagedAgentCommand(command, agent.Name, watAbs) }
+	managed := func(command string) bool { return common.IsWatManagedAgentCommand(command, agent.Name, watAbs) }
 	if err := agent.Config.Reconcile(&file, managed, commands); err != nil {
 		return fmt.Errorf("parse %s: %w", path, err)
 	}

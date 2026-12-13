@@ -64,7 +64,7 @@ The only third-party runtime dependency is [Kong](decisions/0001-parse-the-comma
 
 ### `cmd/wat/internal`
 
-It holds one package per command, named `<command>cmd`, and `shared`, and nothing else. A command package declares its command's arguments, help and exit status, and owns everything only that command needs. `shared` owns what two or more commands need: exit statuses, finding an agent by name, reading hook config files, the command line written into them, and loading the project from `.wat.json`. Which agents exist, where each keeps its hooks and in what format come from the `common.Registry` that `cmd/wat` fills, so no command names an agent.
+It holds one package per command, named `<command>cmd`, and `shared`, and nothing else. A command package declares its command's arguments, help and exit status, and owns everything only that command needs. `shared` owns what two or more commands need: exit statuses, finding an agent by name, reading hook config files, and loading the project from `.wat.json`. Which agents exist, where each keeps its hooks and in what format come from the `common.Registry` that `cmd/wat` fills, so no command names an agent.
 
 ### `e2e`
 
@@ -83,7 +83,8 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 - typed result builders and outputs;
 - output merge, stop, encode, and exit behavior;
 - decode errors that name the agent;
-- the hook config file: its path and format, and the settings in it that turn hooks off.
+- the hook config file: its path and format, and the settings in it that turn hooks off;
+- the `common.Doctor` that `wat doctor` runs for the agent, added by `Register`.
 
 Wire fields and native concepts shared by several events stay in the owning agent. Each agent's protocol can evolve independently.
 
@@ -105,7 +106,7 @@ Each module merges its settings during registration and adds its individual chec
 
 ### `internal/hookapis/common`
 
-`common` is the protocol machinery the native agent packages share, and the contracts (`Hook`, `Env`, `Group`, `Manifest`, `HookConfig`, and the `Registry` of agents) that modules, agents, portable and the CLI use. The config format that Copilot and Cursor share is there too. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
+`common` is the protocol machinery the native agent packages share, and the contracts (`Hook`, `Env`, `Group`, `Manifest`, `HookConfig`, `Doctor`, and the `Registry` of agents) that modules, agents, portable and the CLI use. So are the wat hook command line that `wat install` writes and `wat doctor` recognizes, and the checks of installed entries that every agent's `Doctor` shares. The config format that Copilot and Cursor share is there too. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
 
 ## Architectural invariants
 

@@ -1,0 +1,89 @@
+package common
+
+import (
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+)
+
+const (
+	testWat   = "/usr/bin/wat"
+	testAgent = "alpha"
+	testEvent = "preToolUse"
+)
+
+func diagnose(read func(string) ([]byte, error)) []Finding {
+	doctor := Doctor{Agent: testAgent, Config: FlatHookConfig{File: "alpha/hooks.json"}}
+	return doctor.Diagnose(Installation{
+		Root:     "/project",
+		WatPath:  testWat,
+		Hooks:    []Hook{stubHook{targets: []Target{{Agent: testAgent, Event: testEvent}}}},
+		ReadFile: read,
+	})
+}
+
+func TestDoctorDiagnose(t *testing.T) {
+	entry := func(event, flags string) string {
+		return fmt.Sprintf(`{"hooks":{%q:[{"command":"/usr/bin/wat hook %s"}]}}`, event, flags)
+	}
+	good := `{"command":"/usr/bin/wat hook --agent alpha --event preToolUse"}`
+	hooks := func(handlers ...string) string {
+		return fmt.Sprintf(`{"hooks":{"preToolUse":[%s]}}`, strings.Join(handlers, ","))
+	}
+	missing := Finding{Level: Warn, Message: "missing hook entry for preToolUse"}
+	tests := []struct {
+		name string
+		file string
+		want []Finding
+	}{
+		{"installed", hooks(good, `{"command":"echo other"}`), []Finding{{Level: Pass, Message: "1 hook entries present"}}},
+		{"no entries", `{"hooks":{}}`, []Finding{missing}},
+		{"duplicate", hooks(good, good), []Finding{{Level: Fail, Message: "duplicate wat-managed entries for preToolUse"}}},
+		{"no event flag", entry(testEvent, "--agent alpha"), []Finding{{Level: Fail, Message: "invalid wat hook command"}, missing}},
+		{"other agent", entry(testEvent, "--agent beta --event preToolUse"), []Finding{{Level: Fail, Message: `has --agent "beta"`}, missing}},
+		{"other slot", entry("sessionStart", "--agent alpha --event preToolUse"), []Finding{{Level: Warn, Message: `hooks["sessionStart"] has --event "preToolUse"`}}},
+		{"stale", entry(testEvent, "--agent alpha --event gone"), []Finding{
+			{Level: Warn, Message: `has --event "gone"`},
+			{Level: Fail, Message: `unregistered --event "gone"`},
+			missing,
+		}},
+		{"not JSON", `{`, []Finding{{Level: Fail, Message: "cannot read alpha/hooks.json"}}},
+		{"wrong shape", `{"hooks":[]}`, []Finding{{Level: Fail, Message: "cannot read alpha/hooks.json"}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := diagnose(func(string) ([]byte, error) { return []byte(tt.file), nil })
+			same := func(g, w Finding) bool {
+				return g.Subject == testAgent && g.Level == w.Level && strings.Contains(g.Message, w.Message)
+			}
+			if !slices.EqualFunc(got, tt.want, same) {
+				t.Fatalf("findings = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDoctorDiagnose_missingFile(t *testing.T) {
+	got := diagnose(func(string) ([]byte, error) { return nil, os.ErrNotExist })
+	if len(got) != 1 || got[0].Level != Warn {
+		t.Fatalf("findings = %#v, want one warning", got)
+	}
+}
+
+func TestDoctorDiagnose_unreadableFile(t *testing.T) {
+	got := diagnose(func(path string) ([]byte, error) {
+		return nil, &os.PathError{Op: "open", Path: path, Err: os.ErrPermission}
+	})
+
+	if len(got) != 1 || got[0].Level != Fail {
+		t.Fatalf("findings = %#v, want one failure", got)
+	}
+	if n := strings.Count(got[0].Message, "hooks.json"); n != 1 {
+		t.Errorf("message %q names the file %d times, want once", got[0].Message, n)
+	}
+	if strings.Contains(got[0].Fix, "wat install") {
+		t.Errorf("fix = %q, wat install cannot repair an unreadable file", got[0].Fix)
+	}
+}

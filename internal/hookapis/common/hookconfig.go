@@ -10,6 +10,4 @@ type HookConfig interface {
 	// Reconcile removes the handlers whose command managed accepts, then adds one
 	// for each event of commands. Everything else in file is kept.
 	Reconcile(file *JSONObject, managed func(command string) bool, commands map[string]string) error
-	// Warnings lists the settings of file that keep hooks from running.
-	Warnings(file JSONObject) []ConfigWarning
 }

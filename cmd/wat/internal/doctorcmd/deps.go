@@ -10,8 +10,8 @@ import (
 
 // Deps holds injectable dependencies of Cmd.
 type Deps struct {
-	// Agents are the agents whose hook configs are checked.
-	Agents *common.Registry
+	// Doctors check the hook config of one agent each, in report order.
+	Doctors []common.Doctor
 	// Project is what the installed hooks must match.
 	Project shared.Project
 	// Stdout receives the report.

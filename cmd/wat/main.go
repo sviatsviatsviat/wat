@@ -109,7 +109,7 @@ func newCLI(agents *common.Registry, found shared.Project, stdout, stderr io.Wri
 			Stderr:     stderr,
 		}),
 		Doctor: doctorcmd.New(doctorcmd.Deps{
-			Agents:     agents,
+			Doctors:    agents.Doctors(),
 			Project:    found,
 			Stdout:     stdout,
 			Getenv:     os.Getenv,

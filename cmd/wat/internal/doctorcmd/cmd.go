@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Cmd is the wat doctor command. New builds one.
@@ -13,8 +14,7 @@ type Cmd struct {
 	Deps `kong:"-"`
 }
 
-// New returns the command that checks the project of deps and the hook configs of
-// its agents.
+// New returns the command that checks the project of deps and runs its doctors.
 func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
@@ -27,7 +27,7 @@ func (c Cmd) Run() error {
 	if c.Project.Root == "" {
 		return c.Project.Err
 	}
-	results := runChecks(c.Deps, c.Agents, c.Project)
+	results := runChecks(c.Deps, c.Project)
 
 	failed := failCount(results)
 	color := colorEnabled(c.Deps, c.Stdout)
@@ -54,12 +54,6 @@ NO_COLOR disables and FORCE_COLOR forces color.`
 func (Cmd) Help() string { return help }
 
 const exitCheckFailed = 4
-
-const (
-	pass status = iota
-	fail
-	warn
-)
 
 const (
 	ansiReset  = "\033[0m"
@@ -89,25 +83,25 @@ func colorEnabled(deps Deps, w io.Writer) bool {
 	return false
 }
 
-func printResult(w io.Writer, r result, color bool) {
-	label, ansi := statusLabel(r.status)
+func printResult(w io.Writer, r common.Finding, color bool) {
+	label, ansi := statusLabel(r.Level)
 	prefix := fmt.Sprintf("%-4s", label)
 	if color && ansi != "" {
 		prefix = paint(prefix, ansi)
 	}
-	_, _ = fmt.Fprintf(w, "%s  %-9s  %s\n", prefix, r.group, r.message)
-	if r.fix != "" {
-		_, _ = fmt.Fprintf(w, "      fix: %s\n", r.fix)
+	_, _ = fmt.Fprintf(w, "%s  %-9s  %s\n", prefix, r.Subject, r.Message)
+	if r.Fix != "" {
+		_, _ = fmt.Fprintf(w, "      fix: %s\n", r.Fix)
 	}
 }
 
-func statusLabel(s status) (label, color string) {
+func statusLabel(s common.Level) (label, color string) {
 	switch s {
-	case pass:
+	case common.Pass:
 		return "PASS", ansiGreen
-	case fail:
+	case common.Fail:
 		return "FAIL", ansiRed
-	case warn:
+	case common.Warn:
 		return "WARN", ansiYellow
 	default:
 		return "????", ""
@@ -129,10 +123,10 @@ func printFailureSummary(w io.Writer, failCount int, color bool) {
 	_, _ = fmt.Fprintf(w, "\n%s\n", msg)
 }
 
-func failCount(results []result) int {
+func failCount(results []common.Finding) int {
 	n := 0
 	for _, r := range results {
-		if r.status == fail {
+		if r.Level == common.Fail {
 			n++
 		}
 	}

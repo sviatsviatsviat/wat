@@ -15,5 +15,5 @@ func Register(r *common.Registry) {
 		Manifest:       portable.Manifest(),
 		FailClosedExit: event.FailClosedExit,
 		Config:         hookConfig{},
-	})
+	}.WithDoctor(disabledHooks))
 }
