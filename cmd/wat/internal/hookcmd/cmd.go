@@ -11,7 +11,7 @@ import (
 
 // Cmd is the wat hook command, whose flags Kong parses into it. New builds one.
 type Cmd struct {
-	deps       Deps
+	Deps       `kong:"-"`
 	Agent      string `help:"agent that reported the event (claude, copilot, cursor); required"`
 	Event      string `help:"native event name the agent reported, for example PreToolUse; required"`
 	FailClosed bool   `help:"when wat or a hook fails, exit with the agent's deny code (2 for Claude Code and Cursor; Copilot already blocks on 1) instead of 1"`
@@ -19,7 +19,7 @@ type Cmd struct {
 
 // New returns the command that runs hooks of deps.
 func New(deps Deps) Cmd {
-	return Cmd{deps: deps}
+	return Cmd{Deps: deps}
 }
 
 // Run runs the hooks. It returns nil or a shared.Status: the agent's code, or 1
@@ -27,16 +27,16 @@ func New(deps Deps) Cmd {
 func (c Cmd) Run() error {
 	var agent common.Agent
 	if c.Agent != "" {
-		found, err := shared.FindAgent(c.deps.Agents, c.Agent)
+		found, err := shared.FindAgent(c.Agents, c.Agent)
 		if err != nil {
-			_, _ = fmt.Fprintf(c.deps.Stderr, "wat hook: %v\n", err)
+			_, _ = fmt.Fprintf(c.Stderr, "wat hook: %v\n", err)
 			return shared.Status(shared.ExitUsage)
 		}
 		agent = found
 	}
 	event := strings.TrimSpace(c.Event)
 	if agent.Name == "" || event == "" {
-		_, _ = fmt.Fprintln(c.deps.Stderr, "wat hook: --agent and --event are required")
+		_, _ = fmt.Fprintln(c.Stderr, "wat hook: --agent and --event are required")
 		return shared.Status(shared.ExitUsage)
 	}
 	if code := c.runHooks(context.Background(), agent, event); code != 0 {
@@ -51,13 +51,13 @@ func (c Cmd) runHooks(ctx context.Context, agent common.Agent, event string) int
 	if c.FailClosed {
 		fail = agent.FailClosedExit
 	}
-	if c.deps.ProjectErr != nil {
-		_, _ = fmt.Fprintf(c.deps.Stderr, "wat hook: %v\n", c.deps.ProjectErr)
+	if c.ProjectErr != nil {
+		_, _ = fmt.Fprintf(c.Stderr, "wat hook: %v\n", c.ProjectErr)
 		return fail
 	}
 	code := dispatch(ctx,
-		request{Root: c.deps.Root, Hooks: c.deps.Hooks, Agent: agent.Name, Event: event},
-		streams{In: c.deps.Stdin, Out: c.deps.Stdout, Err: c.deps.Stderr})
+		request{Root: c.Root, Hooks: c.Hooks, Agent: agent.Name, Event: event},
+		streams{In: c.Stdin, Out: c.Stdout, Err: c.Stderr})
 	if code == exitError {
 		return fail
 	}
