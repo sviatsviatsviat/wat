@@ -50,7 +50,7 @@ Read these committed references before changing behavior:
 - **Side effects:** registration and package initialization have none, and result and merge operations never mutate caller-owned maps or slices.
 - **Checks:** never suppress, skip or loosen a check (vet, lint, tests, govulncheck) to get green. If you think a check is wrong, stop and ask, quoting the exact error.
 - **Exemptions need the user's consent.** Never add or widen an exemption without the user saying yes to that specific exemption: a `//nolint`, `//lint:ignore` or `#nosec` directive; an `exclusions` rule, path or preset, a disabled linter or check in `.golangci.yml`; a `t.Skip`, or a build constraint or `testing.Short` guard that keeps a test from running in CI; a narrowed CI command; or a loosened threshold. Listing an exception in a proposal is not consent. If you believe a suppression is needed, say why; the user decides.
-- **Decision records and the architecture need the user's consent to change:** editing, deleting or renaming `docs/architecture.md`, or an ADR in `docs/decisions/` that is on `main`.
+- **Decision records need the user's consent to change:** editing, deleting or renaming an ADR in `docs/decisions/` that is on `main`.
 
 ## Finishing
 
