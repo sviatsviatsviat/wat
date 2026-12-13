@@ -2,10 +2,11 @@ package common
 
 import "slices"
 
-// Registry holds the Agents in the order added; each agent's Register adds its
-// own. The zero Registry holds no agent.
+// Registry holds the Agents and their Doctors in the order added; each agent's
+// Register adds its own. The zero Registry holds neither.
 type Registry struct {
-	agents []Agent
+	agents  []Agent
+	doctors []Doctor
 }
 
 // Add appends one agent.
@@ -18,13 +19,14 @@ func (r *Registry) Agents() []Agent {
 	return slices.Clone(r.agents)
 }
 
-// Doctors returns the Doctor of every agent, in the order added.
+// AddDoctor appends the Doctor of one agent.
+func (r *Registry) AddDoctor(d Doctor) {
+	r.doctors = append(r.doctors, d)
+}
+
+// Doctors returns the doctors in the order added.
 func (r *Registry) Doctors() []Doctor {
-	var out []Doctor
-	for _, a := range r.agents {
-		out = append(out, a.Doctor)
-	}
-	return out
+	return slices.Clone(r.doctors)
 }
 
 // Adopt returns the Group of native hooks that run h, in agent order. It is
