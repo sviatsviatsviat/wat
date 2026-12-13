@@ -1,10 +1,6 @@
 package main
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/modules/agentcontext"
 	"github.com/sviatsviatsviat/wat/internal/modules/changelog"
@@ -17,16 +13,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-func initAgents() *common.Registry {
-	var agents common.Registry
-	claude.Register(&agents)
-	copilot.Register(&agents)
-	cursor.Register(&agents)
-	return &agents
-}
-
 func initModules(cfg settings.Config) *modules.Registry {
-	r := modules.NewRegistry(initAgents(), cfg)
+	r := modules.NewRegistry(cfg)
 	agentcontext.Register(r)
 	docs.Register(r)
 	files.Register(r)

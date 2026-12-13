@@ -2,6 +2,7 @@ package hooktest
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
@@ -23,9 +24,17 @@ func FakeAgents() *common.Registry {
 type fakeManifest string
 
 func (m fakeManifest) Adopt(h common.Hook) (common.Hook, bool) {
-	// Only a portable hook has no targets yet.
-	if h == nil || len(h.Targets()) > 0 {
+	if h == nil {
 		return nil, false
 	}
-	return Targeting{{Agent: string(m), Event: "Stop"}}, true
+	targets := h.Targets()
+	// Only a portable hook has no targets.
+	if len(targets) == 0 {
+		return Targeting{{Agent: string(m), Event: "Stop"}}, true
+	}
+	own := slices.DeleteFunc(slices.Clone(targets), func(t common.Target) bool { return t.Agent != string(m) })
+	if len(own) == 0 {
+		return nil, false
+	}
+	return Targeting(own), true
 }

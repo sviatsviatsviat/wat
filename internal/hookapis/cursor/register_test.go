@@ -8,40 +8,35 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/beforeshellexecution"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
 const onShell = "beforeShellExecution"
 
 const shellPayload = `{"hook_event_name":"beforeShellExecution","conversation_id":"c1","command":"ls"}`
 
+const onRead = "beforeReadFile"
+
+const readPayload = `{"hook_event_name":"beforeReadFile","conversation_id":"c1","file_path":"a.txt"}`
+
 const onStop = "stop"
 
 const stopPayload = `{"hook_event_name":"stop","conversation_id":"c1","status":"completed","loop_count":0}`
 
-func ask(message string) common.Hook {
-	return beforeshellexecution.Hook{Run: func(context.Context, common.Env, beforeshellexecution.Event) (*beforeshellexecution.Output, error) {
-		return event.AskPermission(message), nil
+func preTool(result *pretool.Result, err error) common.Hook {
+	return pretool.Hook{Run: func(context.Context, common.Env, pretool.Event) (*pretool.Result, error) {
+		return result, err
 	}}
 }
 
-var deny = beforeshellexecution.Hook{Run: func(context.Context, common.Env, beforeshellexecution.Event) (*beforeshellexecution.Output, error) {
-	return event.DenyPermissionUserMessage("no"), nil
-}}
+func ask(message string) common.Hook { return preTool(pretool.Ask(message), nil) }
 
-var broken = beforeshellexecution.Hook{Run: func(context.Context, common.Env, beforeshellexecution.Event) (*beforeshellexecution.Output, error) {
-	return nil, errors.New("boom")
-}}
-
-var otherEventResponse = common.ResultHook[beforeshellexecution.Event, common.Output]{Run: func(context.Context, common.Env, beforeshellexecution.Event) (common.Output, error) {
-	return stopevent.FollowUp("x"), nil
-}}
+var broken = preTool(nil, errors.New("boom"))
 
 func followUp(text func(common.Env) string) common.Hook {
-	return common.ResultHook[stopevent.Event, *stopevent.Output]{Run: func(_ context.Context, env common.Env, _ stopevent.Event) (*stopevent.Output, error) {
-		return stopevent.FollowUp(text(env)), nil
+	return stop.Hook{Run: func(_ context.Context, env common.Env, _ stop.Event) (*stop.Result, error) {
+		return stop.FollowUp(text(env)), nil
 	}}
 }
 
@@ -91,13 +86,13 @@ func TestRegister_runnerResponses(t *testing.T) {
 			stdout: `{"agent_message":"first\n\nsecond","permission":"ask"}`,
 		},
 		{
-			name: "a denial skips the later hooks", event: onShell, payload: shellPayload,
-			hooks:  []common.Hook{deny, broken},
+			name: "a denial skips the later hooks", event: onRead, payload: readPayload,
+			hooks:  []common.Hook{ask("no"), broken},
 			stdout: `{"permission":"deny","user_message":"no"}`,
 		},
 		{
 			name: "only the hooks of the event run", event: onShell, payload: shellPayload,
-			hooks:  []common.Hook{say("unused"), common.Group{say("unused"), ask("asked")}},
+			hooks:  []common.Hook{say("unused"), ask("asked")},
 			stdout: `{"agent_message":"asked","permission":"ask"}`,
 		},
 		{
@@ -126,22 +121,17 @@ func TestRegister_runnerDiagnostics(t *testing.T) {
 	checkRunner(t, []runnerCase{
 		{
 			name: "no hooks for the event", event: onStop, payload: stopPayload,
-			stderr: `wat hook: cursor: warning: no handlers for "stop"`,
-		},
-		{
-			name: "responses that cannot be merged", event: onShell, payload: shellPayload,
-			hooks: []common.Hook{ask("first"), otherEventResponse},
-			code:  1, stderr: "wat hook: cursor: merge: ",
+			stderr: `wat hook: warning: no handlers for "stop"`,
 		},
 		{
 			name: "a failed hook stops the rest", event: onShell, payload: shellPayload,
-			hooks: []common.Hook{broken, otherEventResponse},
-			code:  1, stderr: "wat hook: cursor: boom",
+			hooks: []common.Hook{broken, ask("unused")},
+			code:  1, stderr: "wat hook: boom",
 		},
 		{
 			name: "undecodable payload", event: onShell, payload: "not json",
 			hooks: []common.Hook{ask("first")},
-			code:  1, stderr: "wat hook: cursor: decode: ",
+			code:  1, stderr: "wat hook: decode: ",
 		},
 		{
 			name: "empty payload", event: onShell,

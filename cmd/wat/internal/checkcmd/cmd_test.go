@@ -9,53 +9,40 @@ import (
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const (
 	exitOK = 0
 
-	alphaAll    = "alpha.*"
-	alphaFail   = "alpha.fail"
-	checkFail   = "fail"
-	checkPass   = "pass"
-	moduleAlpha = "alpha"
-	moduleGamma = "gamma"
-
-	enableGamma   = `{"gamma": {"enabled": true}}`
-	alphaPassOnly = `{"alpha": {"enabled": true, "fail": {"enabled": false}, "error": {"enabled": false}}}`
-	enableAlpha   = `{"alpha": {"enabled": true}}`
+	alphaAll  = "alpha.*"
+	alphaFail = "alpha.fail"
 
 	betaFailed = "beta.fail: a.md:1: bad\nbeta.fail: worse\n"
 )
 
-func fixture() []hooktest.Module {
-	passing := hooktest.Check{Name: checkPass, Run: func(context.Context, *checksapi.Repo) error { return nil }}
-	failing := hooktest.Check{Name: checkFail, Run: func(_ context.Context, repo *checksapi.Repo) error {
+func passing(module string) checksapi.Check {
+	return checksapi.New(module, "pass", "", func(context.Context, *checksapi.Repo) error { return nil })
+}
+
+func failing(module string) checksapi.Check {
+	return checksapi.New(module, "fail", "", func(_ context.Context, repo *checksapi.Repo) error {
 		repo.Fail("a.md:1", "bad")
 		repo.Fail("", "worse")
 		return nil
-	}}
-	erroring := hooktest.Check{Name: "error", Run: func(_ context.Context, repo *checksapi.Repo) error {
-		repo.Fail("partial", "seen before the error")
-		return errors.New("disk on fire")
-	}}
-	return []hooktest.Module{
-		{Name: moduleAlpha, Off: true, Checks: []hooktest.Check{passing, failing, erroring}},
-		{Name: "beta", Off: true, Checks: []hooktest.Check{passing, failing}},
-		{Name: moduleGamma, Off: true, Checks: []hooktest.Check{passing}},
-		{Name: "hooksOnly", Off: true, Hooks: []common.Hook{hooktest.Targeting{{Agent: "claude", Event: "Stop"}}}},
-	}
+	})
 }
 
-func setup(t *testing.T, config string, mods []hooktest.Module) (Deps, *bytes.Buffer, *bytes.Buffer) {
+func erroring(module string) checksapi.Check {
+	return checksapi.New(module, "error", "", func(_ context.Context, repo *checksapi.Repo) error {
+		repo.Fail("partial", "seen before the error")
+		return errors.New("disk on fire")
+	})
+}
+
+func setup(t *testing.T, checks ...checksapi.Check) (Deps, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
-	root := hooktest.Project(t, config)
 	var out, errOut bytes.Buffer
-	registry := hooktest.Load(t, root, hooktest.Build(hooktest.Agents(), mods...))
-	deps := Deps{Root: root, Checks: registry.Checks(), Stdout: &out, Stderr: &errOut}
+	deps := Deps{Root: t.TempDir(), Checks: checks, Stdout: &out, Stderr: &errOut}
 	return deps, &out, &errOut
 }
 
@@ -74,7 +61,7 @@ func exitCode(t *testing.T, err error) int {
 func TestCmd_Run(t *testing.T) {
 	for _, tt := range runCases {
 		t.Run(tt.name, func(t *testing.T) {
-			deps, out, errOut := setup(t, tt.config, fixture())
+			deps, out, errOut := setup(t, tt.checks...)
 
 			cmd := New(deps)
 			cmd.Selectors = tt.args
@@ -101,129 +88,103 @@ func TestCmd_Run(t *testing.T) {
 
 type runCase struct {
 	name     string
-	config   string
+	checks   []checksapi.Check
 	args     []string
 	wantCode int
 	wantOut  string
 	wantErr  []string
 }
 
+var alpha = []checksapi.Check{passing("alpha"), failing("alpha")}
+
 var runCases = []runCase{
 	{
-		name:     "no modules enabled",
-		config:   "",
+		name:     "no checks",
 		wantCode: exitOK,
 	},
 	{
 		name:     "passing checks only",
-		config:   enableGamma,
+		checks:   []checksapi.Check{passing("alpha")},
 		wantCode: exitOK,
 	},
 	{
 		name:     "findings exit 1 and print module.check: where: message",
-		config:   `{"beta": {"enabled": true}}`,
+		checks:   []checksapi.Check{passing("beta"), failing("beta")},
 		wantCode: exitFindings,
 		wantOut:  betaFailed,
 	},
 	{
 		name:     "a check error exits 3, keeps its findings and does not stop later checks",
-		config:   `{"alpha": {"enabled": true}, "beta": {"enabled": true, "pass": {"enabled": false}}}`,
+		checks:   []checksapi.Check{failing("alpha"), erroring("alpha"), failing("beta")},
 		wantCode: shared.ExitRuntimeFailure,
 		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\nalpha.error: partial: seen before the error\nbeta.fail: a.md:1: bad\nbeta.fail: worse\n",
 		wantErr:  []string{"alpha.error: could not check: disk on fire"},
 	},
 	{
-		name:     "disabled checks do not run",
-		config:   alphaPassOnly,
-		wantCode: exitOK,
-	},
-	{
-		name:     "module.* runs only that module's enabled checks",
-		config:   `{"alpha": {"enabled": true}, "beta": {"enabled": true}}`,
+		name:     "module.* runs only that module's checks",
+		checks:   []checksapi.Check{failing("alpha"), passing("beta"), failing("beta")},
 		args:     []string{"beta.*"},
 		wantCode: exitFindings,
 		wantOut:  betaFailed,
 	},
 	{
 		name:     "check argument runs one check",
-		config:   enableAlpha,
+		checks:   []checksapi.Check{failing("alpha"), erroring("alpha")},
 		args:     []string{alphaFail},
 		wantCode: exitFindings,
 		wantOut:  "alpha.fail: a.md:1: bad\nalpha.fail: worse\n",
 	},
 	{
 		name:     "a check selected more than once runs once",
-		config:   `{"beta": {"enabled": true}}`,
+		checks:   []checksapi.Check{passing("beta"), failing("beta")},
 		args:     []string{"beta.*", "beta.fail", "beta.fail"},
 		wantCode: exitFindings,
 		wantOut:  betaFailed,
 	},
 	{
 		name:     "unknown module",
-		config:   "",
+		checks:   alpha,
 		args:     []string{"nope.*"},
 		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "nope.*"`},
 	},
 	{
 		name:     "module name alone",
-		config:   enableAlpha,
-		args:     []string{moduleAlpha},
+		checks:   alpha,
+		args:     []string{"alpha"},
 		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha"`},
 	},
 	{
-		name:     "disabled module matches nothing",
-		config:   "",
-		args:     []string{alphaAll},
-		wantCode: shared.ExitUsage,
-		wantErr:  []string{`no enabled check matches "alpha.*"`},
-	},
-	{
-		name:     "enabled module without checks",
-		config:   `{"hooksOnly": {"enabled": true}}`,
-		args:     []string{"hooksOnly.*"},
-		wantCode: shared.ExitUsage,
-		wantErr:  []string{`no enabled check matches "hooksOnly.*"`},
-	},
-	{
-		name:     "enabled module whose checks are all off matches nothing",
-		config:   `{"alpha": {"enabled": true, "pass": {"enabled": false}, "fail": {"enabled": false}, "error": {"enabled": false}}}`,
+		name:     "a module without enabled checks matches nothing",
 		args:     []string{alphaAll},
 		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.*"`},
 	},
 	{
 		name:     "unknown check",
-		config:   enableAlpha,
+		checks:   alpha,
 		args:     []string{"alpha.nope"},
 		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.nope"`},
 	},
 	{
-		name:     "disabled check",
-		config:   alphaPassOnly,
-		args:     []string{alphaFail},
-		wantCode: shared.ExitUsage,
-		wantErr:  []string{`no enabled check matches "alpha.fail"`},
-	},
-	{
 		name:     "a bad argument runs nothing",
-		config:   enableAlpha,
+		checks:   alpha,
 		args:     []string{alphaFail, "nope.*"},
 		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "nope.*"`},
 	},
 	{
 		name:     "a wildcard stands only for a whole check name",
-		config:   enableAlpha,
+		checks:   alpha,
 		args:     []string{"alpha.f*"},
 		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "alpha.f*"`},
 	},
 	{
 		name:     "a bare wildcard",
-		config:   enableAlpha,
+		checks:   alpha,
 		args:     []string{"*"},
 		wantCode: shared.ExitUsage,
 		wantErr:  []string{`no enabled check matches "*"`},
@@ -232,17 +193,15 @@ var runCases = []runCase{
 
 func TestCmd_Run_passesRootToChecks(t *testing.T) {
 	var gotRoot string
-	mods := []hooktest.Module{{Name: moduleAlpha, Off: true, Checks: []hooktest.Check{{Name: "root", Run: func(_ context.Context, repo *checksapi.Repo) error {
+	deps, _, errOut := setup(t, checksapi.New("alpha", "root", "", func(_ context.Context, repo *checksapi.Repo) error {
 		gotRoot = repo.Root
 		return nil
-	}}}}}
-	deps, _, errOut := setup(t, enableAlpha, mods)
-	root := deps.Root
+	}))
 
 	if code := exitCode(t, New(deps).Run()); code != exitOK {
 		t.Fatalf("exit = %d, stderr %q", code, errOut)
 	}
-	if gotRoot != root {
-		t.Fatalf("Repo.Root = %q, want %q", gotRoot, root)
+	if gotRoot != deps.Root {
+		t.Fatalf("Repo.Root = %q, want %q", gotRoot, deps.Root)
 	}
 }

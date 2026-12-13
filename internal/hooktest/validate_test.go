@@ -19,9 +19,11 @@ const (
 
 func noRun(context.Context, *checksapi.Repo) error { return nil }
 
-func targeting() hooktest.Targeting {
-	return hooktest.Targeting{{Agent: "claude", Event: "PreToolUse"}}
+func unadopted() hooktest.Targeting {
+	return hooktest.Targeting{{Agent: "delta", Event: "PreToolUse"}}
 }
+
+func portable() common.Hook { return hooktest.StopModule().Hooks[0] }
 
 func plain(names ...string) []hooktest.Check {
 	var out []hooktest.Check
@@ -58,16 +60,16 @@ func TestValidate(t *testing.T) {
 		{name: "check named enabled", mods: []hooktest.Module{{Name: "gh", Checks: plain("enabled")}}, wantErr: `check name "enabled" is reserved`},
 		{name: "check named hooks", mods: []hooktest.Module{{Name: "gh", Checks: plain("hooks")}}, wantErr: `check name "hooks" is reserved`},
 		{name: "duplicate check", mods: []hooktest.Module{{Name: "gh", Checks: plain("x", "x")}}, wantErr: `check "x" is defined more than once`},
-		{name: "valid hooks", mods: []hooktest.Module{{Name: "gh", Hooks: []common.Hook{targeting(), targeting()}}, {Name: "docs", Hooks: []common.Hook{targeting()}}}},
+		{name: "valid hooks", mods: []hooktest.Module{{Name: "gh", Hooks: []common.Hook{portable(), portable()}}, {Name: "docs", Hooks: []common.Hook{portable()}}}},
 		{
-			name:    "hook without targets",
-			mods:    []hooktest.Module{{Name: "gh", Hooks: []common.Hook{targeting(), hooktest.Targeting{}}}},
-			wantErr: `hook 2 targets no native event`,
+			name:    "hook no agent adopts",
+			mods:    []hooktest.Module{{Name: "gh", Hooks: []common.Hook{portable(), unadopted()}}},
+			wantErr: `no agent adopts hook 2`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := hooktest.Validate(hooktest.Build(hooktest.Agents(), tt.mods...))
+			err := hooktest.Validate(hooktest.FakeAgents(), hooktest.Build(tt.mods...))
 			if tt.wantErr == "" {
 				if err != nil {
 					t.Fatalf("Validate = %v, want nil", err)
@@ -87,13 +89,13 @@ func TestValidate_aCheckThatIsOffByDefault(t *testing.T) {
 		Check settings.Switch
 	}
 	build := func(cfg settings.Config) *modules.Registry {
-		r := modules.NewRegistry(hooktest.Agents(), cfg)
+		r := modules.NewRegistry(cfg)
 		s, m := r.Module("gh", moduleSettings{})
 		m.AddCheck(s.Check.Enabled, "pr-title", "", nil)
 		return r
 	}
 
-	if err := hooktest.Validate(build); err == nil || !strings.Contains(err.Error(), checkNameError) {
+	if err := hooktest.Validate(hooktest.FakeAgents(), build); err == nil || !strings.Contains(err.Error(), checkNameError) {
 		t.Fatalf("Validate = %v, want error containing %q", err, checkNameError)
 	}
 }

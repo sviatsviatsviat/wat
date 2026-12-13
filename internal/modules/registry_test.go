@@ -1,62 +1,29 @@
 package modules
 
 import (
-	"context"
-	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-const (
-	claudeAgent = "claude"
-	stopEvent   = "Stop"
-)
-
-func TestRegistry_addHook(t *testing.T) {
-	var agents common.Registry
-	agents.Register(common.Agent{Manifest: stubManifest{claudeAgent, []string{stopEvent}}}, 0, nil)
-	agents.Register(common.Agent{Manifest: stubManifest{"cursor", []string{stopEvent, "Other"}}}, 0, nil)
-	native := stubHook{targets: []common.Target{{Agent: claudeAgent, Event: "Native"}}}
-	r := NewRegistry(&agents, nil)
-	for _, h := range []common.Hook{native, portableStub{stopEvent}, portableStub{"Nobody"}} {
-		r.addHook("gh", h)
-	}
-	hooks := r.Hooks()
-
-	if len(hooks) != 3 || hooks[0].Targets()[0].Event != "Native" {
-		t.Fatalf("hooks = %#v, want the native hook kept first", hooks)
-	}
-	var stop []string
-	for _, target := range hooks[1].Targets() {
-		stop = append(stop, fmt.Sprintf("%s/%s", target.Agent, target.Event))
-	}
-	if len(stop) != 2 || stop[0] != "claude/Stop" || stop[1] != "cursor/Stop" {
-		t.Fatalf("resolved Stop targets = %v, want claude then cursor", stop)
-	}
-	if len(hooks[2].Targets()) != 0 {
-		t.Fatal("a portable hook no agent adopts must target nothing")
-	}
-}
-
-func TestRegistry_addHook_namesTheModuleInAnError(t *testing.T) {
-	r := NewRegistry(&common.Registry{}, nil)
-	r.addHook("gh", portableStub{stopEvent})
+func TestRegistry_addHook_keepsTheModuleName(t *testing.T) {
+	r := NewRegistry(nil)
 	r.addHook("gh", stubHook{})
-	target := common.Target{Agent: claudeAgent, Event: stopEvent}
+	r.addHook("ci", stubHook{})
 
-	_, err := r.Hooks()[0].Invoke(context.Background(), nil, target, nil)
-	if err == nil || err.Error() != "module gh: Stop: unresolved" {
-		t.Fatalf("error = %v, want the module and event before the hook's error", err)
+	want := []common.Hook{
+		common.ModuleHook{Module: "gh", Hook: stubHook{}},
+		common.ModuleHook{Module: "ci", Hook: stubHook{}},
 	}
-	if out, err := r.Hooks()[1].Invoke(context.Background(), nil, target, nil); out != nil || err != nil {
-		t.Fatalf("Invoke = (%v, %v), want the hook's own result", out, err)
+	if got := r.Hooks(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("Hooks = %#v, want %#v", got, want)
 	}
 }
 
 func TestRegistry_returnsCopies(t *testing.T) {
-	r := NewRegistry(&common.Registry{}, nil)
+	r := NewRegistry(nil)
 	r.checks = append(r.checks, checksapi.New("gh", "x", "", nil))
 	r.addHook("gh", stubHook{})
 	r.Checks()[0].Name = "changed"

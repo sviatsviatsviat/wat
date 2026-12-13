@@ -1,25 +1,20 @@
 package common
 
-import (
-	"maps"
-	"slices"
-)
+import "slices"
 
-// HookEvents returns the native event names the hooks target, by agent, sorted and
-// deduplicated. Nil hooks give an empty map.
-func HookEvents(hooks []Hook) map[string][]string {
-	targets := make(map[string]map[string]struct{})
+// HookEvents returns the native event names that the hooks target once m adopts
+// them, sorted and deduplicated.
+func HookEvents(m Manifest, hooks []Hook) []string {
+	var events []string
 	for _, hook := range hooks {
-		for _, target := range hook.Targets() {
-			if targets[target.Agent] == nil {
-				targets[target.Agent] = make(map[string]struct{})
-			}
-			targets[target.Agent][target.Event] = struct{}{}
+		native, ok := adopt(m, hook)
+		if !ok {
+			continue
+		}
+		for _, target := range native.Targets() {
+			events = append(events, target.Event)
 		}
 	}
-	events := make(map[string][]string, len(targets))
-	for agent, names := range targets {
-		events[agent] = slices.Sorted(maps.Keys(names))
-	}
-	return events
+	slices.Sort(events)
+	return slices.Compact(events)
 }
