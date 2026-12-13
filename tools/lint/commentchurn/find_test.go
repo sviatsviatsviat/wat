@@ -9,6 +9,9 @@ import (
 	"github.com/sviatsviatsviat/wat/tools/lint/commentchurn"
 )
 
+const wantAdvice = "likely a defect: a comment that goes stale while its code does not change describes implementation, not the contract. " +
+	"Revert it if the old wording is still true; otherwise state only the contract and report what made the old wording wrong"
+
 const base = `package p
 
 // F does a thing.
@@ -39,13 +42,13 @@ var findCases = []struct {
 		name:    "only comments",
 		changes: []commentchurn.Change{change(source, base, reworded)},
 		want: []commentchurn.Finding{{Path: source, Line: 1,
-			Message: "only comments changed; name what made the old wording wrong, or revert it"}},
+			Message: "only comments changed; " + wantAdvice}},
 	},
 	{
 		name:    "reworded beside a code change",
 		changes: []commentchurn.Change{change(source, base, changed)},
 		want: []commentchurn.Finding{{Path: source, Line: 3,
-			Message: "comment of F changed, its code did not; name what made the old wording wrong, or revert it"}},
+			Message: "comment of F changed, its code did not; " + wantAdvice}},
 	},
 	{
 		name:    "reworded with its code",
@@ -58,7 +61,7 @@ var findCases = []struct {
 			{Path: other, New: []byte("package p\n\n// F moved.\nfunc F() {}\n")},
 		},
 		want: []commentchurn.Finding{{Path: other, Line: 3,
-			Message: "comment of F changed, its code did not; name what made the old wording wrong, or revert it"}},
+			Message: "comment of F changed, its code did not; " + wantAdvice}},
 	},
 	{
 		name: "package overviews are listed together",
@@ -67,7 +70,7 @@ var findCases = []struct {
 			change("b/doc.go", "// Package b is one.\npackage b\n", "// Package b is two.\npackage b\n"),
 		},
 		want: []commentchurn.Finding{{
-			Message: "only package overviews changed: a/doc.go, b/doc.go; name what made the old wording wrong, or revert it"}},
+			Message: "only package overviews changed: a/doc.go, b/doc.go; " + wantAdvice}},
 	},
 	{
 		name: "an overview's package clause is not matched with an added one",
@@ -76,7 +79,7 @@ var findCases = []struct {
 			{Path: other, New: []byte("package a\n")},
 		},
 		want: []commentchurn.Finding{{
-			Message: "only package overviews changed: a/doc.go; name what made the old wording wrong, or revert it"}},
+			Message: "only package overviews changed: a/doc.go; " + wantAdvice}},
 	},
 	{
 		name: "a directive is code",

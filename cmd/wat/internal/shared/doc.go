@@ -1,3 +1,2 @@
-// Package shared holds what the wat commands share: exit statuses, agent
-// dialects, hook config files and the loaded project.
+// Package shared holds what two or more wat commands need.
 package shared

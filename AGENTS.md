@@ -11,7 +11,7 @@ Read these committed references before changing behavior:
 
 ## Commands
 
-- `./scripts/check.sh` is the full check. Run it after the final change; coding agents must get a passing run before reporting completion. It prints nothing on success, except warnings that do not fail it: for a comment that changed where the code did not, say what made the old wording wrong, or revert it; for a long package overview section, cut it. It needs `origin/main` and, outside the Dev Container, the tools that `./scripts/doctor.sh` checks for. CI also runs `govulncheck` and checks Windows. [Dev Container](.devcontainer/README.md)
+- `./scripts/check.sh` is the full check. Run it after the final change; coding agents must get a passing run before reporting completion. It prints nothing on success, except warnings that do not fail it: a comment that changed where the code did not likely describes implementation rather than the contract, so revert it if the old wording is still true, and otherwise state only the contract and report what made the old wording wrong; for a long package overview section, cut it. It needs `origin/main` and, outside the Dev Container, the tools that `./scripts/doctor.sh` checks for. CI also runs `govulncheck` and checks Windows. [Dev Container](.devcontainer/README.md)
 - `./scripts/doctor.sh` tells whether the tools that the check and the contribution workflow need are installed; it installs none.
 - `./scripts/build.sh` builds the CLI in the repository root, to try it by hand.
 - `go test` runs some of the tests while you work. One package: `go test ./cmd/wat/internal/checkcmd`. By name: `go test ./internal/hookapis/claude/... -run TestDecode_PreToolUse`. End to end, through the built CLI: `go test ./e2e`.
