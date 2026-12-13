@@ -76,7 +76,7 @@ func (c Cmd) install(installers []common.Installer) error {
 		WriteFile: c.WriteFile,
 	}
 	for _, installer := range installers {
-		if err := installer.Install(in); err != nil {
+		if err := installer(in); err != nil {
 			return err
 		}
 	}

@@ -1,0 +1,102 @@
+package common
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestAgentInstaller_install(t *testing.T) {
+	const current = `{"type":"command","command":"/usr/bin/wat hook --agent alpha --event preToolUse"}`
+	tests := []struct {
+		name, file, want string
+		enabled          bool
+	}{
+		{name: "create config", enabled: true, want: `{"version":1,"hooks":{"preToolUse":[` + current + `]}}`},
+		{name: "absent config without hooks"},
+		{
+			name: "replace managed entries and keep other keys and commands", enabled: true,
+			file: `{"extra":"a && b","version":2,"hooks":{"preToolUse":[` + current + `,{"command":"echo keep"}],"stop":[{"command":"wat hook --agent alpha --event stop"},{"command":"echo stop"}]}}`,
+			want: `{"extra":"a && b","version":2,"hooks":{"preToolUse":[{"command":"echo keep"},` + current + `],"stop":[{"command":"echo stop"}]}}`,
+		},
+		{
+			name: "remove entries when hooks are disabled",
+			file: `{"version":1,"hooks":{"preToolUse":[` + current + `]}}`,
+			want: `{"version":1,"hooks":{}}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			installer := testAgentInstaller()
+			root := t.TempDir()
+			path := filepath.Join(root, "alpha", "hooks.json")
+			var written []byte
+			call := InstallCall{
+				Root: root, WatPath: testWat,
+				Stat: func(string) (os.FileInfo, error) { return nil, configError(tt.file) },
+				ReadFile: func(pathRead string) ([]byte, error) {
+					if pathRead != path {
+						t.Fatalf("read %q, want %q", pathRead, path)
+					}
+					return []byte(tt.file), configError(tt.file)
+				},
+				MkdirAll: func(string, os.FileMode) error { return nil },
+				WriteFile: func(pathWritten string, data []byte, _ os.FileMode) error {
+					if pathWritten != path {
+						t.Fatalf("wrote %q, want %q", pathWritten, path)
+					}
+					written = data
+					return nil
+				},
+			}
+			if tt.enabled {
+				call.Hooks = []Hook{stubHook{}, stubHook{}}
+			}
+			if err := installer.install(call); err != nil {
+				t.Fatal(err)
+			}
+			if tt.want == "" {
+				if written != nil {
+					t.Fatalf("wrote %q for an absent config without hooks", written)
+				}
+				return
+			}
+			var compact bytes.Buffer
+			if err := json.Compact(&compact, written); err != nil || compact.String() != tt.want {
+				t.Fatalf("wrote %s, err = %v, want %s", written, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestAgentInstaller_installLeavesMalformedConfigUntouched(t *testing.T) {
+	installer := testAgentInstaller()
+	root := t.TempDir()
+	path := filepath.Join(root, installer.config.Path())
+	err := installer.install(InstallCall{
+		Root: root, WatPath: testWat, Hooks: []Hook{stubHook{}},
+		ReadFile: func(string) ([]byte, error) { return []byte(`{"hooks":`), nil },
+		WriteFile: func(string, []byte, os.FileMode) error {
+			t.Fatal("wrote a malformed config")
+			return nil
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "parse "+path) {
+		t.Fatalf("install = %v, want a parse error for %s", err, path)
+	}
+}
+
+func testAgentInstaller() agentInstaller {
+	native := stubHook{targets: []Target{{Agent: testAgent, Event: testEvent}}}
+	return agentInstaller{agent: testAgent, adapter: stubAdapter(native), config: FlatHookConfig{File: "alpha/hooks.json"}}
+}
+
+func configError(contents string) error {
+	if contents == "" {
+		return os.ErrNotExist
+	}
+	return nil
+}
