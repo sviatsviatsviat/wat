@@ -16,7 +16,7 @@ const ciFile = ".github/workflows/ci.yml"
 func workflow(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(text)} }
 
 func unpinned(where, ref string) string {
-	return fmt.Sprintf("ciPins.actions: %s: %s must pin an exact @vN.N.N tag", where, ref)
+	return fmt.Sprintf("%s: %s must pin an exact @vN.N.N tag", where, ref)
 }
 
 var actionCases = []struct {
@@ -76,7 +76,7 @@ var actionCases = []struct {
 
 func findingsOf(t *testing.T, tree fstest.MapFS) []string {
 	t.Helper()
-	repo := checksapi.NewRepo("/r", "ciPins.actions")
+	repo := checksapi.NewRepo("/r")
 	repo.FS = tree
 	if err := checkActions(context.Background(), repo); err != nil {
 		t.Fatal(err)

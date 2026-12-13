@@ -2,7 +2,6 @@ package agentcontext
 
 import (
 	"context"
-	"fmt"
 	"io/fs"
 	"reflect"
 	"testing"
@@ -11,11 +10,9 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 )
 
-const importCheck = "agentsImport"
-
-func runCheck(t *testing.T, checkName string, run func(context.Context, *checksapi.Repo) error, tree fstest.MapFS) []string {
+func runCheck(t *testing.T, run func(context.Context, *checksapi.Repo) error, tree fstest.MapFS) []string {
 	t.Helper()
-	repo := checksapi.NewRepo("/r", fmt.Sprintf("%s.%s", moduleName, checkName))
+	repo := checksapi.NewRepo("/r")
 	repo.FS = tree
 	if err := run(context.Background(), repo); err != nil {
 		t.Fatal(err)
@@ -24,7 +21,7 @@ func runCheck(t *testing.T, checkName string, run func(context.Context, *checksa
 }
 
 func TestCheckAgentsImport(t *testing.T) {
-	missing := []string{moduleName + "." + importCheck + ": " + claudeMD + ": must import @AGENTS.md"}
+	missing := []string{claudeMD + ": must import @AGENTS.md"}
 	tests := []struct {
 		name string
 		tree fstest.MapFS
@@ -40,12 +37,12 @@ func TestCheckAgentsImport(t *testing.T) {
 		{
 			name: "no CLAUDE.md",
 			tree: fstest.MapFS{"AGENTS.md": {Data: []byte("x")}},
-			want: []string{moduleName + "." + importCheck + ": " + claudeMD + ": is missing"},
+			want: []string{claudeMD + ": is missing"},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := runCheck(t, importCheck, checkAgentsImport, tt.tree); !reflect.DeepEqual(got, tt.want) {
+			if got := runCheck(t, checkAgentsImport, tt.tree); !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("findings = %v, want %v", got, tt.want)
 			}
 		})
@@ -53,7 +50,7 @@ func TestCheckAgentsImport(t *testing.T) {
 }
 
 func TestCheckAgentsImport_unreadable(t *testing.T) {
-	repo := checksapi.NewRepo("/r", moduleName+"."+importCheck)
+	repo := checksapi.NewRepo("/r")
 	repo.FS = fstest.MapFS{claudeMD: {Mode: fs.ModeDir}}
 	if err := checkAgentsImport(context.Background(), repo); err == nil {
 		t.Fatal("err = nil, want the read error")

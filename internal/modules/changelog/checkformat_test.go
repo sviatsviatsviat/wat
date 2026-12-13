@@ -37,18 +37,10 @@ func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
 	if pkg != "" {
 		tree[packageFile] = &fstest.MapFile{Data: []byte(pkg)}
 	}
-	repo := checksapi.NewRepo("/r", "changelog.format")
+	repo := checksapi.NewRepo("/r")
 	repo.FS = tree
 	repo.Tags = func(context.Context) ([]string, error) { return tags, nil }
 	return repo
-}
-
-func findings(repo *checksapi.Repo) []string {
-	var out []string
-	for _, f := range repo.Findings() {
-		out = append(out, strings.TrimPrefix(f, "changelog.format: "))
-	}
-	return out
 }
 
 var (
@@ -202,7 +194,7 @@ func TestCheckFormat(t *testing.T) {
 			if err := checkFormat(context.Background(), repo, tt.opts); err != nil {
 				t.Fatal(err)
 			}
-			if got := findings(repo); !reflect.DeepEqual(got, tt.want) {
+			if got := repo.Findings(); !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("findings = %q, want %q", got, tt.want)
 			}
 		})
@@ -235,7 +227,7 @@ func TestCheckFormat_cannotCompare(t *testing.T) {
 			if tt.wantErr == "" && err != nil {
 				t.Fatal(err)
 			}
-			if got := findings(repo); tt.wantFinding != "" && !reflect.DeepEqual(got, []string{tt.wantFinding}) {
+			if got := repo.Findings(); tt.wantFinding != "" && !reflect.DeepEqual(got, []string{tt.wantFinding}) {
 				t.Fatalf("findings = %q, want %q", got, tt.wantFinding)
 			}
 		})

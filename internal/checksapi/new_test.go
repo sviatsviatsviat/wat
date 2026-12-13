@@ -13,7 +13,7 @@ func TestNew_nameSummaryAndRun(t *testing.T) {
 		if c.Name != "m.size" || c.Summary != "Sizes" {
 			t.Fatalf("check = %+v, want the qualified name and the summary", c)
 		}
-		if err := c.Run(context.Background(), NewRepo(t.TempDir(), c.Name)); !errors.Is(err, want) {
+		if err := c.Run(context.Background(), NewRepo(t.TempDir())); !errors.Is(err, want) {
 			t.Fatalf("Run = %v, want %v", err, want)
 		}
 	}

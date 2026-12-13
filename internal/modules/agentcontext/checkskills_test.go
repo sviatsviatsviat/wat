@@ -25,7 +25,7 @@ func symlink(target string) *fstest.MapFile {
 }
 
 func skillFinding(where, message string) string {
-	return fmt.Sprintf("%s.skills: %s: %s", moduleName, where, message)
+	return fmt.Sprintf("%s: %s", where, message)
 }
 
 var skillFileCases = []struct {
@@ -103,7 +103,7 @@ func TestCheckSkills_skillFile(t *testing.T) {
 			for _, msg := range tt.want {
 				want = append(want, skillFinding(fmt.Sprintf("%s/%s/SKILL.md", skillsDir, dir), msg))
 			}
-			if got := runCheck(t, "skills", checkSkills, tree); !reflect.DeepEqual(got, want) {
+			if got := runCheck(t, checkSkills, tree); !reflect.DeepEqual(got, want) {
 				t.Fatalf("findings = %v, want %v", got, want)
 			}
 		})
@@ -157,7 +157,7 @@ func TestCheckSkills_link(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := runCheck(t, "skills", checkSkills, tt.tree); !reflect.DeepEqual(got, tt.want) {
+			if got := runCheck(t, checkSkills, tt.tree); !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("findings = %v, want %v", got, tt.want)
 			}
 		})
@@ -171,7 +171,7 @@ func TestCheckSkills_skillsAreJudgedWithTheLink(t *testing.T) {
 		linkSkill:                       symlink("../.agents/skills"),
 	}
 	want := []string{skillFinding(".agents/skills/other/SKILL.md", `name "adr" must equal directory "other"`)}
-	if got := runCheck(t, "skills", checkSkills, tree); !reflect.DeepEqual(got, want) {
+	if got := runCheck(t, checkSkills, tree); !reflect.DeepEqual(got, want) {
 		t.Fatalf("findings = %v, want %v", got, want)
 	}
 }
