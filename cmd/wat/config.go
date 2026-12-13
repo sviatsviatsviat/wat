@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
@@ -33,7 +32,7 @@ func (c *config) BindSettings(name string, s any) {
 	}
 }
 
-func (c *config) validate() error {
+func (c *config) validate(path string) error {
 	var problems []string
 	for _, name := range slices.Sorted(maps.Keys(c.raw)) {
 		if !slices.Contains(c.names, name) {
@@ -46,7 +45,7 @@ func (c *config) validate() error {
 	slices.Sort(problems)
 	errs := make([]error, len(problems))
 	for i, p := range problems {
-		errs[i] = fmt.Errorf("%s: %s", shared.WatFile, p)
+		errs[i] = fmt.Errorf("%s: %s", path, p)
 	}
 	return errors.Join(errs...)
 }

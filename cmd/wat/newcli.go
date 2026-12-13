@@ -89,20 +89,21 @@ func load(getwd func() (string, error), readFile func(string) ([]byte, error), b
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("getwd: %w", err)
 	}
-	cfg, err := readConfig(root, readFile)
+	const configPath = shared.WatFile
+	cfg, err := readConfig(root, configPath, readFile)
 	if err != nil {
 		return root, nil, nil, err
 	}
 	registry = build(cfg)
-	if err := cfg.validate(); err != nil {
+	if err := cfg.validate(configPath); err != nil {
 		return root, nil, nil, err
 	}
 	return root, registry, cfg.encode, nil
 }
 
-func readConfig(root string, readFile func(string) ([]byte, error)) (*config, error) {
+func readConfig(root, configPath string, readFile func(string) ([]byte, error)) (*config, error) {
 	// A missing file is an empty object: every module runs with its defaults.
-	path := filepath.Join(root, shared.WatFile)
+	path := filepath.Join(root, configPath)
 	data, err := readFile(filepath.Clean(path))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -112,7 +113,7 @@ func readConfig(root string, readFile func(string) ([]byte, error)) (*config, er
 	}
 	var raw map[string]jsontext.Value
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("%s: %w", shared.WatFile, err)
+		return nil, fmt.Errorf("%s: %w", configPath, err)
 	}
 	return &config{raw: raw}, nil
 }
