@@ -5,7 +5,6 @@ import (
 	"io"
 	"os"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -20,13 +19,16 @@ func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
 
-// Run reports on the project. It returns nil, a shared.Status of 4 when a check
-// fails, or LoadErr when Root is empty.
+// Run reports on the project. It returns an error when the working directory
+// could not be determined.
 func (c Cmd) Run() error {
 	// An empty root means getwd failed, which is no problem of the
 	// configuration.
 	if c.Root == "" {
-		return c.LoadErr
+		if c.LoadErr == nil {
+			return nil
+		}
+		return fmt.Errorf("wat: error: %w", c.LoadErr)
 	}
 	results := runChecks(c.Deps)
 
@@ -37,7 +39,7 @@ func (c Cmd) Run() error {
 	}
 	if failed > 0 {
 		printFailureSummary(c.Stdout, failed, color)
-		return shared.Status(exitCheckFailed)
+		c.SetResult(exitCheckFailed)
 	}
 	return nil
 }
@@ -48,7 +50,7 @@ duplicates, and command validity).
 
 Missing install wiring, a disabled Claude Code hook setting and wat-on-PATH gaps are warnings (hooks
 simply will not run). Exits 0 when all checks pass (warnings are allowed). Exits 4 when any check
-fails, printing a suggested fix where one is known, and 3 when the working directory cannot be read. Status labels are colored on a terminal;
+fails, printing a suggested fix where one is known, and 1 when the working directory cannot be read. Status labels are colored on a terminal;
 NO_COLOR disables and FORCE_COLOR forces color.`
 
 // Help returns the long help of wat doctor, which Kong prints.

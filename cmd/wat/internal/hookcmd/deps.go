@@ -3,6 +3,7 @@ package hookcmd
 import (
 	"io"
 
+	"github.com/sviatsviatsviat/wat/internal/core"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -11,6 +12,8 @@ type Deps struct {
 	// GetRunner returns the Runner of the agent that --agent names, and whether
 	// there is one.
 	GetRunner func(agent string) (common.Runner, bool)
+	// SetResult receives the runner's exit code.
+	SetResult core.SetResult
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// Hooks are the enabled hooks in invocation order. Nil holds none.

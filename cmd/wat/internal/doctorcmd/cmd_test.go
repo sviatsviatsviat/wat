@@ -11,7 +11,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -42,11 +41,13 @@ func reportDeps(t *testing.T, root string, statErr, pathErr error) Deps {
 	}
 }
 
-func runDoctor(deps Deps) (string, error) {
+func runDoctor(deps Deps) (string, int, error) {
 	var stdout strings.Builder
+	var code int
 	deps.Stdout = &stdout
+	deps.SetResult = func(result int) { code = result }
 	err := New(deps).Run()
-	return stdout.String(), err
+	return stdout.String(), code, err
 }
 
 func TestRun_configAndPath(t *testing.T) {
@@ -79,9 +80,9 @@ func TestRun_configAndPath(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stdout, err := runDoctor(reportDeps(t, root, tt.statErr, tt.pathErr))
-			if err != nil || stdout != tt.want {
-				t.Fatalf("Run = %v, stdout = %q, want success and %q", err, stdout, tt.want)
+			stdout, code, err := runDoctor(reportDeps(t, root, tt.statErr, tt.pathErr))
+			if code != 0 || err != nil || stdout != tt.want {
+				t.Fatalf("Run = %d, %v, stdout = %q, want success and %q", code, err, stdout, tt.want)
 			}
 		})
 	}
@@ -97,7 +98,7 @@ func TestRun_invalidConfig(t *testing.T) {
 		LookupEnv:  func(string) (string, bool) { return "", false },
 	}
 
-	stdout, err := runDoctor(deps)
+	stdout, code, err := runDoctor(deps)
 
 	const want = `FAIL  config     project-settings.json: no module named "nosuch"
       fix: fix the problems named above in project-settings.json and re-run wat doctor
@@ -106,16 +107,16 @@ FAIL  install    cannot verify install without a valid project-settings.json
 
 wat doctor: 2 check(s) failed
 `
-	if err != shared.Status(4) || stdout != want {
-		t.Fatalf("Run = %v, stdout = %q, want exit 4 and %q", err, stdout, want)
+	if code != 4 || err != nil || stdout != want {
+		t.Fatalf("Run = %d, %v, stdout = %q, want exit 4 and %q", code, err, stdout, want)
 	}
 }
 
 func TestRun_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("getwd: boom")
-	stdout, err := runDoctor(Deps{LoadErr: boom})
-	if !errors.Is(err, boom) || stdout != "" {
-		t.Fatalf("Run = %v, stdout = %q, want only the getwd error", err, stdout)
+	stdout, code, err := runDoctor(Deps{LoadErr: boom})
+	if code != 0 || !errors.Is(err, boom) || stdout != "" {
+		t.Fatalf("Run = %d, %v, stdout = %q, want only the getwd error", code, err, stdout)
 	}
 }
 
@@ -149,7 +150,7 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 		return []byte("{}"), nil
 	}
 
-	stdout, err := runDoctor(deps)
+	stdout, code, err := runDoctor(deps)
 
 	if adaptations != len(deps.Doctors) {
 		t.Errorf("adapted hooks %d times, want once per doctor", adaptations)
@@ -165,8 +166,8 @@ WARN  alpha      hooks are off
 
 wat doctor: 1 check(s) failed
 `, filepath.Join(root, "bin", "wat"))
-	if err != shared.Status(4) || stdout != want {
-		t.Fatalf("Run = %v, stdout = %q, want exit 4 and %q", err, stdout, want)
+	if code != 4 || err != nil || stdout != want {
+		t.Fatalf("Run = %d, %v, stdout = %q, want exit 4 and %q", code, err, stdout, want)
 	}
 }
 

@@ -2,12 +2,13 @@ package checkcmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core"
 )
 
 // Cmd is the wat check command, whose arguments Kong parses into it. New builds
@@ -22,17 +23,17 @@ func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
 
-// Run executes the selected checks. It returns nil, or a shared.Status: 1
-// for findings or a selector that matches no check, 3 for errors.
+// Run executes the selected checks and reports findings. It returns an error
+// if the selection is invalid or any check could not run.
 func (c Cmd) Run() error {
 	selected, err := selectChecks(c.Checks, c.Selectors)
 	if err != nil {
-		_, _ = fmt.Fprintf(c.Stderr, "wat check: %v\n", err)
-		return shared.Status(shared.ExitUsage)
+		return fmt.Errorf("wat check: %w", err)
 	}
 
 	ctx := context.Background()
-	var findings, failed bool
+	var findings bool
+	var checkErrors []error
 	for _, check := range selected {
 		repo := checksapi.NewRepo(c.Root, check.Name)
 		runErr := check.Run(ctx, repo)
@@ -41,15 +42,14 @@ func (c Cmd) Run() error {
 			_, _ = fmt.Fprintln(c.Stdout, f)
 		}
 		if runErr != nil {
-			failed = true
-			_, _ = fmt.Fprintf(c.Stderr, "%s: could not check: %v\n", check.Name, runErr)
+			checkErrors = append(checkErrors, fmt.Errorf("%s: could not check: %w", check.Name, runErr))
 		}
 	}
-	switch {
-	case failed:
-		return shared.Status(shared.ExitRuntimeFailure)
-	case findings:
-		return shared.Status(exitFindings)
+	if err := errors.Join(checkErrors...); err != nil {
+		return err
+	}
+	if findings {
+		c.SetResult(core.ExitFailure)
 	}
 	return nil
 }
@@ -68,13 +68,11 @@ options the check declares, and an unknown key or an invalid value is a configur
 
 Without .wat.json every module runs with its defaults.
 
-Exit codes: 0 no findings, 1 findings or invalid usage, 3 a check could not run, or invalid
-configuration.`
+Exit codes: 0 all checks passed, 1 findings, invalid usage, invalid configuration, or a check could
+not run.`
 
 // Help returns the long help of wat check, which Kong prints.
 func (Cmd) Help() string { return help }
-
-const exitFindings = 1
 
 func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
 	for _, arg := range args {

@@ -1,7 +1,6 @@
 package installcmd
 
 import (
-	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -9,7 +8,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
@@ -20,7 +18,6 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	root := t.TempDir()
 	watPath := filepath.Join(root, "bin", "wat")
 	hooks := hooktest.StopModule().Hooks
-	var stderr bytes.Buffer
 	var operations []string
 	var calls int
 	deps := Deps{
@@ -40,7 +37,7 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 				return nil
 			}}, true
 		},
-		Root: root, Hooks: hooks, Stderr: &stderr,
+		Root: root, Hooks: hooks,
 		Stat: func(string) (os.FileInfo, error) {
 			operations = append(operations, "stat")
 			return nil, nil
@@ -60,8 +57,8 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	}
 	cmd := New(deps)
 	cmd.Agent, cmd.WatPath = " BeTa ", watPath
-	if err := cmd.Run(); err != nil || stderr.Len() != 0 {
-		t.Fatalf("Run = %v, stderr = %q", err, stderr.String())
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("Run = %v", err)
 	}
 	if calls != 1 || !slices.Equal(operations, []string{"stat", "read", "mkdir", "write"}) {
 		t.Fatalf("installer ran %d times, file operations = %v", calls, operations)
@@ -80,7 +77,6 @@ func TestRun_allInstallersUsePathAndRunInOrder(t *testing.T) {
 			return nil
 		}
 	}
-	var stderr bytes.Buffer
 	cmd := New(Deps{
 		GetInstallers: func(name string) ([]common.Installer, bool) {
 			if name != "" {
@@ -94,11 +90,10 @@ func TestRun_allInstallersUsePathAndRunInOrder(t *testing.T) {
 			}
 			return watPath, nil
 		},
-		Stderr: &stderr,
 	})
 	cmd.Agent = " ALL "
-	if err := cmd.Run(); err != nil || stderr.Len() != 0 {
-		t.Fatalf("Run = %v, stderr = %q", err, stderr.String())
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("Run = %v", err)
 	}
 	if !slices.Equal(ran, []string{betaAgent, "alpha"}) {
 		t.Fatalf("ran %v, want beta then alpha", ran)
@@ -110,17 +105,15 @@ func TestRun_failures(t *testing.T) {
 		name          string
 		known         bool
 		pathErr       error
-		want          shared.Status
-		stderr        string
+		want          string
 		wantInstaller bool
 	}{
-		{name: "unknown agent", want: shared.ExitUsage, stderr: "wat install: unknown agent \"beta\"\n"},
-		{name: "wat missing", known: true, pathErr: errors.New("not found"), want: shared.ExitRuntimeFailure, stderr: "wat install: resolve wat executable: not found\n"},
-		{name: "installer fails", known: true, want: shared.ExitRuntimeFailure, stderr: "wat install: cannot write config\n", wantInstaller: true},
+		{name: "unknown agent", want: "wat install: unknown agent \"beta\""},
+		{name: "wat missing", known: true, pathErr: errors.New("not found"), want: "wat install: resolve wat executable: not found"},
+		{name: "installer fails", known: true, want: "wat install: cannot write config", wantInstaller: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var stderr bytes.Buffer
 			var ran bool
 			cmd := New(Deps{
 				GetInstallers: func(string) ([]common.Installer, bool) {
@@ -144,11 +137,10 @@ func TestRun_failures(t *testing.T) {
 					}
 					return filepath.Join(t.TempDir(), "wat"), tt.pathErr
 				},
-				Stderr: &stderr,
 			})
 			cmd.Agent = betaAgent
-			if err := cmd.Run(); err != tt.want || stderr.String() != tt.stderr || ran != tt.wantInstaller {
-				t.Fatalf("Run = %v, stderr = %q, installer ran = %t", err, stderr.String(), ran)
+			if err := cmd.Run(); err == nil || err.Error() != tt.want || ran != tt.wantInstaller {
+				t.Fatalf("Run = %v, installer ran = %t, want %q and installer ran = %t", err, ran, tt.want, tt.wantInstaller)
 			}
 		})
 	}

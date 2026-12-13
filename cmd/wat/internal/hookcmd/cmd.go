@@ -2,10 +2,10 @@ package hookcmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -22,18 +22,15 @@ func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
 
-// Run runs the hooks. It returns nil or a shared.Status: the agent's code, or 1
-// for invalid usage. A failure exits 1, or with FailClosed the agent's deny code.
+// Run invokes the selected agent's hook runner. It returns an error for invalid usage.
 func (c Cmd) Run() error {
 	agent, event := strings.TrimSpace(c.Agent), strings.TrimSpace(c.Event)
 	if agent == "" || event == "" {
-		_, _ = fmt.Fprintln(c.Stderr, "wat hook: --agent and --event are required")
-		return shared.Status(shared.ExitUsage)
+		return errors.New("wat hook: --agent and --event are required")
 	}
 	runner, ok := c.GetRunner(agent)
 	if !ok {
-		_, _ = fmt.Fprintf(c.Stderr, "wat hook: unknown agent dialect %q\n", c.Agent)
-		return shared.Status(shared.ExitUsage)
+		return fmt.Errorf("wat hook: unknown agent dialect %q", c.Agent)
 	}
 	code := runner(context.Background(), common.HookCall{
 		Root:       c.Root,
@@ -44,9 +41,7 @@ func (c Cmd) Run() error {
 		Stdout:     c.Stdout,
 		Stderr:     c.Stderr,
 	})
-	if code != 0 {
-		return shared.Status(code)
-	}
+	c.SetResult(code)
 	return nil
 }
 
@@ -58,13 +53,11 @@ runs every hook that handles the event in module order, merges their responses, 
 response to stdout and exits with the agent's code. An event that no hook of an enabled module handles writes
 no response, warns on stderr and exits 0.
 
-A hook, decode, merge or encode error exits 1, which Claude Code and Cursor treat as fail-open.
-With --fail-closed these failures exit with the agent's deny code instead: 2 for Claude Code and
-Cursor. Copilot blocks on exit 1 and treats exit 2 as a warning, so for Copilot the flag changes
-nothing. The codes of a successful run are unchanged.
+A hook, decode, merge or encode error exits 1. With --fail-closed these failures exit with the
+agent runner's deny code (2 for Claude Code and Cursor, 1 for Copilot).
 
-An invalid configuration exits 3 before any hook runs, with or without --fail-closed: Claude Code
-and Cursor proceed, and Copilot blocks. Without .wat.json every module runs with its defaults.`
+An invalid configuration exits 1 before any hook runs, with or without --fail-closed.
+Without .wat.json every module runs with its defaults.`
 
 // Help returns the long help of wat hook, which Kong prints.
 func (Cmd) Help() string { return help }

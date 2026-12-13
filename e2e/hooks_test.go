@@ -65,8 +65,8 @@ func TestWatInit_leavesAnInvalidFileUntouched(t *testing.T) {
 	dir := hooktest.Project(t, invalid)
 
 	stdout, stderr, code := runWat(t, binary, dir, "init")
-	if code != 3 || stdout != "" || !strings.Contains(stderr, `unknown object member name "maxkib" within "/size"`) {
-		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 3 naming the key", code, stdout, stderr)
+	if code != 1 || stdout != "" || !strings.Contains(stderr, `unknown object member name "maxkib" within "/size"`) {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 1 naming the key", code, stdout, stderr)
 	}
 	got, err := os.ReadFile(filepath.Join(dir, ".wat.json"))
 	if err != nil || string(got) != invalid {
@@ -138,8 +138,8 @@ func TestWatHook_projectErrorsIgnoreFailClosed(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			args := append([]string{cmdHook, flagAgent, tt.agent, flagEvent, stopEvent}, tt.extra...)
 			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(`{}`), args...)
-			if code != 3 {
-				t.Fatalf("exit = %d, want 3\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
+			if code != 1 {
+				t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 			}
 			if stdout != "" || !strings.Contains(stderr, `no module named "nosuch"`) {
 				t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -12,8 +11,8 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
+	"github.com/sviatsviatsviat/wat/internal/core"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
@@ -31,14 +30,10 @@ Commands read .wat.json in the current directory, which configures the checks an
 
 Exit codes:
 
-	0  success, or a wat check with no findings
-	1  invalid usage, a hook runtime or protocol error, or a wat check
-	   with findings
+	0  success
+	1  invalid usage, a command error, or a wat check with findings
 	2  a wat hook --fail-closed failure for Claude Code or Cursor,
 	   or a host denial that uses exit 2
-	3  runtime failure: failed install, missing version
-	   build info, invalid .wat.json configuration, or a wat check
-	   whose check returned an error
 	4  at least one wat doctor check failed`
 
 type cli struct {
@@ -49,9 +44,11 @@ type cli struct {
 	Doctor  doctorcmd.Cmd  `cmd:"" noproject:"" help:"verify the .wat.json project and the installed hook entries"`
 	Version versioncmd.Cmd `cmd:"" noproject:"" help:"print the wat module / CLI version"`
 	loadErr error
+	result  int
 }
 
 func run(args []string, commands *cli, stdout, stderr io.Writer) int {
+	commands.result = 0
 	parser := kong.Must(commands,
 		kong.Name("wat"),
 		kong.Description(rootDescription),
@@ -61,24 +58,19 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 	if err != nil {
 		// Not FatalIfErrorf: Kong exits with 80 on a parse error.
 		parser.Errorf("%v", err)
-		return shared.ExitUsage
+		return core.ExitFailure
 	}
-	// A failed load stops every command that its field of cli does not tag noproject,
-	// wat hook too: https://code.claude.com/docs/en/hooks.md lets the action proceed on 3.
-	if node := parsed.Selected(); commands.loadErr != nil && !node.Tag.Has("noproject") {
+	// Doctor reports configuration errors itself, and version needs no project.
+	node := parsed.Selected()
+	if commands.loadErr != nil && !node.Tag.Has("noproject") {
 		_, _ = fmt.Fprintf(stderr, "wat %s: %v\n", node.Name, commands.loadErr)
-		return shared.ExitRuntimeFailure
+		return core.ExitFailure
 	}
-	err = parsed.Run()
-	var code shared.Status
-	switch {
-	case errors.As(err, &code):
-		return int(code)
-	case err != nil:
-		parser.Errorf("%v", err)
-		return shared.ExitRuntimeFailure
+	if err := parsed.Run(); err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return core.ExitFailure
 	}
-	return 0
+	return commands.result
 }
 
 func initAgents() *common.Registry {

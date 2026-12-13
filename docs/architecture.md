@@ -6,17 +6,20 @@
 
 ```text
 cmd/wat                         (the composition root)
-  -> cmd/wat/internal/*           (the command packages and shared)
+  -> cmd/wat/internal/*           (the command packages)
   -> internal/modules/<module>, internal/hookapis/<agent>      (each registered by its Register)
   -> internal/**                (nothing in internal imports cmd)
   -> internal/settings            (the Config that cmd/wat builds from .wat.json for the module registry)
   -> the standard library       (and Kong, in cmd/wat only)
 
 cmd/wat/internal/<command>cmd   (one package per command)
-  -> cmd/wat/internal/shared      (never another command package)
+  -> internal/core                (shared command contracts)
 
 cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcmd
   -> internal/hookapis/common     (never an agent package: what is agent-specific comes from the common.Registry)
+
+internal/core
+  -> (no imports)
 
 internal/modules
   -> internal/checksapi
@@ -60,7 +63,7 @@ The only third-party runtime dependency is [Kong](decisions/0001-parse-the-comma
 
 ### `cmd/wat/internal`
 
-It holds one package per command, named `<command>cmd`, and `shared`, and nothing else. A command package declares its command's arguments, help and exit status, and owns everything only that command needs. `shared` owns what two or more commands need. The composition root supplies `hookcmd`, `installcmd` and `doctorcmd` with their per-agent handlers from `common.Registry`, keeping native protocol details in the agent packages.
+It holds one package per command, named `<command>cmd`. Each package owns its command's arguments, help, and behavior. Commands return errors to the composition root, which reports them and exits 1. The composition root also supplies the result callback for checks, diagnosis, and agent hooks. It supplies `hookcmd`, `installcmd` and `doctorcmd` with their per-agent handlers from `common.Registry`, keeping native protocol details in the agent packages.
 
 ### `e2e`
 
@@ -106,7 +109,8 @@ Each module merges its settings during registration and adds its individual chec
 ## Architectural invariants
 
 - Inside `internal/hookapis`, every package may import `common`, only `claude`, `copilot` and `cursor` may import `portable`, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
-- `cmd/wat/internal` holds only the command packages and `shared`. A command package imports no other command package, and `shared` imports none. `depguard` in `.golangci.yml` enforces this: `cmd/wat/internal` can import only `shared` from `cmd/wat`, and the command package only `shared` and the command packages.
+- `cmd/wat/internal` holds only command packages. Each command package imports only the standard library and packages under `internal`. `depguard` in `.golangci.yml` enforces the import rule.
+- `internal/core` imports nothing. Packages can import it for shared contracts.
 - Outside an agent package's own tree, only the command package `cmd/wat` imports it, to call its `Register`; this covers tests. Everything else takes what is agent-specific from the `common.Registry`. `depguard` in `.golangci.yml` enforces this.
 - The command package `cmd/wat`, tests included, imports no package below `internal/hookapis/<name>`. `depguard` in `.golangci.yml` enforces this.
 - Nothing under `internal` imports `cmd`; apart from the dependency below, `cmd/wat` imports only `internal` and the standard library.

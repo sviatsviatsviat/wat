@@ -4,6 +4,7 @@ import (
 	"io"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core"
 )
 
 // Deps holds the injectable dependencies of Cmd.
@@ -15,6 +16,6 @@ type Deps struct {
 	Checks []checksapi.Check
 	// Stdout receives findings, one per line.
 	Stdout io.Writer
-	// Stderr receives usage errors and the errors checks return.
-	Stderr io.Writer
+	// SetResult receives exit code 1 when the checks completed with findings.
+	SetResult core.SetResult
 }

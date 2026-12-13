@@ -129,7 +129,14 @@ linters:
           deny:
             - pkg: github.com/sviatsviatsviat/wat/cmd
               desc: internal is below the CLI
-        # A command package imports no other: what two commands need is in shared.
+        core-imports-none:
+          files:
+            - "**/internal/core/**"
+          list-mode: strict
+          deny:
+            - pkg: $gostd
+              desc: core has no dependencies
+        # A command package imports no other command package.
         cmd-imports-only-internal:
           files:
             - "**/cmd/wat/**"
@@ -138,19 +145,6 @@ linters:
           allow:
             - $gostd
             - github.com/sviatsviatsviat/wat/internal
-            - github.com/sviatsviatsviat/wat/cmd/wat/internal/shared$
-        # shared takes what is agent-specific from the registry of agents.
-        shared-imports-no-agent:
-          files:
-            - "**/cmd/wat/internal/shared/**"
-          list-mode: strict
-          allow:
-            - $gostd
-            - github.com/sviatsviatsviat/wat/internal/checksapi$
-            - github.com/sviatsviatsviat/wat/internal/hookapis/common$
-            - github.com/sviatsviatsviat/wat/internal/hooktest$
-            - github.com/sviatsviatsviat/wat/internal/modules$
-            - github.com/sviatsviatsviat/wat/internal/settings$
         command-imports-internal-and-kong:
           files:
             - "**/cmd/wat/*.go"
@@ -163,7 +157,6 @@ linters:
             - github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd$
             - github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd$
             - github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd$
-            - github.com/sviatsviatsviat/wat/cmd/wat/internal/shared$
             - github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd$
             - github.com/alecthomas/kong
         # The trailing slash denies the packages below one of hookapis, not the
