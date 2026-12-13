@@ -7,11 +7,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// Unresolved provides the zero-value hook behavior before an adapter binds a
-// portable handler to native targets.
+// Unresolved is embedded by a portable hook, which targets no native event and
+// cannot be invoked.
 type Unresolved struct{}
 
-// Targets returns nil because the agent's adapter supplies the native targets.
+// Targets returns nil.
 func (Unresolved) Targets() []common.Target { return nil }
 
 // Invoke returns an error because only a resolved native hook can run.

@@ -43,8 +43,8 @@ func NativeHook[N common.Event, O common.Output](toEvent func(N) *Event, build f
 // hook has no opinion and a non-nil error means it failed.
 type Run = adapt.Run[Event, Result]
 
-// Hook is the portable Stop hook. Each agent's PortableAdapter adapts it into its
-// native hooks, so its own Invoke fails.
+// Hook is the portable Stop hook. It targets no native event, and its own
+// Invoke fails.
 type Hook struct {
 	adapt.Unresolved
 	// Run handles the normalized event. A nil Run fails when a resolved hook is invoked.
