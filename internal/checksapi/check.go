@@ -2,6 +2,7 @@ package checksapi
 
 import (
 	"context"
+	"fmt"
 )
 
 // Check is one verification of a repository, run by wat check in CI and
@@ -17,8 +18,13 @@ type Check struct {
 	run func(ctx context.Context, repo *Repo) error
 }
 
-// Run verifies the repository, reporting violations with Repo.Fail. An error
-// means the check could not be performed.
+// Run verifies the repository, reporting violations with Repo.Fail, and puts
+// "Name: " before each. An error means the check could not be performed.
 func (c Check) Run(ctx context.Context, repo *Repo) error {
-	return c.run(ctx, repo)
+	first := len(repo.findings)
+	err := c.run(ctx, repo)
+	for i, finding := range repo.findings[first:] {
+		repo.findings[first+i] = fmt.Sprintf("%s: %s", c.Name, finding)
+	}
+	return err
 }

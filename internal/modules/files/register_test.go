@@ -23,7 +23,7 @@ const (
 )
 
 func sizeRepo(tree fstest.MapFS, tracked []string) *checksapi.Repo {
-	repo := checksapi.NewRepo("/r", "files.size")
+	repo := checksapi.NewRepo("/r")
 	repo.FS = tree
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return tracked, nil }
 	return repo
@@ -107,12 +107,12 @@ func wantFindings(t *testing.T, repo *checksapi.Repo, s sizeSettings, want []str
 }
 
 func finding(where, message string) string {
-	return fmt.Sprintf("files.size: %s: %s", where, message)
+	return fmt.Sprintf("%s: %s", where, message)
 }
 
 func TestCheckSize_gitFails(t *testing.T) {
 	errGit := errors.New("not a git repository")
-	repo := checksapi.NewRepo("/r", "files.size")
+	repo := checksapi.NewRepo("/r")
 	repo.TrackedFiles = func(context.Context) ([]string, error) { return nil, errGit }
 	if err := checkSize(context.Background(), repo, defaultSizeSettings()); !errors.Is(err, errGit) {
 		t.Fatalf("err = %v, want %v", err, errGit)

@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// Repo is what one check run inspects and reports to; it is not safe for
+// Repo is what the checks of one run inspect and report to; it is not safe for
 // concurrent use. Errors of its git functions include git's standard error.
 type Repo struct {
 	// Root is the absolute path of the directory wat runs in.
@@ -30,13 +30,11 @@ type Repo struct {
 	// no commit is an error.
 	Tags func(ctx context.Context) ([]string, error)
 
-	check    string
 	findings []string
 }
 
-// NewRepo returns the Repo for one run of the check with the qualified name
-// checkName against the repository at root, using the git on PATH.
-func NewRepo(root, checkName string) *Repo {
+// NewRepo returns the Repo for the repository at root, using the git on PATH.
+func NewRepo(root string) *Repo {
 	return &Repo{
 		Root: root,
 		FS:   os.DirFS(root),
@@ -55,7 +53,6 @@ func NewRepo(root, checkName string) *Repo {
 			cmd.Dir = root
 			return listLines(cmd, "\n")
 		},
-		check: checkName,
 	}
 }
 
@@ -79,15 +76,16 @@ func listLines(cmd *exec.Cmd, sep string) ([]string, error) {
 // Fail records a violation. where is usually a repository-relative path with an
 // optional line, such as "docs/a.md:3", and may be empty.
 func (r *Repo) Fail(where, message string) {
-	line := fmt.Sprintf("%s: %s", r.check, message)
+	line := message
 	if where != "" {
-		line = fmt.Sprintf("%s: %s: %s", r.check, where, message)
+		line = fmt.Sprintf("%s: %s", where, message)
 	}
 	r.findings = append(r.findings, line)
 }
 
-// Findings returns a copy of the violations in Fail order, as "check: where:
-// message" or "check: message", nil when there are none.
+// Findings returns a copy of the violations in Fail order, as "where: message"
+// or "message", after what Check.Run puts before them. It is nil when there are
+// none.
 func (r *Repo) Findings() []string {
 	return append([]string(nil), r.findings...)
 }

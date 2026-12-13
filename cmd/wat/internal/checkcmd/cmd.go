@@ -32,15 +32,16 @@ func (c Cmd) Run() error {
 	}
 
 	ctx := context.Background()
-	var findings bool
+	repo := checksapi.NewRepo(c.Root)
+	var printed int
 	var checkErrors []error
 	for _, check := range selected {
-		repo := checksapi.NewRepo(c.Root, check.Name)
 		runErr := check.Run(ctx, repo)
-		for _, f := range repo.Findings() {
-			findings = true
+		findings := repo.Findings()
+		for _, f := range findings[printed:] {
 			_, _ = fmt.Fprintln(c.Stdout, f)
 		}
+		printed = len(findings)
 		if runErr != nil {
 			checkErrors = append(checkErrors, fmt.Errorf("%s: could not check: %w", check.Name, runErr))
 		}
@@ -48,7 +49,7 @@ func (c Cmd) Run() error {
 	if err := errors.Join(checkErrors...); err != nil {
 		return err
 	}
-	if findings {
+	if printed > 0 {
 		c.SetResult(core.ExitFailure)
 	}
 	return nil
