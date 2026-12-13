@@ -3,6 +3,7 @@ package files
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"reflect"
 	"testing"
@@ -39,7 +40,7 @@ func TestCheckSize(t *testing.T) {
 	}
 	tracked := []string{"small.txt", "at-limit.bin", overBin, "big/link", "vendor/sub", "deleted.bin", "small.txt/x"}
 
-	wantFindings(t, sizeRepo(tree, tracked), defaultSizeSettings(), []checksapi.Finding{finding(overBin, "513 KiB is over the 512 KiB limit")})
+	wantFindings(t, sizeRepo(tree, tracked), defaultSizeSettings(), []string{finding(overBin, "513 KiB is over the 512 KiB limit")})
 }
 
 func TestCheckSize_settings(t *testing.T) {
@@ -57,12 +58,12 @@ func TestCheckSize_settings(t *testing.T) {
 	tests := []struct {
 		name string
 		opts sizeSettings
-		want []checksapi.Finding
+		want []string
 	}{
 		{
 			name: "the limit follows maxKib",
 			opts: sizeSettings{MaxKiB: 2},
-			want: []checksapi.Finding{
+			want: []string{
 				finding("a.bin", "3 KiB is over the 2 KiB limit"),
 				finding(lockFile, "5 KiB is over the 2 KiB limit"),
 				finding(subLockFile, "5 KiB is over the 2 KiB limit"),
@@ -73,7 +74,7 @@ func TestCheckSize_settings(t *testing.T) {
 		{
 			name: "exempt globs skip files",
 			opts: sizeSettings{MaxKiB: 2, Exempt: []string{lockFile, testdataGlob}},
-			want: []checksapi.Finding{
+			want: []string{
 				finding("a.bin", "3 KiB is over the 2 KiB limit"),
 				finding("other/testdata/c.json", "7 KiB is over the 2 KiB limit"),
 			},
@@ -81,7 +82,7 @@ func TestCheckSize_settings(t *testing.T) {
 		{
 			name: "a pattern with a slash anchors at the root",
 			opts: sizeSettings{MaxKiB: 4, Exempt: []string{subLockFile}},
-			want: []checksapi.Finding{
+			want: []string{
 				finding(lockFile, "5 KiB is over the 4 KiB limit"),
 				finding("testdata/x/big.bin", "9 KiB is over the 4 KiB limit"),
 				finding("other/testdata/c.json", "7 KiB is over the 4 KiB limit"),
@@ -95,7 +96,7 @@ func TestCheckSize_settings(t *testing.T) {
 	}
 }
 
-func wantFindings(t *testing.T, repo *checksapi.Repo, s sizeSettings, want []checksapi.Finding) {
+func wantFindings(t *testing.T, repo *checksapi.Repo, s sizeSettings, want []string) {
 	t.Helper()
 	if err := checkSize(context.Background(), repo, s); err != nil {
 		t.Fatal(err)
@@ -105,8 +106,8 @@ func wantFindings(t *testing.T, repo *checksapi.Repo, s sizeSettings, want []che
 	}
 }
 
-func finding(where, message string) checksapi.Finding {
-	return checksapi.Finding{Check: "files.size", Where: where, Message: message}
+func finding(where, message string) string {
+	return fmt.Sprintf("files.size: %s: %s", where, message)
 }
 
 func TestCheckSize_gitFails(t *testing.T) {

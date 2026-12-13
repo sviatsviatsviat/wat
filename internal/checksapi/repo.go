@@ -31,7 +31,7 @@ type Repo struct {
 	Tags func(ctx context.Context) ([]string, error)
 
 	check    string
-	findings []Finding
+	findings []string
 }
 
 // NewRepo returns the Repo for one run of the check with the qualified name
@@ -76,14 +76,18 @@ func listLines(cmd *exec.Cmd, sep string) ([]string, error) {
 	return items, nil
 }
 
-// Fail records a violation of the check that owns r. where locates it and may
-// be empty; message says what is wrong.
+// Fail records a violation. where is usually a repository-relative path with an
+// optional line, such as "docs/a.md:3", and may be empty.
 func (r *Repo) Fail(where, message string) {
-	r.findings = append(r.findings, Finding{Check: r.check, Where: where, Message: message})
+	line := fmt.Sprintf("%s: %s", r.check, message)
+	if where != "" {
+		line = fmt.Sprintf("%s: %s: %s", r.check, where, message)
+	}
+	r.findings = append(r.findings, line)
 }
 
-// Findings returns the violations recorded by Fail, in the order they were
-// recorded. The result is a copy; it is nil when none were recorded.
-func (r *Repo) Findings() []Finding {
-	return append([]Finding(nil), r.findings...)
+// Findings returns a copy of the violations in Fail order, as "check: where:
+// message" or "check: message", nil when there are none.
+func (r *Repo) Findings() []string {
+	return append([]string(nil), r.findings...)
 }
