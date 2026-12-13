@@ -23,6 +23,23 @@ func TestWatDoctor_freshInit(t *testing.T) {
 	}
 }
 
+func TestWatDoctor_passesAfterInstall(t *testing.T) {
+	binary := buildWat(t)
+	dir := t.TempDir()
+	if _, stderr, code := runWat(t, binary, dir, "install", "--wat-path", binary); code != 0 {
+		t.Fatalf("wat install exit = %d, stderr = %q", code, stderr)
+	}
+
+	stdout, stderr, code := runWat(t, binary, dir, "doctor")
+
+	if code != 0 || stderr != "" || strings.Contains(stdout, "FAIL") || strings.Contains(stdout, "WARN") {
+		t.Fatalf("wat doctor exit = %d, stdout = %q, stderr = %q", code, stdout, stderr)
+	}
+	if got := strings.Count(stdout, "hook entries present"); got != 3 {
+		t.Fatalf("wat doctor passed %d agent configs, want 3\n%s", got, stdout)
+	}
+}
+
 func TestWatDoctor_invalidConfig(t *testing.T) {
 	binary := buildWat(t)
 	dir := hooktest.Project(t, `{"files": {"size": {"maxkib": 7}}}`)

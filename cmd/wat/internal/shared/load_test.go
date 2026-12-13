@@ -1,59 +1,102 @@
 package shared
 
 import (
-	"context"
 	"errors"
-	"os"
+	"fmt"
+	"io/fs"
 	"path/filepath"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
-
-var projectTestModules = hooktest.Build(hooktest.Module{Name: "demo", Checks: []hooktest.Check{
-	{Name: "clean", Run: func(context.Context, *checksapi.Repo) error { return nil }},
-}})
-
-func load(root string) (string, *modules.Registry, func() ([]byte, error), error) {
-	return Load(func() (string, error) { return root, nil }, projectTestModules)
-}
 
 func TestLoad_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("boom")
-
-	root, registry, encode, err := Load(func() (string, error) { return "", boom }, projectTestModules)
+	root, registry, encode, err := Load(func() (string, error) { return "", boom }, nil, nil)
 
 	if !errors.Is(err, boom) || root != "" || registry != nil || encode != nil {
 		t.Fatalf("Load = root %q, %v, want only the getwd error", root, err)
 	}
 }
 
-func TestLoad_aMissingFileReadsAsDefaults(t *testing.T) {
-	dir := t.TempDir()
-
-	root, registry, encode, err := load(dir)
-
-	if err != nil || root != dir || len(registry.Checks()) == 0 || encode == nil {
-		t.Fatalf("Load of a directory without .wat.json = root %q, %v, want the defaults", root, err)
+func TestLoad_appliesConfiguration(t *testing.T) {
+	tests := []struct {
+		name, data string
+		readErr    error
+		enabled    bool
+	}{
+		{name: "missing file", readErr: fmt.Errorf("open: %w", fs.ErrNotExist), enabled: true},
+		{name: "empty object", data: "{}", enabled: true},
+		{name: "explicit override", data: `{"demo":{"enabled":false}}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := filepath.Join("repo", "project")
+			var settingsUsed settings.Switch
+			var built *modules.Registry
+			root, registry, encode, err := Load(
+				func() (string, error) { return dir, nil },
+				func(path string) ([]byte, error) {
+					if want := filepath.Join(dir, ".wat.json"); path != want {
+						t.Fatalf("readFile(%q), want %q", path, want)
+					}
+					return []byte(tt.data), tt.readErr
+				},
+				func(cfg settings.Config) *modules.Registry {
+					settingsUsed = settings.Switch{Enabled: true}
+					cfg.BindSettings("demo", &settingsUsed)
+					built = modules.NewRegistry(cfg)
+					return built
+				},
+			)
+			if err != nil || root != dir || built == nil || registry != built || encode == nil {
+				t.Fatalf("Load = root %q, registry %p, encode present %t, %v", root, registry, encode != nil, err)
+			}
+			if settingsUsed.Enabled != tt.enabled {
+				t.Errorf("demo enabled = %t, want %t", settingsUsed.Enabled, tt.enabled)
+			}
+			got, err := encode()
+			want := fmt.Sprintf("{\n  \"demo\": {\n    \"enabled\": %t\n  }\n}\n", tt.enabled)
+			if err != nil || string(got) != want {
+				t.Fatalf("encode = %q, %v, want %q", got, err, want)
+			}
+		})
 	}
 }
 
-func TestLoad_loadsNothing(t *testing.T) {
-	unreadable := t.TempDir()
-	if err := os.Mkdir(filepath.Join(unreadable, WatFile), 0o755); err != nil {
-		t.Fatal(err)
+func TestLoad_returnsOnlyRootOnConfigError(t *testing.T) {
+	const dir = "repo"
+	tests := []struct {
+		name, data, want string
+		readErr          error
+		wantBuild        bool
+	}{
+		{name: "unknown module", data: unknownModuleFile, want: `.wat.json: no module named "nope"`, wantBuild: true},
+		{name: "unreadable file", readErr: fs.ErrPermission, want: fmt.Sprintf("read %s: %v", filepath.Join(dir, WatFile), fs.ErrPermission)},
+		{name: "invalid JSON", data: `{"gh": `, want: `.wat.json: jsontext: unexpected EOF within "/gh" after offset 7`},
+		{name: "an empty file", data: " ", want: ".wat.json: jsontext: unexpected EOF after offset 1"},
+		{name: "a repeated module", data: `{"gh": {}, "gh": {}}`, want: `.wat.json: jsontext: duplicate object member name "gh"`},
+		{name: "a repeated key inside a module", data: `{"gh": {"size": {"limit": 1, "limit": 2}}}`, want: `.wat.json: jsontext: duplicate object member name "limit" within "/gh/size"`},
+		{name: "trailing text", data: `{} x`, want: ".wat.json: jsontext: invalid character 'x' after top-level value after offset 3"},
 	}
-	for name, dir := range map[string]string{
-		"an invalid configuration":      hooktest.Project(t, `{"nope": {}}`),
-		"a directory named like a file": unreadable,
-	} {
-		t.Run(name, func(t *testing.T) {
-			root, registry, encode, err := load(dir)
-
-			if err == nil || root != dir || registry != nil || encode != nil {
-				t.Fatalf("Load = root %q, %v, want only the root and the error", root, err)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var built bool
+			root, registry, encode, err := Load(
+				func() (string, error) { return dir, nil },
+				func(string) ([]byte, error) { return []byte(tt.data), tt.readErr },
+				func(cfg settings.Config) *modules.Registry {
+					built = true
+					return modules.NewRegistry(cfg)
+				},
+			)
+			if err == nil || err.Error() != tt.want || root != dir || registry != nil || encode != nil || built != tt.wantBuild {
+				t.Fatalf("Load = root %q, registry %p, encode present %t, build called %t, err %v, want only root and %q",
+					root, registry, encode != nil, built, err, tt.want)
+			}
+			if tt.readErr != nil && !errors.Is(err, tt.readErr) {
+				t.Errorf("Load error = %v, want wrapped %v", err, tt.readErr)
 			}
 		})
 	}

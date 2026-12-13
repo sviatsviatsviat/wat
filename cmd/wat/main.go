@@ -94,7 +94,7 @@ func initAgents() *common.Registry {
 }
 
 func newCLI(agents *common.Registry, getwd func() (string, error), build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
-	root, registry, encode, loadErr := shared.Load(getwd, build)
+	root, registry, encode, loadErr := shared.Load(getwd, os.ReadFile, build)
 	var (
 		checks []checksapi.Check
 		hooks  []common.Hook
