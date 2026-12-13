@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -195,7 +196,9 @@ func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 		t.Fatalf("results = %#v", results)
 	}
 	for _, agent := range []string{"alpha", "beta", "gamma"} {
-		if !hasMessageContaining(results, agent+": hook config file missing") {
+		if !slices.ContainsFunc(results, func(r result) bool {
+			return r.group == agent && strings.Contains(r.message, "hook config file missing")
+		}) {
 			t.Fatalf("no warning for %s: %#v", agent, results)
 		}
 	}

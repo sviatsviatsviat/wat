@@ -1,14 +1,11 @@
 package doctorcmd
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Cmd is the wat doctor command. New builds one.
@@ -140,22 +137,4 @@ func failCount(results []result) int {
 		}
 	}
 	return n
-}
-
-func runChecks(deps Deps, agents *common.Registry, project shared.Project) []result {
-	config := result{
-		group:   "config",
-		status:  pass,
-		message: fmt.Sprintf("%s configuration is valid", shared.WatFile),
-	}
-	_, statErr := deps.Stat(filepath.Join(project.Root, shared.WatFile))
-	switch {
-	case project.Err != nil:
-		config.status = fail
-		config.message = project.Err.Error()
-		config.fix = fmt.Sprintf("fix the problems named above in %s and re-run wat doctor", shared.WatFile)
-	case errors.Is(statErr, os.ErrNotExist):
-		config.message = fmt.Sprintf("no %s in %s; the defaults apply", shared.WatFile, project.Root)
-	}
-	return append([]result{config}, install(deps, agents, project)...)
 }

@@ -82,7 +82,7 @@ func (hookConfig) Warnings(file common.JSONObject) []common.ConfigWarning {
 		return nil
 	}
 	return []common.ConfigWarning{{
-		Message: "claude disableAllHooks is true",
+		Message: "disableAllHooks is true",
 		Fix:     "set disableAllHooks to false in .claude/settings.json",
 	}}
 }
