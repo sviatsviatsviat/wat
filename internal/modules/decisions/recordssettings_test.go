@@ -1,11 +1,8 @@
 package decisions
 
 import (
-	"fmt"
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 const (
@@ -30,12 +27,12 @@ func TestRecordsSettings_Validate(t *testing.T) {
 		"./":               notSub,
 		"docs/decisions/.": "",
 	} {
-		_, err := settingstest.Read("decisions.records", defaultRecordsSettings(), fmt.Sprintf(`{"dir": %q}`, dir))
+		err := recordsSettings{Dir: dir}.Validate()
 		switch {
 		case want == "" && err != nil:
-			t.Errorf("dir %q: Read = %v, want nil", dir, err)
+			t.Errorf("dir %q: Validate = %v, want nil", dir, err)
 		case want != "" && (err == nil || !strings.Contains(err.Error(), want)):
-			t.Errorf("dir %q: Read = %v, want it to contain %q", dir, err, want)
+			t.Errorf("dir %q: Validate = %v, want it to contain %q", dir, err, want)
 		}
 	}
 }
@@ -49,7 +46,8 @@ func TestRecordsSettings_dir(t *testing.T) {
 }
 
 func TestRecordsSettings_Validate_defaults(t *testing.T) {
-	if s, err := settingstest.Read("decisions.records", defaultRecordsSettings(), ""); err != nil || s.Dir != defaultDir {
-		t.Errorf("Read of no table = %+v, %v, want the default dir", s, err)
+	s := defaultRecordsSettings()
+	if err := s.Validate(); err != nil || s.Dir != defaultDir {
+		t.Errorf("defaults = %+v, Validate = %v, want the default dir", s, err)
 	}
 }

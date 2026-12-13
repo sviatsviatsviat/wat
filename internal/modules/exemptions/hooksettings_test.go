@@ -5,13 +5,12 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
-	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
 
 func TestSettings_defaultsProtectWat(t *testing.T) {
 	s := defaultHookSettings()
-	if _, err := settingstest.Read("exemptions.hooks", defaultHookSettings(), ""); err != nil {
-		t.Fatalf("Read of no table: %v", err)
+	if err := s.Validate(); err != nil {
+		t.Fatalf("Validate of the defaults = %v, want nil", err)
 	}
 	if s.Base != mainBranch || s.Cite != "" {
 		t.Errorf("base = %q, cite = %q, want main and empty", s.Base, s.Cite)
@@ -41,28 +40,28 @@ func TestSettings_defaultsAreNew(t *testing.T) {
 }
 
 func TestSettings_Validate(t *testing.T) {
+	config := func(entries ...configEntry) hookSettings { return hookSettings{Base: mainBranch, Config: entries} }
 	tests := []struct {
-		name    string
-		table   string
-		wantErr []string
+		name     string
+		settings hookSettings
+		wantErr  []string
 	}{
-		{name: "a JavaScript repository", table: `{"code": ["*.js", "*.ts"], "inline": ["@ts-(ignore|expect-error|nocheck)"], "skipLists": ["\\bignores\\s*:"]}`},
-		{name: "an empty base", table: `{"base": ""}`, wantErr: []string{"exemptions.hooks.base: must not be empty"}},
-		{name: "a lookahead is not RE2", table: `{"inline": ["a(?=b)"]}`, wantErr: []string{`exemptions.hooks.inline: bad pattern "a(?=b)"`}},
-		{name: "a backreference is not RE2", table: `{"weakening": ["(a)\\1"]}`, wantErr: []string{"exemptions.hooks.weakening: bad pattern"}},
-		{name: "a bad skip list pattern", table: `{"skipLists": ["("]}`, wantErr: []string{"exemptions.hooks.skipLists: bad pattern"}},
-		{name: "a bad code glob", table: `{"code": ["a/[b"]}`, wantErr: []string{`exemptions.hooks.code: bad glob "a/[b"`}},
-		{name: "a bad ignore glob", table: `{"ignoreFiles": ["["]}`, wantErr: []string{`exemptions.hooks.ignoreFiles: bad glob "["`}},
-		{name: "a config entry without a glob", table: `{"config": [{}]}`, wantErr: []string{"exemptions.hooks.config[1].glob: must not be empty"}},
-		{name: "a bad config glob", table: `{"config": [{"glob": "["}]}`, wantErr: []string{`exemptions.hooks.config[1].glob: bad glob "["`}},
-		{name: "an unknown compare", table: `{"config": [{"glob": "a", "compare": "words"}]}`, wantErr: []string{`exemptions.hooks.config[1].compare: must be "quoted" or "lines", not "words"`}},
-		{name: "both compare values", table: `{"config": [{"glob": "a", "compare": "quoted"}, {"glob": "b", "compare": "lines"}]}`},
-		{name: "a bad protect pattern", table: `{"config": [{"glob": "a"}, {"glob": "b", "protect": "["}]}`, wantErr: []string{"exemptions.hooks.config[2].protect: bad pattern"}},
-		{name: "every problem is reported", table: `{"base": "", "inline": ["("]}`, wantErr: []string{"exemptions.hooks.base: must not be empty", "exemptions.hooks.inline: bad pattern"}},
+		{name: "a JavaScript repository", settings: hookSettings{Base: mainBranch, Code: []string{"*.js", "*.ts"}, Inline: []string{"@ts-(ignore|expect-error|nocheck)"}, SkipLists: []string{`\bignores\s*:`}}},
+		{name: "an empty base", settings: hookSettings{}, wantErr: []string{"base: must not be empty"}},
+		{name: "a lookahead is not RE2", settings: hookSettings{Base: mainBranch, Inline: []string{"a(?=b)"}}, wantErr: []string{`inline: bad pattern "a(?=b)"`}},
+		{name: "a backreference is not RE2", settings: hookSettings{Base: mainBranch, Weakening: []string{`(a)\1`}}, wantErr: []string{"weakening: bad pattern"}},
+		{name: "a bad skip list pattern", settings: hookSettings{Base: mainBranch, SkipLists: []string{"("}}, wantErr: []string{"skipLists: bad pattern"}},
+		{name: "a bad code glob", settings: hookSettings{Base: mainBranch, Code: []string{"a/[b"}}, wantErr: []string{`code: bad glob "a/[b"`}},
+		{name: "a bad ignore glob", settings: hookSettings{Base: mainBranch, IgnoreFiles: []string{"["}}, wantErr: []string{`ignoreFiles: bad glob "["`}},
+		{name: "a config entry without a glob", settings: config(configEntry{}), wantErr: []string{"config[1].glob: must not be empty"}},
+		{name: "a bad config glob", settings: config(configEntry{Glob: "["}), wantErr: []string{`config[1].glob: bad glob "["`}},
+		{name: "an unknown compare", settings: config(configEntry{Glob: "a", Compare: "words"}), wantErr: []string{`config[1].compare: must be "quoted" or "lines", not "words"`}},
+		{name: "both compare values", settings: config(configEntry{Glob: "a", Compare: compareQuoted}, configEntry{Glob: "b", Compare: compareLines})},
+		{name: "a bad protect pattern", settings: config(configEntry{Glob: "a"}, configEntry{Glob: "b", Protect: "["}), wantErr: []string{"config[2].protect: bad pattern"}},
+		{name: "every problem is reported", settings: hookSettings{Inline: []string{"("}}, wantErr: []string{"base: must not be empty", "inline: bad pattern"}},
 	}
 	for _, tt := range tests {
-		_, err := settingstest.Read("exemptions.hooks", defaultHookSettings(), tt.table)
-		consenttest.AssertValidate(t, tt.name, err, tt.wantErr)
+		consenttest.AssertValidate(t, tt.name, tt.settings.Validate(), tt.wantErr)
 	}
 }
 
