@@ -12,11 +12,11 @@
 //
 // # Implicit uses
 //
-// A method counts as used when its type implements, by method names and
-// parameter and result counts, an interface from outside the module or one
-// whose method of that name is called. An unkeyed composite literal uses every
-// field. A struct field tagged `cmd:""`, which Kong fills by reflection,
-// counts, as does its type's Run method.
+// A method counts as used when its type implements an interface from outside
+// the module, or one whose method of that name is called. Signatures with type
+// parameters compare by counts only. An unkeyed composite literal uses every
+// field. A struct field tagged `cmd:""`, which Kong fills by reflection, counts,
+// as does its type's Run method.
 //
 // # Encoded fields
 //

@@ -250,18 +250,6 @@ func within(spans []span, pos token.Pos) bool {
 	return slices.ContainsFunc(spans, func(s span) bool { return s.from <= pos && pos < s.to })
 }
 
-func implements(methods map[string]*types.Func, iface *types.Interface) bool {
-	for want := range iface.Methods() {
-		have := methods[want.Name()]
-		if have == nil ||
-			have.Signature().Params().Len() != want.Signature().Params().Len() ||
-			have.Signature().Results().Len() != want.Signature().Results().Len() {
-			return false
-		}
-	}
-	return true
-}
-
 func outside(pkgs []*packages.Package) []requirement {
 	inModule := map[string]bool{}
 	for _, p := range pkgs {
