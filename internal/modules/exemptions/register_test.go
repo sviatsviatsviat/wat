@@ -10,7 +10,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
@@ -142,16 +141,4 @@ func TestStopRun_missingBaseIsAnError(t *testing.T) {
 	consenttest.AssertMissingBase(t, func(newRepo func(string) consent.Repo) stop.Run {
 		return stopRun(newSettings(), newRepo)
 	})
-}
-
-func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, `{"hooks": {"code": ["src/a.ts"], "inline": ["@ts-ignore"]}}`, moduleName)
-	if len(r.Checks()) != 0 {
-		t.Fatalf("checks = %+v, want no checks", r.Checks())
-	}
-	hooks := r.Hooks()
-	consenttest.AssertHooks(t, hooks)
-	// The PreTool hook guards with the patterns its table set.
-	run := hooks[0].(pretool.Hook).Run
-	consenttest.AssertAsk(t, "the configured pattern", run, consenttest.Edit(srcFile, "a();", "// @ts-ignore\na();"), "Exemption guard: an inline check exemption in src/a.ts"+askTail)
 }

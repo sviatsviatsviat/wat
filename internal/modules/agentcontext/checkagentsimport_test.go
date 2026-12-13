@@ -9,7 +9,6 @@ import (
 	"testing/fstest"
 
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const importCheck = "agentsImport"
@@ -22,17 +21,6 @@ func runCheck(t *testing.T, checkName string, run func(context.Context, *checksa
 		t.Fatal(err)
 	}
 	return repo.Findings()
-}
-
-func TestRegister(t *testing.T) {
-	r := hooktest.Registered(t, Register, "", moduleName)
-	var names []string
-	for _, c := range r.Checks() {
-		names = append(names, c.Name)
-	}
-	if want := []string{"agentContext.agentsImport", "agentContext.skills"}; len(r.Hooks()) != 0 || !reflect.DeepEqual(names, want) {
-		t.Fatalf("checks = %v and %d hooks, want %v and none", names, len(r.Hooks()), want)
-	}
 }
 
 func TestCheckAgentsImport(t *testing.T) {

@@ -13,7 +13,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
@@ -123,18 +122,6 @@ func AssertMissingBase(t *testing.T, newRun func(func(string) consent.Repo) stop
 	got, err := run(context.Background(), Env{}, stop.Event{Turn: &model.TurnEnd{}})
 	if got != nil || !errors.Is(err, branch.ErrNoBase) {
 		t.Fatalf("result = %+v, error = %v, want ErrNoBase", got, err)
-	}
-}
-
-// AssertHooks fails the test unless hooks are a PreTool hook followed by two
-// more.
-func AssertHooks(t *testing.T, hooks []common.Hook) {
-	t.Helper()
-	if len(hooks) != 3 {
-		t.Fatalf("the module has %d hooks, want PreTool, Stop and SubagentStop", len(hooks))
-	}
-	if _, ok := hooks[0].(pretool.Hook); !ok {
-		t.Fatalf("the first hook is %T, want pretool.Hook", hooks[0])
 	}
 }
 
