@@ -27,19 +27,12 @@ func runChecks(deps Deps) []common.Diagnosis {
 	}
 	watPath, onPath := checkWatOnPath(deps)
 	results := []common.Diagnosis{config, onPath}
-	var hooked bool
 	for _, doctor := range deps.Doctors {
-		hooks := deps.GetHooks(doctor.Agent)
-		hooked = hooked || len(hooks) > 0
-		install := common.Installation{Root: deps.Root, WatPath: watPath, Hooks: hooks, ReadFile: deps.ReadFile}
+		install := common.Installation{Root: deps.Root, WatPath: watPath, Hooks: deps.GetHooks(doctor.Agent), ReadFile: deps.ReadFile}
 		results = append(results, doctor.Diagnose(install)...)
 	}
-	if !hooked && failCount(results) == 0 {
-		results = append(results, common.Diagnosis{
-			Subject: subjectInstall,
-			Level:   common.Pass,
-			Message: "no enabled hook; no install entries required",
-		})
+	if failCount(results) == 0 {
+		results = append(results, common.Diagnosis{Subject: subjectInstall, Level: common.Pass, Message: "no install problems"})
 	}
 	return results
 }
