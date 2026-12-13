@@ -67,10 +67,13 @@ func (c Cmd) install(installers []common.Installer) error {
 	}
 
 	in := common.InstallCall{
-		Installation: common.Installation{Root: c.Root, WatPath: watAbs, Hooks: c.Hooks, ReadFile: c.ReadFile},
-		Stat:         c.Stat,
-		MkdirAll:     c.MkdirAll,
-		WriteFile:    c.WriteFile,
+		Root:      c.Root,
+		WatPath:   watAbs,
+		Hooks:     c.Hooks,
+		ReadFile:  c.ReadFile,
+		Stat:      c.Stat,
+		MkdirAll:  c.MkdirAll,
+		WriteFile: c.WriteFile,
 	}
 	for _, installer := range installers {
 		if err := installer.Install(in); err != nil {
