@@ -18,7 +18,7 @@ import (
 // Register adds the module's check and hooks to r, with the settings .wat.json
 // holds for the module, enabled by default.
 func Register(r *modules.Registry) {
-	s, m := r.Module(moduleName, defaultSettings())
+	s, m := r.Module(moduleName, defaultSettings(), (*moduleSettings).Validate)
 	// MADR 4.0.0 is at https://adr.github.io/madr/; the pros and cons come from
 	// its full template.
 	recordsSummary := "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code."

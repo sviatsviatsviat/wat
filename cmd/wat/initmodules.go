@@ -13,7 +13,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-func initModules(cfg settings.Config) *modules.Registry {
+func initModules(cfg *settings.Config) *modules.Registry {
 	r := modules.NewRegistry(cfg)
 	agentcontext.Register(r)
 	docs.Register(r)

@@ -96,7 +96,7 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/settings`
 
-`internal/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module passes its defaults to `Registry.Module`, which has the `Config` that the composition root gave the registry merge the file over them. `go doc ./internal/settings` shows how a settings object is decoded and the rules.
+`internal/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module passes its defaults and its validation to `Registry.Module`, which has the `Config` that the composition root gave the registry merge the file over them. `go doc ./internal/settings` shows how a settings object is decoded and the rules.
 
 ### `internal/modules` and `internal/core/checks`
 

@@ -77,6 +77,33 @@ func TestWatCheck_unknownModuleConfig(t *testing.T) {
 	}
 }
 
+func TestWatCheck_invalidSettings(t *testing.T) {
+	binary := buildWat(t)
+	dir := writeProject(t, `{
+  "changelog": {"format": {"versionSource": "npm"}},
+  "decisions": {"hooks": {"base": ""}},
+  "dependencies": {"hooks": {"commands": ["("]}},
+  "exemptions": {"hooks": {"base": ""}},
+  "files": {"size": {"maxKib": 0}}
+}`)
+
+	stdout, stderr, code := runWat(t, binary, dir, "check")
+	if code != 1 || stdout != "" {
+		t.Fatalf("exit = %d, stdout = %q, want 1 and empty\nstderr:\n%s", code, stdout, stderr)
+	}
+	for _, want := range []string{
+		"changelog.format.versionSource: must be",
+		"decisions.hooks.base: must not be empty",
+		`dependencies.hooks.commands: bad pattern "("`,
+		"exemptions.hooks.base: must not be empty",
+		"files.size.maxKib: must be at least 1",
+	} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr = %q, want it to contain %q", stderr, want)
+		}
+	}
+}
+
 func TestWatCheck_unknownArgument(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, nil)

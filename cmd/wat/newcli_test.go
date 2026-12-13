@@ -11,6 +11,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
+const (
+	testConfigPath    = "project-settings.json"
+	unknownModuleFile = `{"nope": {}}`
+)
+
 func TestLoad_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("boom")
 	root, registry, encode, err := load(testConfigPath, func() (string, error) { return "", boom }, nil, nil)
@@ -44,9 +49,9 @@ func TestLoad_appliesConfiguration(t *testing.T) {
 					}
 					return []byte(tt.data), tt.readErr
 				},
-				func(cfg settings.Config) *modules.Registry {
+				func(cfg *settings.Config) *modules.Registry {
 					settingsUsed = settings.Switch{Enabled: true}
-					cfg.BindSettings("demo", &settingsUsed)
+					cfg.BindSettings("demo", &settingsUsed, nil)
 					built = modules.NewRegistry(cfg)
 					return built
 				},
@@ -89,7 +94,7 @@ func TestLoad_returnsOnlyRootOnConfigError(t *testing.T) {
 				configPath,
 				func() (string, error) { return dir, nil },
 				func(string) ([]byte, error) { return []byte(tt.data), tt.readErr },
-				func(cfg settings.Config) *modules.Registry {
+				func(cfg *settings.Config) *modules.Registry {
 					built = true
 					return modules.NewRegistry(cfg)
 				},

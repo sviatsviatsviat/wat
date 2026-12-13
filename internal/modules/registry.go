@@ -12,22 +12,26 @@ import (
 // run order. Each module's Register fills it through its Module; nothing
 // registers itself.
 type Registry struct {
-	config settings.Config
+	config *settings.Config
 	checks []checks.Check
 	hooks  []common.Hook
 }
 
 // NewRegistry returns an empty Registry that binds the settings of modules from
 // config.
-func NewRegistry(config settings.Config) *Registry {
+func NewRegistry(config *settings.Config) *Registry {
 	return &Registry{config: config}
 }
 
 // Module binds the object name of .wat.json over defaults and returns the merged
-// settings, with the Module of that name.
-func (r *Registry) Module[S interface{ On() bool }](name string, defaults S) (*S, Module) {
+// settings, with the Module of that name. A nil validate checks nothing.
+func (r *Registry) Module[S interface{ On() bool }](name string, defaults S, validate func(*S) error) (*S, Module) {
 	s := defaults
-	r.config.BindSettings(name, &s)
+	var check func() error
+	if validate != nil {
+		check = func() error { return validate(&s) }
+	}
+	r.config.BindSettings(name, &s, check)
 	return &s, Module{registry: r, name: name, on: s.On()}
 }
 
