@@ -42,19 +42,13 @@ Exit codes:
 	   whose check returned an error
 	4  at least one wat doctor check failed`
 
-const (
-	cmdDoctor  = "doctor"
-	cmdHook    = "hook"
-	cmdVersion = "version"
-)
-
 type cli struct {
 	Init    initcmd.Cmd    `cmd:"" help:"create or update .wat.json with every module's effective settings"`
 	Install installcmd.Cmd `cmd:"" help:"install the enabled modules' hooks into agent configs"`
 	Hook    hookcmd.Cmd    `cmd:"" help:"run the enabled modules' hooks for one agent event"`
 	Check   checkcmd.Cmd   `cmd:"" help:"run the checks enabled in .wat.json"`
-	Doctor  doctorcmd.Cmd  `cmd:"" help:"verify the .wat.json project and the installed hook entries"`
-	Version versioncmd.Cmd `cmd:"" help:"print the wat module / CLI version"`
+	Doctor  doctorcmd.Cmd  `cmd:"" noproject:"" help:"verify the .wat.json project and the installed hook entries"`
+	Version versioncmd.Cmd `cmd:"" noproject:"" help:"print the wat module / CLI version"`
 	loadErr error
 }
 
@@ -70,12 +64,12 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 		parser.Errorf("%v", err)
 		return shared.ExitUsage
 	}
-	// A new command is stopped by a failed load unless it is named here.
-	name := parsed.Selected().Name
-	if commands.loadErr != nil && name != cmdDoctor && name != cmdVersion {
-		_, _ = fmt.Fprintf(stderr, "wat %s: %v\n", name, commands.loadErr)
-		if name == cmdHook {
-			return commands.Hook.FailureExit()
+	// A failed load stops every command that its field of cli does not tag noproject.
+	if node := parsed.Selected(); commands.loadErr != nil && !node.Tag.Has("noproject") {
+		_, _ = fmt.Fprintf(stderr, "wat %s: %v\n", node.Name, commands.loadErr)
+		// An agent blocks or not by the exit code, so wat hook has its own.
+		if hook, ok := node.Target.Addr().Interface().(interface{ FailureExit() int }); ok {
+			return hook.FailureExit()
 		}
 		return shared.ExitRuntimeFailure
 	}

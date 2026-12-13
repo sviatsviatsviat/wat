@@ -25,6 +25,9 @@ import (
 
 const (
 	cmdCheck    = "check"
+	cmdDoctor   = "doctor"
+	cmdHook     = "hook"
+	cmdVersion  = "version"
 	unknownName = "nosuch"
 	unknownFlag = "unknown flag"
 
