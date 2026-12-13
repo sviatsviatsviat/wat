@@ -19,7 +19,7 @@ cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcm
   -> internal/hookapis/common     (never an agent package: what is agent-specific comes from the common.Registry)
 
 cmd/wat/internal/shared
-  -> internal/modules
+  -> internal/modules, internal/checksapi
   -> internal/settings            (shared reads .wat.json into the settings.Config that modules merge their settings from)
 
 internal/modules
