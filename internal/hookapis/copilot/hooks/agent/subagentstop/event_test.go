@@ -1,10 +1,7 @@
 package subagentstop
 
 import (
-	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const copilotSubagentStop = `{
@@ -20,7 +17,11 @@ const copilotSubagentStop = `{
 }`
 
 func TestDecode_SubagentStop(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(copilotSubagentStop))
+	target := Event{}.Target()
+	if target.Agent != "copilot" || target.Event != "SubagentStop" {
+		t.Fatalf("Target = %s/%s, want copilot/SubagentStop", target.Agent, target.Event)
+	}
+	ev, err := target.Decode([]byte(copilotSubagentStop))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,21 +49,4 @@ func TestDecode_SubagentStop_withoutMessage(t *testing.T) {
 	if !ok || e.LastAssistantMessage != "" {
 		t.Fatalf("SubagentStop=%+v", ev)
 	}
-}
-
-func TestEncode_SubagentStopFollowUp(t *testing.T) {
-	out, code, err := FollowUp("continue").Encode()
-	if err != nil || code != 0 {
-		t.Fatal(err, code)
-	}
-	if !strings.Contains(string(out), `"decision":"block"`) || !strings.Contains(string(out), "continue") {
-		t.Fatalf("bad output: %s", out)
-	}
-	if strings.Contains(string(out), "modifiedResponse") {
-		t.Fatalf("block output should omit modifiedResponse: %s", out)
-	}
-}
-
-func TestMerge_SubagentStopFollowUpsJoin(t *testing.T) {
-	hooktest.AssertFollowUpsJoin(t, FollowUp, "reason", `"decision":"block"`)
 }

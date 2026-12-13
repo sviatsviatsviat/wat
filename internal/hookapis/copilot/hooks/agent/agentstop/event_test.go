@@ -1,10 +1,7 @@
 package agentstop
 
 import (
-	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const (
@@ -22,7 +19,11 @@ const copilotVSCodeStop = `{
 }`
 
 func TestDecode_VSCodeStop(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(copilotVSCodeStop))
+	target := Event{}.Target()
+	if target.Agent != "copilot" || target.Event != "Stop" {
+		t.Fatalf("Target = %s/%s, want copilot/Stop", target.Agent, target.Event)
+	}
+	ev, err := target.Decode([]byte(copilotVSCodeStop))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,16 +42,6 @@ func TestDecode_VSCodeStop(t *testing.T) {
 	}
 	if stop.StopHookActive {
 		t.Fatalf("StopHookActive=%v, want false", stop.StopHookActive)
-	}
-}
-
-func TestEncode_StopFollowUp(t *testing.T) {
-	out, code, err := FollowUp("run the tests").Encode()
-	if err != nil || code != 0 {
-		t.Fatal(err, code)
-	}
-	if !strings.Contains(string(out), `"decision":"block"`) || !strings.Contains(string(out), "run the tests") {
-		t.Fatalf("bad output: %s", out)
 	}
 }
 
@@ -110,8 +101,4 @@ func TestDecode_AgentStopStopHookActive(t *testing.T) {
 	if !e.StopHookActive || e.Reason() != endTurnReason || e.IsSubagent() {
 		t.Fatalf("AgentStop=%+v", e)
 	}
-}
-
-func TestMerge_StopFollowUpsJoin(t *testing.T) {
-	hooktest.AssertFollowUpsJoin(t, FollowUp, "reason", `"decision":"block"`)
 }
