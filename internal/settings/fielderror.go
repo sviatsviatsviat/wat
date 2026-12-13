@@ -10,7 +10,3 @@ type fieldError struct {
 func (e *fieldError) Error() string {
 	return fmt.Sprintf("%s: %s", e.path, e.err)
 }
-
-func (e *fieldError) Unwrap() error {
-	return e.err
-}
