@@ -18,6 +18,11 @@ type Check struct {
 	run func(ctx context.Context, repo *Repo) error
 }
 
+// New returns the check "module.name", which calls run.
+func New(module, name, summary string, run func(ctx context.Context, repo *Repo) error) Check {
+	return Check{Name: fmt.Sprintf("%s.%s", module, name), Summary: summary, run: run}
+}
+
 // Run verifies the repository, reporting violations with Repo.Fail, and puts
 // "Name: " before each. An error means the check could not be performed.
 func (c Check) Run(ctx context.Context, repo *Repo) error {
