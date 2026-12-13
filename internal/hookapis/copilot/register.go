@@ -10,13 +10,9 @@ import (
 // Register adds GitHub Copilot to r, the Registry that the composition root takes
 // every agent from.
 func Register(r *common.Registry) {
-	agent := common.Agent{
-		Name:            runtime.Dialect,
-		PortableAdapter: portable.Adapter().Adapt,
-		// Copilot resolves cwd against the repository root, and does not document
-		// where a command without one runs:
-		// https://docs.github.com/en/copilot/reference/hooks-configuration
-		Config: common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."},
-	}
-	r.Register(agent, event.FailClosedExit, nil)
+	// Copilot resolves cwd against the repository root, and does not document
+	// where a command without one runs:
+	// https://docs.github.com/en/copilot/reference/hooks-configuration
+	config := common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."}
+	r.Register(runtime.Dialect, portable.Adapter().Adapt, config, event.FailClosedExit, nil)
 }

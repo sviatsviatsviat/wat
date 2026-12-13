@@ -13,15 +13,15 @@ type Registry struct {
 	runners    map[string]Runner
 }
 
-// Register adds an agent. failClosedExit is the exit code that makes it deny
-// when wat or a hook fails; settings are its Doctor's, nil for none.
-func (r *Registry) Register(a Agent, failClosedExit int, settings func(file JSONObject) []Diagnosis) {
+// Register adds an agent, name being its --agent value. failClosedExit makes it
+// deny when wat or a hook fails; settings are its Doctor's, nil for none.
+func (r *Registry) Register(name string, adapter PortableAdapter, config HookConfig, failClosedExit int, settings func(file JSONObject) []Diagnosis) {
 	if r.runners == nil {
 		r.runners = map[string]Runner{}
 	}
-	r.runners[strings.ToLower(a.Name)] = agentRunner{adapter: a.PortableAdapter, failClosedExit: failClosedExit}.run
-	r.doctors = append(r.doctors, Doctor{Agent: a.Name, PortableAdapter: a.PortableAdapter, Config: a.Config, Settings: settings})
-	r.installers = append(r.installers, agentInstaller{agent: a.Name, adapter: a.PortableAdapter, config: a.Config})
+	r.runners[strings.ToLower(name)] = agentRunner{adapter: adapter, failClosedExit: failClosedExit}.run
+	r.doctors = append(r.doctors, Doctor{Agent: name, PortableAdapter: adapter, Config: config, Settings: settings})
+	r.installers = append(r.installers, agentInstaller{agent: name, adapter: adapter, config: config})
 }
 
 // Doctors returns the doctors in the order added.
