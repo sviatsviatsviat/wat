@@ -1,9 +1,8 @@
 package common
 
-// Event is a decoded native hook event, which names its Target; this lets
-// ResultHook serve every native event.
+// Event is a decoded hook event, which names its Target.
 type Event interface {
-	// Target returns the native agent, event name and decoder of the event
+	// Target returns the agent, event name and decoder of the event
 	// type. It does not depend on the receiver's value, so the zero Event
 	// answers it.
 	Target() Target
@@ -12,8 +11,8 @@ type Event interface {
 // Decoder parses raw JSON into a decoded event value.
 type Decoder func(raw []byte) (Event, error)
 
-// Output is a hook response. Concrete per-agent types implement IsZero, Encode,
-// Merge, and Stop.
+// Output is a hook response. Only an agent's Output is merged and encoded; a
+// portable one fails at both.
 type Output interface {
 	IsZero() bool
 	Encode() (stdout []byte, exit int, err error)
@@ -24,16 +23,16 @@ type Output interface {
 	Stop() bool
 }
 
-// Target is one native event a hook can receive. wat hook decodes a payload
-// once with the matching Target's Decode, then calls every hook listing it.
+// Target is one event a hook can receive. wat hook decodes a payload once with
+// the matching Target's Decode, then calls every hook of the event.
 type Target struct {
-	// Agent is the native dialect that sends the event, for example "claude".
-	// It is the agent package's dialect constant and is never empty.
+	// Agent is the dialect of the event, for example "claude": the agent
+	// package's dialect constant, or the portable model's. It is never empty.
 	Agent string
-	// Event is the agent's own event name, such as "PreToolUse"; it equals the
-	// EventName of the decoded Event.
+	// Event is the dialect's own name of the event, such as "PreToolUse". For a
+	// native event it equals the EventName of the decoded Event.
 	Event string
 	// Decode parses a raw payload, wrapping failures with the agent's decode
-	// sentinels. It never returns a zero event for a bad payload.
+	// sentinels and never returning a zero event. Nil for a portable event.
 	Decode func(raw []byte) (Event, error)
 }

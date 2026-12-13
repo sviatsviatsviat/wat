@@ -10,7 +10,7 @@ import (
 // the module, enabled by default.
 func Register(r *modules.Registry) {
 	s, m := r.Module(moduleName, defaultSettings(), (*moduleSettings).Validate)
-	m.AddHook(pretool.Hook{Run: preToolRun(&s.Hooks, consent.ReadFile)})
+	m.AddHook(pretool.NewHook(preToolRun(&s.Hooks, consent.ReadFile)))
 }
 
 const moduleName = "dependencies"

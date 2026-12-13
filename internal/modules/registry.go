@@ -12,15 +12,17 @@ import (
 // run order. Each module's Register fills it through its Module; nothing
 // registers itself.
 type Registry struct {
-	config *settings.Config
-	checks []checks.Check
-	hooks  []common.Hook
+	config   *settings.Config
+	adapters map[string]common.Adapter
+	checks   []checks.Check
+	hooks    common.AgentHooks
 }
 
 // NewRegistry returns an empty Registry that binds the settings of modules from
-// config.
-func NewRegistry(config *settings.Config) *Registry {
-	return &Registry{config: config}
+// config and adapts their hooks to each agent of adapters, keyed by lower-case
+// name.
+func NewRegistry(config *settings.Config, adapters map[string]common.Adapter) *Registry {
+	return &Registry{config: config, adapters: adapters, hooks: common.AgentHooks{}}
 }
 
 // Module binds the object name of .wat.json over defaults and returns the merged
@@ -41,8 +43,12 @@ func (r *Registry) Checks() []checks.Check {
 	return slices.Clone(r.checks)
 }
 
-// Hooks returns the hooks added to r, in order. Each call returns a new slice
-// that the caller may modify.
-func (r *Registry) Hooks() []common.Hook {
-	return slices.Clone(r.hooks)
+// Hooks returns each agent's native hooks of the hooks added to r, in order.
+// Each call returns new slices that the caller may modify.
+func (r *Registry) Hooks() common.AgentHooks {
+	out := make(common.AgentHooks, len(r.hooks))
+	for agent, hooks := range r.hooks {
+		out[agent] = slices.Clone(hooks)
+	}
+	return out
 }

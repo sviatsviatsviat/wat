@@ -156,6 +156,43 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 	silent(t, "stop with stop_hook_active", stdout, stderr, code)
 }
 
+func TestWatHook_exemptionsBlockASubagentStop(t *testing.T) {
+	const blocked = `"decision":"block"`
+	binary := buildWat(t)
+	tests := []struct {
+		name, agent, event, payload, want string
+	}{
+		{
+			name: "claude subagent", agent: agentClaude, event: "SubagentStop", want: blocked,
+			payload: `{"hook_event_name":"SubagentStop","session_id":"s1","agent_id":"a1","agent_type":"Explore"}`,
+		},
+		{
+			name: "copilot subagent", agent: agentCopilot, event: "SubagentStop", want: blocked,
+			payload: `{"hook_event_name":"SubagentStop","session_id":"s1","timestamp":"2026-01-01T00:00:00Z","agent_name":"task","stop_reason":"end_turn"}`,
+		},
+		{
+			name: "copilot stop of a subagent", agent: agentCopilot, event: hookStop, want: blocked,
+			payload: `{"hook_event_name":"Stop","session_id":"s1","timestamp":"2026-01-01T00:00:00Z","agent_name":"task","stop_reason":"end_turn"}`,
+		},
+		{
+			name: "cursor subagent", agent: agentCursor, event: "subagentStop", want: `"followup_message":`,
+			payload: `{"hook_event_name":"subagentStop","conversation_id":"c1","status":"completed","subagent_type":"explore"}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := exemptionsRepo(t, jsExemptions)
+			writeTree(t, dir, map[string]string{"src/b.ts": eslintLine})
+
+			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(tt.payload), cmdHook, flagAgent, tt.agent, flagEvent, tt.event)
+
+			if code != 0 || stderr != "" || !strings.Contains(stdout, tt.want) || !strings.Contains(stdout, "src/b.ts") {
+				t.Fatalf("exit = %d, stderr = %q, stdout = %q, want %s listing src/b.ts", code, stderr, stdout, tt.want)
+			}
+		})
+	}
+}
+
 func TestWatHook_exemptionsStopNeedsTheBase(t *testing.T) {
 	binary := buildWat(t)
 	dir := exemptionsRepo(t, `{"hooks": {"base": "nosuch"}}`)

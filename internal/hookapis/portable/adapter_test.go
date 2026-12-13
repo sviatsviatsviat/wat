@@ -1,53 +1,55 @@
 package portable_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
-type stubHook struct {
-	common.Hook
-	built string
+func built(name string) func(common.Hook) []common.Hook {
+	return func(common.Hook) []common.Hook {
+		return []common.Hook{{Target: common.Target{Event: name}}}
+	}
 }
-
-type unknownPortable struct{ adapt.Unresolved }
 
 func TestAdapter_Adapt(t *testing.T) {
 	adapter := portable.Adapter{
-		PreTool:      func(pretool.Run) common.Hook { return stubHook{built: "pretool"} },
-		SubagentStop: func(subagentstop.Run) common.Hook { return stubHook{built: "subagentstop"} },
-		Stop:         func(stop.Run) common.Hook { return stubHook{built: "stop"} },
+		PreTool:      built("pretool"),
+		SubagentStop: built("subagentstop"),
+		Stop:         built("stop"),
 	}
 	tests := []struct {
+		name string
 		hook common.Hook
 		want string
 	}{
-		{pretool.Hook{}, "pretool"},
-		{subagentstop.Hook{}, "subagentstop"},
-		{stop.Hook{}, "stop"},
+		{name: "pretool", hook: pretool.NewHook(nil), want: "pretool"},
+		{name: "subagentstop", hook: subagentstop.NewHook(nil), want: "subagentstop"},
+		{name: "stop", hook: stop.NewHook(nil), want: "stop"},
+		{name: "unknown portable event", hook: common.Hook{Target: common.Target{Agent: "portable", Event: "Other"}}},
+		{name: "native hook", hook: common.Hook{Target: common.Target{Agent: "claude", Event: "Stop"}}},
 	}
 	for _, tt := range tests {
-		t.Run(tt.want, func(t *testing.T) {
-			native, ok := adapter.Adapt(tt.hook)
-			if got, isStub := native.(stubHook); !ok || !isStub || got.built != tt.want {
-				t.Fatalf("Adapt(%T) = (%v, %t), want the %s constructor's hook", tt.hook, native, ok, tt.want)
+		t.Run(tt.name, func(t *testing.T) {
+			var events []string
+			for _, h := range adapter.Adapt(tt.hook) {
+				events = append(events, h.Target.Event)
+			}
+			got := strings.Join(events, ",")
+			if got != tt.want {
+				t.Fatalf("Adapt built %q, want %q", got, tt.want)
 			}
 		})
-	}
-	if native, ok := adapter.Adapt(unknownPortable{}); native != nil || ok {
-		t.Fatalf("Adapt(unknown) = (%v, %t), want (nil, false)", native, ok)
 	}
 }
 
 func TestAdapter_Adapt_missingConstructor(t *testing.T) {
-	native, ok := (portable.Adapter{}).Adapt(pretool.Hook{})
-	if native != nil || ok {
-		t.Fatalf("Adapt() = (%v, %t), want (nil, false)", native, ok)
+	if got := (portable.Adapter{}).Adapt(pretool.NewHook(nil)); got != nil {
+		t.Fatalf("Adapt() = %v, want none", got)
 	}
 }

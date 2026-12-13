@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
@@ -18,7 +19,7 @@ const (
 
 func TestLoad_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("boom")
-	root, registry, encode, err := load(testConfigPath, func() (string, error) { return "", boom }, nil, nil)
+	root, registry, encode, err := load(testConfigPath, func() (string, error) { return "", boom }, nil, nil, nil)
 
 	if !errors.Is(err, boom) || root != "" || registry != nil || encode != nil {
 		t.Fatalf("load = root %q, %v, want only the getwd error", root, err)
@@ -49,12 +50,13 @@ func TestLoad_appliesConfiguration(t *testing.T) {
 					}
 					return []byte(tt.data), tt.readErr
 				},
-				func(cfg *settings.Config) *modules.Registry {
+				func(cfg *settings.Config, _ map[string]common.Adapter) *modules.Registry {
 					settingsUsed = settings.Switch{Enabled: true}
 					cfg.BindSettings("demo", &settingsUsed, nil)
-					built = modules.NewRegistry(cfg)
+					built = modules.NewRegistry(cfg, nil)
 					return built
 				},
+				nil,
 			)
 			if err != nil || root != dir || built == nil || registry != built || encode == nil {
 				t.Fatalf("load = root %q, registry %p, encode present %t, %v", root, registry, encode != nil, err)
@@ -94,10 +96,11 @@ func TestLoad_returnsOnlyRootOnConfigError(t *testing.T) {
 				configPath,
 				func() (string, error) { return dir, nil },
 				func(string) ([]byte, error) { return []byte(tt.data), tt.readErr },
-				func(cfg *settings.Config) *modules.Registry {
+				func(cfg *settings.Config, adapters map[string]common.Adapter) *modules.Registry {
 					built = true
-					return modules.NewRegistry(cfg)
+					return modules.NewRegistry(cfg, adapters)
 				},
+				nil,
 			)
 			if err == nil || err.Error() != tt.want || root != dir || registry != nil || encode != nil || built != tt.wantBuild {
 				t.Fatalf("load = root %q, registry %p, encode present %t, build called %t, err %v, want only root and %q",

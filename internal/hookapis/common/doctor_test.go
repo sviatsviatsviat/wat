@@ -15,12 +15,11 @@ const (
 )
 
 func diagnose(read func(string) ([]byte, error)) []Diagnosis {
-	native := stubHook{targets: []Target{{Agent: testAgent, Event: testEvent}}}
-	doctor := Doctor{Agent: testAgent, PortableAdapter: stubAdapter(native), Config: FlatHookConfig{File: "alpha/hooks.json"}.HookConfig()}
+	doctor := Doctor{Agent: testAgent, Config: FlatHookConfig{File: "alpha/hooks.json"}.HookConfig()}
 	return doctor.Diagnose(Installation{
 		Root:     "/project",
 		WatPath:  testWat,
-		Hooks:    []Hook{stubHook{}},
+		Hooks:    []Hook{{Target: Target{Agent: testAgent, Event: testEvent}}},
 		ReadFile: read,
 	})
 }

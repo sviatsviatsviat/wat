@@ -1,17 +1,17 @@
 package subagentstop
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/adapt"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
-// Run handles one Event of the portable SubagentStop event, the same as the Run
-// of a Stop hook.
-type Run = stop.Run
+// Event is the normalized view of a subagent finishing a turn.
+type Event struct {
+	stop.Event
+}
 
-// Hook is the portable SubagentStop hook.
-type Hook struct {
-	adapt.Unresolved
-	// Run handles the normalized event. A nil Run fails when a resolved hook is invoked.
-	Run Run
+// Target returns the portable target of the event, which no agent sends.
+func (Event) Target() common.Target {
+	return common.Target{Agent: model.Dialect, Event: "SubagentStop"}
 }

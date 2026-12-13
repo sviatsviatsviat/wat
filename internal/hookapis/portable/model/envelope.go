@@ -1,5 +1,8 @@
 package model
 
+// Dialect is the agent of the portable events' Targets.
+const Dialect = "portable"
+
 // Envelope carries shared metadata present on every normalized hook event.
 type Envelope struct {
 	// Agent is the dialect that emitted this hook event (e.g. "claude").

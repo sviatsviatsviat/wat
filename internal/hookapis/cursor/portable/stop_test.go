@@ -9,6 +9,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
+	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
 const (
@@ -43,10 +44,10 @@ func TestMapSubagentStop(t *testing.T) {
 		AgentTranscriptPath: &transcript,
 	})
 
-	want := &portablestop.Event{
+	want := &portablesubagentstop.Event{Event: portablestop.Event{
 		Envelope: model.Envelope{Agent: agentCursor, Name: "subagentStop", Session: "c1"},
 		Subagent: &model.Subagent{ID: "a1", Type: "explore", Task: "look", Summary: "done", Status: completed, TranscriptPath: "/t.txt", LoopCount: 1},
-	}
+	}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("event = %+v, subagent = %+v, want %+v", got, got.Subagent, want)
 	}

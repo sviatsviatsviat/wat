@@ -14,7 +14,7 @@ type Deps struct {
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// Hooks are the enabled hooks, whose events are installed. Nil holds none.
-	Hooks     []common.Hook
+	Hooks     common.AgentHooks
 	Stat      func(string) (os.FileInfo, error)
 	ReadFile  func(string) ([]byte, error)
 	MkdirAll  func(string, os.FileMode) error

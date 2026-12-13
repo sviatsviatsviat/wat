@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 type ghSettings struct {
@@ -16,15 +17,19 @@ func TestRegistryModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		r := NewRegistry(cfg)
+		r := NewRegistry(cfg, map[string]common.Adapter{
+			"alpha": func(h common.Hook) []common.Hook { return []common.Hook{h} },
+			"beta":  func(common.Hook) []common.Hook { return nil },
+		})
 
 		s, m := r.Module("gh", ghSettings{Switch: settings.Switch{Enabled: true}}, nil)
 		m.AddCheck(true, "size", "", nil)
 		m.AddCheck(false, "off", "", nil)
-		m.AddHook(stubHook{})
+		m.AddHook(common.Hook{})
 
-		if s.Enabled != (want == 1) || len(r.Checks()) != want || len(r.Hooks()) != want {
-			t.Errorf("%s: settings = %+v, checks = %+v, hooks = %d, want %d of each", content, *s, r.Checks(), len(r.Hooks()), want)
+		hooks := r.Hooks()
+		if s.Enabled != (want == 1) || len(r.Checks()) != want || len(hooks.Of("alpha")) != want || len(hooks.Of("beta")) != 0 {
+			t.Errorf("%s: settings = %+v, checks = %+v, hooks = %v, want %d of each for alpha", content, *s, r.Checks(), hooks, want)
 		}
 	}
 }

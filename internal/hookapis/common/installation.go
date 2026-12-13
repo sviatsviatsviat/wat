@@ -6,7 +6,7 @@ type Installation struct {
 	Root string
 	// WatPath is the wat executable that installed commands should name.
 	WatPath string
-	// Hooks are the enabled hooks.
+	// Hooks are the enabled hooks of the Doctor's agent.
 	Hooks    []Hook
 	ReadFile func(string) ([]byte, error)
 }

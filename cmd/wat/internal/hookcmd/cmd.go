@@ -34,7 +34,7 @@ func (c Cmd) Run() error {
 	}
 	code := runner(context.Background(), common.HookCall{
 		Root:       c.Root,
-		Hooks:      c.Hooks,
+		Hooks:      c.Hooks.Of(agent),
 		Event:      event,
 		FailClosed: c.FailClosed,
 		Stdin:      c.Stdin,

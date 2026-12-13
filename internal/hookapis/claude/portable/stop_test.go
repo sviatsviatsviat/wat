@@ -9,6 +9,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
+	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
 func TestMapStop(t *testing.T) {
@@ -32,11 +33,11 @@ func TestMapSubagentStop(t *testing.T) {
 		StopActiveFields: event.StopActiveFields{StopHookActive: true, LastAssistantMessage: lastMessage},
 	})
 
-	want := &portablestop.Event{
+	want := &portablesubagentstop.Event{Event: portablestop.Event{
 		Envelope: model.Envelope{Agent: agentClaude, Name: "SubagentStop", Session: "s1", Cwd: "/w", TranscriptPath: transcript},
 		Turn:     &model.TurnEnd{StopHookActive: true, LastAssistantMessage: lastMessage},
 		Subagent: &model.Subagent{ID: "a1", Type: "Explore", Summary: lastMessage},
-	}
+	}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("event = %+v, turn = %+v, subagent = %+v, want %+v", got, got.Turn, got.Subagent, want)
 	}

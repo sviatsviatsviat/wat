@@ -5,18 +5,19 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/subagentstop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
+	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
 func mapStop(e stopevent.Event) *portablestop.Event {
 	return portablestop.FromTurn(envelope(e.Envelope, e.EventName()), model.TurnEnd{Status: e.Status, LoopCount: e.LoopCount})
 }
 
-func mapSubagentStop(e subagentstop.Event) *portablestop.Event {
+func mapSubagentStop(e subagentstop.Event) *portablesubagentstop.Event {
 	tp := ""
 	if e.AgentTranscriptPath != nil {
 		tp = *e.AgentTranscriptPath
 	}
-	return &portablestop.Event{
+	return &portablesubagentstop.Event{Event: portablestop.Event{
 		Envelope: envelope(e.Envelope, e.EventName()),
 		Subagent: &model.Subagent{
 			ID:             e.SubagentID,
@@ -27,5 +28,5 @@ func mapSubagentStop(e subagentstop.Event) *portablestop.Event {
 			TranscriptPath: tp,
 			LoopCount:      e.LoopCount,
 		},
-	}
+	}}
 }
