@@ -4,117 +4,71 @@ import (
 	"bytes"
 	"errors"
 	"os"
-	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 )
 
-const updatedMessage = "updated .wat.json\n"
-
 func TestRun(t *testing.T) {
-	boom := errors.New("boom")
+	const content = "{\n  \"demo\": {\n    \"enabled\": true\n  }\n}\n"
+	statAndWrite := []string{"stat", "write"}
 	tests := []struct {
-		name           string
-		err            error
-		code           shared.Status
-		stdout, stderr string
+		name                         string
+		encodeErr, statErr, writeErr error
+		wantErr                      error
+		wantCalls                    []string
+		wantStdout, wantStderr       string
 	}{
-		{name: "writes the encoded configuration", stdout: "created .wat.json\n"},
-		{name: "encode failure", err: boom, code: shared.ExitRuntimeFailure, stderr: "wat init: boom\n"},
+		{
+			name: "creates the file", statErr: os.ErrNotExist,
+			wantCalls: statAndWrite, wantStdout: "created .wat.json\n",
+		},
+		{
+			name:      "updates an existing file",
+			wantCalls: statAndWrite, wantStdout: "updated .wat.json\n",
+		},
+		{
+			name: "encode failure", encodeErr: errors.New("invalid settings"),
+			wantErr: shared.Status(3), wantStderr: "wat init: invalid settings\n",
+		},
+		{
+			name: "stat failure", statErr: errors.New("cannot stat"),
+			wantErr: shared.Status(3), wantCalls: []string{"stat"}, wantStderr: "wat init: stat .wat.json: cannot stat\n",
+		},
+		{
+			name: "write failure", statErr: os.ErrNotExist, writeErr: errors.New("cannot write"),
+			wantErr: shared.Status(3), wantCalls: statAndWrite, wantStderr: "wat init: write .wat.json: cannot write\n",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Chdir(t.TempDir())
 			var stdout, stderr bytes.Buffer
-			deps := osDeps()
-			deps.EncodeConfig = func() ([]byte, error) { return []byte(content), tt.err }
-			deps.Stdout, deps.Stderr = &stdout, &stderr
+			var calls []string
+			err := New(Deps{
+				EncodeConfig: func() ([]byte, error) { return []byte(content), tt.encodeErr },
+				Stdout:       &stdout,
+				Stderr:       &stderr,
+				Stat: func(path string) (os.FileInfo, error) {
+					calls = append(calls, "stat")
+					if path != ".wat.json" {
+						t.Errorf("Stat(%q), want .wat.json", path)
+					}
+					return nil, tt.statErr
+				},
+				WriteFile: func(path string, data []byte, mode os.FileMode) error {
+					calls = append(calls, "write")
+					if path != ".wat.json" || string(data) != content || mode != 0o644 {
+						t.Errorf("WriteFile(%q, %q, %#o), want .wat.json, %q, 0644", path, data, mode, content)
+					}
+					return tt.writeErr
+				},
+			}).Run()
 
-			err := New(deps).Run()
-
-			var code shared.Status
-			if err != nil && !errors.As(err, &code) {
-				t.Fatalf("Run = %v, want a shared.Status", err)
-			}
-			if code != tt.code || stdout.String() != tt.stdout || stderr.String() != tt.stderr {
-				t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
+			if err != tt.wantErr || stdout.String() != tt.wantStdout || stderr.String() != tt.wantStderr || !slices.Equal(calls, tt.wantCalls) {
+				t.Fatalf("Run = %v, stdout = %q, stderr = %q, file operations = %q\nwant %v, %q, %q, %q",
+					err, stdout.String(), stderr.String(), calls, tt.wantErr, tt.wantStdout, tt.wantStderr, tt.wantCalls)
 			}
 		})
 	}
-}
-
-const content = "{\n  \"gh\": {\n    \"enabled\": true\n  }\n}\n"
-
-func initDir(t *testing.T, dir string) string {
-	t.Helper()
-	t.Chdir(dir)
-	var out bytes.Buffer
-	if err := writeConfig([]byte(content), osDeps(), &out); err != nil {
-		t.Fatal(err)
-	}
-	return out.String()
-}
-
-func TestWriteConfig_createsTheFile(t *testing.T) {
-	dir := t.TempDir()
-	out := initDir(t, dir)
-
-	got, err := os.ReadFile(filepath.Join(dir, shared.WatFile))
-	if err != nil || string(got) != content {
-		t.Fatalf(".wat.json = %q, %v, want %q", got, err, content)
-	}
-	if want := "created .wat.json\n"; out != want {
-		t.Fatalf("stdout = %q, want %q", out, want)
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil || len(entries) != 1 {
-		t.Fatalf("directory holds %v, %v, want only .wat.json", entries, err)
-	}
-}
-
-func TestWriteConfig_replacesAnExistingFile(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, shared.WatFile)
-	if err := os.WriteFile(path, []byte(`{"gh": {"enabled": false}}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	out := initDir(t, dir)
-
-	if got, err := os.ReadFile(path); err != nil || string(got) != content {
-		t.Fatalf(".wat.json = %q, %v, want %q", got, err, content)
-	}
-	if want := updatedMessage; out != want {
-		t.Fatalf("stdout = %q, want %q", out, want)
-	}
-	if again := initDir(t, dir); again != updatedMessage {
-		t.Fatalf("second run stdout = %q, want updated again", again)
-	}
-}
-
-func TestWriteConfig_errors(t *testing.T) {
-	boom := errors.New("boom")
-
-	t.Run("write failure", func(t *testing.T) {
-		t.Chdir(t.TempDir())
-		var out bytes.Buffer
-		deps := osDeps()
-		deps.WriteFile = func(string, []byte, os.FileMode) error { return boom }
-		err := writeConfig([]byte(content), deps, &out)
-		if !errors.Is(err, boom) || out.Len() != 0 {
-			t.Fatalf("err = %v, stdout %q, want the write error and nothing reported", err, out.String())
-		}
-	})
-
-	t.Run("stat failure", func(t *testing.T) {
-		deps := osDeps()
-		deps.Stat = func(string) (os.FileInfo, error) { return nil, boom }
-		if err := writeConfig([]byte(content), deps, &bytes.Buffer{}); !errors.Is(err, boom) {
-			t.Fatalf("err = %v, want it to wrap the stat error", err)
-		}
-	})
-}
-
-func osDeps() Deps {
-	return Deps{Stat: os.Stat, WriteFile: os.WriteFile}
 }
