@@ -17,7 +17,7 @@ const (
 func isManaged(command string) bool { return strings.HasPrefix(command, "wat ") }
 
 func TestHookConfig_Reconcile(t *testing.T) {
-	const added = `{"type":"command","command":"cd \"$CLAUDE_PROJECT_DIR\" \u0026\u0026 wat hook --agent claude --event Stop"}`
+	const added = `{"type":"command","command":"cd \"$CLAUDE_PROJECT_DIR\" && wat hook --agent claude --event Stop"}`
 	tests := []struct {
 		name string
 		file string
