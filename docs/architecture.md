@@ -9,18 +9,14 @@ cmd/wat                         (the composition root)
   -> cmd/wat/internal/*           (the command packages and shared)
   -> internal/modules/<module>, internal/hookapis/<agent>      (each registered by its Register)
   -> internal/**                (nothing in internal imports cmd)
-  -> internal/settings            (the Config that the module list hands to the registry)
+  -> internal/settings            (the Config that cmd/wat builds from .wat.json for the module registry)
   -> the standard library       (and Kong, in cmd/wat only)
 
 cmd/wat/internal/<command>cmd   (one package per command)
   -> cmd/wat/internal/shared      (never another command package)
 
-cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcmd, cmd/wat/internal/shared
+cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcmd
   -> internal/hookapis/common     (never an agent package: what is agent-specific comes from the common.Registry)
-
-cmd/wat/internal/shared
-  -> internal/modules, internal/checksapi
-  -> internal/settings            (shared reads .wat.json into the settings.Config that modules merge their settings from)
 
 internal/modules
   -> internal/checksapi

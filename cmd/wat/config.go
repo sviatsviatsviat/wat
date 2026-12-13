@@ -1,4 +1,4 @@
-package shared
+package main
 
 import (
 	"bytes"
@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
@@ -45,7 +46,7 @@ func (c *config) validate() error {
 	slices.Sort(problems)
 	errs := make([]error, len(problems))
 	for i, p := range problems {
-		errs[i] = fmt.Errorf("%s: %s", WatFile, p)
+		errs[i] = fmt.Errorf("%s: %s", shared.WatFile, p)
 	}
 	return errors.Join(errs...)
 }

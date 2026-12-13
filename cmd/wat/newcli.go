@@ -1,0 +1,118 @@
+package main
+
+import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctorcmd"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/settings"
+)
+
+func newCLI(agents *common.Registry, getwd func() (string, error), build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
+	root, registry, encode, loadErr := load(getwd, os.ReadFile, build)
+	var (
+		checks []checksapi.Check
+		hooks  []common.Hook
+	)
+	if loadErr == nil {
+		checks, hooks = registry.Checks(), registry.Hooks()
+	}
+	return &cli{
+		loadErr: loadErr,
+		Init: initcmd.New(initcmd.Deps{
+			EncodeConfig: encode,
+			Stdout:       stdout,
+			Stderr:       stderr,
+			Stat:         os.Stat,
+			WriteFile:    os.WriteFile,
+		}),
+		Install: installcmd.New(installcmd.Deps{
+			GetInstallers: agents.Installers,
+			Root:          root,
+			Hooks:         hooks,
+			Stderr:        stderr,
+			Stat:          os.Stat,
+			ReadFile:      os.ReadFile,
+			MkdirAll:      os.MkdirAll,
+			WriteFile:     os.WriteFile,
+			LookPath:      exec.LookPath,
+		}),
+		Hook: hookcmd.New(hookcmd.Deps{
+			GetRunner: agents.Runner,
+			Root:      root,
+			Hooks:     hooks,
+			Stdin:     os.Stdin,
+			Stdout:    stdout,
+			Stderr:    stderr,
+		}),
+		Check: checkcmd.New(checkcmd.Deps{
+			Root:   root,
+			Checks: checks,
+			Stdout: stdout,
+			Stderr: stderr,
+		}),
+		Doctor: doctorcmd.New(doctorcmd.Deps{
+			Doctors:    agents.Doctors(),
+			Root:       root,
+			Hooks:      hooks,
+			LoadErr:    loadErr,
+			Stdout:     stdout,
+			Getenv:     os.Getenv,
+			LookupEnv:  os.LookupEnv,
+			Stat:       os.Stat,
+			ReadFile:   os.ReadFile,
+			LookPath:   exec.LookPath,
+			IsTerminal: isTerminal,
+		}),
+		Version: versioncmd.New(versioncmd.Deps{Stdout: stdout, Stderr: stderr}),
+	}
+}
+
+func load(getwd func() (string, error), readFile func(string) ([]byte, error), build func(settings.Config) *modules.Registry) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
+	root, err = getwd()
+	if err != nil {
+		return "", nil, nil, fmt.Errorf("getwd: %w", err)
+	}
+	cfg, err := readConfig(root, readFile)
+	if err != nil {
+		return root, nil, nil, err
+	}
+	registry = build(cfg)
+	if err := cfg.validate(); err != nil {
+		return root, nil, nil, err
+	}
+	return root, registry, cfg.encode, nil
+}
+
+func readConfig(root string, readFile func(string) ([]byte, error)) (*config, error) {
+	// A missing file is an empty object: every module runs with its defaults.
+	path := filepath.Join(root, shared.WatFile)
+	data, err := readFile(filepath.Clean(path))
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		data = []byte("{}")
+	case err != nil:
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	var raw map[string]jsontext.Value
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, fmt.Errorf("%s: %w", shared.WatFile, err)
+	}
+	return &config{raw: raw}, nil
+}
