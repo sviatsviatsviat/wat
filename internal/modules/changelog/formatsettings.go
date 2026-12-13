@@ -3,7 +3,7 @@ package changelog
 import (
 	"regexp"
 
-	"github.com/sviatsviatsviat/wat/internal/settings"
+	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
 
 var releaseHeading = regexp.MustCompile(`^\[(v?)(` + versionPattern + `)\] - \d{4}-\d{2}-\d{2}$`)

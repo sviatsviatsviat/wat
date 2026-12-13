@@ -3,7 +3,7 @@ package decisions
 import (
 	"errors"
 
-	"github.com/sviatsviatsviat/wat/internal/settings"
+	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
 
 type moduleSettings struct {

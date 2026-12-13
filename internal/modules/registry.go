@@ -4,8 +4,8 @@ import (
 	"slices"
 
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
+	"github.com/sviatsviatsviat/wat/internal/core/settings"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 // Registry collects the modules' checks and hooks in the order added, which is

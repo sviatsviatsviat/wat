@@ -3,7 +3,7 @@ package modules
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/settings"
+	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
 
 type ghSettings struct {

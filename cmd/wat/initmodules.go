@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/core/settings"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/modules/agentcontext"
 	"github.com/sviatsviatsviat/wat/internal/modules/changelog"
@@ -10,7 +11,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/docs"
 	"github.com/sviatsviatsviat/wat/internal/modules/exemptions"
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 func initModules(cfg *settings.Config) *modules.Registry {

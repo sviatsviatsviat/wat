@@ -9,7 +9,7 @@ cmd/wat                         (the composition root)
   -> cmd/wat/internal/*           (the command packages)
   -> internal/modules/<module>, internal/hookapis/<agent>      (each registered by its Register)
   -> internal/**                (nothing in internal imports cmd)
-  -> internal/settings            (the Config that cmd/wat builds from .wat.json for the module registry)
+  -> internal/core/settings       (the Config that cmd/wat builds from .wat.json for the module registry)
   -> the standard library       (and Kong, in cmd/wat only)
 
 cmd/wat/internal/<command>cmd   (one package per command)
@@ -24,19 +24,19 @@ internal/core/cli
 internal/modules
   -> internal/core/checks
   -> internal/hookapis/common
-  -> internal/settings            (the Config that Registry.Module binds each module's settings from)
+  -> internal/core/settings       (the Config that Registry.Module binds each module's settings from)
 
 internal/modules/<module>
   -> internal/modules             (the Registry and the Module its Register adds checks and hooks to)
   -> internal/core/checks
-  -> internal/settings            (Switch, and the rules of its settings)
+  -> internal/core/settings       (Switch, and the rules of its settings)
   -> internal/hookapis/common, internal/hookapis/portable/<event>
   -> internal/modules/internal/*  (what modules share: git and the guards' consent code)
 
 internal/core/checks
   -> the standard library       (nothing else in the repository)
 
-internal/settings
+internal/core/settings
   -> the standard library       (nothing else in the repository)
 
 internal/hookapis/common
@@ -94,9 +94,9 @@ Canonical tool names and typed portable inputs live in `internal/hookapis/portab
 
 Portable APIs expose only behavior that all three agents can represent honestly. Agent-specific behavior, such as Cursor's exit code for a denied permission, remains in the native agent packages.
 
-### `internal/settings`
+### `internal/core/settings`
 
-`internal/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module passes its defaults and its validation to `Registry.Module`, which has the `Config` that the composition root gave the registry merge the file over them. `go doc ./internal/settings` shows how a settings object is decoded and the rules.
+`internal/core/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module passes its defaults and its validation to `Registry.Module`, which has the `Config` that the composition root gave the registry merge the file over them. `go doc ./internal/core/settings` shows how a settings object is decoded and the rules.
 
 ### `internal/modules` and `internal/core/checks`
 

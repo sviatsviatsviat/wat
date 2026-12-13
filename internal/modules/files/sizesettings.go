@@ -4,8 +4,8 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/sviatsviatsviat/wat/internal/core/settings"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
-	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 type sizeSettings struct {
