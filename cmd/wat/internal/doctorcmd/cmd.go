@@ -13,16 +13,13 @@ import (
 
 // Cmd is the wat doctor command. New builds one.
 type Cmd struct {
-	deps    Deps
-	agents  *common.Registry
-	project shared.Project
-	stdout  io.Writer
+	deps Deps
 }
 
-// New returns the command that checks project and the hook configs of agents, and
-// reports to stdout.
-func New(deps Deps, agents *common.Registry, project shared.Project, stdout io.Writer) Cmd {
-	return Cmd{deps: deps, agents: agents, project: project, stdout: stdout}
+// New returns the command that checks the project of deps and the hook configs of
+// its agents.
+func New(deps Deps) Cmd {
+	return Cmd{deps: deps}
 }
 
 // Run reports on the project. It returns nil, a shared.Status of 4 when a check
@@ -30,18 +27,18 @@ func New(deps Deps, agents *common.Registry, project shared.Project, stdout io.W
 func (c Cmd) Run() error {
 	// An empty root means getwd failed, which is no problem of the
 	// configuration.
-	if c.project.Root == "" {
-		return c.project.Err
+	if c.deps.Project.Root == "" {
+		return c.deps.Project.Err
 	}
-	results := runChecks(c.deps, c.agents, c.project)
+	results := runChecks(c.deps, c.deps.Agents, c.deps.Project)
 
 	failed := failCount(results)
-	color := colorEnabled(c.deps, c.stdout)
+	color := colorEnabled(c.deps, c.deps.Stdout)
 	for _, r := range results {
-		printResult(c.stdout, r, color)
+		printResult(c.deps.Stdout, r, color)
 	}
 	if failed > 0 {
-		printFailureSummary(c.stdout, failed, color)
+		printFailureSummary(c.deps.Stdout, failed, color)
 		return shared.Status(exitCheckFailed)
 	}
 	return nil

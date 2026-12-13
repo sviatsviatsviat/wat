@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -285,12 +286,12 @@ func installWithFixture(cfg config, project shared.Project) error {
 		return project.Err
 	}
 	cfg.Root, cfg.Hooks = project.Root, project.Hooks
-	return install(cfg, DefaultDeps())
+	return install(cfg, osDeps())
 }
 
 func runInstall(t *testing.T, project, agent, watPath string, errOut io.Writer) int {
 	t.Helper()
-	cmd := New(DefaultDeps(), testAgents, installTestProject(project, installTestModules()...), errOut)
+	cmd := New(depsOf(installTestProject(project, installTestModules()...), errOut))
 	cmd.Agent, cmd.WatPath = agent, watPath
 	err := cmd.Run()
 	if err == nil {
@@ -463,4 +464,20 @@ func writeFixtureJSON(t *testing.T, path string, value any) {
 
 type flatHooks struct {
 	Hooks map[string][]json.RawMessage `json:"hooks"`
+}
+
+func osDeps() Deps {
+	return Deps{
+		Stat:      os.Stat,
+		ReadFile:  os.ReadFile,
+		MkdirAll:  os.MkdirAll,
+		WriteFile: os.WriteFile,
+		LookPath:  exec.LookPath,
+	}
+}
+
+func depsOf(project shared.Project, stderr io.Writer) Deps {
+	deps := osDeps()
+	deps.Agents, deps.Project, deps.Stderr = testAgents, project, stderr
+	return deps
 }

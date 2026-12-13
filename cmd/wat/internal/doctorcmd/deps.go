@@ -3,34 +3,23 @@ package doctorcmd
 import (
 	"io"
 	"os"
-	"os/exec"
+
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Deps holds injectable dependencies of Cmd.
 type Deps struct {
+	// Agents are the agents whose hook configs are checked.
+	Agents *common.Registry
+	// Project is what the installed hooks must match.
+	Project shared.Project
+	// Stdout receives the report.
+	Stdout     io.Writer
 	Getenv     func(string) string
 	LookupEnv  func(string) (string, bool)
 	Stat       func(string) (os.FileInfo, error)
 	ReadFile   func(string) ([]byte, error)
 	LookPath   func(string) (string, error)
 	IsTerminal func(io.Writer) bool
-}
-
-// DefaultDeps returns production dependencies backed by the OS.
-func DefaultDeps() Deps {
-	return Deps{
-		Getenv:    os.Getenv,
-		LookupEnv: os.LookupEnv,
-		Stat:      os.Stat,
-		ReadFile:  os.ReadFile,
-		LookPath:  exec.LookPath,
-		IsTerminal: func(w io.Writer) bool {
-			f, ok := w.(*os.File)
-			if !ok {
-				return false
-			}
-			info, err := f.Stat()
-			return err == nil && info.Mode()&os.ModeCharDevice != 0
-		},
-	}
 }
