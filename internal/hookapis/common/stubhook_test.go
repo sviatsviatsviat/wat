@@ -5,11 +5,7 @@ import "context"
 type stubHook struct{ targets []Target }
 
 func stubAdapter(native Hook) PortableAdapter {
-	return func(h Hook) (Hook, bool) {
-		// Only a stubHook, so a hook still wrapped in a ModuleHook is refused.
-		_, portable := h.(stubHook)
-		return native, portable && native != nil
-	}
+	return func(Hook) (Hook, bool) { return native, native != nil }
 }
 
 func (h stubHook) Targets() []Target { return h.targets }

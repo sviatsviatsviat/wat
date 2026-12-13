@@ -152,6 +152,6 @@ func TestRegister(t *testing.T) {
 	hooks := r.Hooks()
 	consenttest.AssertHooks(t, hooks)
 	// The PreTool hook guards with the patterns its table set.
-	run := hooktest.Unwrapped(hooks[0]).(pretool.Hook).Run
+	run := hooks[0].(pretool.Hook).Run
 	consenttest.AssertAsk(t, "the configured pattern", run, consenttest.Edit(srcFile, "a();", "// @ts-ignore\na();"), "Exemption guard: an inline check exemption in src/a.ts"+askTail)
 }

@@ -2,12 +2,12 @@ package common
 
 import "slices"
 
-// HookEvents returns the native event names that the hooks target once m adapts
+// HookEvents returns the native event names that the hooks target once adapter adapts
 // them, sorted and deduplicated.
-func HookEvents(m PortableAdapter, hooks []Hook) []string {
+func HookEvents(adapter PortableAdapter, hooks []Hook) []string {
 	var events []string
 	for _, hook := range hooks {
-		native, ok := adapt(m, hook)
+		native, ok := adapter(hook)
 		if !ok {
 			continue
 		}

@@ -53,21 +53,7 @@ func Registered(t testing.TB, register func(*modules.Registry), table, module st
 			t.Fatalf("check %s has no summary or is not of module %s", c.Name, module)
 		}
 	}
-	for _, h := range r.Hooks() {
-		if m, ok := h.(common.ModuleHook); !ok || m.Module != module {
-			t.Fatalf("hook %#v is not of module %s", h, module)
-		}
-	}
 	return r
-}
-
-// Unwrapped returns the hook that a module added, which the modules.Registry
-// holds as a common.ModuleHook, and h itself for any other hook.
-func Unwrapped(h common.Hook) common.Hook {
-	if m, ok := h.(common.ModuleHook); ok {
-		return m.Hook
-	}
-	return h
 }
 
 // Project creates a temporary repository whose .wat.json holds config. An empty
