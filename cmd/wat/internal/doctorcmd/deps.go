@@ -4,7 +4,6 @@ import (
 	"io"
 	"os"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -12,8 +11,14 @@ import (
 type Deps struct {
 	// Doctors check the hook config of one agent each, in report order.
 	Doctors []common.Doctor
-	// Project is what the installed hooks must match.
-	Project shared.Project
+	// Root is the absolute path of the directory wat runs in, empty when it could
+	// not be determined.
+	Root string
+	// Hooks are what the installed hook entries must match. Nil holds none.
+	Hooks []common.Hook
+	// LoadErr is why the project or its configuration could not be loaded. Run
+	// reports it.
+	LoadErr error
 	// Stdout receives the report.
 	Stdout     io.Writer
 	Getenv     func(string) string

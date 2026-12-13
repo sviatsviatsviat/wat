@@ -37,12 +37,12 @@ func TestInitModules_aDisabledModuleRegistersNothing(t *testing.T) {
 func TestInitModules_emptyConfigurationEnablesEveryModule(t *testing.T) {
 	for _, config := range []string{"{}", ""} {
 		root := hooktest.Project(t, config)
-		got := shared.OpenProject(func() (string, error) { return root, nil }, initModules)
-		if got.Err != nil {
-			t.Fatalf("OpenProject(%q) = %v, want every default to pass its own validation", config, got.Err)
+		_, registry, _, err := shared.Load(func() (string, error) { return root, nil }, initModules)
+		if err != nil {
+			t.Fatalf("Load(%q) = %v, want every default to pass its own validation", config, err)
 		}
 		var checks []string
-		for _, c := range got.Checks {
+		for _, c := range registry.Checks() {
 			checks = append(checks, c.Name)
 		}
 		want := []string{
@@ -52,8 +52,8 @@ func TestInitModules_emptyConfigurationEnablesEveryModule(t *testing.T) {
 		if !slices.Equal(checks, want) {
 			t.Errorf("enabled checks = %v, want every module on by default: %v", checks, want)
 		}
-		if len(got.Hooks) != 3+3+1 {
-			t.Errorf("%d hooks, want the decisions (3), exemptions (3) and dependencies (1) hooks", len(got.Hooks))
+		if hooks := registry.Hooks(); len(hooks) != 3+3+1 {
+			t.Errorf("%d hooks, want the decisions (3), exemptions (3) and dependencies (1) hooks", len(hooks))
 		}
 	}
 }
@@ -69,12 +69,9 @@ func TestInitModules_aRejectedSettingIsReported(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			root := hooktest.Project(t, tt.config)
-			got := shared.OpenProject(func() (string, error) { return root, nil }, initModules)
-			if got.Err == nil || got.Err.Error() != tt.want {
-				t.Fatalf("OpenProject error = %v, want %q", got.Err, tt.want)
-			}
-			if len(got.Checks) != 0 || len(got.Hooks) != 0 {
-				t.Fatalf("OpenProject of an invalid configuration returned %+v, want only the root", got)
+			_, _, _, err := shared.Load(func() (string, error) { return root, nil }, initModules)
+			if err == nil || err.Error() != tt.want {
+				t.Fatalf("Load error = %v, want %q", err, tt.want)
 			}
 		})
 	}

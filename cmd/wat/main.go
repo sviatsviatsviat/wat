@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -14,13 +15,14 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
+	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 func main() {
-	agents := initAgents()
-	found := shared.OpenProject(os.Getwd, initModules)
-	commands := newCLI(agents, found, os.Stdout, os.Stderr)
+	commands := newCLI(initAgents(), os.Getwd, initModules, os.Stdout, os.Stderr)
 	os.Exit(run(os.Args[1:], commands, os.Stdout, os.Stderr))
 }
 
@@ -40,6 +42,12 @@ Exit codes:
 	   whose check returned an error
 	4  at least one wat doctor check failed`
 
+const (
+	cmdDoctor  = "doctor"
+	cmdHook    = "hook"
+	cmdVersion = "version"
+)
+
 type cli struct {
 	Init    initcmd.Cmd    `cmd:"" help:"create or update .wat.json with every module's effective settings"`
 	Install installcmd.Cmd `cmd:"" help:"install the enabled modules' hooks into agent configs"`
@@ -47,6 +55,7 @@ type cli struct {
 	Check   checkcmd.Cmd   `cmd:"" help:"run the checks enabled in .wat.json"`
 	Doctor  doctorcmd.Cmd  `cmd:"" help:"verify the .wat.json project and the installed hook entries"`
 	Version versioncmd.Cmd `cmd:"" help:"print the wat module / CLI version"`
+	loadErr error
 }
 
 func run(args []string, commands *cli, stdout, stderr io.Writer) int {
@@ -61,6 +70,15 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 		parser.Errorf("%v", err)
 		return shared.ExitUsage
 	}
+	// A new command is stopped by a failed load unless it is named here.
+	name := parsed.Selected().Name
+	if commands.loadErr != nil && name != cmdDoctor && name != cmdVersion {
+		_, _ = fmt.Fprintf(stderr, "wat %s: %v\n", name, commands.loadErr)
+		if name == cmdHook {
+			return commands.Hook.FailureExit()
+		}
+		return shared.ExitRuntimeFailure
+	}
 	err = parsed.Run()
 	var code shared.Status
 	switch {
@@ -73,18 +91,28 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func newCLI(agents *common.Registry, found shared.Project, stdout, stderr io.Writer) *cli {
+func newCLI(agents *common.Registry, getwd func() (string, error), build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
+	root, registry, encode, loadErr := shared.Load(getwd, build)
+	var (
+		checks []checksapi.Check
+		hooks  []common.Hook
+	)
+	if loadErr == nil {
+		checks, hooks = registry.Checks(), registry.Hooks()
+	}
 	return &cli{
+		loadErr: loadErr,
 		Init: initcmd.New(initcmd.Deps{
-			Project:   found,
-			Stdout:    stdout,
-			Stderr:    stderr,
-			Stat:      os.Stat,
-			WriteFile: os.WriteFile,
+			EncodeConfig: encode,
+			Stdout:       stdout,
+			Stderr:       stderr,
+			Stat:         os.Stat,
+			WriteFile:    os.WriteFile,
 		}),
 		Install: installcmd.New(installcmd.Deps{
 			Agents:    agents,
-			Project:   found,
+			Root:      root,
+			Hooks:     hooks,
 			Stderr:    stderr,
 			Stat:      os.Stat,
 			ReadFile:  os.ReadFile,
@@ -93,24 +121,24 @@ func newCLI(agents *common.Registry, found shared.Project, stdout, stderr io.Wri
 			LookPath:  exec.LookPath,
 		}),
 		Hook: hookcmd.New(hookcmd.Deps{
-			Agents:     agents,
-			Root:       found.Root,
-			Hooks:      found.Hooks,
-			ProjectErr: found.Err,
-			Stdin:      os.Stdin,
-			Stdout:     stdout,
-			Stderr:     stderr,
+			Agents: agents,
+			Root:   root,
+			Hooks:  hooks,
+			Stdin:  os.Stdin,
+			Stdout: stdout,
+			Stderr: stderr,
 		}),
 		Check: checkcmd.New(checkcmd.Deps{
-			Root:       found.Root,
-			Checks:     found.Checks,
-			ProjectErr: found.Err,
-			Stdout:     stdout,
-			Stderr:     stderr,
+			Root:   root,
+			Checks: checks,
+			Stdout: stdout,
+			Stderr: stderr,
 		}),
 		Doctor: doctorcmd.New(doctorcmd.Deps{
 			Doctors:    agents.Doctors(),
-			Project:    found,
+			Root:       root,
+			Hooks:      hooks,
+			LoadErr:    loadErr,
 			Stdout:     stdout,
 			Getenv:     os.Getenv,
 			LookupEnv:  os.LookupEnv,

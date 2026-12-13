@@ -13,25 +13,26 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
-// OpenProject loads the project of the directory getwd returns.
-func OpenProject(getwd func() (string, error), build func(settings.Config) *modules.Registry) Project {
-	dir, err := getwd()
-	if err != nil {
-		return Project{Err: fmt.Errorf("getwd: %w", err)}
-	}
-	return loadProject(dir, build)
-}
+// WatFile is the name of the configuration file in the directory wat runs in.
+const WatFile = ".wat.json"
 
-func loadProject(root string, build func(settings.Config) *modules.Registry) Project {
+// Load applies the .wat.json in getwd's directory, or the defaults without one,
+// to the modules build registers. On error registry and encode are nil, and root
+// too if getwd failed.
+func Load(getwd func() (string, error), build func(settings.Config) *modules.Registry) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
+	root, err = getwd()
+	if err != nil {
+		return "", nil, nil, fmt.Errorf("getwd: %w", err)
+	}
 	cfg, err := readConfig(root)
 	if err != nil {
-		return Project{Root: root, Err: err}
+		return root, nil, nil, err
 	}
-	registry := build(cfg)
+	registry = build(cfg)
 	if err := cfg.validate(); err != nil {
-		return Project{Root: root, Err: err}
+		return root, nil, nil, err
 	}
-	return Project{Root: root, Checks: registry.Checks(), Hooks: registry.Hooks(), config: cfg}
+	return root, registry, cfg.encode, nil
 }
 
 func readConfig(root string) (*config, error) {

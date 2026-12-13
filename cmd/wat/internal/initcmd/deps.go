@@ -3,14 +3,12 @@ package initcmd
 import (
 	"io"
 	"os"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 )
 
 // Deps holds the injectable dependencies of Cmd.
 type Deps struct {
-	// Project holds the settings to write.
-	Project shared.Project
+	// EncodeConfig returns .wat.json with every module's effective settings.
+	EncodeConfig func() ([]byte, error)
 	// Stdout receives what was written.
 	Stdout io.Writer
 	// Stderr receives errors.

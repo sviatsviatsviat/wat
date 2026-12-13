@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
@@ -25,9 +25,6 @@ import (
 
 const (
 	cmdCheck    = "check"
-	cmdDoctor   = "doctor"
-	cmdHook     = "hook"
-	cmdVersion  = "version"
 	unknownName = "nosuch"
 	unknownFlag = "unknown flag"
 
@@ -63,7 +60,7 @@ const (
 
 func fixtureCLI(dir string, build func(settings.Config) *modules.Registry, out, errOut io.Writer) *cli {
 	getwd := func() (string, error) { return dir, nil }
-	return newCLI(initAgents(), shared.OpenProject(getwd, build), out, errOut)
+	return newCLI(initAgents(), getwd, build, out, errOut)
 }
 
 func TestRun_invalidUsage(t *testing.T) {
@@ -171,13 +168,8 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 }
 
 func testHookCLI(root string, out, errOut io.Writer) *cli {
-	build := hooktest.Build(hooktest.Agents())
-	commands := fixtureCLI(root, build, out, errOut)
-	found := shared.OpenProject(func() (string, error) { return root, nil }, build)
-	commands.Hook = hookcmd.New(hookcmd.Deps{
-		Agents: initAgents(), Root: root, Hooks: found.Hooks, ProjectErr: found.Err,
-		Stdin: strings.NewReader(`{}`), Stdout: out, Stderr: errOut,
-	})
+	commands := fixtureCLI(root, hooktest.Build(hooktest.Agents()), out, errOut)
+	commands.Hook.Stdin = strings.NewReader(`{}`)
 	return commands
 }
 
@@ -238,6 +230,53 @@ func TestRunHook_projectErrorsFailClosed(t *testing.T) {
 	}
 }
 
+func TestRun_aFailedLoadStopsTheCommandsThatNeedIt(t *testing.T) {
+	build := hooktest.Build(hooktest.Agents(claude.Register, copilot.Register, cursor.Register), hooktest.StopModule())
+
+	for _, command := range []string{cmdCheck, cmdInit, cmdInstall} {
+		t.Run(command, func(t *testing.T) {
+			root := hooktest.Project(t, unknownModuleFile)
+			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
+
+			code := run([]string{command}, fixtureCLI(root, build, outBuf, errBuf), outBuf, errBuf)
+
+			want := fmt.Sprintf("wat %s: .wat.json: %s", command, unknownModuleProblem)
+			if code != shared.ExitRuntimeFailure || outBuf.Len() != 0 || !strings.Contains(errBuf.String(), want) {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %d and %q", code, outBuf.String(), errBuf.String(), shared.ExitRuntimeFailure, want)
+			}
+			// Neither a hook config nor anything else is written beside .wat.json.
+			entries, err := os.ReadDir(root)
+			if err != nil || len(entries) != 1 {
+				t.Fatalf("directory holds %v, %v, want only .wat.json", entries, err)
+			}
+			data, err := os.ReadFile(filepath.Join(root, shared.WatFile))
+			if err != nil || string(data) != unknownModuleFile {
+				t.Fatalf(".wat.json = %q, %v, want it untouched", data, err)
+			}
+		})
+	}
+
+	t.Run(cmdDoctor, func(t *testing.T) {
+		outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
+
+		code := run([]string{cmdDoctor}, fixtureCLI(hooktest.Project(t, unknownModuleFile), build, outBuf, errBuf), outBuf, errBuf)
+
+		if code != 4 || !strings.Contains(outBuf.String(), "FAIL  config") || !strings.Contains(outBuf.String(), unknownModuleProblem) {
+			t.Fatalf("exit = %d, stdout = %q, stderr = %q, want doctor's own report", code, outBuf.String(), errBuf.String())
+		}
+	})
+
+	t.Run(cmdVersion, func(t *testing.T) {
+		outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
+
+		run([]string{cmdVersion}, fixtureCLI(hooktest.Project(t, unknownModuleFile), build, outBuf, errBuf), outBuf, errBuf)
+
+		if strings.Contains(errBuf.String(), unknownModuleProblem) {
+			t.Fatalf("stderr = %q, want version to ignore the project", errBuf.String())
+		}
+	})
+}
+
 func TestRunDoctor_passesAfterInstall(t *testing.T) {
 	root := t.TempDir()
 	watAbs := filepath.Join(root, "bin", watBinary)
@@ -273,9 +312,9 @@ func TestRunDoctor_passesAfterInstall(t *testing.T) {
 func TestRunDoctor_noWorkingDirectory(t *testing.T) {
 	outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 	build := hooktest.Build(hooktest.Agents())
-	found := shared.OpenProject(func() (string, error) { return "", errors.New("boom") }, build)
+	getwd := func() (string, error) { return "", errors.New("boom") }
 
-	code := run([]string{cmdDoctor}, newCLI(initAgents(), found, outBuf, errBuf), outBuf, errBuf)
+	code := run([]string{cmdDoctor}, newCLI(initAgents(), getwd, build, outBuf, errBuf), outBuf, errBuf)
 
 	if code != shared.ExitRuntimeFailure || outBuf.Len() != 0 || !strings.Contains(errBuf.String(), "getwd: boom") {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want only the getwd error", code, outBuf.String(), errBuf.String())

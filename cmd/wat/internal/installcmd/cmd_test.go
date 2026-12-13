@@ -143,7 +143,7 @@ func TestInstallProject_agentFiltering(t *testing.T) {
 func TestInstallProject_noHooksDoesNotCreateConfigs(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
 
-	deps := installTestProject(project, hooktest.Module{Name: "demo"})
+	deps := installTestProject(t, project, hooktest.Module{Name: "demo"})
 	if err := installWithFixture(config{Agents: testAgents.Agents(), WatPath: watAbs}, deps); err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestInstallProject_removesStaleManagedEvents(t *testing.T) {
 		},
 	})
 
-	deps := installTestProject(project, installTestModules()...)
+	deps := installTestProject(t, project, installTestModules()...)
 	if err := installWithFixture(config{
 		Agents:  agentsNamed(agentBeta),
 		WatPath: watAbs,
@@ -276,22 +276,28 @@ type handlerJSON struct {
 	Cwd     string `json:"cwd,omitempty"`
 }
 
-func installTestProject(dir string, mods ...hooktest.Module) shared.Project {
+func installTestProject(t *testing.T, dir string, mods ...hooktest.Module) Deps {
+	t.Helper()
 	getwd := func() (string, error) { return dir, nil }
-	return shared.OpenProject(getwd, hooktest.Build(hooktest.Agents(), mods...))
+	_, registry, _, err := shared.Load(getwd, hooktest.Build(hooktest.Agents(), mods...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps := osDeps()
+	deps.Agents, deps.Root, deps.Hooks = testAgents, dir, registry.Hooks()
+	return deps
 }
 
-func installWithFixture(cfg config, project shared.Project) error {
-	if project.Err != nil {
-		return project.Err
-	}
-	cfg.Root, cfg.Hooks = project.Root, project.Hooks
-	return install(cfg, osDeps())
+func installWithFixture(cfg config, deps Deps) error {
+	cfg.Root, cfg.Hooks = deps.Root, deps.Hooks
+	return install(cfg, deps)
 }
 
 func runInstall(t *testing.T, project, agent, watPath string, errOut io.Writer) int {
 	t.Helper()
-	cmd := New(depsOf(installTestProject(project, installTestModules()...), errOut))
+	deps := installTestProject(t, project, installTestModules()...)
+	deps.Stderr = errOut
+	cmd := New(deps)
 	cmd.Agent, cmd.WatPath = agent, watPath
 	err := cmd.Run()
 	if err == nil {
@@ -315,7 +321,7 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 	if err := installWithFixture(config{
 		Agents:  agentsNamed(agentAlpha, agentBeta),
 		WatPath: watAbs,
-	}, installTestProject(project, mods...)); err != nil {
+	}, installTestProject(t, project, mods...)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -330,12 +336,12 @@ func TestInstallProject_onlyEnabledModulesAreInstalled(t *testing.T) {
 func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
 	project, watAbs := installTestWorkspace(t)
 	cfg := config{Agents: agentsNamed(agentAlpha), WatPath: watAbs}
-	if err := installWithFixture(cfg, installTestProject(project, installTestModules()...)); err != nil {
+	if err := installWithFixture(cfg, installTestProject(t, project, installTestModules()...)); err != nil {
 		t.Fatal(err)
 	}
 
 	writeWatConfig(t, project, `{"demo": {"enabled": false}}`)
-	if err := installWithFixture(cfg, installTestProject(project, installTestModules()...)); err != nil {
+	if err := installWithFixture(cfg, installTestProject(t, project, installTestModules()...)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -349,22 +355,6 @@ func TestInstallProject_disablingAModuleRemovesItsEntries(t *testing.T) {
 	}
 	if len(got.Hooks) != 0 {
 		t.Fatalf("hooks = %#v, want none after the module was disabled", got.Hooks)
-	}
-}
-
-func TestInstallProject_invalidConfigWritesNothing(t *testing.T) {
-	project := hooktest.Project(t, `{"nosuch": {}}`)
-
-	err := installWithFixture(config{
-		Agents:  agentsNamed(agentAlpha),
-		WatPath: filepath.Join(project, "bin", watBinary),
-	}, installTestProject(project, installTestModules()...))
-
-	if err == nil || !strings.Contains(err.Error(), `no module named "nosuch"`) {
-		t.Fatalf("err = %v, want the unknown module", err)
-	}
-	if _, statErr := os.Stat(hooksFile(project, agentAlpha)); !errors.Is(statErr, os.ErrNotExist) {
-		t.Fatalf("the hook config was written for an invalid configuration (stat err = %v)", statErr)
 	}
 }
 
@@ -418,7 +408,7 @@ func installTestWorkspace(t *testing.T) (string, string) {
 func installFixture(t *testing.T, project, watPath string, agents []common.Agent) {
 	t.Helper()
 	cfg := config{Agents: agents, WatPath: watPath}
-	if err := installWithFixture(cfg, installTestProject(project, installTestModules()...)); err != nil {
+	if err := installWithFixture(cfg, installTestProject(t, project, installTestModules()...)); err != nil {
 		t.Fatalf("install fixture: %v", err)
 	}
 }
@@ -474,10 +464,4 @@ func osDeps() Deps {
 		WriteFile: os.WriteFile,
 		LookPath:  exec.LookPath,
 	}
-}
-
-func depsOf(project shared.Project, stderr io.Writer) Deps {
-	deps := osDeps()
-	deps.Agents, deps.Project, deps.Stderr = testAgents, project, stderr
-	return deps
 }

@@ -4,7 +4,6 @@ import (
 	"io"
 	"os"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -12,8 +11,10 @@ import (
 type Deps struct {
 	// Agents are the agents that --agent selects from.
 	Agents *common.Registry
-	// Project holds the hooks to install.
-	Project shared.Project
+	// Root is the absolute path of the directory wat runs in.
+	Root string
+	// Hooks are the enabled hooks, whose events are installed. Nil holds none.
+	Hooks []common.Hook
 	// Stderr receives errors.
 	Stderr    io.Writer
 	Stat      func(string) (os.FileInfo, error)

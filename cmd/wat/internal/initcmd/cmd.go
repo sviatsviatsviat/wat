@@ -20,14 +20,10 @@ func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
 
-// Run writes .wat.json. It returns nil, or a shared.Status of 3 when the
-// existing file is invalid or the file cannot be written.
+// Run writes .wat.json. It returns nil, or a shared.Status of 3 when the file
+// cannot be written.
 func (c Cmd) Run() error {
-	if c.Project.Err != nil {
-		_, _ = fmt.Fprintf(c.Stderr, "wat init: %v\n", c.Project.Err)
-		return shared.Status(shared.ExitRuntimeFailure)
-	}
-	content, err := c.Project.EncodeConfig()
+	content, err := c.EncodeConfig()
 	if err == nil {
 		err = writeConfig(content, c.Deps, c.Stdout)
 	}

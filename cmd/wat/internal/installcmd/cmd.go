@@ -30,11 +30,7 @@ func (c Cmd) Run() error {
 		_, _ = fmt.Fprintf(c.Stderr, "wat install: %v\n", err)
 		return shared.Status(shared.ExitUsage)
 	}
-	if c.Project.Err != nil {
-		_, _ = fmt.Fprintf(c.Stderr, "wat install: %v\n", c.Project.Err)
-		return shared.Status(shared.ExitRuntimeFailure)
-	}
-	cfg := config{Root: c.Project.Root, Hooks: c.Project.Hooks, Agents: agents, WatPath: c.WatPath}
+	cfg := config{Root: c.Root, Hooks: c.Hooks, Agents: agents, WatPath: c.WatPath}
 	if err := install(cfg, c.Deps); err != nil {
 		_, _ = fmt.Fprintf(c.Stderr, "wat install: %v\n", err)
 		return shared.Status(shared.ExitRuntimeFailure)
