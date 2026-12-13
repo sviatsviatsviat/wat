@@ -11,28 +11,28 @@ import (
 
 // Cmd is the wat init command. New builds one.
 type Cmd struct {
-	deps Deps
+	Deps `kong:"-"`
 }
 
 // New returns the command that writes the effective settings of the project of
 // deps to .wat.json.
 func New(deps Deps) Cmd {
-	return Cmd{deps: deps}
+	return Cmd{Deps: deps}
 }
 
 // Run writes .wat.json. It returns nil, or a shared.Status of 3 when the
 // existing file is invalid or the file cannot be written.
 func (c Cmd) Run() error {
-	if c.deps.Project.Err != nil {
-		_, _ = fmt.Fprintf(c.deps.Stderr, "wat init: %v\n", c.deps.Project.Err)
+	if c.Project.Err != nil {
+		_, _ = fmt.Fprintf(c.Stderr, "wat init: %v\n", c.Project.Err)
 		return shared.Status(shared.ExitRuntimeFailure)
 	}
-	content, err := c.deps.Project.EncodeConfig()
+	content, err := c.Project.EncodeConfig()
 	if err == nil {
-		err = writeConfig(content, c.deps, c.deps.Stdout)
+		err = writeConfig(content, c.Deps, c.Stdout)
 	}
 	if err != nil {
-		_, _ = fmt.Fprintf(c.deps.Stderr, "wat init: %v\n", err)
+		_, _ = fmt.Fprintf(c.Stderr, "wat init: %v\n", err)
 		return shared.Status(shared.ExitRuntimeFailure)
 	}
 	return nil

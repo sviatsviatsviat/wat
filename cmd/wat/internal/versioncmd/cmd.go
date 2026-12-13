@@ -9,12 +9,12 @@ import (
 
 // Cmd is the wat version command. New builds one.
 type Cmd struct {
-	deps Deps
+	Deps `kong:"-"`
 }
 
 // New returns the command that prints the version of this build.
 func New(deps Deps) Cmd {
-	return Cmd{deps: deps}
+	return Cmd{Deps: deps}
 }
 
 // Run prints the version. It returns nil, or a shared.Status of 3 when the
@@ -30,10 +30,10 @@ func (c Cmd) Run() error {
 func (c Cmd) report(version string) error {
 	// A build without VCS information reports "(devel)" as its version.
 	if version == "" || version == "(devel)" {
-		_, _ = fmt.Fprintln(c.deps.Stderr, "wat version: determine wat module version (build with -buildvcs=true or use a tagged build)")
+		_, _ = fmt.Fprintln(c.Stderr, "wat version: determine wat module version (build with -buildvcs=true or use a tagged build)")
 		return shared.Status(shared.ExitRuntimeFailure)
 	}
-	_, _ = fmt.Fprintln(c.deps.Stdout, version)
+	_, _ = fmt.Fprintln(c.Stdout, version)
 	return nil
 }
 

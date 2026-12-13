@@ -13,40 +13,40 @@ import (
 // Cmd is the wat check command, whose arguments Kong parses into it. New builds
 // one.
 type Cmd struct {
-	deps      Deps
+	Deps      `kong:"-"`
 	Selectors []string `arg:"" optional:"" name:"module.check | module.*" help:"what to run; every enabled check when absent"`
 }
 
 // New returns the command that runs checks of deps.
 func New(deps Deps) Cmd {
-	return Cmd{deps: deps}
+	return Cmd{Deps: deps}
 }
 
 // Run executes the selected checks. It returns nil, or a shared.Status: 1
 // for findings or a selector that matches no check, 3 for errors.
 func (c Cmd) Run() error {
-	if c.deps.ProjectErr != nil {
-		_, _ = fmt.Fprintf(c.deps.Stderr, "wat check: %v\n", c.deps.ProjectErr)
+	if c.ProjectErr != nil {
+		_, _ = fmt.Fprintf(c.Stderr, "wat check: %v\n", c.ProjectErr)
 		return shared.Status(shared.ExitRuntimeFailure)
 	}
-	selected, err := selectChecks(c.deps.Checks, c.Selectors)
+	selected, err := selectChecks(c.Checks, c.Selectors)
 	if err != nil {
-		_, _ = fmt.Fprintf(c.deps.Stderr, "wat check: %v\n", err)
+		_, _ = fmt.Fprintf(c.Stderr, "wat check: %v\n", err)
 		return shared.Status(shared.ExitUsage)
 	}
 
 	ctx := context.Background()
 	var findings, failed bool
 	for _, check := range selected {
-		repo := checksapi.NewRepo(c.deps.Root, check.Name)
+		repo := checksapi.NewRepo(c.Root, check.Name)
 		runErr := check.Run(ctx, repo)
 		for _, f := range repo.Findings() {
 			findings = true
-			_, _ = fmt.Fprintln(c.deps.Stdout, f)
+			_, _ = fmt.Fprintln(c.Stdout, f)
 		}
 		if runErr != nil {
 			failed = true
-			_, _ = fmt.Fprintf(c.deps.Stderr, "%s: could not check: %v\n", check.Name, runErr)
+			_, _ = fmt.Fprintf(c.Stderr, "%s: could not check: %v\n", check.Name, runErr)
 		}
 	}
 	switch {

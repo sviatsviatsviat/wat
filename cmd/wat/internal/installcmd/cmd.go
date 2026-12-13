@@ -12,31 +12,31 @@ import (
 // Cmd is the wat install command, whose flags Kong parses into it. New builds
 // one.
 type Cmd struct {
-	deps    Deps
+	Deps    `kong:"-"`
 	Agent   string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
 	WatPath string `help:"path to wat executable (defaults to resolving wat from PATH)"`
 }
 
 // New returns the command that installs the hooks of deps.
 func New(deps Deps) Cmd {
-	return Cmd{deps: deps}
+	return Cmd{Deps: deps}
 }
 
 // Run writes the hook entries. It returns nil, or a shared.Status: 1 for an
 // unknown agent, 3 for errors.
 func (c Cmd) Run() error {
-	agents, err := selectAgents(c.deps.Agents, c.Agent)
+	agents, err := selectAgents(c.Agents, c.Agent)
 	if err != nil {
-		_, _ = fmt.Fprintf(c.deps.Stderr, "wat install: %v\n", err)
+		_, _ = fmt.Fprintf(c.Stderr, "wat install: %v\n", err)
 		return shared.Status(shared.ExitUsage)
 	}
-	if c.deps.Project.Err != nil {
-		_, _ = fmt.Fprintf(c.deps.Stderr, "wat install: %v\n", c.deps.Project.Err)
+	if c.Project.Err != nil {
+		_, _ = fmt.Fprintf(c.Stderr, "wat install: %v\n", c.Project.Err)
 		return shared.Status(shared.ExitRuntimeFailure)
 	}
-	cfg := config{Root: c.deps.Project.Root, Hooks: c.deps.Project.Hooks, Agents: agents, WatPath: c.WatPath}
-	if err := install(cfg, c.deps); err != nil {
-		_, _ = fmt.Fprintf(c.deps.Stderr, "wat install: %v\n", err)
+	cfg := config{Root: c.Project.Root, Hooks: c.Project.Hooks, Agents: agents, WatPath: c.WatPath}
+	if err := install(cfg, c.Deps); err != nil {
+		_, _ = fmt.Fprintf(c.Stderr, "wat install: %v\n", err)
 		return shared.Status(shared.ExitRuntimeFailure)
 	}
 	return nil
