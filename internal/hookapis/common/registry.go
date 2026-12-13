@@ -10,7 +10,7 @@ import (
 type Registry struct {
 	agents  []Agent
 	doctors []Doctor
-	runners map[string]agentRunner
+	runners map[string]Runner
 }
 
 // Register adds an agent. failClosedExit is the exit code that makes it deny
@@ -18,9 +18,9 @@ type Registry struct {
 func (r *Registry) Register(a Agent, failClosedExit int, settings func(file JSONObject) []Diagnosis) {
 	r.agents = append(r.agents, a)
 	if r.runners == nil {
-		r.runners = map[string]agentRunner{}
+		r.runners = map[string]Runner{}
 	}
-	r.runners[strings.ToLower(a.Name)] = agentRunner{manifest: a.Manifest, failClosedExit: failClosedExit}
+	r.runners[strings.ToLower(a.Name)] = agentRunner{manifest: a.Manifest, failClosedExit: failClosedExit}.run
 	r.doctors = append(r.doctors, Doctor{Agent: a.Name, Manifest: a.Manifest, Config: a.Config, Settings: settings})
 }
 

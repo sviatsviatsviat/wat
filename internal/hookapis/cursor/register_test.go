@@ -64,7 +64,7 @@ func checkRunner(t *testing.T, tests []runnerCase) {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			stdin := strings.NewReader(tt.payload)
-			code := runner.Run(context.Background(), common.HookCall{
+			code := runner(context.Background(), common.HookCall{
 				Root: "/repo", Hooks: tt.hooks, Event: tt.event, FailClosed: tt.failClosed,
 				Stdin: stdin, Stdout: &stdout, Stderr: &stderr,
 			})

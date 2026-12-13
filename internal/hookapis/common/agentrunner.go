@@ -11,7 +11,7 @@ type agentRunner struct {
 	failClosedExit int
 }
 
-func (r agentRunner) Run(ctx context.Context, call HookCall) int {
+func (r agentRunner) run(ctx context.Context, call HookCall) int {
 	code := r.dispatch(ctx, call)
 	// Claude Code and Cursor treat exit 1 as fail-open.
 	if code == exitFailure && call.FailClosed {
