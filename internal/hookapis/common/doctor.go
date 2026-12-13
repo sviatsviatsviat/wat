@@ -27,7 +27,7 @@ type Doctor struct {
 // Diagnose returns the diagnoses for the agent's config file, with the agent as
 // their Subject. A missing file is a diagnosis only when a hook targets the agent.
 func (d Doctor) Diagnose(in Installation) []Diagnosis {
-	diagnoses := d.checkHookFile(in, HookEvents(d.PortableAdapter, in.Hooks))
+	diagnoses := d.checkHookFile(in, hookEvents(d.PortableAdapter, in.Hooks))
 	for i := range diagnoses {
 		diagnoses[i].Subject = d.Agent
 	}
@@ -93,7 +93,7 @@ func (d Doctor) checkInstalledEntry(entry InstalledCommand, events []string, wat
 		diagnoses = append(diagnoses, Diagnosis{Level: Warn, Message: fmt.Sprintf("hooks[%q] has --event %q", entry.Event, event), Fix: d.reinstall()})
 	}
 	// A stale entry: no enabled hook targets its event any more.
-	if IsWatManagedAgentCommand(entry.Command, d.Agent, watPath) && !slices.Contains(events, event) {
+	if isWatManagedAgentCommand(entry.Command, d.Agent, watPath) && !slices.Contains(events, event) {
 		diagnoses = append(diagnoses, Diagnosis{Level: Fail, Message: fmt.Sprintf("unregistered --event %q is still installed", event), Fix: d.reinstall()})
 	}
 	return diagnoses

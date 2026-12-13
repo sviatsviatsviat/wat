@@ -64,7 +64,7 @@ The only third-party runtime dependency is [Kong](decisions/0001-parse-the-comma
 
 ### `cmd/wat/internal`
 
-It holds one package per command, named `<command>cmd`, and `shared`, and nothing else. A command package declares its command's arguments, help and exit status, and owns everything only that command needs. `shared` owns what two or more commands need. Which agents exist, where each keeps its hooks and in what format come from the `common.Registry` that `cmd/wat` fills, so no command names an agent.
+It holds one package per command, named `<command>cmd`, and `shared`, and nothing else. A command package declares its command's arguments, help and exit status, and owns everything only that command needs. `shared` owns what two or more commands need. The composition root supplies `hookcmd`, `installcmd` and `doctorcmd` with their per-agent handlers from `common.Registry`, keeping native protocol details in the agent packages.
 
 ### `e2e`
 
@@ -89,7 +89,7 @@ Wire fields and native concepts shared by several events stay in the owning agen
 
 ### `internal/hookapis/portable`
 
-Portable owns the normalized hook model and how compiled-in modules adopt it. Each agent's adapter owns the mapping between portable events and its native protocol, and the agent package's `Register` adds a `common.Agent` holding that adapter to the `common.Registry` that the composition root creates. The `modules.Registry` keeps a module's hooks portable; validation, installation and dispatch each adapt them with an agent's adapter.
+Portable owns the normalized hook model and how compiled-in modules adopt it. Each agent's adapter owns the mapping between portable events and its native protocol, and the agent package's `Register` supplies that adapter to `common.Registry` for its handlers. The `modules.Registry` keeps a module's hooks portable; validation, installation and dispatch each adapt them with an agent's adapter.
 
 Canonical tool names and typed portable inputs live in `internal/hookapis/portable/tools`. Native names are always preserved on `ToolCall.Native`; normalization must not discard protocol information.
 

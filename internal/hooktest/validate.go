@@ -45,9 +45,13 @@ func Validate(agents *common.Registry, build func(settings.Config) *modules.Regi
 		checks[c.Name] = true
 	}
 
+	doctors := agents.Doctors()
 	for i, h := range r.Hooks() {
-		adapts := func(a common.Agent) bool { return len(common.HookEvents(a.PortableAdapter, []common.Hook{h})) > 0 }
-		if !slices.ContainsFunc(agents.Agents(), adapts) {
+		adapts := func(d common.Doctor) bool {
+			native, ok := d.PortableAdapter(h)
+			return ok && len(native.Targets()) > 0
+		}
+		if !slices.ContainsFunc(doctors, adapts) {
 			return fmt.Errorf("no agent adapts hook %d", i+1)
 		}
 	}

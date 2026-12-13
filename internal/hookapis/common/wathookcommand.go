@@ -6,9 +6,7 @@ import (
 	"unicode"
 )
 
-// WatHookCommand returns the wat hook command line for agent's event, running
-// the executable at watAbs. The agent's HookConfig writes it, and may wrap it.
-func WatHookCommand(watAbs, agent, event string) string {
+func watHookCommand(watAbs, agent, event string) string {
 	// The path is quoted so that host shells invoke the binary literally.
 	return fmt.Sprintf("%s %s --agent %s --event %s", quoteShellArg(watAbs), hookCommand, agent, event)
 }

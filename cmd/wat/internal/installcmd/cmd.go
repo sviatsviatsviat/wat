@@ -3,7 +3,6 @@ package installcmd
 import (
 	"fmt"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
@@ -26,13 +25,16 @@ func New(deps Deps) Cmd {
 // Run writes the hook entries. It returns nil, or a shared.Status: 1 for an
 // unknown agent, 3 for errors.
 func (c Cmd) Run() error {
-	agents, err := selectAgents(c.Agents, c.Agent)
-	if err != nil {
-		_, _ = fmt.Fprintf(c.Stderr, "wat install: %v\n", err)
+	name := strings.TrimSpace(strings.ToLower(c.Agent))
+	if name == "all" {
+		name = ""
+	}
+	installers := c.GetInstallers(name)
+	if name != "" && len(installers) == 0 {
+		_, _ = fmt.Fprintf(c.Stderr, "wat install: unknown agent %q\n", c.Agent)
 		return shared.Status(shared.ExitUsage)
 	}
-	cfg := config{Root: c.Root, Hooks: c.Hooks, Agents: agents, WatPath: c.WatPath}
-	if err := install(cfg, c.Deps); err != nil {
+	if err := c.install(installers); err != nil {
 		_, _ = fmt.Fprintf(c.Stderr, "wat install: %v\n", err)
 		return shared.Status(shared.ExitRuntimeFailure)
 	}
@@ -58,27 +60,20 @@ or shell metacharacters is double-quoted and escaped.`
 // Help returns the long help of wat install, which Kong prints.
 func (Cmd) Help() string { return help }
 
-func selectAgents(agents *common.Registry, name string) ([]common.Agent, error) {
-	all := agents.Agents()
-	want := strings.TrimSpace(strings.ToLower(name))
-	if want == "" || want == "all" {
-		return all, nil
-	}
-	i := slices.IndexFunc(all, func(a common.Agent) bool { return strings.EqualFold(a.Name, want) })
-	if i < 0 {
-		return nil, fmt.Errorf("unknown agent %q", name)
-	}
-	return all[i : i+1], nil
-}
-
-func install(cfg config, deps Deps) error {
-	watAbs, err := resolveWatPath(cfg.WatPath, deps)
+func (c Cmd) install(installers []common.Installer) error {
+	watAbs, err := resolveWatPath(c.WatPath, c.Deps)
 	if err != nil {
 		return err
 	}
 
-	for _, agent := range cfg.Agents {
-		if err := installAgent(cfg.Root, agent, watAbs, common.HookEvents(agent.PortableAdapter, cfg.Hooks), deps); err != nil {
+	in := common.InstallCall{
+		Installation: common.Installation{Root: c.Root, WatPath: watAbs, Hooks: c.Hooks, ReadFile: c.ReadFile},
+		Stat:         c.Stat,
+		MkdirAll:     c.MkdirAll,
+		WriteFile:    c.WriteFile,
+	}
+	for _, installer := range installers {
+		if err := installer.Install(in); err != nil {
 			return err
 		}
 	}
