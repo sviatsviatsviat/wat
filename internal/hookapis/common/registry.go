@@ -1,20 +1,26 @@
 package common
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
-// Registry holds the Agents, their Doctors and their Runners in the order
-// registered. The zero Registry holds none.
+// Registry holds the Agents and their Doctors in the order registered, and their
+// Runners by name. The zero Registry holds none.
 type Registry struct {
 	agents  []Agent
 	doctors []Doctor
-	runners []Runner
+	runners map[string]Runner
 }
 
-// Register appends one agent with its Runner and its Doctor. settings is the
-// Doctor's Settings; nil reports none.
+// Register adds an agent. failClosedExit is the exit code that makes it deny
+// when wat or a hook fails; settings are its Doctor's, nil for none.
 func (r *Registry) Register(a Agent, failClosedExit int, settings func(file JSONObject) []Diagnosis) {
 	r.agents = append(r.agents, a)
-	r.runners = append(r.runners, Runner{Agent: a.Name, FailClosedExit: failClosedExit})
+	if r.runners == nil {
+		r.runners = map[string]Runner{}
+	}
+	r.runners[strings.ToLower(a.Name)] = Runner{agent: a.Name, failClosedExit: failClosedExit}
 	r.doctors = append(r.doctors, Doctor{Agent: a.Name, Config: a.Config, Settings: settings})
 }
 
@@ -28,9 +34,11 @@ func (r *Registry) Doctors() []Doctor {
 	return slices.Clone(r.doctors)
 }
 
-// Runners returns the runners in the order added.
-func (r *Registry) Runners() []Runner {
-	return slices.Clone(r.runners)
+// Runner returns the Runner of the agent name, ignoring case, and whether one is
+// registered.
+func (r *Registry) Runner(name string) (Runner, bool) {
+	runner, ok := r.runners[strings.ToLower(name)]
+	return runner, ok
 }
 
 // Adopt returns the Group of native hooks that run h, in agent order. It is

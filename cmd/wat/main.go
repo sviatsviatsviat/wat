@@ -112,12 +112,12 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(se
 			LookPath:  exec.LookPath,
 		}),
 		Hook: hookcmd.New(hookcmd.Deps{
-			Runners: agents.Runners(),
-			Root:    root,
-			Hooks:   hooks,
-			Stdin:   os.Stdin,
-			Stdout:  stdout,
-			Stderr:  stderr,
+			GetRunner: agents.Runner,
+			Root:      root,
+			Hooks:     hooks,
+			Stdin:     os.Stdin,
+			Stdout:    stdout,
+			Stderr:    stderr,
 		}),
 		Check: checkcmd.New(checkcmd.Deps{
 			Root:   root,

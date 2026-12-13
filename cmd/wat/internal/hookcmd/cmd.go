@@ -3,7 +3,6 @@ package hookcmd
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
@@ -31,12 +30,12 @@ func (c Cmd) Run() error {
 		_, _ = fmt.Fprintln(c.Stderr, "wat hook: --agent and --event are required")
 		return shared.Status(shared.ExitUsage)
 	}
-	i := slices.IndexFunc(c.Runners, func(r common.Runner) bool { return strings.EqualFold(r.Agent, agent) })
-	if i < 0 {
+	runner, ok := c.GetRunner(agent)
+	if !ok {
 		_, _ = fmt.Fprintf(c.Stderr, "wat hook: unknown agent dialect %q\n", c.Agent)
 		return shared.Status(shared.ExitUsage)
 	}
-	code := c.Runners[i].Run(context.Background(), common.HookCall{
+	code := runner.Run(context.Background(), common.HookCall{
 		Root:       c.Root,
 		Hooks:      c.Hooks,
 		Event:      event,

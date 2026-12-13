@@ -61,11 +61,15 @@ func checkRunner(t *testing.T, tests []runnerCase) {
 	t.Helper()
 	var r common.Registry
 	Register(&r)
+	runner, ok := r.Runner("cursor")
+	if !ok {
+		t.Fatal("Register added no cursor runner")
+	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			stdin := strings.NewReader(tt.payload)
-			code := r.Runners()[0].Run(context.Background(), common.HookCall{
+			code := runner.Run(context.Background(), common.HookCall{
 				Root: "/repo", Hooks: tt.hooks, Event: tt.event, FailClosed: tt.failClosed,
 				Stdin: stdin, Stdout: &stdout, Stderr: &stderr,
 			})

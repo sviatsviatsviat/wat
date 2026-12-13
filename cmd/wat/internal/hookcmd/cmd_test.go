@@ -36,12 +36,14 @@ func TestRun(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
+			var agents common.Registry
+			agents.Register(common.Agent{Name: alpha}, 2, nil)
 			cmd := New(Deps{
-				Runners: []common.Runner{{Agent: alpha, FailClosedExit: 2}},
-				Hooks:   []common.Hook{hooktest.Targeting{{Agent: alpha, Event: stop}}},
-				Stdin:   strings.NewReader(""),
-				Stdout:  &stdout,
-				Stderr:  &stderr,
+				GetRunner: agents.Runner,
+				Hooks:     []common.Hook{hooktest.Targeting{{Agent: alpha, Event: stop}}},
+				Stdin:     strings.NewReader(""),
+				Stdout:    &stdout,
+				Stderr:    &stderr,
 			})
 			cmd.Agent, cmd.Event, cmd.FailClosed = tt.agent, tt.event, tt.failClosed
 			var code shared.Status

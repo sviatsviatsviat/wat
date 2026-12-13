@@ -8,8 +8,9 @@ import (
 
 // Deps holds the injectable dependencies of Run.
 type Deps struct {
-	// Runners run the hooks of one agent each; --agent selects one.
-	Runners []common.Runner
+	// GetRunner returns the Runner of the agent that --agent names, and whether
+	// there is one.
+	GetRunner func(agent string) (common.Runner, bool)
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// Hooks are the enabled hooks in invocation order. Nil holds none.
