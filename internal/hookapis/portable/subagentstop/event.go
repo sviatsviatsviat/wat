@@ -9,8 +9,7 @@ import (
 // of a Stop hook.
 type Run = stop.Run
 
-// Hook is the portable SubagentStop hook. It targets no native event, and its own
-// Invoke fails.
+// Hook is the portable SubagentStop hook.
 type Hook struct {
 	adapt.Unresolved
 	// Run handles the normalized event. A nil Run fails when a resolved hook is invoked.

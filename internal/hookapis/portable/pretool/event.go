@@ -17,8 +17,7 @@ type Event struct {
 // hook has no opinion and a non-nil error means it failed.
 type Run = adapt.Run[Event, Result]
 
-// Hook is the portable PreTool hook. It targets no native event, and its own
-// Invoke fails.
+// Hook is the portable PreTool hook.
 type Hook struct {
 	adapt.Unresolved
 	// Run handles the normalized event. A nil Run fails when a resolved hook is invoked.
