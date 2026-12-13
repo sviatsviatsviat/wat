@@ -10,10 +10,10 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
-func checkFile(repo *checksapi.Repo, file, text string) error {
+func checkFile(repo *checks.Repo, file, text string) error {
 	// Blank the code blocks line for line, so that line numbers still count.
 	text = codeFence.ReplaceAllStringFunc(text, func(block string) string {
 		return strings.Repeat("\n", strings.Count(block, "\n"))

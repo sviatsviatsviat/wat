@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
-	"github.com/sviatsviatsviat/wat/internal/core"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
+	"github.com/sviatsviatsviat/wat/internal/core/cli"
 )
 
 // Cmd is the wat check command, whose arguments Kong parses into it. New builds
@@ -32,7 +32,7 @@ func (c Cmd) Run() error {
 	}
 
 	ctx := context.Background()
-	repo := checksapi.NewRepo(c.Root)
+	repo := checks.NewRepo(c.Root)
 	var printed int
 	var checkErrors []error
 	for _, check := range selected {
@@ -50,7 +50,7 @@ func (c Cmd) Run() error {
 		return err
 	}
 	if printed > 0 {
-		c.SetResult(core.ExitFailure)
+		c.SetResult(cli.ExitFailure)
 	}
 	return nil
 }
@@ -75,18 +75,18 @@ not run.`
 // Help returns the long help of wat check, which Kong prints.
 func (Cmd) Help() string { return help }
 
-func selectChecks(checks []checksapi.Check, args []string) ([]checksapi.Check, error) {
+func selectChecks(available []checks.Check, args []string) ([]checks.Check, error) {
 	for _, arg := range args {
-		if !slices.ContainsFunc(checks, func(c checksapi.Check) bool { return matches(arg, c.Name) }) {
+		if !slices.ContainsFunc(available, func(c checks.Check) bool { return matches(arg, c.Name) }) {
 			return nil, fmt.Errorf("no enabled check matches %q: want module.check or module.*", arg)
 		}
 	}
 	if len(args) == 0 {
-		return checks, nil
+		return available, nil
 	}
 
-	var out []checksapi.Check
-	for _, c := range checks {
+	var out []checks.Check
+	for _, c := range available {
 		if slices.ContainsFunc(args, func(arg string) bool { return matches(arg, c.Name) }) {
 			out = append(out, c)
 		}

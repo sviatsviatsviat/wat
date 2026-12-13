@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 const (
@@ -20,9 +20,9 @@ func finding(line, message string) string {
 	return fmt.Sprintf("%s:%s: %s", docFile, line, message)
 }
 
-func linkRepo(t *testing.T, markdown string) *checksapi.Repo {
+func linkRepo(t *testing.T, markdown string) *checks.Repo {
 	t.Helper()
-	repo := checksapi.NewRepo("/r")
+	repo := checks.NewRepo("/r")
 	repo.FS = fstest.MapFS{
 		"README.md":         {Data: []byte("# readme")},
 		docFile:             {Data: []byte(markdown)},
@@ -90,7 +90,7 @@ func TestCheckLinks(t *testing.T) {
 
 func TestCheckLinks_gitFails(t *testing.T) {
 	errGit := errors.New("not a git repository")
-	repo := checksapi.NewRepo("/r")
+	repo := checks.NewRepo("/r")
 	repo.UnignoredFiles = func(context.Context) ([]string, error) { return nil, errGit }
 	if err := checkLinks(context.Background(), repo); !errors.Is(err, errGit) {
 		t.Fatalf("err = %v, want %v", err, errGit)

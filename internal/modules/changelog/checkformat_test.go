@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 const (
@@ -29,7 +29,7 @@ func lines(groups ...[]string) string {
 	return strings.Join(all, "\n") + "\n"
 }
 
-func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
+func formatRepo(changelog, pkg string, tags []string) *checks.Repo {
 	tree := fstest.MapFS{}
 	if changelog != "" {
 		tree[changelogFile] = &fstest.MapFile{Data: []byte(changelog)}
@@ -37,7 +37,7 @@ func formatRepo(changelog, pkg string, tags []string) *checksapi.Repo {
 	if pkg != "" {
 		tree[packageFile] = &fstest.MapFile{Data: []byte(pkg)}
 	}
-	repo := checksapi.NewRepo("/r")
+	repo := checks.NewRepo("/r")
 	repo.FS = tree
 	repo.Tags = func(context.Context) ([]string, error) { return tags, nil }
 	return repo

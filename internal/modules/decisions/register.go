@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
@@ -22,7 +22,7 @@ func Register(r *modules.Registry) {
 	// MADR 4.0.0 is at https://adr.github.io/madr/; the pros and cons come from
 	// its full template.
 	recordsSummary := "Decision records are numbered files in dir (default " + defaultDir + ") that follow the MADR minimal template with pros and cons and name no source code."
-	m.AddCheck(s.Records.Enabled, "records", recordsSummary, func(ctx context.Context, repo *checksapi.Repo) error {
+	m.AddCheck(s.Records.Enabled, "records", recordsSummary, func(ctx context.Context, repo *checks.Repo) error {
 		return checkRecords(ctx, repo, s.Records)
 	})
 	m.AddHook(consent.GuardHooks(preToolRun(&s.Hooks, existsOnBase, onDisk), stopRun(&s.Hooks, consent.Git))...)

@@ -6,12 +6,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 var subheading = regexp.MustCompile(`(?m)^### `)
 
-func checkOptions(repo *checksapi.Repo, r record) {
+func checkOptions(repo *checks.Repo, r record) {
 	section, ok := sectionOf(r.text, headingOptions)
 	if !ok {
 		return

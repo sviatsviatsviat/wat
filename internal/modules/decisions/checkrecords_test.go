@@ -11,7 +11,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 func TestSourceReferences(t *testing.T) {
@@ -110,7 +110,7 @@ func recordTree(records map[string]string) fstest.MapFS {
 
 func problems(t *testing.T, tree fstest.MapFS, opts recordsSettings) []string {
 	t.Helper()
-	repo := checksapi.NewRepo("/r")
+	repo := checks.NewRepo("/r")
 	repo.FS = tree
 	repo.UnignoredFiles = func(context.Context) ([]string, error) {
 		var paths []string
@@ -172,7 +172,7 @@ func TestCheckRecords_recordKeptElsewhere(t *testing.T) {
 }
 
 func TestCheckRecords_listedFileDeleted(t *testing.T) {
-	repo := checksapi.NewRepo("/r")
+	repo := checks.NewRepo("/r")
 	repo.FS = fstest.MapFS{}
 	repo.UnignoredFiles = func(context.Context) ([]string, error) { return []string{"gone.md"}, nil }
 	if err := checkRecords(context.Background(), repo, defaultRecordsSettings()); err != nil || repo.Findings() != nil {
@@ -339,14 +339,14 @@ import x from "./helpers.js";
 
 func TestCheckRecords_errors(t *testing.T) {
 	t.Run("git cannot list the files", func(t *testing.T) {
-		repo := checksapi.NewRepo("/r")
+		repo := checks.NewRepo("/r")
 		repo.UnignoredFiles = func(context.Context) ([]string, error) { return nil, fmt.Errorf("git failed") }
 		if err := checkRecords(context.Background(), repo, defaultRecordsSettings()); err == nil || err.Error() != "git failed" {
 			t.Fatalf("err = %v, want git failed", err)
 		}
 	})
 	t.Run("the decision directory is a file", func(t *testing.T) {
-		repo := checksapi.NewRepo("/r")
+		repo := checks.NewRepo("/r")
 		repo.FS = fstest.MapFS{"docs": {Data: []byte("x")}}
 		repo.UnignoredFiles = func(context.Context) ([]string, error) { return nil, nil }
 		if err := checkRecords(context.Background(), repo, recordsSettings{Dir: "docs"}); err == nil {

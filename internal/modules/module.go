@@ -3,7 +3,7 @@ package modules
 import (
 	"context"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -17,9 +17,9 @@ type Module struct {
 
 // AddCheck adds the check "<module>.<name>" if both enabled and the module's
 // switch are on. A check that is off is, to wat check, one that does not exist.
-func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx context.Context, repo *checksapi.Repo) error) {
+func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx context.Context, repo *checks.Repo) error) {
 	if m.on && enabled {
-		m.registry.checks = append(m.registry.checks, checksapi.New(m.name, name, summary, run))
+		m.registry.checks = append(m.registry.checks, checks.New(m.name, name, summary, run))
 	}
 }
 

@@ -4,7 +4,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/sviatsviatsviat/wat/internal/core"
+	"github.com/sviatsviatsviat/wat/internal/core/cli"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -25,7 +25,7 @@ type Deps struct {
 	// Stdout receives the report.
 	Stdout io.Writer
 	// SetResult receives exit code 4 when any reported check failed.
-	SetResult  core.SetResult
+	SetResult  cli.SetResult
 	Getenv     func(string) string
 	LookupEnv  func(string) (string, bool)
 	Stat       func(string) (os.FileInfo, error)

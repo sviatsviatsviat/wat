@@ -7,12 +7,12 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
-func runCheck(t *testing.T, run func(context.Context, *checksapi.Repo) error, tree fstest.MapFS) []string {
+func runCheck(t *testing.T, run func(context.Context, *checks.Repo) error, tree fstest.MapFS) []string {
 	t.Helper()
-	repo := checksapi.NewRepo("/r")
+	repo := checks.NewRepo("/r")
 	repo.FS = tree
 	if err := run(context.Background(), repo); err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestCheckAgentsImport(t *testing.T) {
 }
 
 func TestCheckAgentsImport_unreadable(t *testing.T) {
-	repo := checksapi.NewRepo("/r")
+	repo := checks.NewRepo("/r")
 	repo.FS = fstest.MapFS{claudeMD: {Mode: fs.ModeDir}}
 	if err := checkAgentsImport(context.Background(), repo); err == nil {
 		t.Fatal("err = nil, want the read error")

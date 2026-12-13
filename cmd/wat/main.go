@@ -12,7 +12,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
-	"github.com/sviatsviatsviat/wat/internal/core"
+	corecli "github.com/sviatsviatsviat/wat/internal/core/cli"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
@@ -58,17 +58,17 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 	if err != nil {
 		// Not FatalIfErrorf: Kong exits with 80 on a parse error.
 		parser.Errorf("%v", err)
-		return core.ExitFailure
+		return corecli.ExitFailure
 	}
 	// Doctor reports configuration errors itself, and version needs no project.
 	node := parsed.Selected()
 	if commands.loadErr != nil && !node.Tag.Has("noproject") {
 		_, _ = fmt.Fprintf(stderr, "wat %s: %v\n", node.Name, commands.loadErr)
-		return core.ExitFailure
+		return corecli.ExitFailure
 	}
 	if err := parsed.Run(); err != nil {
 		_, _ = fmt.Fprintln(stderr, err)
-		return core.ExitFailure
+		return corecli.ExitFailure
 	}
 	return commands.result
 }

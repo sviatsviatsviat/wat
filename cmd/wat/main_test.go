@@ -12,7 +12,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctorcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -56,13 +56,13 @@ func TestRun_invalidUsage(t *testing.T) {
 }
 
 func TestRunCheck_exitCodes(t *testing.T) {
-	checks := []checksapi.Check{
-		checksapi.New("demo", "clean", "", func(context.Context, *checksapi.Repo) error { return nil }),
-		checksapi.New("demo", "dirty", "", func(_ context.Context, repo *checksapi.Repo) error {
+	checks := []checks.Check{
+		checks.New("demo", "clean", "", func(context.Context, *checks.Repo) error { return nil }),
+		checks.New("demo", "dirty", "", func(_ context.Context, repo *checks.Repo) error {
 			repo.Fail("x.md:2", "broken")
 			return nil
 		}),
-		checksapi.New("demo", "error", "", func(context.Context, *checksapi.Repo) error {
+		checks.New("demo", "error", "", func(context.Context, *checks.Repo) error {
 			return errors.New("disk on fire")
 		}),
 	}

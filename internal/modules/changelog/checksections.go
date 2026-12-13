@@ -5,10 +5,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
-func checkSections(repo *checksapi.Repo, opts formatSettings, sections []section) []string {
+func checkSections(repo *checks.Repo, opts formatSettings, sections []section) []string {
 	var releases []string
 	for i, s := range sections {
 		where := fmt.Sprintf("%s:%d", changelogFile, s.line)
@@ -32,7 +32,7 @@ func checkSections(repo *checksapi.Repo, opts formatSettings, sections []section
 	return releases
 }
 
-func checkKinds(repo *checksapi.Repo, where string, found []string) {
+func checkKinds(repo *checks.Repo, where string, found []string) {
 	for i, kind := range found {
 		if !slices.Contains(kinds, kind) {
 			repo.Fail(where, fmt.Sprintf(`"### %s" must be one of %s`, kind, strings.Join(kinds, ", ")))
