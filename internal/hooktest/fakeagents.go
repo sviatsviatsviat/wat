@@ -14,12 +14,14 @@ func FakeAgents() *common.Registry {
 		name           string
 		failClosedExit int
 	}{{"alpha", 2}, {"beta", 2}, {"gamma", 1}} {
+		config := common.FlatHookConfig{File: fmt.Sprintf("%s/hooks.json", a.name)}
 		r.Add(common.Agent{
 			Name:           a.name,
 			Manifest:       fakeManifest(a.name),
 			FailClosedExit: a.failClosedExit,
-			Config:         common.FlatHookConfig{File: fmt.Sprintf("%s/hooks.json", a.name)},
-		}.WithDoctor(nil))
+			Config:         config,
+		})
+		r.AddDoctor(common.Doctor{Agent: a.name, Config: config})
 	}
 	return &r
 }

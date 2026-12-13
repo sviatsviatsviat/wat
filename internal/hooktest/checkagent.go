@@ -6,7 +6,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// CheckAgent requires that register adds one agent with these facts, whose config
+// CheckAgent requires that register adds one agent with these facts, and its doctor, whose config
 // writes written into an empty file when "wat" is added for the event "Stop".
 func CheckAgent(t *testing.T, register func(*common.Registry), name string, failClosedExit int, path, written string) {
 	t.Helper()
@@ -20,8 +20,9 @@ func CheckAgent(t *testing.T, register func(*common.Registry), name string, fail
 	if a.Name != name || a.FailClosedExit != failClosedExit || a.Config.Path() != path || a.Manifest == nil {
 		t.Fatalf("agent = %q, exit %d, path %q, manifest %v, want %q, %d, %q and a manifest", a.Name, a.FailClosedExit, a.Config.Path(), a.Manifest, name, failClosedExit, path)
 	}
-	if a.Doctor.Agent != name || a.Doctor.Config != a.Config {
-		t.Fatalf("doctor = %#v, want one of %q with the agent's config", a.Doctor, name)
+	doctors := r.Doctors()
+	if len(doctors) != 1 || doctors[0].Agent != name || doctors[0].Config != a.Config {
+		t.Fatalf("doctors = %#v, want one of %q with the agent's config", doctors, name)
 	}
 	CheckReconcile(t, a.Config, func(string) bool { return false }, map[string]string{"Stop": "wat"}, `{}`, written)
 }
