@@ -29,8 +29,8 @@ func (c Cmd) Run() error {
 	if name == "all" {
 		name = ""
 	}
-	installers := c.GetInstallers(name)
-	if name != "" && len(installers) == 0 {
+	installers, ok := c.GetInstallers(name)
+	if !ok {
 		_, _ = fmt.Fprintf(c.Stderr, "wat install: unknown agent %q\n", c.Agent)
 		return shared.Status(shared.ExitUsage)
 	}
