@@ -7,8 +7,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-// Unresolved is embedded by a portable hook, which targets no native event and
-// cannot be invoked.
+// Unresolved is embedded by a portable hook, which cannot be invoked.
 type Unresolved struct{}
 
 // Targets returns nil.
