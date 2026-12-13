@@ -14,7 +14,7 @@ import (
 
 func TestLoad_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("boom")
-	root, registry, encode, err := load(func() (string, error) { return "", boom }, nil, nil)
+	root, registry, encode, err := load(testConfigPath, func() (string, error) { return "", boom }, nil, nil)
 
 	if !errors.Is(err, boom) || root != "" || registry != nil || encode != nil {
 		t.Fatalf("load = root %q, %v, want only the getwd error", root, err)
@@ -37,9 +37,10 @@ func TestLoad_appliesConfiguration(t *testing.T) {
 			var settingsUsed settings.Switch
 			var built *modules.Registry
 			root, registry, encode, err := load(
+				testConfigPath,
 				func() (string, error) { return dir, nil },
 				func(path string) ([]byte, error) {
-					if want := filepath.Join(dir, ".wat.json"); path != want {
+					if want := filepath.Join(dir, testConfigPath); path != want {
 						t.Fatalf("readFile(%q), want %q", path, want)
 					}
 					return []byte(tt.data), tt.readErr
@@ -85,6 +86,7 @@ func TestLoad_returnsOnlyRootOnConfigError(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var built bool
 			root, registry, encode, err := load(
+				shared.WatFile,
 				func() (string, error) { return dir, nil },
 				func(string) ([]byte, error) { return []byte(tt.data), tt.readErr },
 				func(cfg settings.Config) *modules.Registry {

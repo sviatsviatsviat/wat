@@ -25,7 +25,8 @@ import (
 )
 
 func newCLI(agents *common.Registry, getwd func() (string, error), build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {
-	root, registry, encode, loadErr := load(getwd, os.ReadFile, build)
+	const configPath = shared.WatFile
+	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build)
 	var (
 		checks []checksapi.Check
 		hooks  []common.Hook
@@ -70,6 +71,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(se
 		Doctor: doctorcmd.New(doctorcmd.Deps{
 			Doctors:    agents.Doctors(),
 			Root:       root,
+			ConfigPath: configPath,
 			Hooks:      hooks,
 			LoadErr:    loadErr,
 			Stdout:     stdout,
@@ -84,12 +86,11 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(se
 	}
 }
 
-func load(getwd func() (string, error), readFile func(string) ([]byte, error), build func(settings.Config) *modules.Registry) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
+func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(settings.Config) *modules.Registry) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
 	root, err = getwd()
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("getwd: %w", err)
 	}
-	const configPath = shared.WatFile
 	cfg, err := readConfig(root, configPath, readFile)
 	if err != nil {
 		return root, nil, nil, err

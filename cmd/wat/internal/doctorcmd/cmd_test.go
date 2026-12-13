@@ -15,12 +15,15 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
+const testConfigPath = "project-settings.json"
+
 func reportDeps(t *testing.T, root string, statErr, pathErr error) Deps {
 	t.Helper()
 	return Deps{
-		Root: root,
+		Root:       root,
+		ConfigPath: testConfigPath,
 		Stat: func(path string) (os.FileInfo, error) {
-			if want := filepath.Join(root, ".wat.json"); path != want {
+			if want := filepath.Join(root, testConfigPath); path != want {
 				t.Fatalf("Stat(%q), want %q", path, want)
 			}
 			return nil, statErr
@@ -49,7 +52,7 @@ func runDoctor(deps Deps) (string, error) {
 func TestRun_configAndPath(t *testing.T) {
 	root := t.TempDir()
 	onPath := fmt.Sprintf("PASS  install    wat on PATH at %s\n", filepath.Join(root, "bin", "wat"))
-	const valid = "PASS  config     .wat.json configuration is valid\n"
+	const valid = "PASS  config     project-settings.json configuration is valid\n"
 	const noHooks = "PASS  install    no enabled hook; no install entries required\n"
 	tests := []struct {
 		name    string
@@ -60,7 +63,7 @@ func TestRun_configAndPath(t *testing.T) {
 		{
 			name:    "missing config uses defaults",
 			statErr: os.ErrNotExist,
-			want:    fmt.Sprintf("PASS  config     no .wat.json in %s; the defaults apply\n%s%s", root, onPath, noHooks),
+			want:    fmt.Sprintf("PASS  config     no project-settings.json in %s; the defaults apply\n%s%s", root, onPath, noHooks),
 		},
 		{
 			name: "valid config with no enabled hooks passes",
@@ -86,19 +89,20 @@ func TestRun_configAndPath(t *testing.T) {
 
 func TestRun_invalidConfig(t *testing.T) {
 	deps := Deps{
-		Root:      t.TempDir(),
-		LoadErr:   errors.New(`.wat.json: no module named "nosuch"`),
-		Doctors:   []common.Doctor{{Config: common.FlatHookConfig{File: "alpha.json"}}},
-		Getenv:    func(string) string { return "" },
-		LookupEnv: func(string) (string, bool) { return "", false },
+		Root:       t.TempDir(),
+		ConfigPath: testConfigPath,
+		LoadErr:    errors.New(`project-settings.json: no module named "nosuch"`),
+		Doctors:    []common.Doctor{{Config: common.FlatHookConfig{File: "alpha.json"}}},
+		Getenv:     func(string) string { return "" },
+		LookupEnv:  func(string) (string, bool) { return "", false },
 	}
 
 	stdout, err := runDoctor(deps)
 
-	const want = `FAIL  config     .wat.json: no module named "nosuch"
-      fix: fix the problems named above in .wat.json and re-run wat doctor
-FAIL  install    cannot verify install without a valid .wat.json
-      fix: fix .wat.json and re-run wat doctor
+	const want = `FAIL  config     project-settings.json: no module named "nosuch"
+      fix: fix the problems named above in project-settings.json and re-run wat doctor
+FAIL  install    cannot verify install without a valid project-settings.json
+      fix: fix project-settings.json and re-run wat doctor
 
 wat doctor: 2 check(s) failed
 `
@@ -153,7 +157,7 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 	if want := []string{filepath.Join(root, "beta.json"), filepath.Join(root, "alpha.json")}; !slices.Equal(reads, want) {
 		t.Errorf("ReadFile calls = %q, want %q", reads, want)
 	}
-	want := fmt.Sprintf(`PASS  config     .wat.json configuration is valid
+	want := fmt.Sprintf(`PASS  config     project-settings.json configuration is valid
 PASS  install    wat on PATH at %s
 FAIL  beta       broken entry
       fix: repair the entry
