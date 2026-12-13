@@ -1,70 +1,79 @@
 package portable
 
 import (
+	"fmt"
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/agentstop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
+	portablestop "github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
 const (
-	endTurnReason         = "end_turn"
-	finalSubagentResponse = "full final subagent response"
-	taskAgent             = "task"
+	agentCopilot = "copilot"
+	transcript   = "/t.jsonl"
+	endTurn      = "end_turn"
+	taskAgent    = "task"
+	lastMessage  = "done"
+	targetStop   = "copilot/Stop"
 )
 
-func TestMapAgentStop_StopHookActive(t *testing.T) {
-	ev := mapAgentStop(agentstop.Event{
-		StopReason:     endTurnReason,
-		StopHookActive: true,
-	})
-	if ev.Turn == nil || !ev.Turn.StopHookActive || ev.Turn.Status != endTurnReason {
-		t.Fatalf("Turn=%+v", ev.Turn)
-	}
-	if ev.Subagent != nil {
-		t.Fatalf("Subagent=%+v, want nil", ev.Subagent)
-	}
-}
-
-func TestMapAgentStopAsSubagent_StopHookActive(t *testing.T) {
-	hook := agentstop.Event{
-		StopReason:     endTurnReason,
+func TestMapAgentStop(t *testing.T) {
+	main := agentstop.Event{
+		Envelope:       event.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
+		StopReason:     endTurn,
 		StopHookActive: true,
 	}
-	hook.AgentName = taskAgent
-	ev := mapAgentStopAsSubagent(hook)
-	if ev.Turn == nil || !ev.Turn.StopHookActive || ev.Turn.Status != endTurnReason {
-		t.Fatalf("Turn=%+v", ev.Turn)
-	}
-	if ev.Subagent == nil || ev.Subagent.Type != taskAgent {
-		t.Fatalf("Subagent=%+v", ev.Subagent)
-	}
-}
-
-func TestMapAgentStop_routesBySubagentScope(t *testing.T) {
-	main := agentstop.Event{StopReason: endTurnReason}
-	scoped := agentstop.Event{StopReason: endTurnReason}
+	scoped := main
 	scoped.AgentName = taskAgent
-
-	if mapAgentStop(main) == nil || mapAgentStopAsSubagent(main) != nil {
-		t.Fatal("a main-agent Stop must map only as Stop")
+	envelope := model.Envelope{Agent: agentCopilot, Name: "Stop", Session: "s1", Cwd: "/w", TranscriptPath: transcript}
+	turn := &model.TurnEnd{Status: endTurn, StopHookActive: true}
+	tests := []struct {
+		name      string
+		got, want *portablestop.Event
+	}{
+		{name: "stop of the main agent", got: mapAgentStop(main), want: &portablestop.Event{Envelope: envelope, Turn: turn}},
+		{name: "stop skips a subagent", got: mapAgentStop(scoped)},
+		{name: "subagent stop of a subagent", got: mapAgentStopAsSubagent(scoped), want: &portablestop.Event{Envelope: envelope, Turn: turn, Subagent: &model.Subagent{Type: taskAgent, Status: endTurn}}},
+		{name: "subagent stop skips the main agent", got: mapAgentStopAsSubagent(main)},
 	}
-	if mapAgentStop(scoped) != nil || mapAgentStopAsSubagent(scoped) == nil {
-		t.Fatal("a subagent-scoped Stop must map only as SubagentStop")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if !reflect.DeepEqual(tt.got, tt.want) {
+				t.Fatalf("event = %+v, want %+v", tt.got, tt.want)
+			}
+		})
 	}
 }
 
-func TestMapSubagentStop_LastAssistantMessage(t *testing.T) {
-	hook := subagentstop.Event{
-		StopReason:           endTurnReason,
-		LastAssistantMessage: finalSubagentResponse,
+func TestMapSubagentStop(t *testing.T) {
+	in := subagentstop.Event{
+		Envelope:             event.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
+		StopReason:           endTurn,
+		LastAssistantMessage: lastMessage,
 	}
-	hook.AgentName = taskAgent
-	ev := mapSubagentStop(hook)
-	if ev.Turn == nil || ev.Turn.Status != endTurnReason || ev.Turn.LastAssistantMessage != finalSubagentResponse {
-		t.Fatalf("Turn=%+v", ev.Turn)
+	in.AgentName = taskAgent
+
+	want := &portablestop.Event{
+		Envelope: model.Envelope{Agent: agentCopilot, Name: "SubagentStop", Session: "s1", Cwd: "/w", TranscriptPath: transcript},
+		Turn:     &model.TurnEnd{Status: endTurn, LastAssistantMessage: lastMessage},
+		Subagent: &model.Subagent{Type: taskAgent, Status: endTurn, Summary: lastMessage},
 	}
-	if ev.Subagent == nil || ev.Subagent.Type != taskAgent || ev.Subagent.Summary != finalSubagentResponse {
-		t.Fatalf("Subagent=%+v", ev.Subagent)
+	if got := mapSubagentStop(in); !reflect.DeepEqual(got, want) {
+		t.Fatalf("event = %+v, want %+v", got, want)
+	}
+}
+
+func TestSubagentStop(t *testing.T) {
+	var got []string
+	for _, target := range subagentStop(nil).Targets() {
+		got = append(got, fmt.Sprintf("%s/%s", target.Agent, target.Event))
+	}
+	if want := []string{"copilot/SubagentStop", targetStop}; !slices.Equal(got, want) {
+		t.Fatalf("Targets = %v, want %v", got, want)
 	}
 }
