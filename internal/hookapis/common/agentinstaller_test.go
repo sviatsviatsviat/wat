@@ -75,7 +75,7 @@ func TestAgentInstaller_install(t *testing.T) {
 func TestAgentInstaller_installLeavesMalformedConfigUntouched(t *testing.T) {
 	installer := testAgentInstaller()
 	root := t.TempDir()
-	path := filepath.Join(root, installer.config.Path())
+	path := filepath.Join(root, installer.config.Path)
 	err := installer.install(InstallCall{
 		Root: root, WatPath: testWat, Hooks: []Hook{stubHook{}},
 		ReadFile: func(string) ([]byte, error) { return []byte(`{"hooks":`), nil },
@@ -91,7 +91,7 @@ func TestAgentInstaller_installLeavesMalformedConfigUntouched(t *testing.T) {
 
 func testAgentInstaller() agentInstaller {
 	native := stubHook{targets: []Target{{Agent: testAgent, Event: testEvent}}}
-	return agentInstaller{agent: testAgent, adapter: stubAdapter(native), config: FlatHookConfig{File: "alpha/hooks.json"}}
+	return agentInstaller{agent: testAgent, adapter: stubAdapter(native), config: FlatHookConfig{File: "alpha/hooks.json"}.HookConfig()}
 }
 
 func configError(contents string) error {

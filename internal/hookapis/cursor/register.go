@@ -12,6 +12,6 @@ import (
 func Register(r *common.Registry) {
 	// Cursor runs project hooks from the project root:
 	// https://cursor.com/docs/hooks
-	config := common.FlatHookConfig{File: ".cursor/hooks.json"}
+	config := common.FlatHookConfig{File: ".cursor/hooks.json"}.HookConfig()
 	r.Register(runtime.Dialect, portable.Adapter().Adapt, config, event.FailClosedExit, nil)
 }

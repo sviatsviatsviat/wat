@@ -13,6 +13,6 @@ func Register(r *common.Registry) {
 	// Copilot resolves cwd against the repository root, and does not document
 	// where a command without one runs:
 	// https://docs.github.com/en/copilot/reference/hooks-configuration
-	config := common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."}
+	config := common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."}.HookConfig()
 	r.Register(runtime.Dialect, portable.Adapter().Adapt, config, event.FailClosedExit, nil)
 }

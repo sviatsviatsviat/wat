@@ -93,7 +93,7 @@ func TestRun_invalidConfig(t *testing.T) {
 		Root:       t.TempDir(),
 		ConfigPath: testConfigPath,
 		LoadErr:    errors.New(`project-settings.json: no module named "nosuch"`),
-		Doctors:    []common.Doctor{{Config: common.FlatHookConfig{File: "alpha.json"}}},
+		Doctors:    []common.Doctor{{Config: common.FlatHookConfig{File: "alpha.json"}.HookConfig()}},
 		Getenv:     func(string) string { return "" },
 		LookupEnv:  func(string) (string, bool) { return "", false },
 	}
@@ -127,7 +127,7 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 	doctor := func(agent string, diagnosis common.Diagnosis) common.Doctor {
 		return common.Doctor{
 			Agent:  agent,
-			Config: common.FlatHookConfig{File: fmt.Sprintf("%s.json", agent)},
+			Config: common.FlatHookConfig{File: fmt.Sprintf("%s.json", agent)}.HookConfig(),
 			PortableAdapter: func(got common.Hook) (common.Hook, bool) {
 				adaptations++
 				if got != hook {
