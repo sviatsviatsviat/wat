@@ -3,6 +3,8 @@ package common
 import (
 	"slices"
 	"strings"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 // Registry holds Doctors and Installers in the order registered, and Runners
@@ -15,7 +17,7 @@ type Registry struct {
 
 // Register adds an agent, name being its --agent value. failClosedExit makes it
 // deny when wat or a hook fails; settings are its Doctor's, nil for none.
-func (r *Registry) Register(name string, adapter PortableAdapter, config HookConfig, failClosedExit int, settings func(file JSONObject) []Diagnosis) {
+func (r *Registry) Register(name string, adapter PortableAdapter, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis) {
 	if r.runners == nil {
 		r.runners = map[string]Runner{}
 	}

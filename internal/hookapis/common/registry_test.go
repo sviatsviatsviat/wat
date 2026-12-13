@@ -4,6 +4,8 @@ import (
 	"os"
 	"slices"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 func TestRegistry_Installers(t *testing.T) {
@@ -46,7 +48,7 @@ func TestRegistry_Installers(t *testing.T) {
 
 func TestRegistry_Runner_ignoresCase(t *testing.T) {
 	var r Registry
-	r.Register("Alpha", nil, HookConfig{}, 0, nil)
+	r.Register("Alpha", nil, hooks.HookConfig{}, 0, nil)
 
 	_, known := r.Runner("ALPHA")
 	_, unknown := r.Runner("beta")

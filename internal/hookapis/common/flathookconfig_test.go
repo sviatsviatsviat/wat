@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -32,7 +33,7 @@ func TestFlatHookConfig_Reconcile(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var file common.JSONObject
+			var file hooks.JSONObject
 			if err := file.UnmarshalJSON([]byte(tt.file)); err != nil {
 				t.Fatal(err)
 			}
@@ -52,7 +53,7 @@ func TestFlatHookConfig_Reconcile(t *testing.T) {
 }
 
 func TestFlatHookConfig_Commands(t *testing.T) {
-	var file, malformed common.JSONObject
+	var file, malformed hooks.JSONObject
 	if err := errors.Join(
 		file.UnmarshalJSON([]byte(`{"hooks":{"stop":[{"type":"command","command":"a"},{"command":"b"},{"type":"prompt","command":"c"},1]}}`)),
 		malformed.UnmarshalJSON([]byte(`{"hooks":[]}`)),
@@ -60,7 +61,7 @@ func TestFlatHookConfig_Commands(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := common.FlatHookConfig{}.Commands(file)
-	want := []common.InstalledCommand{{Event: flatStop, Command: "a"}, {Event: flatStop, Command: "b"}}
+	want := []hooks.InstalledCommand{{Event: flatStop, Command: "a"}, {Event: flatStop, Command: "b"}}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("Commands = %v, %v, want %v", got, err, want)
 	}

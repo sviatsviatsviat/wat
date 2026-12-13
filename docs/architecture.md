@@ -18,6 +18,9 @@ cmd/wat/internal/<command>cmd   (one package per command)
 cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcmd
   -> internal/hookapis/common     (never an agent package: what is agent-specific comes from the common.Registry)
 
+cmd/wat/internal/doctorcmd      (its tests)
+  -> internal/core/hooks          (the JSONObject of a Doctor's Settings)
+
 internal/core/cli
   -> the standard library       (nothing else in the repository)
 
@@ -39,19 +42,23 @@ internal/core/checks
 internal/core/settings
   -> the standard library       (nothing else in the repository)
 
+internal/core/hooks
+  -> the standard library       (nothing else in the repository)
+
 internal/hookapis/common
-  -> the standard library
+  -> internal/core/hooks
 
 internal/hookapis/portable      (and its event packages)
   -> internal/hookapis/common
 
 internal/hookapis/{claude,copilot,cursor}
   -> internal/hookapis/common
+  -> internal/core/hooks        (the types of its hook config file)
   -> its portable subpackage    (for Register)
   -> internal/hookapis/portable (an agent's portable subpackage adapts it; the native packages do not)
 ```
 
-`internal/hookapis` holds the packages that define hooks: `common`, the shared base; `portable`, the normalized model; and one package per agent. Every package in it may import `common`. Only `claude`, `copilot` and `cursor` may import `portable`; any other import between two of them is forbidden. `common` imports no other package of the repository.
+`internal/hookapis` holds the packages that define hooks: `common`, the shared base; `portable`, the normalized model; and one package per agent. Every package in it may import `common`. Only `claude`, `copilot` and `cursor` may import `portable`; any other import between two of them is forbidden. `common` imports `internal/core/hooks` and no other package of the repository.
 
 The only third-party runtime dependency is [Kong](decisions/0001-parse-the-command-line-with-kong.md), imported by the command package `cmd/wat` alone. The nested module `tools/lint` requires the two packages its lint plugin needs and ships nothing. Apart from Kong, `cmd/wat` and its packages import only `internal` and the standard library. Portable defines the model and how to adopt it, and imports no agent; each agent owns its adapter in its `portable` subpackage.
 
@@ -98,13 +105,17 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 `internal/core/settings` is the contract between a module and the configuration: a module owns one settings struct, whose json tags are the keys of its object in `.wat.json`, with its defaults and validation, so the loader knows no field. The struct holds the module's `enabled`, one nested struct per check, with its own `enabled` and the check's settings, and the settings of its hooks. A module passes its defaults and its validation to `Registry.Module`, which has the `Config` that the composition root gave the registry merge the file over them. `go doc ./internal/core/settings` shows how a settings object is decoded and the rules.
 
+### `internal/core/hooks`
+
+`internal/core/hooks` holds what wat reads and writes in an agent's hook config file: the format each agent supplies (`HookConfig`), its installed commands and the JSON object that keeps a file's key order.
+
 ### `internal/modules` and `internal/core/checks`
 
 Each module merges its settings during registration and adds its individual checks and hooks in execution order, through the handle that applies the module's switch. The registry keeps only the checks whose module and object leave them enabled, so to `wat check` a disabled check does not exist, and a module that is off adds no hooks. A check can report violations while completing successfully. An execution error means the check could not finish.
 
 ### `internal/hookapis/common`
 
-`common` is the protocol machinery the native agent packages share, and the contracts (`Hook`, `Env`, `Group`, `PortableAdapter`, `HookConfig`, and the `Registry` of agents) that modules, agents, portable and the CLI use. The config format that Copilot and Cursor share is there too. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
+`common` is the protocol machinery the native agent packages share, and the contracts (`Hook`, `Env`, `Group`, `PortableAdapter`, and the `Registry` of agents) that modules, agents, portable and the CLI use. The config format that Copilot and Cursor share is there too. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
 
 ## Architectural invariants
 

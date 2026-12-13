@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 // Doctor is an agent's handler for wat doctor: it checks the wat hook entries of
@@ -18,10 +20,10 @@ type Doctor struct {
 	// PortableAdapter adapts portable hooks to the agent.
 	PortableAdapter PortableAdapter
 	// Config reads the agent's hook config file.
-	Config HookConfig
+	Config hooks.HookConfig
 	// Settings reports the settings of the file that keep hooks from running. Nil
 	// reports none.
-	Settings func(file JSONObject) []Diagnosis
+	Settings func(file hooks.JSONObject) []Diagnosis
 }
 
 // Diagnose returns the diagnoses for the agent's config file, with the agent as
@@ -35,7 +37,7 @@ func (d Doctor) Diagnose(in Installation) []Diagnosis {
 }
 
 func (d Doctor) checkHookFile(in Installation, events []string) []Diagnosis {
-	var file JSONObject
+	var file hooks.JSONObject
 	data, err := in.ReadFile(filepath.Join(in.Root, d.Config.Path))
 	if errors.Is(err, os.ErrNotExist) {
 		if len(events) == 0 {
@@ -57,12 +59,12 @@ func (d Doctor) checkHookFile(in Installation, events []string) []Diagnosis {
 	return diagnoses
 }
 
-func (d Doctor) checkHookEntries(file JSONObject, events []string, watPath string) []Diagnosis {
+func (d Doctor) checkHookEntries(file hooks.JSONObject, events []string, watPath string) []Diagnosis {
 	all, err := d.Config.Commands(file)
 	if err != nil {
 		return []Diagnosis{d.unreadable(err)}
 	}
-	commands := slices.DeleteFunc(all, func(c InstalledCommand) bool { return !mentionsWatCommand(c.Command) })
+	commands := slices.DeleteFunc(all, func(c hooks.InstalledCommand) bool { return !mentionsWatCommand(c.Command) })
 
 	var diagnoses []Diagnosis
 	for _, entry := range commands {
@@ -77,7 +79,7 @@ func (d Doctor) checkHookEntries(file JSONObject, events []string, watPath strin
 	return diagnoses
 }
 
-func (d Doctor) checkInstalledEntry(entry InstalledCommand, events []string, watPath string) []Diagnosis {
+func (d Doctor) checkInstalledEntry(entry hooks.InstalledCommand, events []string, watPath string) []Diagnosis {
 	const editFix = "re-run wat install or fix the command in the config file"
 	agent, event, ok := parseWatFlags(entry.Command)
 	if !ok {
@@ -99,7 +101,7 @@ func (d Doctor) checkInstalledEntry(entry InstalledCommand, events []string, wat
 	return diagnoses
 }
 
-func (d Doctor) checkExpectedEvent(event string, commands []InstalledCommand, watPath string) []Diagnosis {
+func (d Doctor) checkExpectedEvent(event string, commands []hooks.InstalledCommand, watPath string) []Diagnosis {
 	count := 0
 	for _, entry := range commands {
 		if isWatManagedCommand(entry.Command, d.Agent, event, watPath) {

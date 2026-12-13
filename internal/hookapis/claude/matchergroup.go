@@ -3,14 +3,14 @@ package claude
 import (
 	"encoding/json"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 type matcherGroup struct {
 	Matcher string            `json:"matcher,omitempty"`
 	If      json.RawMessage   `json:"if,omitempty"`
 	Hooks   []json.RawMessage `json:"hooks"`
-	read    common.JSONObject
+	read    hooks.JSONObject
 }
 
 func (g *matcherGroup) UnmarshalJSON(data []byte) error {
