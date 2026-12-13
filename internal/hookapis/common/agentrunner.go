@@ -7,7 +7,7 @@ import (
 )
 
 type agentRunner struct {
-	manifest       Manifest
+	adapter        PortableAdapter
 	failClosedExit int
 }
 
@@ -56,7 +56,7 @@ func (r agentRunner) dispatch(ctx context.Context, call HookCall) int {
 func (r agentRunner) selectHooks(call HookCall) []selectedHook {
 	var out []selectedHook
 	for _, h := range call.Hooks {
-		native, ok := adopt(r.manifest, h)
+		native, ok := adapt(r.adapter, h)
 		if !ok {
 			continue
 		}

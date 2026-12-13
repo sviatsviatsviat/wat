@@ -17,7 +17,7 @@ type Event struct {
 // hook has no opinion and a non-nil error means it failed.
 type Run = adapt.Run[Event, Result]
 
-// Hook is the portable PreTool hook. Each agent's Manifest adopts it into its
+// Hook is the portable PreTool hook. Each agent's PortableAdapter adapts it into its
 // native hooks, so its own Invoke fails.
 type Hook struct {
 	adapt.Unresolved

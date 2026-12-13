@@ -11,8 +11,8 @@ import (
 // agent from.
 func Register(r *common.Registry) {
 	agent := common.Agent{
-		Name:     runtime.Dialect,
-		Manifest: portable.Manifest(),
+		Name:            runtime.Dialect,
+		PortableAdapter: portable.Adapter().Adapt,
 		// Cursor runs project hooks from the project root:
 		// https://cursor.com/docs/hooks
 		Config: common.FlatHookConfig{File: ".cursor/hooks.json"},

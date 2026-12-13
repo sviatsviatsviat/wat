@@ -14,7 +14,7 @@ import (
 )
 
 // HookCase is one native event of a portable hook, for the agent whose
-// manifest CheckHooks resolves it with, and what the hook must do with it.
+// adapter CheckHooks resolves it with, and what the hook must do with it.
 type HookCase struct {
 	// Hook names the portable event: "pretool", "stop" or "subagentstop".
 	Hook string
@@ -73,7 +73,7 @@ func emitting[E, R any](hook func(adapt.Run[E, R]) common.Hook, results map[stri
 // CheckHooks requires that each row's portable hook targets exactly the rows'
 // native events and that each event reaches Run and gets the expected
 // responses.
-func CheckHooks(t *testing.T, manifest common.Manifest, rows ...HookCase) {
+func CheckHooks(t *testing.T, adapter common.PortableAdapter, rows ...HookCase) {
 	t.Helper()
 	var names []string
 	for _, row := range rows {
@@ -92,13 +92,13 @@ func CheckHooks(t *testing.T, manifest common.Manifest, rows ...HookCase) {
 				group = append(group, row)
 			}
 		}
-		t.Run(name, func(t *testing.T) { checkHook(t, spec, manifest, group) })
+		t.Run(name, func(t *testing.T) { checkHook(t, spec, adapter, group) })
 	}
 }
 
-// CheckIgnored requires that the named portable hook, resolved with manifest
+// CheckIgnored requires that the named portable hook, resolved with adapter
 // alone, leaves the native event with payload unanswered and skips its Run.
-func CheckIgnored(t *testing.T, manifest common.Manifest, hook, native, payload string) {
+func CheckIgnored(t *testing.T, adapter common.PortableAdapter, hook, native, payload string) {
 	t.Helper()
 	spec, ok := hookSpecs[hook]
 	if !ok {
@@ -107,7 +107,7 @@ func CheckIgnored(t *testing.T, manifest common.Manifest, hook, native, payload 
 	h := resolve(spec.observe(func(any) error {
 		t.Fatalf("Run handled the ignored event %s", native)
 		return nil
-	}), manifest)
+	}), adapter)
 	c := nativeCase{Target: targetNamed(t, h.Targets(), native), Payload: payload}
 	if got := invoke(t, h, c); got != (Response{}) {
 		t.Fatalf("ignored event returned %+v, want no response", got)
@@ -125,9 +125,9 @@ func targetNamed(t *testing.T, targets []common.Target, native string) common.Ta
 	return common.Target{}
 }
 
-func resolve(h common.Hook, manifest common.Manifest) common.Hook {
-	// An unadopted h targets nothing, which fails the caller's checks.
-	if native, ok := manifest.Adopt(h); ok {
+func resolve(h common.Hook, adapter common.PortableAdapter) common.Hook {
+	// An unadapted h targets nothing, which fails the caller's checks.
+	if native, ok := adapter(h); ok {
 		return native
 	}
 	return h
@@ -165,9 +165,9 @@ func render(t *testing.T, out common.Output) Response {
 
 type unknownPortable struct{ adapt.Unresolved }
 
-// CheckAgentManifest requires that manifest adopts every portable hook into a
-// native hook that targets agent alone, and adopts no hook of an unknown event.
-func CheckAgentManifest(t *testing.T, agent string, manifest common.Manifest) {
+// CheckPortableAdapter requires that adapter adapts every portable hook into a
+// native hook that targets agent alone, and adapts no hook of an unknown event.
+func CheckPortableAdapter(t *testing.T, agent string, adapter common.PortableAdapter) {
 	t.Helper()
 	hooks := []common.Hook{
 		pretool.Hook{},
@@ -176,13 +176,13 @@ func CheckAgentManifest(t *testing.T, agent string, manifest common.Manifest) {
 	}
 	for _, h := range hooks {
 		t.Run(fmt.Sprintf("%T", h), func(t *testing.T) {
-			native, ok := manifest.Adopt(h)
+			native, ok := adapter(h)
 			if !ok {
-				t.Fatalf("Adopt(%T) = false, want the agent's native hook", h)
+				t.Fatalf("Adapt(%T) = false, want the agent's native hook", h)
 			}
 			targets := native.Targets()
 			if len(targets) == 0 {
-				t.Fatal("the adopted hook targets nothing")
+				t.Fatal("the adapted hook targets nothing")
 			}
 			for _, target := range targets {
 				if target.Agent != agent {
@@ -191,7 +191,7 @@ func CheckAgentManifest(t *testing.T, agent string, manifest common.Manifest) {
 			}
 		})
 	}
-	if native, ok := manifest.Adopt(unknownPortable{}); ok || native != nil {
-		t.Fatalf("Adopt of unknown hook = (%v, %v), want (nil, false)", native, ok)
+	if native, ok := adapter(unknownPortable{}); ok || native != nil {
+		t.Fatalf("Adapt of unknown hook = (%v, %v), want (nil, false)", native, ok)
 	}
 }

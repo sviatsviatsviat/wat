@@ -6,8 +6,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-func TestManifest(t *testing.T) {
-	hooktest.CheckAgentManifest(t, "cursor", Manifest())
+func TestAdapter(t *testing.T) {
+	hooktest.CheckPortableAdapter(t, "cursor", Adapter().Adapt)
 }
 
 const (
@@ -23,7 +23,7 @@ const (
 )
 
 func TestPortableHooks(t *testing.T) {
-	hooktest.CheckHooks(t, Manifest(),
+	hooktest.CheckHooks(t, Adapter().Adapt,
 		hooktest.HookCase{Hook: pretoolHook, Native: "preToolUse", Payload: `{"hook_event_name":"preToolUse","conversation_id":"c1","tool_name":"Shell","tool_input":{"command":"ls"},"tool_use_id":"t1"}`, Responses: map[string]hooktest.Response{askDecision: {Stdout: askOutput}}},
 		hooktest.HookCase{Hook: pretoolHook, Native: "beforeShellExecution", Payload: `{"hook_event_name":"beforeShellExecution","conversation_id":"c1","command":"ls"}`, Responses: map[string]hooktest.Response{askDecision: {Stdout: askOutput}}},
 		hooktest.HookCase{Hook: pretoolHook, Native: "beforeMCPExecution", Payload: `{"hook_event_name":"beforeMCPExecution","conversation_id":"c1","tool_name":"mcp_tool","tool_input":{"a":1}}`, Responses: map[string]hooktest.Response{askDecision: {Stdout: askOutput}}},

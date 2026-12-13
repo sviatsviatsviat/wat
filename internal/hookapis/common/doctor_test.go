@@ -16,7 +16,7 @@ const (
 
 func diagnose(read func(string) ([]byte, error)) []Diagnosis {
 	native := stubHook{targets: []Target{{Agent: testAgent, Event: testEvent}}}
-	doctor := Doctor{Agent: testAgent, Manifest: adoptingManifest{native}, Config: FlatHookConfig{File: "alpha/hooks.json"}}
+	doctor := Doctor{Agent: testAgent, PortableAdapter: stubAdapter(native), Config: FlatHookConfig{File: "alpha/hooks.json"}}
 	return doctor.Diagnose(Installation{
 		Root:     "/project",
 		WatPath:  testWat,

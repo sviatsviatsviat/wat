@@ -10,7 +10,7 @@ import (
 type ModuleHook struct {
 	// Module is the name of the module that added the hook.
 	Module string
-	// Hook is the hook the module added, or its native one once adopted.
+	// Hook is the hook the module added, or its native one once adapted.
 	Hook
 }
 
@@ -24,13 +24,13 @@ func (h ModuleHook) Invoke(ctx context.Context, env Env, target Target, event Ev
 	return out, nil
 }
 
-func adopt(m Manifest, h Hook) (Hook, bool) {
-	// A Manifest sees the hook as its module wrote it, and so knows no modules.
+func adapt(m PortableAdapter, h Hook) (Hook, bool) {
+	// A PortableAdapter sees the hook as its module wrote it, and so knows no modules.
 	wrapped, isModule := h.(ModuleHook)
 	if !isModule {
-		return m.Adopt(h)
+		return m(h)
 	}
-	native, ok := m.Adopt(wrapped.Hook)
+	native, ok := m(wrapped.Hook)
 	if !ok {
 		return nil, false
 	}

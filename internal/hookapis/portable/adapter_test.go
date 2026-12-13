@@ -8,8 +8,8 @@ import (
 )
 
 func TestAdapterMissingConstructor(t *testing.T) {
-	native, ok := (portable.Adapter{}).Adopt(pretool.Hook{})
+	native, ok := (portable.Adapter{}).Adapt(pretool.Hook{})
 	if native != nil || ok {
-		t.Fatalf("Adopt() = (%v, %t), want (nil, false)", native, ok)
+		t.Fatalf("Adapt() = (%v, %t), want (nil, false)", native, ok)
 	}
 }

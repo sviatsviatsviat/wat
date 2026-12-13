@@ -9,7 +9,7 @@ import (
 // of a Stop hook.
 type Run = stop.Run
 
-// Hook is the portable SubagentStop hook. Each agent's Manifest adopts it into its
+// Hook is the portable SubagentStop hook. Each agent's PortableAdapter adapts it into its
 // native hooks, so its own Invoke fails.
 type Hook struct {
 	adapt.Unresolved
