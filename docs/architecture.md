@@ -60,7 +60,7 @@ The only third-party runtime dependency is [Kong](decisions/0001-parse-the-comma
 
 ### `cmd/wat`
 
-`cmd/wat` is the composition root: it decides which agents and modules make up the CLI, wires the commands and initializes their dependencies. It owns the command names and summaries, the parsing and the process exit code, and knows no agent's protocol and no module's settings. It loads the project once; when that fails, it reports why and stops the commands that need a project, so only `wat doctor`, which diagnoses the failure, is handed the error. It holds no command's behavior: each command is a package of its own under `cmd/wat/internal`, which is handed what it needs and so can be tested without touching the developer's machine.
+`cmd/wat` is the composition root: it decides which agents and modules make up the CLI, wires the commands and initializes their dependencies. It owns the command names and summaries, the parsing and the process exit code, and knows no agent's protocol and no module's settings. It holds no command's behavior: each command is a package of its own under `cmd/wat/internal`, which is handed what it needs and so can be tested without touching the developer's machine.
 
 ### `cmd/wat/internal`
 
