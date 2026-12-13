@@ -8,8 +8,9 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
+
+type stubHook struct{ common.Hook }
 
 func TestRun(t *testing.T) {
 	const alpha, stop = "alpha", "Stop"
@@ -42,7 +43,7 @@ func TestRun(t *testing.T) {
 					code, reported = result, true
 				},
 				Root:   "/repo",
-				Hooks:  []common.Hook{hooktest.Targeting{}},
+				Hooks:  []common.Hook{stubHook{}},
 				Stdin:  strings.NewReader(""),
 				Stdout: &stdout,
 				Stderr: &stderr,

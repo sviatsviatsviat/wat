@@ -3,8 +3,6 @@ package e2e_test
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestWatDoctor_freshInit(t *testing.T) {
@@ -42,7 +40,7 @@ func TestWatDoctor_passesAfterInstall(t *testing.T) {
 
 func TestWatDoctor_invalidConfig(t *testing.T) {
 	binary := buildWat(t)
-	dir := hooktest.Project(t, `{"files": {"size": {"maxkib": 7}}}`)
+	dir := writeProject(t, `{"files": {"size": {"maxkib": 7}}}`)
 
 	stdout, stderr, code := runWat(t, binary, dir, "doctor")
 	if code != 4 {

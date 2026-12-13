@@ -9,15 +9,16 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const betaAgent = "beta"
 
+type stubHook struct{ common.Hook }
+
 func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	root := t.TempDir()
 	watPath := filepath.Join(root, "bin", "wat")
-	hooks := hooktest.StopModule().Hooks
+	hooks := []common.Hook{stubHook{}}
 	var operations []string
 	var calls int
 	deps := Deps{
