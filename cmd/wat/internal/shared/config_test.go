@@ -2,9 +2,12 @@ package shared
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/settings"
 )
 
 const (
@@ -12,16 +15,37 @@ const (
 	unknownModuleProblem = `no module named "nope"`
 )
 
-func registered(t *testing.T, content string) (*config, sample, sample) {
+type sample struct {
+	Enabled bool     `json:"enabled"`
+	Limit   int64    `json:"limit"`
+	Names   []string `json:"names"`
+	Plain   string   `json:"plain"`
+}
+
+func defaultSample() sample {
+	return sample{Enabled: true, Limit: 10, Names: []string{}, Plain: "p"}
+}
+
+type validationErrors []error
+
+func (v validationErrors) Validate() error { return errors.Join(v...) }
+
+func testConfig(t *testing.T, content string) *config {
 	t.Helper()
 	var file config
 	if err := json.Unmarshal([]byte(content), &file.raw); err != nil {
 		t.Fatal(err)
 	}
+	return &file
+}
+
+func registered(t *testing.T, content string) (*config, sample, sample) {
+	t.Helper()
+	file := testConfig(t, content)
 	a, b := defaultSample(), defaultSample()
 	file.BindSettings("a", &a)
 	file.BindSettings("b", &b)
-	return &file, a, b
+	return file, a, b
 }
 
 func TestConfig_BindSettings(t *testing.T) {
@@ -48,23 +72,32 @@ func TestConfig_BindSettings(t *testing.T) {
 }
 
 func TestConfig_Validate(t *testing.T) {
+	negative := settings.Field("limit", errors.New("must not be negative"))
+	empty := settings.Field("plain", errors.New("must not be empty"))
 	tests := []struct {
-		name   string
-		config string
+		name, config string
+		a, b         validationErrors
 		// want holds each problem, in the order of the error, without the file name prefix.
 		want []string
 	}{
-		{name: "every rule that fails in one module is a problem of its own", config: `{"a": {"limit": -1, "plain": ""}}`, want: []string{"a.limit: must not be negative", "a.plain: must not be empty"}},
+		{
+			name: "every rule that fails in one module is a problem of its own", config: "{}",
+			a: validationErrors{empty, negative}, want: []string{"a.limit: must not be negative", "a.plain: must not be empty"},
+		},
 		{name: "an unknown module", config: unknownModuleFile, want: []string{unknownModuleProblem}},
 		{
 			name:   "every module is reported, sorted",
-			config: `{"b": {"plain": ""}, "a": {"limit": -1}, "nope": {}}`,
+			config: unknownModuleFile,
+			a:      validationErrors{negative},
+			b:      validationErrors{empty},
 			want:   []string{"a.limit: must not be negative", "b.plain: must not be empty", unknownModuleProblem},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			file, _, _ := registered(t, tt.config)
+			file := testConfig(t, tt.config)
+			file.BindSettings("b", tt.b)
+			file.BindSettings("a", tt.a)
 			err := file.validate()
 			if err == nil {
 				t.Fatal("validate = nil, want an error")
