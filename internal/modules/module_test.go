@@ -3,7 +3,6 @@ package modules
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 	"github.com/sviatsviatsviat/wat/internal/settings/settingstest"
 )
@@ -15,7 +14,7 @@ type ghSettings struct {
 func TestRegistryModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 	for table, want := range map[string]int{`{}`: 1, `{"enabled": false}`: 0} {
 		cfg := &settingstest.Config{Modules: map[string]string{"gh": table}}
-		r := NewRegistry(&common.Registry{}, cfg)
+		r := NewRegistry(cfg)
 
 		s, m := r.Module("gh", ghSettings{Switch: settings.Switch{Enabled: true}})
 		m.AddCheck(true, "size", "", nil)

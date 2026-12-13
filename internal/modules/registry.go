@@ -13,16 +13,14 @@ import (
 // registers itself.
 type Registry struct {
 	config settings.Config
-	agents *common.Registry
 	checks []checksapi.Check
 	hooks  []common.Hook
 }
 
 // NewRegistry returns an empty Registry that binds the settings of modules from
-// config and resolves portable hooks with agents, which must hold every agent
-// before the first hook is added.
-func NewRegistry(agents *common.Registry, config settings.Config) *Registry {
-	return &Registry{config: config, agents: agents}
+// config.
+func NewRegistry(config settings.Config) *Registry {
+	return &Registry{config: config}
 }
 
 // Module binds the object name of .wat.json over defaults and returns the merged
@@ -34,12 +32,7 @@ func (r *Registry) Module[S interface{ On() bool }](name string, defaults S) (*S
 }
 
 func (r *Registry) addHook(module string, h common.Hook) {
-	// An unadopted portable hook is never installed, and hooktest.Validate
-	// rejects it.
-	if native := r.agents.Adopt(h); len(native) != 0 {
-		h = native
-	}
-	r.hooks = append(r.hooks, Hook{Module: module, Hook: h})
+	r.hooks = append(r.hooks, common.ModuleHook{Module: module, Hook: h})
 }
 
 // Checks returns the enabled checks, in the order added. Each call returns a new

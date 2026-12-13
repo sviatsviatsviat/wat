@@ -115,21 +115,7 @@ func TestRun_noWorkingDirectory(t *testing.T) {
 	}
 }
 
-const demoOn = `{"demo": {"enabled": true}}`
-
-func offDemo() hooktest.Module {
-	demo := hooktest.StopModule()
-	demo.Off = true
-	return demo
-}
-
 var testAgents = hooktest.FakeAgents()
-
-var testModules = hooktest.Build(
-	testAgents,
-	offDemo(),
-	hooktest.Module{Name: "bare"},
-)
 
 func writeHookFile(t *testing.T, dir, agent, content string) {
 	t.Helper()
@@ -147,7 +133,7 @@ func runDeps(t *testing.T, dir string) Deps {
 	deps.Doctors = testAgents.Doctors()
 	deps.Getenv = func(string) string { return "" }
 	deps.LookPath = func(string) (string, error) { return filepath.Join(dir, "bin", "wat"), nil }
-	deps.Root, deps.Hooks = dir, hooktest.Load(t, dir, testModules).Hooks()
+	deps.Root = dir
 	return deps
 }
 
@@ -190,9 +176,10 @@ func TestRun_emptyProject(t *testing.T) {
 	}
 }
 
-func TestRun_enabledModuleNeedsInstall(t *testing.T) {
-	dir := hooktest.Project(t, demoOn)
-	results := runChecks(runDeps(t, dir))
+func TestRun_aHookNeedsInstall(t *testing.T) {
+	deps := runDeps(t, hooktest.Project(t, ""))
+	deps.Hooks = hooktest.StopModule().Hooks
+	results := runChecks(deps)
 
 	if failCount(results) != 0 {
 		t.Fatalf("missing install entries must only warn: %#v", results)
@@ -209,10 +196,8 @@ func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 	}
 }
 
-func TestRun_disabledModuleExpectsNoEntries(t *testing.T) {
-	// demo has a hook but the repository leaves the module off, so a leftover
-	// wat entry is stale.
-	dir := hooktest.Project(t, `{"bare": {}}`)
+func TestRun_anEntryWithoutAHookIsStale(t *testing.T) {
+	dir := hooktest.Project(t, "")
 	command := filepath.ToSlash(filepath.Join(dir, "bin", "wat")) + " hook --agent alpha --event SessionEnd"
 	writeHookFile(t, dir, "alpha", fmt.Sprintf(`{"hooks":{"SessionEnd":[{"command":%q}]}}`, command))
 

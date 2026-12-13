@@ -9,8 +9,8 @@ import (
 // of a Stop hook.
 type Run = stop.Run
 
-// Hook is the portable SubagentStop hook. modules.Registry.AddHook resolves it
-// to each agent's native hooks, so its own Invoke fails.
+// Hook is the portable SubagentStop hook. Each agent's Manifest adopts it into its
+// native hooks, so its own Invoke fails.
 type Hook struct {
 	adapt.Unresolved
 	// Run handles the normalized event. A nil Run fails when a resolved hook is invoked.

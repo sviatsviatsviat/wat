@@ -16,7 +16,10 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 	"github.com/sviatsviatsviat/wat/internal/checksapi"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
@@ -80,6 +83,14 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 		return shared.ExitRuntimeFailure
 	}
 	return 0
+}
+
+func initAgents() *common.Registry {
+	var agents common.Registry
+	claude.Register(&agents)
+	copilot.Register(&agents)
+	cursor.Register(&agents)
+	return &agents
 }
 
 func newCLI(agents *common.Registry, getwd func() (string, error), build func(settings.Config) *modules.Registry, stdout, stderr io.Writer) *cli {

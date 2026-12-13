@@ -12,7 +12,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
-var projectTestModules = hooktest.Build(hooktest.Agents(), hooktest.Module{Name: "demo", Checks: []hooktest.Check{
+var projectTestModules = hooktest.Build(hooktest.Module{Name: "demo", Checks: []hooktest.Check{
 	{Name: "clean", Run: func(context.Context, *checksapi.Repo) error { return nil }},
 }})
 

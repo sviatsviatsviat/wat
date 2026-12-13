@@ -3,8 +3,10 @@ package hooktest
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
 )
@@ -12,8 +14,8 @@ import (
 var validName = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 
 // Validate builds the modules with everything switched on and reports invalid,
-// repeated or reserved names, and hooks that target no native event.
-func Validate(build func(settings.Config) *modules.Registry) error {
+// repeated or reserved names, and hooks that no agent of agents adopts.
+func Validate(agents *common.Registry, build func(settings.Config) *modules.Registry) error {
 	cfg := &allOn{}
 	r := build(cfg)
 
@@ -44,8 +46,9 @@ func Validate(build func(settings.Config) *modules.Registry) error {
 	}
 
 	for i, h := range r.Hooks() {
-		if len(h.Targets()) == 0 {
-			return fmt.Errorf("hook %d targets no native event", i+1)
+		adopts := func(a common.Agent) bool { return len(common.HookEvents(a.Manifest, []common.Hook{h})) > 0 }
+		if !slices.ContainsFunc(agents.Agents(), adopts) {
+			return fmt.Errorf("no agent adopts hook %d", i+1)
 		}
 	}
 	return nil

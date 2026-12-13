@@ -125,12 +125,12 @@ func targetNamed(t *testing.T, targets []common.Target, native string) common.Ta
 	return common.Target{}
 }
 
-func resolve(h common.Hook, manifests ...common.Manifest) common.Hook {
-	var agents common.Registry
-	for _, m := range manifests {
-		agents.Register(common.Agent{Manifest: m}, 0, nil)
+func resolve(h common.Hook, manifest common.Manifest) common.Hook {
+	// An unadopted h targets nothing, which fails the caller's checks.
+	if native, ok := manifest.Adopt(h); ok {
+		return native
 	}
-	return agents.Adopt(h)
+	return h
 }
 
 func decode(t *testing.T, c nativeCase) common.Event {

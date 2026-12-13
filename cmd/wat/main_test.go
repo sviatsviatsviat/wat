@@ -17,10 +17,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hooktest"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/settings"
-
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
 
 const (
@@ -112,7 +108,7 @@ func TestRunCheck_exitCodes(t *testing.T) {
 			root := hooktest.Project(t, tt.config)
 
 			outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
-			commands := fixtureCLI(root, hooktest.Build(hooktest.Agents(), mods...), outBuf, errBuf)
+			commands := fixtureCLI(root, hooktest.Build(mods...), outBuf, errBuf)
 
 			code := run(append([]string{cmdCheck}, tt.args...), commands, outBuf, errBuf)
 
@@ -171,7 +167,7 @@ var runCheckExitCodesCases = []runCheckExitCodesCase{
 }
 
 func testHookCLI(root string, out, errOut io.Writer) *cli {
-	commands := fixtureCLI(root, hooktest.Build(hooktest.Agents()), out, errOut)
+	commands := fixtureCLI(root, hooktest.Build(), out, errOut)
 	commands.Hook.Stdin = strings.NewReader(`{}`)
 	return commands
 }
@@ -232,7 +228,7 @@ func TestRunHook_projectErrorsIgnoreFailClosed(t *testing.T) {
 }
 
 func TestRun_aFailedLoadStopsTheCommandsThatNeedIt(t *testing.T) {
-	build := hooktest.Build(hooktest.Agents(claude.Register, copilot.Register, cursor.Register), hooktest.StopModule())
+	build := hooktest.Build(hooktest.StopModule())
 
 	for _, command := range []string{cmdCheck, cmdInit, cmdInstall} {
 		t.Run(command, func(t *testing.T) {
@@ -281,7 +277,7 @@ func TestRun_aFailedLoadStopsTheCommandsThatNeedIt(t *testing.T) {
 func TestRunDoctor_passesAfterInstall(t *testing.T) {
 	root := t.TempDir()
 	watAbs := filepath.Join(root, "bin", watBinary)
-	build := hooktest.Build(hooktest.Agents(claude.Register, copilot.Register, cursor.Register), hooktest.StopModule())
+	build := hooktest.Build(hooktest.StopModule())
 	outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
 
 	code := run([]string{cmdInstall, "--wat-path", watAbs}, fixtureCLI(root, build, outBuf, errBuf), outBuf, errBuf)
@@ -312,7 +308,7 @@ func TestRunDoctor_passesAfterInstall(t *testing.T) {
 
 func TestRunDoctor_noWorkingDirectory(t *testing.T) {
 	outBuf, errBuf := &bytes.Buffer{}, &bytes.Buffer{}
-	build := hooktest.Build(hooktest.Agents())
+	build := hooktest.Build()
 	getwd := func() (string, error) { return "", errors.New("boom") }
 
 	code := run([]string{cmdDoctor}, newCLI(initAgents(), getwd, build, outBuf, errBuf), outBuf, errBuf)

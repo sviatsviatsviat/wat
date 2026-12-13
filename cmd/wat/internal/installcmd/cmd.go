@@ -77,9 +77,8 @@ func install(cfg config, deps Deps) error {
 		return err
 	}
 
-	events := common.HookEvents(cfg.Hooks)
 	for _, agent := range cfg.Agents {
-		if err := installAgent(cfg.Root, agent, watAbs, events[agent.Name], deps); err != nil {
+		if err := installAgent(cfg.Root, agent, watAbs, common.HookEvents(agent.Manifest, cfg.Hooks), deps); err != nil {
 			return err
 		}
 	}

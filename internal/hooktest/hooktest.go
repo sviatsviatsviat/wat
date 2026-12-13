@@ -4,7 +4,6 @@ package hooktest
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -29,9 +28,9 @@ func StopModule() Module {
 }
 
 // Build registers mods in order against the supplied test project settings.
-func Build(agents *common.Registry, mods ...Module) func(settings.Config) *modules.Registry {
+func Build(mods ...Module) func(settings.Config) *modules.Registry {
 	return func(cfg settings.Config) *modules.Registry {
-		r := modules.NewRegistry(agents, cfg)
+		r := modules.NewRegistry(cfg)
 		for _, m := range mods {
 			m.Register(r)
 		}
@@ -39,44 +38,12 @@ func Build(agents *common.Registry, mods ...Module) func(settings.Config) *modul
 	}
 }
 
-// Load returns the Registry that build fills with the settings of the .wat.json
-// of root, a missing file as {}. A bad file, module name or setting fails the
-// test.
-func Load(t testing.TB, root string, build func(settings.Config) *modules.Registry) *modules.Registry {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Clean(filepath.Join(root, ".wat.json")))
-	if errors.Is(err, os.ErrNotExist) {
-		data, err = []byte("{}"), nil
-	}
-	var raw map[string]json.RawMessage
-	if err == nil {
-		err = json.Unmarshal(data, &raw)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg := &settingstest.Config{Modules: map[string]string{}}
-	for name, object := range raw {
-		cfg.Modules[name] = string(object)
-	}
-	r := build(cfg)
-	if len(cfg.Errs) != 0 {
-		t.Fatalf("settings of %s: %v", root, cfg.Errs)
-	}
-	for name := range cfg.Modules {
-		if !slices.Contains(cfg.Asked, name) {
-			t.Fatalf("settings of %s: no module named %q", root, name)
-		}
-	}
-	return r
-}
-
 // Registered returns the Registry that register fills for module from the JSON
 // table, failing the test on a wrong module, a bad table or misnamed entries.
 func Registered(t testing.TB, register func(*modules.Registry), table, module string) *modules.Registry {
 	t.Helper()
 	cfg := &settingstest.Config{Modules: map[string]string{module: table}}
-	r := modules.NewRegistry(&common.Registry{}, cfg)
+	r := modules.NewRegistry(cfg)
 	register(r)
 	if !slices.Equal(cfg.Asked, []string{module}) || len(cfg.Errs) != 0 {
 		t.Fatalf("Register asked for the modules %q with the problems %v, want only %q and none", cfg.Asked, cfg.Errs, module)
@@ -87,7 +54,7 @@ func Registered(t testing.TB, register func(*modules.Registry), table, module st
 		}
 	}
 	for _, h := range r.Hooks() {
-		if m, ok := h.(modules.Hook); !ok || m.Module != module {
+		if m, ok := h.(common.ModuleHook); !ok || m.Module != module {
 			t.Fatalf("hook %#v is not of module %s", h, module)
 		}
 	}
@@ -95,21 +62,12 @@ func Registered(t testing.TB, register func(*modules.Registry), table, module st
 }
 
 // Unwrapped returns the hook that a module added, which the modules.Registry
-// holds as a modules.Hook, and h itself for any other hook.
+// holds as a common.ModuleHook, and h itself for any other hook.
 func Unwrapped(h common.Hook) common.Hook {
-	if m, ok := h.(modules.Hook); ok {
+	if m, ok := h.(common.ModuleHook); ok {
 		return m.Hook
 	}
 	return h
-}
-
-// Agents returns a Registry of the agents that registers add, in order.
-func Agents(registers ...func(*common.Registry)) *common.Registry {
-	var r common.Registry
-	for _, register := range registers {
-		register(&r)
-	}
-	return &r
 }
 
 // Project creates a temporary repository whose .wat.json holds config. An empty
