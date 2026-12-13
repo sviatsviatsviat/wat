@@ -29,18 +29,18 @@ func (r *Registry) Doctors() []Doctor {
 	return slices.Clone(r.doctors)
 }
 
-// Installers returns the installer for name, ignoring case, or nil if it is
-// unknown. An empty name returns all installers in registration order.
-func (r *Registry) Installers(name string) []Installer {
+// Installers returns the installer for name, ignoring case, and whether it
+// exists. An empty name returns all installers in registration order and true.
+func (r *Registry) Installers(name string) ([]Installer, bool) {
 	if name == "" {
-		return slices.Clone(r.installers)
+		return slices.Clone(r.installers), true
 	}
 	for _, installer := range r.installers {
 		if strings.EqualFold(installer.agent, name) {
-			return []Installer{installer}
+			return []Installer{installer}, true
 		}
 	}
-	return nil
+	return nil, false
 }
 
 // Runner returns the Runner of the agent name, ignoring case, and whether one is

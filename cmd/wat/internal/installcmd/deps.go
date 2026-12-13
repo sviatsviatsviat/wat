@@ -9,9 +9,9 @@ import (
 
 // Deps holds the injectable dependencies of Cmd.
 type Deps struct {
-	// GetInstallers resolves the agent name, or returns all installers in order
-	// for an empty name.
-	GetInstallers func(string) []common.Installer
+	// GetInstallers reports whether the name resolved. An empty name resolves
+	// to all installers in order, even when none are registered.
+	GetInstallers func(string) ([]common.Installer, bool)
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// Hooks are the enabled hooks, whose events are installed. Nil holds none.
