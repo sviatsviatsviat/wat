@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -22,8 +21,7 @@ func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
 
-// Run writes the hook entries. It returns nil, or a shared.Status: 1 for an
-// unknown agent, 3 for errors.
+// Run writes the hook entries for the selected agent or agents.
 func (c Cmd) Run() error {
 	name := strings.TrimSpace(strings.ToLower(c.Agent))
 	if name == "all" {
@@ -31,12 +29,10 @@ func (c Cmd) Run() error {
 	}
 	installers, ok := c.GetInstallers(name)
 	if !ok {
-		_, _ = fmt.Fprintf(c.Stderr, "wat install: unknown agent %q\n", c.Agent)
-		return shared.Status(shared.ExitUsage)
+		return fmt.Errorf("wat install: unknown agent %q", c.Agent)
 	}
 	if err := c.install(installers); err != nil {
-		_, _ = fmt.Fprintf(c.Stderr, "wat install: %v\n", err)
-		return shared.Status(shared.ExitRuntimeFailure)
+		return fmt.Errorf("wat install: %w", err)
 	}
 	return nil
 }

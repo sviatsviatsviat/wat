@@ -33,57 +33,57 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(se
 	if loadErr == nil {
 		checks, hooks = registry.Checks(), registry.Hooks()
 	}
-	return &cli{
-		loadErr: loadErr,
-		Init: initcmd.New(initcmd.Deps{
-			ConfigPath:   configPath,
-			EncodeConfig: encode,
-			Stdout:       stdout,
-			Stderr:       stderr,
-			Stat:         os.Stat,
-			WriteFile:    os.WriteFile,
-		}),
-		Install: installcmd.New(installcmd.Deps{
-			GetInstallers: agents.Installers,
-			Root:          root,
-			Hooks:         hooks,
-			Stderr:        stderr,
-			Stat:          os.Stat,
-			ReadFile:      os.ReadFile,
-			MkdirAll:      os.MkdirAll,
-			WriteFile:     os.WriteFile,
-			LookPath:      exec.LookPath,
-		}),
-		Hook: hookcmd.New(hookcmd.Deps{
-			GetRunner: agents.Runner,
-			Root:      root,
-			Hooks:     hooks,
-			Stdin:     os.Stdin,
-			Stdout:    stdout,
-			Stderr:    stderr,
-		}),
-		Check: checkcmd.New(checkcmd.Deps{
-			Root:   root,
-			Checks: checks,
-			Stdout: stdout,
-			Stderr: stderr,
-		}),
-		Doctor: doctorcmd.New(doctorcmd.Deps{
-			Doctors:    agents.Doctors(),
-			Root:       root,
-			ConfigPath: configPath,
-			Hooks:      hooks,
-			LoadErr:    loadErr,
-			Stdout:     stdout,
-			Getenv:     os.Getenv,
-			LookupEnv:  os.LookupEnv,
-			Stat:       os.Stat,
-			ReadFile:   os.ReadFile,
-			LookPath:   exec.LookPath,
-			IsTerminal: isTerminal,
-		}),
-		Version: versioncmd.New(versioncmd.Deps{Stdout: stdout, Stderr: stderr}),
-	}
+	commands := &cli{loadErr: loadErr}
+	setResult := func(code int) { commands.result = code }
+	commands.Init = initcmd.New(initcmd.Deps{
+		ConfigPath:   configPath,
+		EncodeConfig: encode,
+		Stdout:       stdout,
+		Stat:         os.Stat,
+		WriteFile:    os.WriteFile,
+	})
+	commands.Install = installcmd.New(installcmd.Deps{
+		GetInstallers: agents.Installers,
+		Root:          root,
+		Hooks:         hooks,
+		Stat:          os.Stat,
+		ReadFile:      os.ReadFile,
+		MkdirAll:      os.MkdirAll,
+		WriteFile:     os.WriteFile,
+		LookPath:      exec.LookPath,
+	})
+	commands.Hook = hookcmd.New(hookcmd.Deps{
+		GetRunner: agents.Runner,
+		SetResult: setResult,
+		Root:      root,
+		Hooks:     hooks,
+		Stdin:     os.Stdin,
+		Stdout:    stdout,
+		Stderr:    stderr,
+	})
+	commands.Check = checkcmd.New(checkcmd.Deps{
+		Root:      root,
+		Checks:    checks,
+		Stdout:    stdout,
+		SetResult: setResult,
+	})
+	commands.Doctor = doctorcmd.New(doctorcmd.Deps{
+		Doctors:    agents.Doctors(),
+		Root:       root,
+		ConfigPath: configPath,
+		Hooks:      hooks,
+		LoadErr:    loadErr,
+		Stdout:     stdout,
+		SetResult:  setResult,
+		Getenv:     os.Getenv,
+		LookupEnv:  os.LookupEnv,
+		Stat:       os.Stat,
+		ReadFile:   os.ReadFile,
+		LookPath:   exec.LookPath,
+		IsTerminal: isTerminal,
+	})
+	commands.Version = versioncmd.New(versioncmd.Deps{Stdout: stdout})
+	return commands
 }
 
 func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(settings.Config) *modules.Registry) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {

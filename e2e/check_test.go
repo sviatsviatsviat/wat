@@ -68,8 +68,8 @@ func TestWatCheck_unknownModuleConfig(t *testing.T) {
 	dir := hooktest.Project(t, `{"nosuchmodule": {"x": {"enabled": true}}}`)
 
 	stdout, stderr, code := runWat(t, binary, dir, "check")
-	if code != 3 {
-		t.Fatalf("exit = %d, want 3\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
+	if code != 1 {
+		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
 	if stdout != "" {
 		t.Fatalf("stdout = %q, want empty", stdout)

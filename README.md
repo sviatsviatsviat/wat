@@ -70,6 +70,8 @@ Run the checks, for example in CI:
 wat check
 ```
 
+`wat check` exits 0 when all selected checks pass and 1 when it reports findings or encounters an error.
+
 Run commands in the repository root: wat reads `.wat.json` from the current directory only, and without it every module runs with its defaults.
 
 ## Commands

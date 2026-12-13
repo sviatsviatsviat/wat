@@ -1,10 +1,9 @@
 package versioncmd
 
 import (
+	"errors"
 	"fmt"
 	"runtime/debug"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 )
 
 // Cmd is the wat version command. New builds one.
@@ -17,8 +16,7 @@ func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
 
-// Run prints the version. It returns nil, or a shared.Status of 3 when the
-// build has none.
+// Run prints the version and fails when the build has none.
 func (c Cmd) Run() error {
 	var version string
 	if info, ok := debug.ReadBuildInfo(); ok {
@@ -30,8 +28,7 @@ func (c Cmd) Run() error {
 func (c Cmd) report(version string) error {
 	// A build without VCS information reports "(devel)" as its version.
 	if version == "" || version == "(devel)" {
-		_, _ = fmt.Fprintln(c.Stderr, "wat version: determine wat module version (build with -buildvcs=true or use a tagged build)")
-		return shared.Status(shared.ExitRuntimeFailure)
+		return errors.New("wat version: determine wat module version (build with -buildvcs=true or use a tagged build)")
 	}
 	_, _ = fmt.Fprintln(c.Stdout, version)
 	return nil

@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 )
 
 // Cmd is the wat init command. New builds one.
@@ -19,16 +17,14 @@ func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
 
-// Run writes the configuration to ConfigPath. It returns nil on success
-// or a shared.Status of 3 on failure.
+// Run writes the configuration to ConfigPath.
 func (c Cmd) Run() error {
 	content, err := c.EncodeConfig()
 	if err == nil {
 		err = writeConfig(content, c.Deps, c.Stdout)
 	}
 	if err != nil {
-		_, _ = fmt.Fprintf(c.Stderr, "wat init: %v\n", err)
-		return shared.Status(shared.ExitRuntimeFailure)
+		return fmt.Errorf("wat init: %w", err)
 	}
 	return nil
 }
@@ -39,7 +35,7 @@ settings of every module compiled into wat: every module's "enabled" key, each o
 already exists, at the value the file sets.
 
 A new file holds the defaults. An existing file is rewritten with its values kept and the modules,
-checks and options it lacks added at their defaults; its formatting is replaced. An invalid file is reported and left untouched, with exit code 3.
+checks and options it lacks added at their defaults; its formatting is replaced. An invalid file is reported and left untouched, with exit code 1.
 
 Prints "created .wat.json" or "updated .wat.json" on stdout. Safe to re-run.`
 

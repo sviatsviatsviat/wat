@@ -1,7 +1,6 @@
 package installcmd
 
 import (
-	"io"
 	"os"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
@@ -15,9 +14,7 @@ type Deps struct {
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// Hooks are the enabled hooks, whose events are installed. Nil holds none.
-	Hooks []common.Hook
-	// Stderr receives errors.
-	Stderr    io.Writer
+	Hooks     []common.Hook
 	Stat      func(string) (os.FileInfo, error)
 	ReadFile  func(string) ([]byte, error)
 	MkdirAll  func(string, os.FileMode) error

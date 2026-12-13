@@ -62,6 +62,9 @@ func TestRunCheck_exitCodes(t *testing.T) {
 			repo.Fail("x.md:2", "broken")
 			return nil
 		}),
+		checksapi.New("demo", "error", "", func(context.Context, *checksapi.Repo) error {
+			return errors.New("disk on fire")
+		}),
 	}
 	tests := []struct {
 		name, selector         string
@@ -70,6 +73,7 @@ func TestRunCheck_exitCodes(t *testing.T) {
 	}{
 		{name: "clean", selector: "demo.clean"},
 		{name: "findings", selector: "demo.dirty", wantCode: 1, wantStdout: "demo.dirty: x.md:2: broken\n"},
+		{name: "check error", selector: "demo.error", wantCode: 1, wantStderr: "demo.error: could not check: disk on fire\n"},
 		{
 			name: "unknown selector", selector: "demo.nope", wantCode: 1,
 			wantStderr: "wat check: no enabled check matches \"demo.nope\": want module.check or module.*\n",
@@ -78,7 +82,8 @@ func TestRunCheck_exitCodes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			commands := &cli{Check: checkcmd.New(checkcmd.Deps{Checks: checks, Stdout: &stdout, Stderr: &stderr})}
+			commands := &cli{result: 2}
+			commands.Check = checkcmd.New(checkcmd.Deps{Checks: checks, Stdout: &stdout, SetResult: func(code int) { commands.result = code }})
 
 			code := run([]string{cmdCheck, tt.selector}, commands, &stdout, &stderr)
 
@@ -93,7 +98,8 @@ func TestRunCheck_exitCodes(t *testing.T) {
 func TestRunHook_passesFlagsAndExitStatus(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	calls := 0
-	commands := &cli{Hook: hookcmd.New(hookcmd.Deps{
+	commands := new(cli)
+	commands.Hook = hookcmd.New(hookcmd.Deps{
 		GetRunner: func(agent string) (common.Runner, bool) {
 			if agent != demoAgent {
 				t.Fatalf("runner lookup = %q, want %q", agent, demoAgent)
@@ -106,9 +112,10 @@ func TestRunHook_passesFlagsAndExitStatus(t *testing.T) {
 				return 2
 			}, true
 		},
-		Stdout: &stdout,
-		Stderr: &stderr,
-	})}
+		Stdout:    &stdout,
+		Stderr:    &stderr,
+		SetResult: func(code int) { commands.result = code },
+	})
 
 	code := run([]string{cmdHook, flagAgent, demoAgent, flagEvent, demoEvent, flagFailClosed}, commands, &stdout, &stderr)
 
@@ -135,8 +142,8 @@ func TestRun_aFailedLoadStopsProjectCommands(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			code := run(tt.args, &cli{loadErr: loadErr}, &stdout, &stderr)
 			want := fmt.Sprintf("wat %s: %v\n", tt.args[0], loadErr)
-			if code != 3 || stdout.Len() != 0 || stderr.String() != want {
-				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 3 and %q on stderr", code, &stdout, &stderr, want)
+			if code != 1 || stdout.Len() != 0 || stderr.String() != want {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 1 and %q on stderr", code, &stdout, &stderr, want)
 			}
 		})
 	}
@@ -145,17 +152,16 @@ func TestRun_aFailedLoadStopsProjectCommands(t *testing.T) {
 func TestRunDoctor_reportsLoadFailure(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	loadErr := errors.New("invalid project")
-	commands := &cli{
-		loadErr: loadErr,
-		Doctor: doctorcmd.New(doctorcmd.Deps{
-			Root:       "repo",
-			ConfigPath: testConfigPath,
-			LoadErr:    loadErr,
-			Stdout:     &stdout,
-			Getenv:     func(string) string { return "" },
-			LookupEnv:  func(string) (string, bool) { return "", false },
-		}),
-	}
+	commands := &cli{loadErr: loadErr}
+	commands.Doctor = doctorcmd.New(doctorcmd.Deps{
+		Root:       "repo",
+		ConfigPath: testConfigPath,
+		LoadErr:    loadErr,
+		Stdout:     &stdout,
+		SetResult:  func(code int) { commands.result = code },
+		Getenv:     func(string) string { return "" },
+		LookupEnv:  func(string) (string, bool) { return "", false },
+	})
 
 	code := run([]string{cmdDoctor}, commands, &stdout, &stderr)
 
@@ -168,7 +174,7 @@ func TestRunVersion_ignoresLoadFailure(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	commands := &cli{
 		loadErr: errors.New("invalid project"),
-		Version: versioncmd.New(versioncmd.Deps{Stdout: &stdout, Stderr: &stderr}),
+		Version: versioncmd.New(versioncmd.Deps{Stdout: &stdout}),
 	}
 
 	code := run([]string{"version"}, commands, &stdout, &stderr)
@@ -176,7 +182,7 @@ func TestRunVersion_ignoresLoadFailure(t *testing.T) {
 	if code == 0 && stdout.Len() > 0 && stderr.Len() == 0 {
 		return
 	}
-	if code != 3 || stdout.Len() != 0 || !strings.Contains(stderr.String(), "determine wat module version") {
+	if code != 1 || stdout.Len() != 0 || !strings.Contains(stderr.String(), "determine wat module version") {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want the version command's result", code, &stdout, &stderr)
 	}
 }
@@ -191,7 +197,7 @@ func TestRunDoctor_noWorkingDirectory(t *testing.T) {
 
 	code := run([]string{cmdDoctor}, commands, &stdout, &stderr)
 
-	if code != 3 || stdout.Len() != 0 || stderr.String() != "wat: error: getwd: boom\n" {
+	if code != 1 || stdout.Len() != 0 || stderr.String() != "wat: error: getwd: boom\n" {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want only the getwd error", code, &stdout, &stderr)
 	}
 }
