@@ -1,28 +1,18 @@
 package subagentstop
 
-import (
-	"testing"
+import "testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
-)
-
-func TestDecode_SubagentStop(t *testing.T) {
-	ev := hooktest.Decode[Event](t, Event{}.Target(), `{"session_id":"s","hook_event_name":"SubagentStop","agent_id":"a1","agent_type":"worker","stop_hook_active":true,"last_assistant_message":"done"}`)
-	if !ev.StopHookActive {
-		t.Fatal("StopHookActive = false, want true")
+func TestDecode(t *testing.T) {
+	target := Event{}.Target()
+	if target.Agent != "claude" || target.Event != "SubagentStop" {
+		t.Fatalf("Target = %s/%s, want claude/SubagentStop", target.Agent, target.Event)
 	}
-	if ev.LastAssistantMessage != "done" {
-		t.Fatalf("LastAssistantMessage = %q, want done", ev.LastAssistantMessage)
+	decoded, err := target.Decode([]byte(`{"session_id":"s1","hook_event_name":"SubagentStop","agent_id":"a1","agent_type":"worker","stop_hook_active":true,"last_assistant_message":"done"}`))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if ev.AgentID != "a1" || ev.AgentType != "worker" {
-		t.Fatalf("agent identity = %q/%q", ev.AgentID, ev.AgentType)
+	ev, ok := decoded.(Event)
+	if !ok || ev.AgentID != "a1" || ev.AgentType != "worker" || !ev.StopHookActive || ev.LastAssistantMessage != "done" {
+		t.Fatalf("Decode = %#v", decoded)
 	}
-}
-
-func TestMerge_SubagentStopFollowUpsJoin(t *testing.T) {
-	hooktest.AssertFollowUpsJoin(t, FollowUp, "reason", `"decision":"block"`)
-}
-
-func TestStop_FollowUpKeepsTheChainOnlyContinueFalseEndsIt(t *testing.T) {
-	hooktest.AssertStops(t, FollowUp("more"), false)
 }

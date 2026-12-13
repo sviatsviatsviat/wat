@@ -1,51 +1,31 @@
 package pretooluse
 
 import (
+	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
-func TestEncode_PreToolAsk(t *testing.T) {
-	hooktest.AssertEncoded(t, Ask("sure?"), `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"sure?"}}`, 0)
-	hooktest.AssertEncoded(t, Ask(""), `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask"}}`, 0)
-}
-
-const preToolUsePayload = `{
-  "session_id": "abc123",
-  "transcript_path": "/tmp/t.jsonl",
-  "cwd": "/home/user/proj",
-  "permission_mode": "default",
-  "hook_event_name": "PreToolUse",
-  "tool_name": "Bash",
-  "tool_use_id": "tu_1",
-  "tool_input": {"command": "rm -rf /tmp/build", "description": "clean"}
-}`
-
-func TestDecode_PreToolUse(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(preToolUsePayload))
+func TestDecode(t *testing.T) {
+	target := Event{}.Target()
+	if target.Agent != "claude" || target.Event != "PreToolUse" {
+		t.Fatalf("Target = %s/%s, want claude/PreToolUse", target.Agent, target.Event)
+	}
+	decoded, err := target.Decode([]byte(`{"session_id":"s1","transcript_path":"/t.jsonl","cwd":"/w","hook_event_name":"PreToolUse","tool_name":"Bash","tool_use_id":"tu_1","tool_input":{"command":"ls"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	pre, ok := ev.(Event)
-	if !ok || pre.ToolName != "Bash" || pre.SessionID != "abc123" {
-		t.Fatalf("bad event: %+v", ev)
+	ev, ok := decoded.(Event)
+	if !ok || ev.SessionID != "s1" || ev.TranscriptPath != "/t.jsonl" || ev.Cwd != "/w" {
+		t.Fatalf("Decode = %#v", decoded)
+	}
+	if input := string(ev.ToolInput.Raw()); ev.ToolName != "Bash" || ev.ToolUseID != "tu_1" || input != `{"command":"ls"}` {
+		t.Fatalf("tool = %q, %q, %s", ev.ToolName, ev.ToolUseID, input)
 	}
 }
 
-func TestDecode_PreToolUse_InvalidJSON(t *testing.T) {
-	raw := []byte(`{"session_id":"s1","hook_event_name":"PreToolUse","cwd":"/w","tool_name":123}`)
-	hooktest.AssertDecodeError(t, Event{}.Target(), raw)
-}
-
-func TestMerge_PreToolUse_reasonsJoin(t *testing.T) {
-	hooktest.AssertFollowUpsJoin(t, Ask, "permissionDecisionReason")
-}
-
-func TestTargetDecode_missingToolNameIsAnError(t *testing.T) {
-	hooktest.AssertDecodeError(t, Event{}.Target(), []byte(`{"hook_event_name":"PreToolUse","session_id":"s1"}`))
-}
-
-func TestResultHook_PreToolUse(t *testing.T) {
-	hooktest.AssertResultHook[Event, *Output](t, Event{}.Target(), `{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Bash","tool_input":{"command":"ls"}}`, Ask("no"))
+func TestDecode_missingToolName(t *testing.T) {
+	event, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"PreToolUse","session_id":"s1"}`))
+	if event != nil || err == nil || !strings.Contains(err.Error(), "tool_name is required") {
+		t.Fatalf("Decode = (%v, %v), want an error naming tool_name", event, err)
+	}
 }

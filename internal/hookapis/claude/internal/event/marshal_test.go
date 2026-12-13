@@ -3,77 +3,39 @@ package event
 import (
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 func TestMarshalHookOutput(t *testing.T) {
-	t.Run("empty event name", func(t *testing.T) {
-		out, code, err := MarshalHookOutput("", func(top, hso map[string]any) {})
-		if err == nil {
-			t.Fatal("expected error")
-		}
-		if !strings.Contains(err.Error(), "empty event name") {
-			t.Fatalf("error = %v", err)
-		}
-		if code != successExit {
-			t.Fatalf("exit = %d, want %d", code, successExit)
-		}
-		if out != nil {
-			t.Fatalf("out = %q, want nil", out)
-		}
-	})
-
-	t.Run("empty outputs", func(t *testing.T) {
-		out, code, err := MarshalHookOutput("Notification", func(top, hso map[string]any) {})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if code != successExit {
-			t.Fatalf("exit = %d, want %d", code, successExit)
-		}
-		if out != nil {
-			t.Fatalf("out = %q, want nil", out)
-		}
-	})
-
-	t.Run("top-level only", func(t *testing.T) {
-		out := marshalOK(t, func(top, hso map[string]any) {
-			top["continue"] = false
-			top["systemMessage"] = "stop"
+	tests := []struct {
+		name string
+		fill func(top, hso map[string]any)
+		want string
+	}{
+		{name: "empty outputs", fill: func(_, _ map[string]any) {}},
+		{
+			name: "top-level only",
+			fill: func(top, _ map[string]any) { top["continue"], top["systemMessage"] = false, "stop" },
+			want: `{"continue":false,"systemMessage":"stop"}`,
+		},
+		{
+			name: "hook-specific output names the event",
+			fill: func(_, hso map[string]any) { hso["additionalContext"] = "note" },
+			want: `{"hookSpecificOutput":{"additionalContext":"note","hookEventName":"Notification"}}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out, code, err := MarshalHookOutput("Notification", tt.fill)
+			if string(out) != tt.want || code != 0 || err != nil {
+				t.Fatalf("MarshalHookOutput = (%s, %d, %v), want %s", out, code, err, tt.want)
+			}
 		})
-		got := hooktest.Object(t, out)
-		if _, ok := got["hookSpecificOutput"]; ok {
-			t.Fatalf("unexpected hookSpecificOutput: %s", out)
-		}
-		if got["continue"] != false || got["systemMessage"] != "stop" {
-			t.Fatalf("top-level fields = %s", out)
-		}
-	})
-
-	t.Run("hook-specific output", func(t *testing.T) {
-		out := marshalOK(t, func(top, hso map[string]any) {
-			hso["additionalContext"] = "note"
-		})
-		got := hooktest.Object(t, out)
-		hso := hooktest.FieldObject(t, got, "hookSpecificOutput")
-		if hso["hookEventName"] != "Notification" {
-			t.Fatalf("hookEventName = %v, want %q", hso["hookEventName"], "Notification")
-		}
-		if hso["additionalContext"] != "note" {
-			t.Fatalf("additionalContext = %v", hso["additionalContext"])
-		}
-	})
+	}
 }
 
-func marshalOK(t *testing.T, fill func(top, hso map[string]any)) []byte {
-	t.Helper()
-	out, code, err := MarshalHookOutput("Notification", fill)
-	if err != nil {
-		t.Fatal(err)
+func TestMarshalHookOutput_emptyEventName(t *testing.T) {
+	out, code, err := MarshalHookOutput("", func(_, _ map[string]any) {})
+	if out != nil || code != 0 || err == nil || !strings.Contains(err.Error(), "empty event name") {
+		t.Fatalf("MarshalHookOutput = (%s, %d, %v), want an empty event name error", out, code, err)
 	}
-	if code != successExit {
-		t.Fatalf("exit = %d, want %d", code, successExit)
-	}
-	return out
 }
