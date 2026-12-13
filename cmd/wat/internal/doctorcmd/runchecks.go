@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/shared"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -22,8 +21,8 @@ func runChecks(deps Deps) []common.Diagnosis {
 		return []common.Diagnosis{config, {
 			Subject: subjectInstall,
 			Level:   common.Fail,
-			Message: fmt.Sprintf("cannot verify install without a valid %s", shared.WatFile),
-			Fix:     fmt.Sprintf("fix %s and re-run wat doctor", shared.WatFile),
+			Message: fmt.Sprintf("cannot verify install without a valid %s", deps.ConfigPath),
+			Fix:     fmt.Sprintf("fix %s and re-run wat doctor", deps.ConfigPath),
 		}}
 	}
 	watPath, onPath := checkWatOnPath(deps)
@@ -48,12 +47,12 @@ func checkConfig(deps Deps) common.Diagnosis {
 			Subject: subjectConfig,
 			Level:   common.Fail,
 			Message: deps.LoadErr.Error(),
-			Fix:     fmt.Sprintf("fix the problems named above in %s and re-run wat doctor", shared.WatFile),
+			Fix:     fmt.Sprintf("fix the problems named above in %s and re-run wat doctor", deps.ConfigPath),
 		}
 	}
-	message := fmt.Sprintf("%s configuration is valid", shared.WatFile)
-	if _, err := deps.Stat(filepath.Join(deps.Root, shared.WatFile)); errors.Is(err, os.ErrNotExist) {
-		message = fmt.Sprintf("no %s in %s; the defaults apply", shared.WatFile, deps.Root)
+	message := fmt.Sprintf("%s configuration is valid", deps.ConfigPath)
+	if _, err := deps.Stat(filepath.Join(deps.Root, deps.ConfigPath)); errors.Is(err, os.ErrNotExist) {
+		message = fmt.Sprintf("no %s in %s; the defaults apply", deps.ConfigPath, deps.Root)
 	}
 	return common.Diagnosis{Subject: subjectConfig, Level: common.Pass, Message: message}
 }

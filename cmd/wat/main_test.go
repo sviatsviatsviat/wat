@@ -148,11 +148,12 @@ func TestRunDoctor_reportsLoadFailure(t *testing.T) {
 	commands := &cli{
 		loadErr: loadErr,
 		Doctor: doctorcmd.New(doctorcmd.Deps{
-			Root:      "repo",
-			LoadErr:   loadErr,
-			Stdout:    &stdout,
-			Getenv:    func(string) string { return "" },
-			LookupEnv: func(string) (string, bool) { return "", false },
+			Root:       "repo",
+			ConfigPath: testConfigPath,
+			LoadErr:    loadErr,
+			Stdout:     &stdout,
+			Getenv:     func(string) string { return "" },
+			LookupEnv:  func(string) (string, bool) { return "", false },
 		}),
 	}
 

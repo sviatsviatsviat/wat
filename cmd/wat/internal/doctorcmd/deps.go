@@ -14,6 +14,8 @@ type Deps struct {
 	// Root is the absolute path of the directory wat runs in, empty when it could
 	// not be determined.
 	Root string
+	// ConfigPath is the path of the project configuration relative to Root.
+	ConfigPath string
 	// Hooks are what the installed hook entries must match. Nil holds none.
 	Hooks []common.Hook
 	// LoadErr is why the project or its configuration could not be loaded. Run
