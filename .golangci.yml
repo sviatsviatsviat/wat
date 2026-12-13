@@ -129,13 +129,6 @@ linters:
           list-mode: strict
           allow:
             - $gostd
-        core-cli-imports-none:
-          files:
-            - "**/internal/core/cli/**"
-          list-mode: strict
-          deny:
-            - pkg: $gostd
-              desc: core/cli has no dependencies
         # A command package imports no other command package.
         cmd-imports-only-internal:
           files:

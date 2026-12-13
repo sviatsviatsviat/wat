@@ -19,7 +19,7 @@ cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcm
   -> internal/hookapis/common     (never an agent package: what is agent-specific comes from the common.Registry)
 
 internal/core/cli
-  -> (no imports)
+  -> the standard library       (nothing else in the repository)
 
 internal/modules
   -> internal/core/checks
@@ -110,7 +110,7 @@ Each module merges its settings during registration and adds its individual chec
 
 - Inside `internal/hookapis`, every package may import `common`, only `claude`, `copilot` and `cursor` may import `portable`, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
 - `cmd/wat/internal` holds only command packages. Each command package imports only the standard library and packages under `internal`. `depguard` in `.golangci.yml` enforces the import rule.
-- `internal/core` imports only the standard library, so checks run the same in CI, and `internal/core/cli` imports nothing at all. Packages can import them for shared contracts. `depguard` in `.golangci.yml` enforces this.
+- `internal/core` imports only the standard library, so checks run the same in CI. Packages can import them for shared contracts. `depguard` in `.golangci.yml` enforces this.
 - Outside an agent package's own tree, only the command package `cmd/wat` imports it, to call its `Register`; this covers tests. Everything else takes what is agent-specific from the `common.Registry`. `depguard` in `.golangci.yml` enforces this.
 - The command package `cmd/wat`, tests included, imports no package below `internal/hookapis/<name>`. `depguard` in `.golangci.yml` enforces this.
 - Nothing under `internal` imports `cmd`; apart from the dependency below, `cmd/wat` imports only `internal` and the standard library.
