@@ -70,8 +70,8 @@ func TestRun_runsEveryDoctor(t *testing.T) {
 	deps.Doctors = []common.Doctor{{
 		Agent:  "delta",
 		Config: common.FlatHookConfig{File: "delta/hooks.json"},
-		Settings: func(common.JSONObject) []common.Finding {
-			return []common.Finding{{Level: common.Warn, Message: "delta hooks are off", Fix: "turn them on"}}
+		Settings: func(common.JSONObject) []common.Diagnosis {
+			return []common.Diagnosis{{Level: common.Warn, Message: "delta hooks are off", Fix: "turn them on"}}
 		},
 	}}
 
@@ -141,7 +141,7 @@ func writeHookFile(t *testing.T, dir, agent, content string) {
 	}
 }
 
-func runChecksOf(deps Deps, project shared.Project) []common.Finding {
+func runChecksOf(deps Deps, project shared.Project) []common.Diagnosis {
 	return runChecks(deps, project)
 }
 
@@ -204,7 +204,7 @@ func TestRun_enabledModuleNeedsInstall(t *testing.T) {
 		t.Fatalf("results = %#v", results)
 	}
 	for _, agent := range []string{"alpha", "beta", "gamma"} {
-		if !slices.ContainsFunc(results, func(r common.Finding) bool {
+		if !slices.ContainsFunc(results, func(r common.Diagnosis) bool {
 			return r.Subject == agent && strings.Contains(r.Message, "hook config file missing")
 		}) {
 			t.Fatalf("no warning for %s: %#v", agent, results)
@@ -238,7 +238,7 @@ func osDeps() Deps {
 	}
 }
 
-func statusCount(results []common.Finding, want common.Level) int {
+func statusCount(results []common.Diagnosis, want common.Level) int {
 	n := 0
 	for _, r := range results {
 		if r.Level == want {
@@ -248,7 +248,7 @@ func statusCount(results []common.Finding, want common.Level) int {
 	return n
 }
 
-func hasMessageContaining(results []common.Finding, sub string) bool {
+func hasMessageContaining(results []common.Diagnosis, sub string) bool {
 	for _, r := range results {
 		if strings.Contains(r.Message, sub) {
 			return true
@@ -263,17 +263,17 @@ const (
 
 func TestPrintResult_knownStatuses(t *testing.T) {
 	var buf bytes.Buffer
-	printResult(&buf, common.Finding{Subject: cacheGroup, Level: common.Pass, Message: "ok"}, false)
+	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Pass, Message: "ok"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "PASS") {
 		t.Fatalf("pass prefix = %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Finding{Subject: cacheGroup, Level: common.Fail, Message: "bad", Fix: "fix it"}, false)
+	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Fail, Message: "bad", Fix: "fix it"}, false)
 	if got := buf.String(); !strings.Contains(got, "FAIL") || !strings.Contains(got, "fix: fix it") {
 		t.Fatalf("fail output = %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Finding{Subject: cacheGroup, Level: common.Warn, Message: "maybe"}, false)
+	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Warn, Message: "maybe"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "WARN") {
 		t.Fatalf("warn prefix = %q", got)
 	}
@@ -281,7 +281,7 @@ func TestPrintResult_knownStatuses(t *testing.T) {
 
 func TestPrintResult_unknownStatus(t *testing.T) {
 	var buf bytes.Buffer
-	printResult(&buf, common.Finding{Subject: cacheGroup, Level: common.Level(99), Message: "odd"}, false)
+	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Level(99), Message: "odd"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "????") {
 		t.Fatalf("unknown prefix = %q", got)
 	}
@@ -289,19 +289,19 @@ func TestPrintResult_unknownStatus(t *testing.T) {
 
 func TestPrintResult_color(t *testing.T) {
 	var buf bytes.Buffer
-	printResult(&buf, common.Finding{Subject: cacheGroup, Level: common.Pass, Message: "ok"}, true)
+	printResult(&buf, common.Diagnosis{Subject: cacheGroup, Level: common.Pass, Message: "ok"}, true)
 	got := buf.String()
 	if !strings.Contains(got, ansiGreen) || !strings.Contains(got, ansiReset) {
 		t.Fatalf("expected green PASS, got %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Finding{Subject: "install", Level: common.Warn, Message: "gap"}, true)
+	printResult(&buf, common.Diagnosis{Subject: "install", Level: common.Warn, Message: "gap"}, true)
 	got = buf.String()
 	if !strings.Contains(got, ansiYellow) {
 		t.Fatalf("expected yellow WARN, got %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Finding{Subject: "script", Level: common.Fail, Message: "bad"}, true)
+	printResult(&buf, common.Diagnosis{Subject: "script", Level: common.Fail, Message: "bad"}, true)
 	got = buf.String()
 	if !strings.Contains(got, ansiRed) {
 		t.Fatalf("expected red FAIL, got %q", got)

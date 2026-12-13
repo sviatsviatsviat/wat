@@ -19,85 +19,85 @@ type Doctor struct {
 	Config HookConfig
 	// Settings reports the settings of the file that keep hooks from running. Nil
 	// reports none.
-	Settings func(file JSONObject) []Finding
+	Settings func(file JSONObject) []Diagnosis
 }
 
-// Diagnose returns the findings for the agent's config file, with the agent as
-// their Subject. A missing file is a finding only when a hook targets the agent.
-func (d Doctor) Diagnose(in Installation) []Finding {
-	findings := d.checkHookFile(in, HookEvents(in.Hooks)[d.Agent])
-	for i := range findings {
-		findings[i].Subject = d.Agent
+// Diagnose returns the diagnoses for the agent's config file, with the agent as
+// their Subject. A missing file is a diagnosis only when a hook targets the agent.
+func (d Doctor) Diagnose(in Installation) []Diagnosis {
+	diagnoses := d.checkHookFile(in, HookEvents(in.Hooks)[d.Agent])
+	for i := range diagnoses {
+		diagnoses[i].Subject = d.Agent
 	}
-	return findings
+	return diagnoses
 }
 
-func (d Doctor) checkHookFile(in Installation, events []string) []Finding {
+func (d Doctor) checkHookFile(in Installation, events []string) []Diagnosis {
 	var file JSONObject
 	data, err := in.ReadFile(filepath.Join(in.Root, d.Config.Path()))
 	if errors.Is(err, os.ErrNotExist) {
 		if len(events) == 0 {
 			return nil
 		}
-		return []Finding{{Level: Warn, Message: "hook config file missing: " + d.Config.Path(), Fix: d.reinstall()}}
+		return []Diagnosis{{Level: Warn, Message: "hook config file missing: " + d.Config.Path(), Fix: d.reinstall()}}
 	}
 	if err != nil {
 		// wat install reads the same file, so it cannot repair this.
-		return []Finding{{Level: Fail, Message: err.Error(), Fix: fmt.Sprintf("make %s a readable file", d.Config.Path())}}
+		return []Diagnosis{{Level: Fail, Message: err.Error(), Fix: fmt.Sprintf("make %s a readable file", d.Config.Path())}}
 	}
 	if err := json.Unmarshal(data, &file); err != nil {
-		return []Finding{d.unreadable(err)}
+		return []Diagnosis{d.unreadable(err)}
 	}
-	findings := d.checkHookEntries(file, events, in.WatPath)
+	diagnoses := d.checkHookEntries(file, events, in.WatPath)
 	if d.Settings != nil {
-		findings = append(findings, d.Settings(file)...)
+		diagnoses = append(diagnoses, d.Settings(file)...)
 	}
-	return findings
+	return diagnoses
 }
 
-func (d Doctor) checkHookEntries(file JSONObject, events []string, watPath string) []Finding {
+func (d Doctor) checkHookEntries(file JSONObject, events []string, watPath string) []Diagnosis {
 	all, err := d.Config.Commands(file)
 	if err != nil {
-		return []Finding{d.unreadable(err)}
+		return []Diagnosis{d.unreadable(err)}
 	}
 	commands := slices.DeleteFunc(all, func(c InstalledCommand) bool { return !mentionsWatCommand(c.Command) })
 
-	var findings []Finding
+	var diagnoses []Diagnosis
 	for _, entry := range commands {
-		findings = append(findings, d.checkInstalledEntry(entry, events, watPath)...)
+		diagnoses = append(diagnoses, d.checkInstalledEntry(entry, events, watPath)...)
 	}
 	for _, event := range events {
-		findings = append(findings, d.checkExpectedEvent(event, commands, watPath)...)
+		diagnoses = append(diagnoses, d.checkExpectedEvent(event, commands, watPath)...)
 	}
-	if len(findings) == 0 && len(events) > 0 {
-		findings = append(findings, Finding{Level: Pass, Message: fmt.Sprintf("%d hook entries present", len(events))})
+	if len(diagnoses) == 0 && len(events) > 0 {
+		diagnoses = append(diagnoses, Diagnosis{Level: Pass, Message: fmt.Sprintf("%d hook entries present", len(events))})
 	}
-	return findings
+	return diagnoses
 }
 
-func (d Doctor) checkInstalledEntry(entry InstalledCommand, events []string, watPath string) []Finding {
+func (d Doctor) checkInstalledEntry(entry InstalledCommand, events []string, watPath string) []Diagnosis {
 	const editFix = "re-run wat install or fix the command in the config file"
 	agent, event, ok := parseWatFlags(entry.Command)
 	if !ok {
 		line, _, _ := strings.Cut(entry.Command, "\n")
-		return []Finding{{Level: Fail, Message: "invalid wat hook command in config: " + line, Fix: editFix}}
+		return []Diagnosis{{Level: Fail, Message: "invalid wat hook command in config: " + line, Fix: editFix}}
 	}
 	if agent != d.Agent {
-		return []Finding{{Level: Fail, Message: fmt.Sprintf("hooks[%q] has --agent %q", entry.Event, agent), Fix: editFix}}
+		return []Diagnosis{{Level: Fail, Message: fmt.Sprintf("hooks[%q] has --agent %q", entry.Event, agent), Fix: editFix}}
 	}
 
-	var findings []Finding
+	var diagnoses []Diagnosis
 	if event != entry.Event {
-		findings = append(findings, Finding{Level: Warn, Message: fmt.Sprintf("hooks[%q] has --event %q", entry.Event, event), Fix: d.reinstall()})
+		diagnoses = append(diagnoses, Diagnosis{Level: Warn, Message: fmt.Sprintf("hooks[%q] has --event %q", entry.Event, event), Fix: d.reinstall()})
 	}
 	// A stale entry: no enabled hook targets its event any more.
 	if IsWatManagedAgentCommand(entry.Command, d.Agent, watPath) && !slices.Contains(events, event) {
-		findings = append(findings, Finding{Level: Fail, Message: fmt.Sprintf("unregistered --event %q is still installed", event), Fix: d.reinstall()})
+		diagnoses = append(diagnoses, Diagnosis{Level: Fail, Message: fmt.Sprintf("unregistered --event %q is still installed", event), Fix: d.reinstall()})
 	}
-	return findings
+	return diagnoses
 }
 
-func (d Doctor) checkExpectedEvent(event string, commands []InstalledCommand, watPath string) []Finding {
+func (d Doctor) checkExpectedEvent(event string, commands []InstalledCommand, watPath string) []Diagnosis {
 	count := 0
 	for _, entry := range commands {
 		if isWatManagedCommand(entry.Command, d.Agent, event, watPath) {
@@ -106,16 +106,16 @@ func (d Doctor) checkExpectedEvent(event string, commands []InstalledCommand, wa
 	}
 	switch count {
 	case 0:
-		return []Finding{{Level: Warn, Message: "missing hook entry for " + event, Fix: d.reinstall()}}
+		return []Diagnosis{{Level: Warn, Message: "missing hook entry for " + event, Fix: d.reinstall()}}
 	case 1:
 		return nil
 	default:
-		return []Finding{{Level: Fail, Message: "duplicate wat-managed entries for " + event, Fix: d.reinstall()}}
+		return []Diagnosis{{Level: Fail, Message: "duplicate wat-managed entries for " + event, Fix: d.reinstall()}}
 	}
 }
 
-func (d Doctor) unreadable(err error) Finding {
-	return Finding{Level: Fail, Message: fmt.Sprintf("cannot read %s: %v", d.Config.Path(), err), Fix: d.reinstall()}
+func (d Doctor) unreadable(err error) Diagnosis {
+	return Diagnosis{Level: Fail, Message: fmt.Sprintf("cannot read %s: %v", d.Config.Path(), err), Fix: d.reinstall()}
 }
 
 func (d Doctor) reinstall() string {
