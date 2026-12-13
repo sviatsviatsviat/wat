@@ -8,8 +8,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const (
@@ -23,7 +21,7 @@ var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions,
 
 func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
-	return hooktest.Project(t, watConfig(t, modules))
+	return writeProject(t, watConfig(t, modules))
 }
 
 func watConfig(t *testing.T, modules map[string]string) string {
@@ -65,7 +63,7 @@ func TestWatCheck_emptyProject(t *testing.T) {
 
 func TestWatCheck_unknownModuleConfig(t *testing.T) {
 	binary := buildWat(t)
-	dir := hooktest.Project(t, `{"nosuchmodule": {"x": {"enabled": true}}}`)
+	dir := writeProject(t, `{"nosuchmodule": {"x": {"enabled": true}}}`)
 
 	stdout, stderr, code := runWat(t, binary, dir, "check")
 	if code != 1 {

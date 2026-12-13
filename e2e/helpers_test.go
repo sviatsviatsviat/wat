@@ -59,6 +59,13 @@ func buildWat(t *testing.T) string {
 	return watBinaryPath
 }
 
+func writeProject(t *testing.T, config string) string {
+	t.Helper()
+	root := t.TempDir()
+	writeTree(t, root, map[string]string{watConfigFile: config})
+	return root
+}
+
 func moduleRoot(t *testing.T) string {
 	t.Helper()
 	out, err := exec.Command("go", "env", "GOMOD").Output()

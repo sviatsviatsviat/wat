@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/hooktest"
 )
 
 const (
@@ -62,7 +60,7 @@ func TestWatInit_writesOneConfigFile(t *testing.T) {
 func TestWatInit_leavesAnInvalidFileUntouched(t *testing.T) {
 	binary := buildWat(t)
 	const invalid = `{"files": {"size": {"maxkib": 7}}}`
-	dir := hooktest.Project(t, invalid)
+	dir := writeProject(t, invalid)
 
 	stdout, stderr, code := runWat(t, binary, dir, "init")
 	if code != 1 || stdout != "" || !strings.Contains(stderr, `unknown object member name "maxkib" within "/size"`) {
