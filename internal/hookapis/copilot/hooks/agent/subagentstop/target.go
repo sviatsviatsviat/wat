@@ -7,5 +7,5 @@ import (
 
 // Target is the target of the SubagentStop hook event.
 func Target() common.Target {
-	return runtime.Codec.Target(hookEventName)
+	return common.Target{Agent: runtime.Dialect, Event: hookEventName}
 }
