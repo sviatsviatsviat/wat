@@ -1,6 +1,6 @@
 package copilot
 
-import "github.com/sviatsviatsviat/wat/internal/agents/copilot/tools"
+import "github.com/sviatsviatsviat/wat/internal/agents/common"
 
 // ToolFields holds Copilot tool invocation wire fields shared by tool events.
 //
@@ -10,7 +10,7 @@ type ToolFields struct {
 	// ToolName is the tool name.
 	ToolName string `json:"tool_name"`
 	// ToolInput is the typed tool input.
-	ToolInput tools.Input `json:"-"`
+	ToolInput common.Input `json:"-"`
 }
 
 // BindToolInput binds ToolInput from tool_input, erroring when tool_name is
@@ -25,6 +25,6 @@ func (t ToolFields) NativeToolName() string {
 }
 
 // Input returns tool input.
-func (t ToolFields) Input() tools.Input {
+func (t ToolFields) Input() common.Input {
 	return t.ToolInput
 }
