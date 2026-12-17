@@ -2,16 +2,20 @@
 
 `wat` ships repository checks and agent hooks as modules compiled into the CLI and installs them into Claude Code, GitHub Copilot, and Cursor. A repository configures them in one `.wat.json` file at its root; the same checks run in CI and locally. Its CLI initializes, installs, runs, checks, and diagnoses a repository's modules. wat's Go packages are internal: modules are added to wat itself rather than imported from outside.
 
-wat ships these modules, with checks or hooks:
+wat ships these modules. Hooks are named by the portable event they handle: PreTool before a tool call, Stop when the agent finishes and SubagentStop when a subagent does.
 
-- `agentContext`: `agentsImport` requires `CLAUDE.md` to import `@AGENTS.md`; `skills` checks the skills in `.agents/skills` and that `.claude/skills` is a symlink to them.
-- `docs`: `links` reports relative links in Markdown files that point to no file of the repository.
-- `files`: `size` reports regular files git tracks that are larger than `maxKib` KiB (default 512), except those matching a glob in `exempt`.
-- `decisions`: `records` checks that architecture decision records in `dir` (default `docs/decisions`) follow the MADR minimal template with pros and cons, are numbered without gaps and name no source code. Its hooks ask the user before an agent edits an accepted record, one that `base` (default `main`) already holds, and before the agent finishes report a record the branch modified or deleted since `base`. On Cursor, which does not enforce an ask, the first hook only informs and the second still reports. The `hooks` object of the module in `.wat.json` sets `base`, `records` (globs, default `docs/decisions/*.md`; empty switches the guard off) and `cite`.
-- `changelog`: `format` reports where `CHANGELOG.md` departs from Keep a Changelog 1.1.0. `versionSource` (default `none`) also compares the releases with `package.json` or the git tags, and `vPrefix` (default `false`) makes release headings `## [vX.Y.Z] - YYYY-MM-DD`.
-- `ciPins`: `actions` reports GitHub Actions workflow steps whose `uses:` does not pin an exact `@vN.N.N` tag.
-- `exemptions`: hooks that ask the user before an agent suppresses or weakens a check, in an Edit or Write and, before the agent finishes, in anything the branch changed since `base` (default `main`). What counts comes from the `hooks` object of the module in `.wat.json`, which wat ships with no language patterns, so a repository lists its own inline exemptions, ignore files and config files; the defaults protect wat's own `.wat.json` and hook entries. On Cursor the PreTool guard only informs, since Cursor does not enforce an ask; the Stop scan still reports the change.
-- `dependencies`: a hook that asks the user before an agent adds a dependency, with a shell command that matches one of `commands` or with an Edit or Write that adds a name to a `manifest` file. Both lists are in the `hooks` object of the module in `.wat.json`, which wat ships empty, so the hook does nothing until a repository names its commands and manifests. On Cursor, which does not enforce an ask, it only informs.
+| Module | Checks | Hooks | What it guards |
+|---|---|---|---|
+| `agentContext` | `agentsImport`, `skills` | | `CLAUDE.md` imports `@AGENTS.md`; `.claude/skills` links to `.agents/skills` |
+| `docs` | `links` | | Relative Markdown links point to files of the repository |
+| `files` | `size` | | Tracked files stay under a size limit |
+| `decisions` | `records` | PreTool, Stop, SubagentStop | Decision records follow MADR; an accepted one changes only with the user's consent |
+| `changelog` | `format` | | `CHANGELOG.md` follows Keep a Changelog |
+| `ciPins` | `actions` | | GitHub Actions are pinned to exact versions |
+| `exemptions` | | PreTool, Stop, SubagentStop | Suppressing or weakening a check needs the user's consent |
+| `dependencies` | | PreTool | Adding a dependency needs the user's consent |
+
+`wat init` writes every setting, with its default, into `.wat.json`. A hook that asks the user only informs on Cursor, which does not enforce an ask. The `exemptions` and `dependencies` hooks ship no language patterns: a repository lists its own in the module's `hooks` object. The [Changelog](CHANGELOG.md) describes each module in full.
 
 The checks read the repository through git, so run them in a git checkout.
 
