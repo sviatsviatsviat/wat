@@ -36,8 +36,8 @@ func TestRegistry_Installers(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if !slices.Equal(paths, []string{bPath, "a.json"}) {
-		t.Fatalf("checked %v, want b.json then a.json", paths)
+	if !slices.Equal(paths, []string{"a.json", bPath}) {
+		t.Fatalf("checked %v, want a.json then b.json, sorted by agent", paths)
 	}
 	selected, ok := r.Installers("B")
 	if !ok || len(selected) != 1 {
