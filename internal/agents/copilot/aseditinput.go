@@ -1,4 +1,4 @@
-package tools
+package copilot
 
 import (
 	"encoding/json"
@@ -7,15 +7,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/agents/common"
 )
 
-// Input is the tool input payload on a Copilot hook event.
-type Input struct {
-	common.Input
-}
-
-// AsEdit returns the edit tool input when this payload is for edit, Edit,
+// AsEditInput returns the edit tool input when in is for edit, Edit,
 // str_replace_editor, or apply_patch. Claude-format and text-editor field
-// aliases are normalized onto this struct.
-func (in Input) AsEdit() (EditInput, bool) {
+// aliases are normalized onto EditInput.
+func AsEditInput(in common.Input) (EditInput, bool) {
 	if !toolNameFold(in.Name(), toolEdit, toolEditClaude, toolStrReplaceEditor, toolApplyPatch) {
 		return EditInput{}, false
 	}
@@ -45,12 +40,22 @@ func (in Input) AsEdit() (EditInput, bool) {
 	}, true
 }
 
-const (
-	toolEdit             = "edit"
-	toolEditClaude       = "Edit"
-	toolStrReplaceEditor = "str_replace_editor"
-	toolApplyPatch       = "apply_patch"
-)
+// EditInput is the input schema for the edit tool.
+type EditInput struct {
+	Path      string `json:"path"`
+	Content   string `json:"content,omitempty"`
+	OldString string `json:"old_string,omitempty"`
+	NewString string `json:"new_string,omitempty"`
+	Patch     string `json:"patch,omitempty"`
+}
+
+const toolEdit = "edit"
+
+const toolEditClaude = "Edit"
+
+const toolStrReplaceEditor = "str_replace_editor"
+
+const toolApplyPatch = "apply_patch"
 
 func toolNameFold(got string, want ...string) bool {
 	for _, name := range want {

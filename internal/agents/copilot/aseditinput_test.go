@@ -1,4 +1,4 @@
-package tools
+package copilot
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/agents/common"
 )
 
-func TestInput_AsEdit(t *testing.T) {
+func TestAsEditInput(t *testing.T) {
 	replace := EditInput{Path: "/a", OldString: "x", NewString: "y"}
 	tests := []struct {
 		name string
@@ -28,9 +28,8 @@ func TestInput_AsEdit(t *testing.T) {
 			if err := bound.BindPayload(tt.tool, []byte(payload), "args", "no tool name"); err != nil {
 				t.Fatal(err)
 			}
-			in := Input{Input: bound}
-			if got, ok := in.AsEdit(); !ok || got != tt.want {
-				t.Fatalf("AsEdit() = %+v, %v, want %+v", got, ok, tt.want)
+			if got, ok := AsEditInput(bound); !ok || got != tt.want {
+				t.Fatalf("AsEditInput() = %+v, %v, want %+v", got, ok, tt.want)
 			}
 		})
 	}
