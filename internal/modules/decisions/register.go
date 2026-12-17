@@ -5,8 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
@@ -38,7 +39,7 @@ func stopRun(s *guardSettings, newRepo func(root string) consent.Repo) stop.Run 
 }
 
 func preToolRun(s *guardSettings, exists existsFunc, present onDiskFunc) pretool.Run {
-	return func(ctx context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
+	return func(ctx context.Context, env hooks.Env, e pretool.Event) (*pretool.Result, error) {
 		if len(s.Records) == 0 {
 			return nil, nil
 		}

@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
@@ -21,7 +22,7 @@ func Register(r *modules.Registry) {
 }
 
 func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
-	return func(_ context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
+	return func(_ context.Context, env hooks.Env, e pretool.Event) (*pretool.Result, error) {
 		r, err := newRule(s)
 		if err != nil || r.empty() {
 			return nil, err

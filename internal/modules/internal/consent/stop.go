@@ -3,7 +3,8 @@ package consent
 import (
 	"context"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
@@ -14,7 +15,7 @@ import (
 func StopRun(newRepo func(root string) Repo, scan func() (*Scan, error)) stop.Run {
 	// Shell writes and generated files never show in a command line, so only
 	// this scan of the branch catches them.
-	return func(ctx context.Context, env common.Env, e stop.Event) (*stop.Result, error) {
+	return func(ctx context.Context, env hooks.Env, e stop.Event) (*stop.Result, error) {
 		if continuing(e) {
 			return nil, nil
 		}
@@ -39,6 +40,6 @@ func continuing(e stop.Event) bool {
 
 // GuardHooks returns a guard's hooks: pre on PreTool, and run on Stop and
 // SubagentStop, so that it reports before the agent or a subagent finishes.
-func GuardHooks(pre pretool.Run, run stop.Run) []common.Hook {
-	return []common.Hook{pretool.NewHook(pre), stop.NewHook(run), subagentstop.NewHook(run)}
+func GuardHooks(pre pretool.Run, run stop.Run) []hooks.Hook {
+	return []hooks.Hook{pretool.NewHook(pre), stop.NewHook(run), subagentstop.NewHook(run)}
 }

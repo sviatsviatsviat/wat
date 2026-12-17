@@ -3,6 +3,8 @@ package installcmd
 import (
 	"os"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -14,7 +16,7 @@ type Deps struct {
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// GetHooks returns the enabled hooks of an agent, in invocation order.
-	GetHooks  func(agent string) []common.Hook
+	GetHooks  func(agent string) []hooks.Hook
 	Stat      func(string) (os.FileInfo, error)
 	ReadFile  func(string) ([]byte, error)
 	MkdirAll  func(string, os.FileMode) error

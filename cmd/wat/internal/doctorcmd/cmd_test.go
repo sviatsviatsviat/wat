@@ -22,7 +22,7 @@ func reportDeps(t *testing.T, root string, statErr, pathErr error) Deps {
 	return Deps{
 		Root:       root,
 		ConfigPath: testConfigPath,
-		GetHooks:   func(string) []common.Hook { return nil },
+		GetHooks:   func(string) []hooks.Hook { return nil },
 		Stat: func(path string) (os.FileInfo, error) {
 			if want := filepath.Join(root, testConfigPath); path != want {
 				t.Fatalf("Stat(%q), want %q", path, want)
@@ -93,8 +93,8 @@ func TestRun_configAndPath(t *testing.T) {
 func TestRun_warningsEndWithThePassingRow(t *testing.T) {
 	root := t.TempDir()
 	deps := reportDeps(t, root, nil, nil)
-	deps.GetHooks = func(string) []common.Hook {
-		return []common.Hook{{Target: common.Target{Event: "Stop"}}}
+	deps.GetHooks = func(string) []hooks.Hook {
+		return []hooks.Hook{{Target: hooks.Target{Event: "Stop"}}}
 	}
 	deps.Doctors = []common.Doctor{{Agent: "alpha", Config: common.FlatHookConfig{File: "alpha.json"}.HookConfig()}}
 	deps.ReadFile = func(string) ([]byte, error) { return nil, os.ErrNotExist }
@@ -154,11 +154,11 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 		}
 	}
 	deps := reportDeps(t, root, nil, nil)
-	deps.GetHooks = func(agent string) []common.Hook {
+	deps.GetHooks = func(agent string) []hooks.Hook {
 		if agent != "beta" {
 			return nil
 		}
-		return []common.Hook{{Target: common.Target{Agent: "beta", Event: "Stop"}}}
+		return []hooks.Hook{{Target: hooks.Target{Agent: "beta", Event: "Stop"}}}
 	}
 	deps.Doctors = []common.Doctor{
 		doctor("beta", common.Diagnosis{Level: common.Fail, Message: "broken entry", Fix: "repair the entry"}),

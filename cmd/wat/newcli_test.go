@@ -7,8 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
@@ -50,7 +51,7 @@ func TestLoad_appliesConfiguration(t *testing.T) {
 					}
 					return []byte(tt.data), tt.readErr
 				},
-				func(cfg *settings.Config, _ []common.Adapter) *modules.Registry {
+				func(cfg *settings.Config, _ []hooks.Adapter) *modules.Registry {
 					settingsUsed = settings.Switch{Enabled: true}
 					cfg.BindSettings("demo", &settingsUsed, nil)
 					built = modules.NewRegistry(cfg, nil)
@@ -96,7 +97,7 @@ func TestLoad_returnsOnlyRootOnConfigError(t *testing.T) {
 				configPath,
 				func() (string, error) { return dir, nil },
 				func(string) ([]byte, error) { return []byte(tt.data), tt.readErr },
-				func(cfg *settings.Config, adapters []common.Adapter) *modules.Registry {
+				func(cfg *settings.Config, adapters []hooks.Adapter) *modules.Registry {
 					built = true
 					return modules.NewRegistry(cfg, adapters)
 				},

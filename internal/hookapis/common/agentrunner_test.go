@@ -17,7 +17,7 @@ func TestAgentRunner_Run_skipsAHookOfAnotherEvent(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
 	code := runner(context.Background(), common.HookCall{
-		Hooks: []common.Hook{{Target: common.Target{Event: otherEventName}}}, Event: pingEventName,
+		Hooks: []hooks.Hook{{Target: hooks.Target{Event: "Other"}}}, Event: "Ping",
 		Stdin: strings.NewReader("{}"), Stdout: &stdout, Stderr: &stderr,
 	})
 

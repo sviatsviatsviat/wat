@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
 func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
-	return func(_ context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
+	return func(_ context.Context, env hooks.Env, e pretool.Event) (*pretool.Result, error) {
 		return ask(s, func(r *rule) (string, error) { return r.addition(read, env.Root, e) })
 	}
 }

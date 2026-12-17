@@ -1,11 +1,15 @@
 package common
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+)
 
 func TestEvents_Add(t *testing.T) {
 	t.Parallel()
 	var e Events
-	first, second := Target{Agent: "a", Event: "First"}, Target{Agent: "a", Event: "Second"}
+	first, second := hooks.Target{Agent: "a", Event: "First"}, hooks.Target{Agent: "a", Event: "Second"}
 	e.Add(first, func([]byte) (any, error) { return 1, nil }, Responder{})
 	e.Add(second, func([]byte) (any, error) { return 2, nil }, Responder{})
 

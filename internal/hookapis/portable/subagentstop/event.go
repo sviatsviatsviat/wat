@@ -1,7 +1,7 @@
 package subagentstop
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
@@ -12,6 +12,6 @@ type Event struct {
 }
 
 // Target returns the portable target of Event, which no agent sends.
-func Target() common.Target {
-	return common.Target{Agent: model.Dialect, Event: "SubagentStop"}
+func Target() hooks.Target {
+	return hooks.Target{Agent: model.Dialect, Event: "SubagentStop"}
 }

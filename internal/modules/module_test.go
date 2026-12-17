@@ -5,27 +5,28 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 type ghSettings struct {
 	settings.Switch
 }
 
-func hookOf(agent, event string) common.Hook {
-	return common.Hook{Target: common.Target{Agent: agent, Event: event}}
+func hookOf(agent, event string) hooks.Hook {
+	return hooks.Hook{Target: hooks.Target{Agent: agent, Event: event}}
 }
 
-func adaptTo(from, agent string) common.Adapter {
-	return common.Adapter{From: from, To: agent, Adapt: func(h common.Hook) []common.Hook {
-		return []common.Hook{hookOf(agent, "Native"+h.Target.Event)}
+func adaptTo(from, agent string) hooks.Adapter {
+	return hooks.Adapter{From: from, To: agent, Adapt: func(h hooks.Hook) []hooks.Hook {
+		return []hooks.Hook{hookOf(agent, "Native"+h.Target.Event)}
 	}}
 }
 
-func targets(hooks []common.Hook) []string {
+func targets(hs []hooks.Hook) []string {
 	var got []string
-	for _, h := range hooks {
+	for _, h := range hs {
 		got = append(got, fmt.Sprintf("%s %s", h.Target.Agent, h.Target.Event))
 	}
 	return got
@@ -37,7 +38,7 @@ func TestRegistryModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		r := NewRegistry(cfg, []common.Adapter{adaptTo("portable", "alpha")})
+		r := NewRegistry(cfg, []hooks.Adapter{adaptTo("portable", "alpha")})
 
 		s, m := r.Module("gh", ghSettings{Switch: settings.Switch{Enabled: true}}, nil)
 		m.AddCheck(true, "size", "", nil)
@@ -55,7 +56,7 @@ func TestModuleAddHook_addsAHookForItsTargetAndForWhatAdaptersMakeOfIt(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := NewRegistry(cfg, []common.Adapter{adaptTo("portable", "alpha"), adaptTo("portable", "beta"), adaptTo("other", "beta")})
+	r := NewRegistry(cfg, []hooks.Adapter{adaptTo("portable", "alpha"), adaptTo("portable", "beta"), adaptTo("other", "beta")})
 	_, m := r.Module("gh", ghSettings{Switch: settings.Switch{Enabled: true}}, nil)
 
 	m.AddHook(hookOf("portable", "Stop"), hookOf("gamma", "Stop"), hookOf("portable", "PreTool"))

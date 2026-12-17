@@ -3,8 +3,9 @@ package modules
 import (
 	"context"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Module adds the checks and hooks of one module, under its name and subject to
@@ -25,11 +26,11 @@ func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx contex
 
 // AddHook adds each hook for its own target, then the hooks the adapters from
 // its agent make of it, unless the module is off.
-func (m Module) AddHook(hooks ...common.Hook) {
+func (m Module) AddHook(hs ...hooks.Hook) {
 	if !m.on {
 		return
 	}
-	for _, h := range hooks {
+	for _, h := range hs {
 		m.registry.addHook(h)
 		for _, adapter := range m.registry.adapters[h.Target.Agent] {
 			for _, adapted := range adapter.Adapt(h) {

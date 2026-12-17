@@ -134,8 +134,9 @@ linters:
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/portable
               desc: only the adapters and the modules import the portable agent
-        # An adapter package imports the common base, what the adapters share,
-        # the portable agent and its own agent, never another adapter. Another
+        # An adapter package imports the common base, the hook contracts of
+        # core/hooks, what the adapters share, the portable agent and its own
+        # agent, never another adapter. Another
         # agent is denied by its own rule above.
         adapter-claude-imports-no-other-adapter:
           files:
@@ -143,6 +144,7 @@ linters:
           list-mode: strict
           allow:
             - $gostd
+            - github.com/sviatsviatsviat/wat/internal/core/hooks
             - github.com/sviatsviatsviat/wat/internal/hookapis/common
             - github.com/sviatsviatsviat/wat/internal/hookapis/adapters$
             - github.com/sviatsviatsviat/wat/internal/hookapis/portable
@@ -153,6 +155,7 @@ linters:
           list-mode: strict
           allow:
             - $gostd
+            - github.com/sviatsviatsviat/wat/internal/core/hooks
             - github.com/sviatsviatsviat/wat/internal/hookapis/common
             - github.com/sviatsviatsviat/wat/internal/hookapis/adapters$
             - github.com/sviatsviatsviat/wat/internal/hookapis/portable
@@ -163,6 +166,7 @@ linters:
           list-mode: strict
           allow:
             - $gostd
+            - github.com/sviatsviatsviat/wat/internal/core/hooks
             - github.com/sviatsviatsviat/wat/internal/hookapis/common
             - github.com/sviatsviatsviat/wat/internal/hookapis/adapters$
             - github.com/sviatsviatsviat/wat/internal/hookapis/portable

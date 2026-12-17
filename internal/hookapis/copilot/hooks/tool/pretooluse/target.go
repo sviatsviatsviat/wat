@@ -1,11 +1,11 @@
 package pretooluse
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/event"
 )
 
 // Target is the target of the PreToolUse hook event.
-func Target() common.Target {
-	return common.Target{Agent: event.Dialect, Event: hookEventName}
+func Target() hooks.Target {
+	return hooks.Target{Agent: event.Dialect, Event: hookEventName}
 }

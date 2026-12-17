@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctorcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
@@ -112,7 +114,7 @@ func TestRunHook_passesFlagsAndExitStatus(t *testing.T) {
 				return 2
 			}, true
 		},
-		GetHooks:  func(string) []common.Hook { return nil },
+		GetHooks:  func(string) []hooks.Hook { return nil },
 		Stdout:    &stdout,
 		Stderr:    &stderr,
 		SetResult: func(code int) { commands.result = code },

@@ -1,7 +1,7 @@
 package adapters
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
 
@@ -19,6 +19,6 @@ func NativeFollowUp[O any](build func(string) O) func(*stop.Result) (O, error) {
 
 // NativeHook binds the event mapping and the agent's native follow-up builder
 // for the native hook of target, which decodes into N.
-func NativeHook[N, E any, O any](target common.Target, toEvent func(N) *E, build func(string) O) func(common.Hook) []common.Hook {
+func NativeHook[N, E any, O any](target hooks.Target, toEvent func(N) *E, build func(string) O) func(hooks.Hook) []hooks.Hook {
 	return Emitting(target, toEvent, NativeFollowUp(build))
 }

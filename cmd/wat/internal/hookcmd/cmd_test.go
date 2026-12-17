@@ -7,15 +7,17 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
-func hooksOf(owner, event string) func(string) []common.Hook {
-	return func(agent string) []common.Hook {
+func hooksOf(owner, event string) func(string) []hooks.Hook {
+	return func(agent string) []hooks.Hook {
 		if agent != owner {
 			return nil
 		}
-		return []common.Hook{{Target: common.Target{Event: event}}}
+		return []hooks.Hook{{Target: hooks.Target{Event: event}}}
 	}
 }
 
@@ -69,7 +71,7 @@ func TestRun(t *testing.T) {
 			var want []common.HookCall
 			if tt.ran {
 				want = []common.HookCall{{
-					Root: deps.Root, Hooks: []common.Hook{{Target: common.Target{Event: stop}}}, Event: stop, FailClosed: tt.failClosed,
+					Root: deps.Root, Hooks: []hooks.Hook{{Target: hooks.Target{Event: stop}}}, Event: stop, FailClosed: tt.failClosed,
 					Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr,
 				}}
 			}

@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 const (
@@ -19,7 +21,7 @@ func diagnose(read func(string) ([]byte, error)) []Diagnosis {
 	return doctor.Diagnose(Installation{
 		Root:     "/project",
 		WatPath:  testWat,
-		Hooks:    []Hook{{Target: Target{Agent: testAgent, Event: testEvent}}},
+		Hooks:    []hooks.Hook{{Target: hooks.Target{Agent: testAgent, Event: testEvent}}},
 		ReadFile: read,
 	})
 }

@@ -1,8 +1,8 @@
 package portablecopilot
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/adapters"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/agentstop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/subagentstop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
@@ -57,9 +57,9 @@ func mapSubagentStop(e subagentstop.Event) *portablesubagentstop.Event {
 	}}
 }
 
-func subagentStop(h common.Hook) []common.Hook {
-	return []common.Hook{
-		common.NewHook(subagentstop.Target(), adapters.Emit(mapSubagentStop, adapters.NativeFollowUp(subagentstop.FollowUp), h)),
-		common.NewHook(agentstop.Target(), adapters.Emit(mapAgentStopAsSubagent, adapters.NativeFollowUp(agentstop.FollowUp), h)),
+func subagentStop(h hooks.Hook) []hooks.Hook {
+	return []hooks.Hook{
+		hooks.NewHook(subagentstop.Target(), adapters.Emit(mapSubagentStop, adapters.NativeFollowUp(subagentstop.FollowUp), h)),
+		hooks.NewHook(agentstop.Target(), adapters.Emit(mapAgentStopAsSubagent, adapters.NativeFollowUp(agentstop.FollowUp), h)),
 	}
 }

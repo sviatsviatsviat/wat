@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/stopevent"
@@ -26,45 +28,45 @@ const onStop = "stop"
 
 const stopPayload = `{"hook_event_name":"stop","conversation_id":"c1","status":"completed","loop_count":0}`
 
-func shellHook(out *event.PermissionOutput, err error) common.Hook {
-	return common.NewHook(beforeshellexecution.Target(), func(context.Context, common.Env, beforeshellexecution.Event) (*event.PermissionOutput, error) {
+func shellHook(out *event.PermissionOutput, err error) hooks.Hook {
+	return hooks.NewHook(beforeshellexecution.Target(), func(context.Context, hooks.Env, beforeshellexecution.Event) (*event.PermissionOutput, error) {
 		return out, err
 	})
 }
 
-func readHook(out *event.PermissionOutput, err error) common.Hook {
-	return common.NewHook(beforereadfile.Target(), func(context.Context, common.Env, beforereadfile.Event) (*event.PermissionOutput, error) {
+func readHook(out *event.PermissionOutput, err error) hooks.Hook {
+	return hooks.NewHook(beforereadfile.Target(), func(context.Context, hooks.Env, beforereadfile.Event) (*event.PermissionOutput, error) {
 		return out, err
 	})
 }
 
-func ask(message string) common.Hook { return shellHook(event.AskPermission(message), nil) }
+func ask(message string) hooks.Hook { return shellHook(event.AskPermission(message), nil) }
 
-var wrongType = common.NewHook(beforeshellexecution.Target(), func(context.Context, common.Env, beforeshellexecution.Event) (any, error) {
+var wrongType = hooks.NewHook(beforeshellexecution.Target(), func(context.Context, hooks.Env, beforeshellexecution.Event) (any, error) {
 	return "text", nil
 })
 
-var unregistered = common.Hook{Target: common.Target{Agent: "cursor", Event: "unregistered"}}
+var unregistered = hooks.Hook{Target: hooks.Target{Agent: "cursor", Event: "unregistered"}}
 
 var broken = shellHook(nil, errors.New("boom"))
 
-func followUp(text func(common.Env) string) common.Hook {
-	return common.NewHook(stopevent.Target(), func(_ context.Context, env common.Env, _ stopevent.Event) (*stopevent.Output, error) {
+func followUp(text func(hooks.Env) string) hooks.Hook {
+	return hooks.NewHook(stopevent.Target(), func(_ context.Context, env hooks.Env, _ stopevent.Event) (*stopevent.Output, error) {
 		return stopevent.FollowUp(text(env)), nil
 	})
 }
 
-func say(text string) common.Hook {
-	return followUp(func(common.Env) string { return text })
+func say(text string) hooks.Hook {
+	return followUp(func(hooks.Env) string { return text })
 }
 
-var silent = common.NewHook(stopevent.Target(), func(context.Context, common.Env, stopevent.Event) (*stopevent.Output, error) {
+var silent = hooks.NewHook(stopevent.Target(), func(context.Context, hooks.Env, stopevent.Event) (*stopevent.Output, error) {
 	return nil, nil
 })
 
 type runnerCase struct {
 	name, event, payload string
-	hooks                []common.Hook
+	hooks                []hooks.Hook
 	failClosed           bool
 	code                 int
 	stdout, stderr       string
@@ -100,36 +102,36 @@ func TestRegister_runnerResponses(t *testing.T) {
 	checkRunner(t, []runnerCase{
 		{
 			name: "responses are merged in hook order", event: onShell, payload: shellPayload,
-			hooks:  []common.Hook{ask("first"), ask("second")},
+			hooks:  []hooks.Hook{ask("first"), ask("second")},
 			stdout: `{"agent_message":"first\n\nsecond","permission":"ask"}`,
 		},
 		{
 			name: "a denial skips the later hooks", event: onRead, payload: readPayload,
-			hooks:  []common.Hook{readHook(event.DenyPermissionUserMessage("no"), nil), readHook(nil, errors.New("boom"))},
+			hooks:  []hooks.Hook{readHook(event.DenyPermissionUserMessage("no"), nil), readHook(nil, errors.New("boom"))},
 			stdout: `{"permission":"deny","user_message":"no"}`,
 		},
 		{
 			name: "only the hooks of the event run", event: onShell, payload: shellPayload,
-			hooks:  []common.Hook{say("unused"), ask("asked")},
+			hooks:  []hooks.Hook{say("unused"), ask("asked")},
 			stdout: `{"agent_message":"asked","permission":"ask"}`,
 		},
 		{
 			name: "fail-closed keeps the code of a successful run", event: onShell, payload: shellPayload, failClosed: true,
-			hooks:  []common.Hook{ask("asked")},
+			hooks:  []hooks.Hook{ask("asked")},
 			stdout: `{"agent_message":"asked","permission":"ask"}`,
 		},
 		{
 			name: "hooks get the repository", event: onStop, payload: stopPayload,
-			hooks:  []common.Hook{followUp(func(env common.Env) string { return env.Root })},
+			hooks:  []hooks.Hook{followUp(func(env hooks.Env) string { return env.Root })},
 			stdout: `{"followup_message":"/repo"}`,
 		},
 		{
 			name: "a nil response writes nothing", event: onStop, payload: stopPayload,
-			hooks: []common.Hook{silent},
+			hooks: []hooks.Hook{silent},
 		},
 		{
 			name: "a nil response is not merged", event: onStop, payload: stopPayload,
-			hooks:  []common.Hook{silent, say("go on")},
+			hooks:  []hooks.Hook{silent, say("go on")},
 			stdout: `{"followup_message":"go on"}`,
 		},
 	})
@@ -143,32 +145,32 @@ func TestRegister_runnerDiagnostics(t *testing.T) {
 		},
 		{
 			name: "a response of another type fails", event: onShell, payload: shellPayload,
-			hooks: []common.Hook{ask("first"), wrongType},
+			hooks: []hooks.Hook{ask("first"), wrongType},
 			code:  1, stderr: "wat hook: merge: ",
 		},
 		{
 			name: "a hook of an event with no decoder", event: "unregistered", payload: shellPayload,
-			hooks: []common.Hook{unregistered},
+			hooks: []hooks.Hook{unregistered},
 			code:  1, stderr: "wat hook: no decoder or responder for cursor unregistered",
 		},
 		{
 			name: "a failed hook stops the rest", event: onShell, payload: shellPayload,
-			hooks: []common.Hook{broken, ask("unused")},
+			hooks: []hooks.Hook{broken, ask("unused")},
 			code:  1, stderr: "wat hook: boom",
 		},
 		{
 			name: "undecodable payload", event: onShell, payload: "not json",
-			hooks: []common.Hook{ask("first")},
+			hooks: []hooks.Hook{ask("first")},
 			code:  1, stderr: "wat hook: decode: cursor: decode ",
 		},
 		{
 			name: "empty payload", event: onShell,
-			hooks: []common.Hook{ask("first")},
+			hooks: []hooks.Hook{ask("first")},
 			code:  1, stderr: "wat hook: empty stdin",
 		},
 		{
 			name: "fail-closed failure", event: onShell, failClosed: true,
-			hooks: []common.Hook{ask("first")},
+			hooks: []hooks.Hook{ask("first")},
 			code:  2, stderr: "wat hook: empty stdin",
 		},
 	})

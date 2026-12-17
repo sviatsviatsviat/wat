@@ -1,6 +1,7 @@
 package portablecursor
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/event"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/adapters"
@@ -63,11 +64,11 @@ func beforeReadFileOutput(r *portablepretool.Result) (*beforereadfile.Output, er
 	return event.DenyPermissionUserMessage(r.Reason), nil
 }
 
-func preTool(h common.Hook) []common.Hook {
-	return []common.Hook{
-		common.NewHook(pretooluse.Target(), adapters.Emit(mapPreToolUse, cursorVerdict, h)),
-		common.NewHook(beforeshellexecution.Target(), adapters.Emit(mapBeforeShellExecution, cursorVerdict, h)),
-		common.NewHook(beforemcpexecution.Target(), adapters.Emit(mapBeforeMCPExecution, cursorVerdict, h)),
-		common.NewHook(beforereadfile.Target(), adapters.Emit(mapBeforeReadFile, beforeReadFileOutput, h)),
+func preTool(h hooks.Hook) []hooks.Hook {
+	return []hooks.Hook{
+		hooks.NewHook(pretooluse.Target(), adapters.Emit(mapPreToolUse, cursorVerdict, h)),
+		hooks.NewHook(beforeshellexecution.Target(), adapters.Emit(mapBeforeShellExecution, cursorVerdict, h)),
+		hooks.NewHook(beforemcpexecution.Target(), adapters.Emit(mapBeforeMCPExecution, cursorVerdict, h)),
+		hooks.NewHook(beforereadfile.Target(), adapters.Emit(mapBeforeReadFile, beforeReadFileOutput, h)),
 	}
 }

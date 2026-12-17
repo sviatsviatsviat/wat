@@ -1,7 +1,7 @@
 package stop
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 )
 
@@ -20,6 +20,6 @@ func FromTurn(env model.Envelope, turn model.TurnEnd) *Event {
 }
 
 // Target returns the portable target of Event, which no agent sends.
-func Target() common.Target {
-	return common.Target{Agent: model.Dialect, Event: "Stop"}
+func Target() hooks.Target {
+	return hooks.Target{Agent: model.Dialect, Event: "Stop"}
 }
