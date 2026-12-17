@@ -32,7 +32,6 @@
       "base": "main",
       "records": [
         "docs/decisions/*.md",
-        "docs/architecture.md",
         "AGENTS.md"
       ],
       "cite": "(AGENTS.md \"Decision records need the user's consent to change\")"

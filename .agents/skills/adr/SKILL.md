@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Record an architectural decision for wat as a numbered ADR in docs/decisions/. Use when choosing between real alternatives (a dependency edge, package ownership, a CLI contract, a portable mapping that downgrades an agent), when adding a third-party dependency, or when a change contradicts the architecture docs.
+description: Record an architectural decision for wat as a numbered ADR in docs/decisions/. Use when choosing between real alternatives (a dependency edge, package ownership, a CLI contract, a portable mapping that downgrades an agent), when adding a third-party dependency, or when a change contradicts an earlier ADR.
 ---
 
 # Architecture decision records
@@ -12,10 +12,10 @@ To write one, copy [template.md](template.md) to the next free number and fill i
 ## When an ADR is required
 
 - Adding a third-party module to `go.mod`, or an external tool the CLI runs.
-- Changing the dependency direction, or moving a responsibility between packages of the [architecture](../../../docs/architecture.md).
+- Changing which package may import which (the `depguard` rules in `.golangci.yml`), or moving a responsibility between packages.
 - Choosing or breaking a public contract: a CLI command's flags, output or exit codes, the native config `wat install` writes, or the `.wat/` project layout.
 - A portable mapping that drops or approximates one agent's behavior.
-- Deviating from the architecture docs or an earlier ADR.
+- Deviating from an earlier ADR.
 
 Routine implementation choices inside one package do not need an ADR.
 
@@ -25,4 +25,4 @@ Routine implementation choices inside one package do not need an ADR.
 - Do not reference source code: no source files, line numbers or package-internal paths. Code moves on while the record stays; name the package or behavior.
 - Write in plain declarative English. Link primary sources for agent protocol and tool claims.
 - Do not rewrite an ADR on `main`: changing one needs the user's consent. To change a decision, write a new ADR that names the one it replaces, as in "Supersedes ADR-0002".
-- Link the ADR from the affected architecture section, and from the README if it changes scope.
+- Link the ADR from the README if it changes scope.

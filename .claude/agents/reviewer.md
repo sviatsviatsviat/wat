@@ -24,7 +24,7 @@ The change is everything the branch differs from its base, committed or not. The
 - `git diff --merge-base <base>` for tracked files.
 - `git ls-files --others --exclude-standard` for new files; read each one.
 
-Judge the change against AGENTS.md, the godoc and comments of every package it touches, the package ownership and invariants in `docs/architecture.md`, and, for wire behavior, the host documentation the native agent package's godoc links. Read the surrounding code and the callers of what changed, not only the hunks. Find callers, references and implementations of Go symbols with the Serena tools; use text search for literals, config, docs and fixtures.
+Judge the change against AGENTS.md, the godoc and comments of every package it touches, and, for wire behavior, the host documentation the native agent package's godoc links. Read the surrounding code and the callers of what changed, not only the hunks. Find callers, references and implementations of Go symbols with the Serena tools; use text search for literals, config, docs and fixtures.
 
 ## What to report
 
