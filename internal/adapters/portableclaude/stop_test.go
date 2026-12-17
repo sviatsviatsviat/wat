@@ -4,18 +4,16 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/claude/event"
-	"github.com/sviatsviatsviat/wat/internal/agents/claude/hooks/agent/subagentstop"
-	"github.com/sviatsviatsviat/wat/internal/agents/claude/hooks/stop/stopevent"
+	"github.com/sviatsviatsviat/wat/internal/agents/claude"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
 	portablestop "github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
 	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
 )
 
 func TestMapStop(t *testing.T) {
-	got := mapStop(stopevent.Event{
-		Envelope:         event.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
-		StopActiveFields: event.StopActiveFields{StopHookActive: true, LastAssistantMessage: lastMessage},
+	got := mapStop(claude.StopEvent{
+		Envelope:         claude.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
+		StopActiveFields: claude.StopActiveFields{StopHookActive: true, LastAssistantMessage: lastMessage},
 	})
 
 	want := &portablestop.Event{
@@ -28,9 +26,9 @@ func TestMapStop(t *testing.T) {
 }
 
 func TestMapSubagentStop(t *testing.T) {
-	got := mapSubagentStop(subagentstop.Event{
-		Envelope:         event.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript, AgentID: "a1", AgentType: "Explore"},
-		StopActiveFields: event.StopActiveFields{StopHookActive: true, LastAssistantMessage: lastMessage},
+	got := mapSubagentStop(claude.SubagentStopEvent{
+		Envelope:         claude.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript, AgentID: "a1", AgentType: "Explore"},
+		StopActiveFields: claude.StopActiveFields{StopHookActive: true, LastAssistantMessage: lastMessage},
 	})
 
 	want := &portablesubagentstop.Event{Event: portablestop.Event{

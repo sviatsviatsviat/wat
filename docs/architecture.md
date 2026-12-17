@@ -109,7 +109,7 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 - decode errors that name the agent;
 - the hook config file: its path and format, and the settings in it that turn hooks off.
 
-Wire fields and native concepts shared by several events stay in the owning agent. Each agent's protocol can evolve independently. Its `event` package, and its `tools` package where it has one, hold what its adapter packages build its hooks from.
+Wire fields and native concepts shared by several events stay in the owning agent. Each agent's protocol can evolve independently. The agent's own packages hold what its adapter packages build its hooks from.
 
 ### `internal/adapters`
 
