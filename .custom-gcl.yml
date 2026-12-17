@@ -2,21 +2,21 @@ version: v2.15.0
 name: custom-gcl
 destination: ./bin
 plugins:
-  - module: github.com/sviatsviatsviat/wat/tools/lint
-    import: github.com/sviatsviatsviat/wat/tools/lint/classfile
-    path: ./tools/lint
-  - module: github.com/sviatsviatsviat/wat/tools/lint
-    import: github.com/sviatsviatsviat/wat/tools/lint/noconcat
-    path: ./tools/lint
-  - module: github.com/sviatsviatsviat/wat/tools/lint
-    import: github.com/sviatsviatsviat/wat/tools/lint/commentsize
-    path: ./tools/lint
-  - module: github.com/sviatsviatsviat/wat/tools/lint
-    import: github.com/sviatsviatsviat/wat/tools/lint/privatedoc
-    path: ./tools/lint
-  - module: github.com/sviatsviatsviat/wat/tools/lint
-    import: github.com/sviatsviatsviat/wat/tools/lint/testpair
-    path: ./tools/lint
-  - module: github.com/sviatsviatsviat/wat/tools/lint
-    import: github.com/sviatsviatsviat/wat/tools/lint/solemember
-    path: ./tools/lint
+  - module: github.com/sviatsviatsviat/opinionated/gopinionated-lint
+    import: github.com/sviatsviatsviat/opinionated/gopinionated-lint/classfile
+    version: v0.1.0
+  - module: github.com/sviatsviatsviat/opinionated/gopinionated-lint
+    import: github.com/sviatsviatsviat/opinionated/gopinionated-lint/noconcat
+    version: v0.1.0
+  - module: github.com/sviatsviatsviat/opinionated/gopinionated-lint
+    import: github.com/sviatsviatsviat/opinionated/gopinionated-lint/commentsize
+    version: v0.1.0
+  - module: github.com/sviatsviatsviat/opinionated/gopinionated-lint
+    import: github.com/sviatsviatsviat/opinionated/gopinionated-lint/privatedoc
+    version: v0.1.0
+  - module: github.com/sviatsviatsviat/opinionated/gopinionated-lint
+    import: github.com/sviatsviatsviat/opinionated/gopinionated-lint/testpair
+    version: v0.1.0
+  - module: github.com/sviatsviatsviat/opinionated/gopinionated-lint
+    import: github.com/sviatsviatsviat/opinionated/gopinionated-lint/solemember
+    version: v0.1.0

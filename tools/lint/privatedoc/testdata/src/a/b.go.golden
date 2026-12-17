@@ -1,5 +1,0 @@
-package a
-
-func inline() {}
-
-func final() {}
