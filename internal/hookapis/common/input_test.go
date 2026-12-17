@@ -25,3 +25,12 @@ func TestInputBindPayloadMissingName(t *testing.T) {
 		t.Fatalf("input changed after error: %q %s", input.Name(), input.Raw())
 	}
 }
+
+func TestInput_Raw_copies(t *testing.T) {
+	input := newInput("Bash", []byte(`{"command":"pwd"}`))
+	got := input.Raw()
+	got[0] = 'X'
+	if string(input.Raw()) != `{"command":"pwd"}` {
+		t.Fatalf("Raw() shares its bytes with the input: %s", input.Raw())
+	}
+}

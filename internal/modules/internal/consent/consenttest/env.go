@@ -1,7 +1,7 @@
 package consenttest
 
-// Env is the common.Env of the guards' tests: its root is RepoRoot.
-type Env struct{}
+import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
 
-// Root returns RepoRoot as an absolute path of the platform.
-func (Env) Root() string { return Abs(RepoRoot) }
+// Env returns the common.Env of the guards' tests: its root is RepoRoot as an
+// absolute path of the platform.
+func Env() common.Env { return common.Env{Root: Abs(RepoRoot)} }

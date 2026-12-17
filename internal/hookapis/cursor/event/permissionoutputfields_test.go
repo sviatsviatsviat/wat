@@ -27,9 +27,8 @@ func TestPermissionOutputFields_MergeFields(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			merged, err := tt.first.MergeFields(tt.second)
-			if got, ok := merged.(*PermissionOutput); err != nil || !ok || got.Fields != tt.want {
-				t.Fatalf("MergeFields = (%+v, %v), want %+v", merged, err, tt.want)
+			if got := tt.first.MergeFields(tt.second); got.Fields != tt.want {
+				t.Fatalf("MergeFields = %+v, want %+v", got, tt.want)
 			}
 		})
 	}

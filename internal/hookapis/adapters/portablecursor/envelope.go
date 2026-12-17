@@ -1,12 +1,13 @@
 package portablecursor
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 )
 
-func envelope(env event.Envelope, name string) model.Envelope {
+func envelope(env event.Envelope, target common.Target) model.Envelope {
 	session := env.ConversationID
 	if session == "" {
 		session = env.SessionID
@@ -15,5 +16,5 @@ func envelope(env event.Envelope, name string) model.Envelope {
 	if env.TranscriptPath != nil {
 		transcript = *env.TranscriptPath
 	}
-	return model.NewEnvelope(runtime.Dialect, name, session, env.Cwd, transcript)
+	return model.NewEnvelope(runtime.Dialect, target.Event, session, env.Cwd, transcript)
 }

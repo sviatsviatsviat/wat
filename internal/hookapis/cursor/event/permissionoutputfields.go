@@ -30,7 +30,7 @@ func (f permissionOutputFields) EncodeFields() ([]byte, int, error) {
 	return common.EncodeObject(out)
 }
 
-func (f permissionOutputFields) MergeFields(b permissionOutputFields) (common.Output, error) {
+func (f permissionOutputFields) MergeFields(b permissionOutputFields) *PermissionOutput {
 	decision, agentMessage := common.MergeRankedString(
 		string(f.decision), f.agentMessage,
 		string(b.decision), b.agentMessage,
@@ -40,5 +40,5 @@ func (f permissionOutputFields) MergeFields(b permissionOutputFields) (common.Ou
 		decision:     PermissionDecision(decision),
 		userMessage:  cmp.Or(b.userMessage, f.userMessage),
 		agentMessage: agentMessage,
-	}.response(), nil
+	}.response()
 }

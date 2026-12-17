@@ -24,11 +24,11 @@ func (m Portable) To(agent string) common.Adapter {
 func (m Portable) adapt(h common.Hook) []common.Hook {
 	var build func(common.Hook) []common.Hook
 	switch h.Target.Event {
-	case pretool.Event{}.Target().Event:
+	case pretool.Target().Event:
 		build = m.PreTool
-	case subagentstop.Event{}.Target().Event:
+	case subagentstop.Target().Event:
 		build = m.SubagentStop
-	case stop.Event{}.Target().Event:
+	case stop.Target().Event:
 		build = m.Stop
 	}
 	if build == nil {

@@ -14,8 +14,8 @@ func TestRegistry_Installers(t *testing.T) {
 		t.Fatalf("empty registry Installers = %v, %t, want no installers and success", got, ok)
 	}
 	const bPath = "b.json"
-	r.Register("b", FlatHookConfig{File: bPath}.HookConfig(), 0, nil)
-	r.Register("a", FlatHookConfig{File: "a.json"}.HookConfig(), 0, nil)
+	r.Register("b", FlatHookConfig{File: bPath}.HookConfig(), 0, nil, nil, nil)
+	r.Register("a", FlatHookConfig{File: "a.json"}.HookConfig(), 0, nil, nil, nil)
 	all, ok := r.Installers("")
 	if !ok || len(all) != 2 {
 		t.Fatalf("lookup found %d installers, ok = %t", len(all), ok)
@@ -66,7 +66,7 @@ func TestRegistry_Adapters(t *testing.T) {
 
 func TestRegistry_Runner_ignoresCase(t *testing.T) {
 	var r Registry
-	r.Register("Alpha", hooks.HookConfig{}, 0, nil)
+	r.Register("Alpha", hooks.HookConfig{}, 0, nil, nil, nil)
 
 	_, known := r.Runner("ALPHA")
 	_, unknown := r.Runner("beta")

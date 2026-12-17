@@ -1,31 +1,35 @@
 package subagentstop
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
-func TestDecode(t *testing.T) {
-	target := Event{}.Target()
-	if target.Agent != "cursor" || target.Event != "subagentStop" {
-		t.Fatalf("Target = %s/%s, want cursor/subagentStop", target.Agent, target.Event)
+func TestEvent_wireFields(t *testing.T) {
+	tests := []struct {
+		name, raw string
+		wantPath  string
+	}{
+		{name: "a transcript path", raw: `{"status":"completed","summary":"done","loop_count":2,"agent_transcript_path":"/t.txt"}`, wantPath: "/t.txt"},
+		{name: "a null transcript path", raw: `{"status":"aborted","agent_transcript_path":null}`},
 	}
-	decoded, err := target.Decode([]byte(`{"hook_event_name":"subagentStop","conversation_id":"c1","subagent_id":"sa1","subagent_type":"explore","task":"Explore","status":"completed","summary":"done","loop_count":2,"agent_transcript_path":"/t.txt"}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	ev, ok := decoded.(Event)
-	if !ok || ev.SubagentID != "sa1" || ev.SubagentType != "explore" || ev.Task != "Explore" {
-		t.Fatalf("Decode = %#v", decoded)
-	}
-	if ev.Status != "completed" || ev.Summary != "done" || ev.LoopCount != 2 || ev.AgentTranscriptPath == nil || *ev.AgentTranscriptPath != "/t.txt" {
-		t.Fatalf("Decode = %#v", decoded)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got Event
+			if err := json.Unmarshal([]byte(tt.raw), &got); err != nil {
+				t.Fatal(err)
+			}
+			if (got.AgentTranscriptPath == nil) != (tt.wantPath == "") || (got.AgentTranscriptPath != nil && *got.AgentTranscriptPath != tt.wantPath) {
+				t.Fatalf("AgentTranscriptPath = %v, want %q", got.AgentTranscriptPath, tt.wantPath)
+			}
+		})
 	}
 }
 
-func TestDecode_nullTranscript(t *testing.T) {
-	decoded, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"subagentStop","conversation_id":"c1","status":"aborted","agent_transcript_path":null}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ev, ok := decoded.(Event); !ok || ev.AgentTranscriptPath != nil {
-		t.Fatalf("Decode = %#v, want no transcript path", decoded)
+func TestEvent_wireFields_status(t *testing.T) {
+	var got Event
+	err := json.Unmarshal([]byte(`{"status":"completed","summary":"done","loop_count":2}`), &got)
+	if got.Status != "completed" || got.Summary != "done" || got.LoopCount != 2 || err != nil {
+		t.Fatalf("Event = %+v, %v", got, err)
 	}
 }

@@ -9,7 +9,7 @@ import (
 )
 
 func mapStop(e stopevent.Event) *portablestop.Event {
-	return portablestop.FromTurn(envelope(e.Envelope, e.EventName()), model.TurnEnd{Status: e.Status, LoopCount: e.LoopCount})
+	return portablestop.FromTurn(envelope(e.Envelope, stopevent.Target()), model.TurnEnd{Status: e.Status, LoopCount: e.LoopCount})
 }
 
 func mapSubagentStop(e subagentstop.Event) *portablesubagentstop.Event {
@@ -18,7 +18,7 @@ func mapSubagentStop(e subagentstop.Event) *portablesubagentstop.Event {
 		tp = *e.AgentTranscriptPath
 	}
 	return &portablesubagentstop.Event{Event: portablestop.Event{
-		Envelope: envelope(e.Envelope, e.EventName()),
+		Envelope: envelope(e.Envelope, subagentstop.Target()),
 		Subagent: &model.Subagent{
 			ID:             e.SubagentID,
 			Type:           e.SubagentType,

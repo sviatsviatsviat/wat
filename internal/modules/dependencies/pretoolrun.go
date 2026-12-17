@@ -12,7 +12,7 @@ import (
 
 func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
 	return func(_ context.Context, env common.Env, e pretool.Event) (*pretool.Result, error) {
-		return ask(s, func(r *rule) (string, error) { return r.addition(read, env.Root(), e) })
+		return ask(s, func(r *rule) (string, error) { return r.addition(read, env.Root, e) })
 	}
 }
 

@@ -1,0 +1,14 @@
+package event
+
+import (
+	"encoding/json"
+	"testing"
+)
+
+func TestEnvelope_wireFields(t *testing.T) {
+	var got Envelope
+	err := json.Unmarshal([]byte(`{"session_id":"s1","transcript_path":"/t.jsonl","cwd":"/w","agent_id":"a1","agent_type":"worker"}`), &got)
+	if want := (Envelope{SessionID: "s1", TranscriptPath: "/t.jsonl", Cwd: "/w", AgentID: "a1", AgentType: "worker"}); err != nil || got != want {
+		t.Fatalf("Envelope = %+v, %v, want %+v", got, err, want)
+	}
+}

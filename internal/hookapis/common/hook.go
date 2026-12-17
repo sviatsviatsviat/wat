@@ -7,29 +7,27 @@ import (
 
 // Env is what a running hook gets: the repository it guards. Settings are not
 // part of it; the module binds them when building the hook.
-type Env interface {
+type Env struct {
 	// Root is the absolute path of the directory wat runs in.
-	Root() string
+	Root string
 }
 
 // Hook handles one event, an agent's or a portable one. NewHook builds it.
 type Hook struct {
 	// Target is the event the hook handles.
 	Target Target
-	// Run handles ev, an event of Target. A nil Output means no opinion; on
-	// error, including a wrong event type, Output is nil.
-	Run func(ctx context.Context, env Env, ev Event) (Output, error)
+	// Run handles ev, an event of Target. A nil response means no opinion; on
+	// error, including a wrong event type, the response is nil.
+	Run func(ctx context.Context, env Env, ev any) (any, error)
 }
 
-// NewHook returns the hook of the event E. A nil O means no opinion, and a nil
-// run fails. O must be an interface or pointer type.
-func NewHook[E Event, O Output](run func(ctx context.Context, env Env, e E) (O, error)) Hook {
-	var event E
-	target := event.Target()
-	return Hook{Target: target, Run: func(ctx context.Context, env Env, ev Event) (Output, error) {
+// NewHook returns the hook of target for events E and responses O. A nil O is
+// no opinion, and a nil run fails. O must be an interface or pointer.
+func NewHook[E, O any](target Target, run func(ctx context.Context, env Env, e E) (O, error)) Hook {
+	return Hook{Target: target, Run: func(ctx context.Context, env Env, ev any) (any, error) {
 		e, ok := ev.(E)
 		if !ok {
-			return nil, fmt.Errorf("%s %s hook: got event %T, want %T", target.Agent, target.Event, ev, event)
+			return nil, fmt.Errorf("%s %s hook: got event %T, want %T", target.Agent, target.Event, ev, e)
 		}
 		if run == nil {
 			return nil, fmt.Errorf("%s %s hook: Run is nil", target.Agent, target.Event)

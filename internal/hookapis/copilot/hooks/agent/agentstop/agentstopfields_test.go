@@ -11,9 +11,8 @@ func TestAgentStopFields_EncodeFields(t *testing.T) {
 }
 
 func TestAgentStopFields_MergeFields(t *testing.T) {
-	merged, err := agentStopFields{reason: "first"}.MergeFields(agentStopFields{reason: "second"})
-	got, ok := merged.(*Output)
-	if err != nil || !ok || got.Stop() || got.Fields != (agentStopFields{reason: "first\n\nsecond"}) {
-		t.Fatalf("MergeFields = (%+v, %v), want both texts joined", merged, err)
+	got := agentStopFields{reason: "first"}.MergeFields(agentStopFields{reason: "second"})
+	if got.Stop() || got.Fields != (agentStopFields{reason: "first\n\nsecond"}) {
+		t.Fatalf("MergeFields = %+v, want both texts joined", got)
 	}
 }

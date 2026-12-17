@@ -11,9 +11,8 @@ func TestFollowUpFields_EncodeFields(t *testing.T) {
 }
 
 func TestFollowUpFields_MergeFields(t *testing.T) {
-	merged, err := followUpFields{reason: "first"}.MergeFields(followUpFields{reason: "second"})
-	got, ok := merged.(*Output)
-	if err != nil || !ok || got.Fields.reason != "first\n\nsecond" {
-		t.Fatalf("MergeFields = (%+v, %v), want both texts joined", merged, err)
+	got := followUpFields{reason: "first"}.MergeFields(followUpFields{reason: "second"})
+	if got.Fields.reason != "first\n\nsecond" {
+		t.Fatalf("MergeFields = %+v, want both texts joined", got)
 	}
 }

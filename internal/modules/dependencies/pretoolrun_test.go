@@ -87,7 +87,7 @@ func TestPreToolRun(t *testing.T) {
 	}
 	for _, tt := range preToolCases() {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := preToolRun(newSettings(t), current)(context.Background(), consenttest.Env{}, tt.event)
+			got, err := preToolRun(newSettings(t), current)(context.Background(), consenttest.Env(), tt.event)
 			if err != nil {
 				t.Fatalf("Run: %v", err)
 			}
@@ -108,7 +108,7 @@ func askReason(r *pretool.Result) string {
 func TestPreToolRun_citeEndsTheReason(t *testing.T) {
 	s := newSettings(t)
 	s.Cite = cite
-	got, err := preToolRun(s, consent.ReadFile)(context.Background(), consenttest.Env{}, bash("npm install lodash"))
+	got, err := preToolRun(s, consent.ReadFile)(context.Background(), consenttest.Env(), bash("npm install lodash"))
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -137,14 +137,14 @@ func TestPreToolRun_errors(t *testing.T) {
 	failing := func(string, string) (string, error) { return "", boom }
 	event := edit(packageJSON, "a", "b")
 
-	if _, err := preToolRun(newSettings(t), failing)(context.Background(), consenttest.Env{}, event); !errors.Is(err, boom) {
+	if _, err := preToolRun(newSettings(t), failing)(context.Background(), consenttest.Env(), event); !errors.Is(err, boom) {
 		t.Errorf("a manifest that cannot be read: error = %v, want %v", err, boom)
 	}
-	if _, err := preToolRun(&hookSettings{Commands: []string{"("}}, failing)(context.Background(), consenttest.Env{}, event); err == nil {
+	if _, err := preToolRun(&hookSettings{Commands: []string{"("}}, failing)(context.Background(), consenttest.Env(), event); err == nil {
 		t.Error("a pattern that does not compile: error = nil")
 	}
 	// A guard with nothing to look for reads nothing.
-	if got, err := preToolRun(emptySettings(), failing)(context.Background(), consenttest.Env{}, event); got != nil || err != nil {
+	if got, err := preToolRun(emptySettings(), failing)(context.Background(), consenttest.Env(), event); got != nil || err != nil {
 		t.Errorf("empty settings: result = %+v, error = %v, want no opinion", got, err)
 	}
 }

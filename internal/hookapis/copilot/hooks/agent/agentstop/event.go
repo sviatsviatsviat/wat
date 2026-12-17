@@ -1,7 +1,6 @@
 package agentstop
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/event"
 )
 
@@ -10,7 +9,6 @@ const hookEventName = "Stop"
 // Event is the Stop (agentStop) event, also for subagent stops; check
 // IsSubagent. Check StopHookActive before FollowUp, to avoid a loop.
 type Event struct {
-	common.EventMetadata[copilotStopEvent] `json:"-"`
 	event.Envelope
 	event.AgentIdentity
 	// StopReason is the stop reason.

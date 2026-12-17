@@ -11,9 +11,8 @@ func TestToolPermissionFields_EncodeFields(t *testing.T) {
 }
 
 func TestToolPermissionFields_MergeFields(t *testing.T) {
-	merged, err := toolPermissionFields{reason: "first"}.MergeFields(toolPermissionFields{reason: "second"})
-	got, ok := merged.(*Output)
-	if err != nil || !ok || got.Fields.reason != "first\n\nsecond" {
-		t.Fatalf("MergeFields = (%+v, %v), want both texts joined", merged, err)
+	got := toolPermissionFields{reason: "first"}.MergeFields(toolPermissionFields{reason: "second"})
+	if got.Fields.reason != "first\n\nsecond" {
+		t.Fatalf("MergeFields = %+v, want both texts joined", got)
 	}
 }

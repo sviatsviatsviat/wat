@@ -75,17 +75,17 @@ func TestPreToolRun_errors(t *testing.T) {
 	failing := func(string, string) (string, error) { return "", boom }
 	write := consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(repoRoot + "/a.ts"), content: "x"})
 
-	if _, err := preToolRun(jsSettings(), failing)(context.Background(), consenttest.Env{}, write); !errors.Is(err, boom) {
+	if _, err := preToolRun(jsSettings(), failing)(context.Background(), consenttest.Env(), write); !errors.Is(err, boom) {
 		t.Errorf("a file that cannot be read: error = %v, want %v", err, boom)
 	}
 	bad := newSettings()
 	bad.Inline = []string{"("}
-	if _, err := preToolRun(bad, failing)(context.Background(), consenttest.Env{}, write); err == nil {
+	if _, err := preToolRun(bad, failing)(context.Background(), consenttest.Env(), write); err == nil {
 		t.Error("a pattern that does not compile: error = nil")
 	}
 	// A guard with nothing to look for reads nothing.
 	empty := &hookSettings{Base: mainBranch}
-	if got, err := preToolRun(empty, failing)(context.Background(), consenttest.Env{}, write); got != nil || err != nil {
+	if got, err := preToolRun(empty, failing)(context.Background(), consenttest.Env(), write); got != nil || err != nil {
 		t.Errorf("empty settings: result = %+v, error = %v, want no opinion", got, err)
 	}
 }
@@ -97,10 +97,10 @@ func TestStopRun_blocksOnceThenStaysQuiet(t *testing.T) {
 	}}
 	s := newSettings()
 	s.Cite = cite
-	env := consenttest.Env{}
+	env := consenttest.Env()
 	newRepo := func(root string) consent.Repo {
-		if root != env.Root() {
-			t.Errorf("repository opened at %q, want %q", root, env.Root())
+		if root != env.Root {
+			t.Errorf("repository opened at %q, want %q", root, env.Root)
 		}
 		return repo
 	}

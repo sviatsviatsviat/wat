@@ -1,7 +1,5 @@
 package stop
 
-import "github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
-
 // FollowUp returns a Result that blocks the stop and gives the agent text as
 // its next instruction.
 func FollowUp(text string) *Result { return &Result{FollowUp: text} }
@@ -9,7 +7,6 @@ func FollowUp(text string) *Result { return &Result{FollowUp: text} }
 // Result is what a Stop or SubagentStop hook tells the agent. A nil *Result
 // means no opinion and writes nothing. Build one with FollowUp.
 type Result struct {
-	model.Unsent
 	// FollowUp is the instruction that blocks completion and makes the agent
 	// continue. Empty asks for nothing.
 	FollowUp string

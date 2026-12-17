@@ -17,7 +17,7 @@ import (
 
 func mapPreToolUse(e pretooluse.Event) *portablepretool.Event {
 	ev := &portablepretool.Event{
-		Envelope: envelope(e.Envelope, e.EventName()),
+		Envelope: envelope(e.Envelope, pretooluse.Target()),
 		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
 	}
 	if shell := e.ShellCommand(); shell != "" {
@@ -28,15 +28,15 @@ func mapPreToolUse(e pretooluse.Event) *portablepretool.Event {
 
 func mapBeforeShellExecution(e beforeshellexecution.Event) *portablepretool.Event {
 	return &portablepretool.Event{
-		Envelope: envelope(e.Envelope, e.EventName()),
-		Tool:     &model.ToolCall{Name: tools.ToolBash, Native: e.EventName(), Shell: e.Command},
+		Envelope: envelope(e.Envelope, beforeshellexecution.Target()),
+		Tool:     &model.ToolCall{Name: tools.ToolBash, Native: beforeshellexecution.Target().Event, Shell: e.Command},
 	}
 }
 
 func mapBeforeMCPExecution(e beforemcpexecution.Event) *portablepretool.Event {
 	nameNorm, _ := common.NormalizeToolName(e.ToolName)
 	return &portablepretool.Event{
-		Envelope: envelope(e.Envelope, e.EventName()),
+		Envelope: envelope(e.Envelope, beforemcpexecution.Target()),
 		Tool: &model.ToolCall{
 			Name:   nameNorm,
 			Native: e.ToolName,
@@ -48,8 +48,8 @@ func mapBeforeMCPExecution(e beforemcpexecution.Event) *portablepretool.Event {
 
 func mapBeforeReadFile(e beforereadfile.Event) *portablepretool.Event {
 	return &portablepretool.Event{
-		Envelope: envelope(e.Envelope, e.EventName()),
-		Tool:     &model.ToolCall{Name: tools.ToolRead, Native: e.EventName()},
+		Envelope: envelope(e.Envelope, beforereadfile.Target()),
+		Tool:     &model.ToolCall{Name: tools.ToolRead, Native: beforereadfile.Target().Event},
 	}
 }
 
@@ -65,9 +65,9 @@ func beforeReadFileOutput(r *portablepretool.Result) (*beforereadfile.Output, er
 
 func preTool(h common.Hook) []common.Hook {
 	return []common.Hook{
-		common.NewHook(adapters.Emit(mapPreToolUse, cursorVerdict, h)),
-		common.NewHook(adapters.Emit(mapBeforeShellExecution, cursorVerdict, h)),
-		common.NewHook(adapters.Emit(mapBeforeMCPExecution, cursorVerdict, h)),
-		common.NewHook(adapters.Emit(mapBeforeReadFile, beforeReadFileOutput, h)),
+		common.NewHook(pretooluse.Target(), adapters.Emit(mapPreToolUse, cursorVerdict, h)),
+		common.NewHook(beforeshellexecution.Target(), adapters.Emit(mapBeforeShellExecution, cursorVerdict, h)),
+		common.NewHook(beforemcpexecution.Target(), adapters.Emit(mapBeforeMCPExecution, cursorVerdict, h)),
+		common.NewHook(beforereadfile.Target(), adapters.Emit(mapBeforeReadFile, beforeReadFileOutput, h)),
 	}
 }

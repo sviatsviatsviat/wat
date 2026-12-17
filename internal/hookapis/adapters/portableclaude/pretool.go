@@ -8,7 +8,7 @@ import (
 
 func mapPreToolUse(e pretooluse.Event) *portablepretool.Event {
 	return &portablepretool.Event{
-		Envelope: envelope(e.Envelope, e.EventName()),
+		Envelope: envelope(e.Envelope, pretooluse.Target()),
 		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
 	}
 }

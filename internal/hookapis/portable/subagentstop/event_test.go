@@ -7,8 +7,8 @@ import (
 )
 
 func TestEvent_Target(t *testing.T) {
-	got := subagentstop.Event{}.Target()
-	if got.Agent != "portable" || got.Event != "SubagentStop" || got.Decode != nil {
+	got := subagentstop.Target()
+	if got.Agent != "portable" || got.Event != "SubagentStop" {
 		t.Fatalf("Target = %+v", got)
 	}
 }

@@ -3,6 +3,9 @@ package copilot
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/event"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/agentstop"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/pretooluse"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/runtime"
 )
 
@@ -13,5 +16,9 @@ func Register(r *common.Registry) {
 	// where a command without one runs:
 	// https://docs.github.com/en/copilot/reference/hooks-configuration
 	config := common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."}.HookConfig()
-	r.Register(runtime.Dialect, config, event.FailClosedExit, nil)
+	var events common.Events
+	common.AddEvent[pretooluse.Event, *pretooluse.Output](&events, runtime.Codec, pretooluse.Target(), (*pretooluse.Event).BindToolInput)
+	common.AddEvent[agentstop.Event, *agentstop.Output](&events, runtime.Codec, agentstop.Target(), nil)
+	common.AddEvent[subagentstop.Event, *subagentstop.Output](&events, runtime.Codec, subagentstop.Target(), nil)
+	r.Register(runtime.Dialect, config, event.FailClosedExit, nil, events.Decoders, events.Responders)
 }

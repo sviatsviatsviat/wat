@@ -7,5 +7,5 @@ import (
 
 // ToolFields holds the Cursor tool invocation wire fields shared by tool
 // events. Embed it on events that carry tool_name and tool_input, and pass
-// BindToolInput to common.BoundEventTarget.
+// BindToolInput as the after-callback of common.AddEvent.
 type ToolFields = common.ToolFields[tools.Input, *tools.Input]

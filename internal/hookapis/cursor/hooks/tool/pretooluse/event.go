@@ -9,7 +9,6 @@ const hookEventName = "preToolUse"
 
 // Event is the preToolUse hook event.
 type Event struct {
-	common.EventMetadata[cursorPreToolUseEvent] `json:"-"`
 	event.Envelope
 	event.ToolFields
 }

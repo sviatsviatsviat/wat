@@ -1,7 +1,6 @@
 package subagentstop
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/event"
 )
 
@@ -10,7 +9,6 @@ const hookEventName = "subagentStop"
 // Event is the subagentStop event. Cursor consumes a [FollowUp] only when
 // Status is "completed", and caps follow-ups with hooks.json loop_limit.
 type Event struct {
-	common.EventMetadata[cursorSubagentStopEvent] `json:"-"`
 	event.Envelope
 	event.SubagentFields
 	// Status is the subagent stop status: "completed", "error", or "aborted".
