@@ -1,6 +1,7 @@
 package stopevent
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
@@ -8,8 +9,8 @@ import (
 // Responder joins the reasons of every hook's Output, as a block keeps the
 // agent working: the remaining hooks still run. It serves Stop and
 // SubagentStop.
-func Responder() common.Responder {
-	return common.NewResponder(mergeFollowUps, nil, encodeFollowUp)
+func Responder() hooks.Responder {
+	return hooks.NewResponder(mergeFollowUps, nil, encodeFollowUp)
 }
 
 func mergeFollowUps(acc, out *Output) *Output {

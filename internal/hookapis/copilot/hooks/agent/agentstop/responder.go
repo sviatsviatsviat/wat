@@ -1,12 +1,16 @@
 package agentstop
 
-import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
+import (
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+)
 
 // Responder joins the reasons of every hook's Output, as a follow-up keeps the
 // agent working: the remaining hooks still run. It serves AgentStop and
 // SubagentStop.
-func Responder() common.Responder {
-	return common.NewResponder(mergeAgentStops, nil, encodeAgentStop)
+func Responder() hooks.Responder {
+	return hooks.NewResponder(mergeAgentStops, nil, encodeAgentStop)
 }
 
 func mergeAgentStops(acc, out *Output) *Output {

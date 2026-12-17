@@ -10,8 +10,8 @@ import (
 
 type agentRunner struct {
 	failClosedExit int
-	decoders       map[hooks.Target]Decoder
-	responders     map[hooks.Target]Responder
+	decoders       map[hooks.Target]hooks.Decoder
+	responders     map[hooks.Target]hooks.Responder
 }
 
 func (r agentRunner) run(ctx context.Context, call HookCall) int {
