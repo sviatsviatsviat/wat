@@ -7,10 +7,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	portablepretool "github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
@@ -21,8 +20,8 @@ const (
 
 func TestMapPreToolUse(t *testing.T) {
 	tests := []struct{ native, raw, name, shell string }{
-		{native: "Shell", raw: `{"tool_input":{"command":"ls"}}`, name: tools.ToolBash, shell: "ls"},
-		{native: "Write", raw: `{"tool_input":{"file_path":"a.go"}}`, name: tools.ToolWrite},
+		{native: "Shell", raw: `{"tool_input":{"command":"ls"}}`, name: portable.ToolBash, shell: "ls"},
+		{native: "Write", raw: `{"tool_input":{"file_path":"a.go"}}`, name: portable.ToolWrite},
 	}
 	for _, tt := range tests {
 		t.Run(tt.native, func(t *testing.T) {
@@ -35,7 +34,7 @@ func TestMapPreToolUse(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := mapPreToolUse(in)
-			if want := (model.Envelope{Agent: agentCursor, Name: "preToolUse", Session: "c1", Cwd: "/w", TranscriptPath: path}); got.Envelope != want {
+			if want := (portable.Envelope{Agent: agentCursor, Name: "preToolUse", Session: "c1", Cwd: "/w", TranscriptPath: path}); got.Envelope != want {
 				t.Fatalf("envelope = %+v, want %+v", got.Envelope, want)
 			}
 			tool := got.Tool
@@ -52,9 +51,9 @@ func TestMapBeforeShellExecution(t *testing.T) {
 		Command:  "ls",
 	})
 
-	want := &portablepretool.Event{
-		Envelope: model.Envelope{Agent: agentCursor, Name: "beforeShellExecution", Session: "c1", Cwd: "/w"},
-		Tool:     &model.ToolCall{Name: tools.ToolBash, Native: "beforeShellExecution", Shell: "ls"},
+	want := &portable.PreToolEvent{
+		Envelope: portable.Envelope{Agent: agentCursor, Name: "beforeShellExecution", Session: "c1", Cwd: "/w"},
+		Tool:     &portable.ToolCall{Name: portable.ToolBash, Native: "beforeShellExecution", Shell: "ls"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("event = %+v, tool = %+v, want %+v", got, got.Tool, want)
@@ -72,7 +71,7 @@ func TestMapBeforeMCPExecution(t *testing.T) {
 
 	got := mapBeforeMCPExecution(in)
 
-	want := model.Envelope{Agent: agentCursor, Name: "beforeMCPExecution", Session: "c1", Cwd: "/w"}
+	want := portable.Envelope{Agent: agentCursor, Name: "beforeMCPExecution", Session: "c1", Cwd: "/w"}
 	if got.Envelope != want {
 		t.Fatalf("envelope = %+v, want %+v", got.Envelope, want)
 	}
@@ -84,9 +83,9 @@ func TestMapBeforeMCPExecution(t *testing.T) {
 func TestMapBeforeReadFile(t *testing.T) {
 	got := mapBeforeReadFile(cursor.BeforeReadFileEvent{Envelope: cursor.Envelope{ConversationID: "c1"}})
 
-	want := &portablepretool.Event{
-		Envelope: model.Envelope{Agent: agentCursor, Name: "beforeReadFile", Session: "c1"},
-		Tool:     &model.ToolCall{Name: tools.ToolRead, Native: "beforeReadFile"},
+	want := &portable.PreToolEvent{
+		Envelope: portable.Envelope{Agent: agentCursor, Name: "beforeReadFile", Session: "c1"},
+		Tool:     &portable.ToolCall{Name: portable.ToolRead, Native: "beforeReadFile"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("event = %+v, tool = %+v, want %+v", got, got.Tool, want)
@@ -94,7 +93,7 @@ func TestMapBeforeReadFile(t *testing.T) {
 }
 
 func TestPreToolVerdicts(t *testing.T) {
-	result := &portablepretool.Result{Reason: "sure?"}
+	result := &portable.PreToolResult{Reason: "sure?"}
 	ask, askErr := cursorVerdict(result)
 	deny, denyErr := beforeReadFileOutput(result)
 	if err := errors.Join(askErr, denyErr); err != nil {

@@ -27,7 +27,7 @@ internal/modules/<module>
   -> internal/core/composition    (the Registry and the Module its Register adds checks and hooks to)
   -> internal/core/checks
   -> internal/core/settings       (Switch, and the rules of its settings)
-  -> internal/agents/portable/<event>
+  -> internal/agents/portable
   -> internal/core/hooks          (Hook, Env and Target, which its hooks are written with)
   -> internal/modules/internal/*  (what modules share: git and the guards' consent code)
 
@@ -51,7 +51,7 @@ internal/core/composition
 internal/agents/common
   -> internal/core/hooks          (the HookConfig of the format Copilot and Cursor share)
 
-internal/agents/portable      (and its event packages)
+internal/agents/portable
   -> internal/agents/common
   -> internal/core/hooks
 
@@ -117,9 +117,9 @@ An adapter package owns the mapping between the hooks of one agent and those of 
 
 ### `internal/agents/portable`
 
-Portable is the abstract agent: it owns the hooks that modules write, with the events and results that all three native agents can represent. Its hooks target `model.Dialect`. It has no wire protocol, so there is no runner, installer or `Register` for it.
+Portable is the abstract agent: it owns the hooks that modules write, with the events and results that all three native agents can represent. Its hooks target `portable.Dialect`. It has no wire protocol, so there is no runner, installer or `Register` for it.
 
-Canonical tool names and typed portable inputs live in `internal/agents/portable/tools`. Native names are always preserved on `ToolCall.Native`; normalization must not discard protocol information.
+Tool names are normalized to canonical ones with typed inputs. Native names are always preserved on `ToolCall.Native`; normalization must not discard protocol information.
 
 Portable APIs expose only behavior that all three agents can represent honestly. Agent-specific behavior, such as Cursor's exit code for a denied permission, remains in the native agent packages.
 

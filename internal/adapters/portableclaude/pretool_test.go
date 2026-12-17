@@ -3,9 +3,9 @@ package portableclaude
 import (
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/agents/claude"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 )
 
 const (
@@ -25,11 +25,11 @@ func TestMapPreToolUse(t *testing.T) {
 
 	got := mapPreToolUse(in)
 
-	want := model.Envelope{Agent: agentClaude, Name: "PreToolUse", Session: "s1", Cwd: "/w", TranscriptPath: transcript}
+	want := portable.Envelope{Agent: agentClaude, Name: "PreToolUse", Session: "s1", Cwd: "/w", TranscriptPath: transcript}
 	if got.Envelope != want {
 		t.Fatalf("envelope = %+v, want %+v", got.Envelope, want)
 	}
-	if tool := got.Tool; tool.Name != tools.ToolBash || tool.Native != "Bash" || tool.ID != "t1" || tool.Shell != "ls" || tool.MCP {
+	if tool := got.Tool; tool.Name != portable.ToolBash || tool.Native != "Bash" || tool.ID != "t1" || tool.Shell != "ls" || tool.MCP {
 		t.Fatalf("tool = %+v", tool)
 	}
 }

@@ -1,7 +1,7 @@
 package dependencies
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
 	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
@@ -10,7 +10,7 @@ import (
 // the module, enabled by default.
 func Register(r *composition.Registry) {
 	s, m := r.Module(moduleName, defaultSettings(), (*moduleSettings).Validate)
-	m.AddHook(pretool.NewHook(preToolRun(&s.Hooks, consent.ReadFile)))
+	m.AddHook(portable.NewPreToolHook(preToolRun(&s.Hooks, consent.ReadFile)))
 }
 
 const moduleName = "dependencies"

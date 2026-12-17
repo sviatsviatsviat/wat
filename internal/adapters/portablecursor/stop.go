@@ -2,23 +2,21 @@ package portablecursor
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	portablestop "github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
-	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
 )
 
-func mapStop(e cursor.StopEvent) *portablestop.Event {
-	return portablestop.FromTurn(envelope(e.Envelope, cursor.Stop.Target()), model.TurnEnd{Status: e.Status, LoopCount: e.LoopCount})
+func mapStop(e cursor.StopEvent) *portable.StopEvent {
+	return portable.StopFromTurn(envelope(e.Envelope, cursor.Stop.Target()), portable.TurnEnd{Status: e.Status, LoopCount: e.LoopCount})
 }
 
-func mapSubagentStop(e cursor.SubagentStopEvent) *portablesubagentstop.Event {
+func mapSubagentStop(e cursor.SubagentStopEvent) *portable.SubagentStopEvent {
 	tp := ""
 	if e.AgentTranscriptPath != nil {
 		tp = *e.AgentTranscriptPath
 	}
-	return &portablesubagentstop.Event{Event: portablestop.Event{
+	return &portable.SubagentStopEvent{StopEvent: portable.StopEvent{
 		Envelope: envelope(e.Envelope, cursor.SubagentStop.Target()),
-		Subagent: &model.Subagent{
+		Subagent: &portable.Subagent{
 			ID:             e.SubagentID,
 			Type:           e.SubagentType,
 			Task:           e.Task,

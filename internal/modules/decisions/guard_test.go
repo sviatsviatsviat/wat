@@ -8,10 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
@@ -29,7 +27,7 @@ const (
 	recordB    = "# B\n"
 )
 
-func writeEvent(path string) pretool.Event {
+func writeEvent(path string) portable.PreToolEvent {
 	return consenttest.ToolEvent("Write", map[string]any{filePath: consenttest.Abs(fmt.Sprintf("%s/%s", consenttest.RepoRoot, path)), "content": "x"})
 }
 
@@ -49,12 +47,12 @@ func TestPreToolRun(t *testing.T) {
 	onDisk := func(_, rel string) bool { return rel == draft }
 	withCite := newGuardSettings()
 	withCite.Cite = citeText
-	edit := func(path string) pretool.Event { return consenttest.Edit(path, "a", "b") }
+	edit := func(path string) portable.PreToolEvent { return consenttest.Edit(path, "a", "b") }
 	tests := []struct {
 		name     string
 		settings *guardSettings
 		exists   existsFunc
-		event    pretool.Event
+		event    portable.PreToolEvent
 		want     string
 	}{
 		{name: "an Edit of an accepted record", settings: newGuardSettings(), exists: holds(accepted), event: edit(accepted), want: "Decision guard: " + accepted + askText},
@@ -119,17 +117,17 @@ func TestStopRun_blocksOnceThenStaysQuiet(t *testing.T) {
 	s := newGuardSettings()
 	s.Cite = citeText
 	// The Stop and SubagentStop hooks run the same function.
-	run := subagentstop.Run(stopRun(s, func(string) consent.Repo { return repo }))
+	run := portable.SubagentStopRun(stopRun(s, func(string) consent.Repo { return repo }))
 	want := `Decision check: since main, this branch changed accepted decision records:
 - a change to the accepted decision record ` + accepted + `
 Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report. ` + citeText
-	consenttest.AssertBlocksOnce(t, run, stop.Event{Turn: &model.TurnEnd{}}, repo, moduleName, want, "a change to the accepted decision record "+accepted+"\n")
+	consenttest.AssertBlocksOnce(t, run, portable.StopEvent{Turn: &portable.TurnEnd{}}, repo, moduleName, want, "a change to the accepted decision record "+accepted+"\n")
 }
 
 func TestStopRun_reportsADeletedRecord(t *testing.T) {
 	repo := &consenttest.Repo{State: t.TempDir(), Result: []branch.Change{{Path: accepted, Old: recordA, OldExists: true}}}
 	run := stopRun(newGuardSettings(), func(string) consent.Repo { return repo })
-	got, err := run(context.Background(), consenttest.Env(), stop.Event{Turn: &model.TurnEnd{}})
+	got, err := run(context.Background(), consenttest.Env(), portable.StopEvent{Turn: &portable.TurnEnd{}})
 	if err != nil || got == nil || got.FollowUp == "" {
 		t.Fatalf("result = %+v, %v, want a follow-up for the deleted record", got, err)
 	}
@@ -141,23 +139,23 @@ func TestStopRun_noOpinion(t *testing.T) {
 	tests := []struct {
 		name    string
 		s       *guardSettings
-		turn    model.TurnEnd
+		turn    portable.TurnEnd
 		changes []branch.Change
 		git     bool
 	}{
-		{name: "a stop that a hook already continued", s: newGuardSettings(), turn: model.TurnEnd{StopHookActive: true}, changes: changed},
-		{name: "a stop in a Cursor loop", s: newGuardSettings(), turn: model.TurnEnd{LoopCount: 1}, changes: changed},
+		{name: "a stop that a hook already continued", s: newGuardSettings(), turn: portable.TurnEnd{StopHookActive: true}, changes: changed},
+		{name: "a stop in a Cursor loop", s: newGuardSettings(), turn: portable.TurnEnd{LoopCount: 1}, changes: changed},
 		{name: "settings with no record", s: &guardSettings{Base: mainBranch}, changes: changed},
 		{name: "only an added record", s: newGuardSettings(), changes: added, git: true},
 	}
 	for _, tt := range tests {
-		newRun := func(newRepo func(string) consent.Repo) stop.Run { return stopRun(tt.s, newRepo) }
-		consenttest.AssertQuiet(t, tt.name, newRun, stop.Event{Turn: &tt.turn}, tt.changes, tt.git)
+		newRun := func(newRepo func(string) consent.Repo) portable.StopRun { return stopRun(tt.s, newRepo) }
+		consenttest.AssertQuiet(t, tt.name, newRun, portable.StopEvent{Turn: &tt.turn}, tt.changes, tt.git)
 	}
 }
 
 func TestStopRun_missingBaseIsAnError(t *testing.T) {
-	consenttest.AssertMissingBase(t, func(newRepo func(string) consent.Repo) stop.Run {
+	consenttest.AssertMissingBase(t, func(newRepo func(string) consent.Repo) portable.StopRun {
 		return stopRun(newGuardSettings(), newRepo)
 	})
 }

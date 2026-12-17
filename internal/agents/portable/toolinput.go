@@ -1,4 +1,4 @@
-package tools
+package portable
 
 import (
 	"encoding/json"
@@ -6,20 +6,20 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/agents/common"
 )
 
-// Input is the tool input payload on a normalized ToolCall.
-type Input struct {
+// ToolInput is the tool input payload on a normalized ToolCall.
+type ToolInput struct {
 	name string
 	raw  json.RawMessage
 }
 
-// NewInput returns the Input of the tool with the canonical name and the native
+// NewToolInput returns the ToolInput of the tool with the canonical name and the native
 // input JSON raw, which it copies.
-func NewInput(canonical string, raw json.RawMessage) Input {
-	return Input{name: canonical, raw: common.CloneBytes(raw)}
+func NewToolInput(canonical string, raw json.RawMessage) ToolInput {
+	return ToolInput{name: canonical, raw: common.CloneBytes(raw)}
 }
 
 // AsBash returns the bash tool input when this payload is for a shell tool.
-func (in Input) AsBash() (BashInput, bool) {
+func (in ToolInput) AsBash() (BashInput, bool) {
 	var v BashInput
 	if in.name != ToolBash {
 		return v, false
@@ -34,7 +34,7 @@ func (in Input) AsBash() (BashInput, bool) {
 }
 
 // AsEdit returns the edit tool input when this payload is for an edit tool.
-func (in Input) AsEdit() (EditInput, bool) {
+func (in ToolInput) AsEdit() (EditInput, bool) {
 	if in.name != ToolEdit {
 		return EditInput{}, false
 	}
@@ -64,7 +64,7 @@ func (in Input) AsEdit() (EditInput, bool) {
 }
 
 // AsWrite returns the write tool input when this payload is for a write tool.
-func (in Input) AsWrite() (WriteInput, bool) {
+func (in ToolInput) AsWrite() (WriteInput, bool) {
 	if in.name != ToolWrite {
 		return WriteInput{}, false
 	}

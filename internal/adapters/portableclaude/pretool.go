@@ -2,17 +2,16 @@ package portableclaude
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/agents/claude"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	portablepretool "github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
 )
 
-func mapPreToolUse(e claude.PreToolUseEvent) *portablepretool.Event {
-	return &portablepretool.Event{
+func mapPreToolUse(e claude.PreToolUseEvent) *portable.PreToolEvent {
+	return &portable.PreToolEvent{
 		Envelope: envelope(e.Envelope, claude.PreToolUse.Target()),
-		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
+		Tool:     portable.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
 	}
 }
 
-func preToolUseOutput(r *portablepretool.Result) (*claude.PreToolUseOutput, error) {
+func preToolUseOutput(r *portable.PreToolResult) (*claude.PreToolUseOutput, error) {
 	return claude.PreToolUse.Output(r.Reason), nil
 }

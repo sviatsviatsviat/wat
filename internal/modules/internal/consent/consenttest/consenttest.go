@@ -13,9 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
@@ -37,23 +36,23 @@ func Abs(p string) string {
 
 // ToolEvent returns a PreTool event for the native tool with the input. It
 // panics when the input cannot be encoded as JSON.
-func ToolEvent(native string, input map[string]any) pretool.Event {
+func ToolEvent(native string, input map[string]any) portable.PreToolEvent {
 	raw, err := json.Marshal(input)
 	if err != nil {
 		panic(err)
 	}
-	return pretool.Event{Tool: model.NewToolCall(native, raw, "")}
+	return portable.PreToolEvent{Tool: portable.NewToolCall(native, raw, "")}
 }
 
 // Edit returns the PreTool event of an Edit of the file at the slash-separated
 // path below RepoRoot that replaces oldText with newText.
-func Edit(path, oldText, newText string) pretool.Event {
+func Edit(path, oldText, newText string) portable.PreToolEvent {
 	return ToolEvent("Edit", map[string]any{"file_path": Abs(fmt.Sprintf("%s/%s", RepoRoot, path)), "old_string": oldText, "new_string": newText})
 }
 
 // AssertAsk runs the PreTool run and fails unless it asks with reason want,
 // or, for an empty want, has no opinion.
-func AssertAsk(t *testing.T, name string, run pretool.Run, event pretool.Event, want string) {
+func AssertAsk(t *testing.T, name string, run portable.PreToolRun, event portable.PreToolEvent, want string) {
 	t.Helper()
 	t.Run(name, func(t *testing.T) {
 		got, err := run(context.Background(), Env(), event)
@@ -74,7 +73,7 @@ func AssertAsk(t *testing.T, name string, run pretool.Run, event pretool.Event, 
 
 // AssertBlocksOnce runs the Stop hook twice: the first must answer want and
 // record wantState, the second must have no opinion.
-func AssertBlocksOnce(t *testing.T, run stop.Run, event stop.Event, repo *Repo, module, want, wantState string) {
+func AssertBlocksOnce(t *testing.T, run portable.StopRun, event portable.StopEvent, repo *Repo, module, want, wantState string) {
 	t.Helper()
 	got, err := run(context.Background(), Env(), event)
 	if err != nil {
@@ -99,7 +98,7 @@ func AssertBlocksOnce(t *testing.T, run stop.Run, event stop.Event, repo *Repo, 
 
 // AssertQuiet fails unless the Stop hook newRun builds on the changes has no
 // opinion and runs git exactly when wantGit.
-func AssertQuiet(t *testing.T, name string, newRun func(func(string) consent.Repo) stop.Run, event stop.Event, changes []branch.Change, wantGit bool) {
+func AssertQuiet(t *testing.T, name string, newRun func(func(string) consent.Repo) portable.StopRun, event portable.StopEvent, changes []branch.Change, wantGit bool) {
 	t.Helper()
 	t.Run(name, func(t *testing.T) {
 		repo := &Repo{State: t.TempDir(), Result: changes}
@@ -115,11 +114,11 @@ func AssertQuiet(t *testing.T, name string, newRun func(func(string) consent.Rep
 
 // AssertMissingBase fails unless the hook newRun builds returns
 // branch.ErrNoBase when its base names no commit.
-func AssertMissingBase(t *testing.T, newRun func(func(string) consent.Repo) stop.Run) {
+func AssertMissingBase(t *testing.T, newRun func(func(string) consent.Repo) portable.StopRun) {
 	t.Helper()
 	repo := &Repo{Err: branch.ErrNoBase}
 	run := newRun(func(string) consent.Repo { return repo })
-	got, err := run(context.Background(), Env(), stop.Event{Turn: &model.TurnEnd{}})
+	got, err := run(context.Background(), Env(), portable.StopEvent{Turn: &portable.TurnEnd{}})
 	if got != nil || !errors.Is(err, branch.ErrNoBase) {
 		t.Fatalf("result = %+v, error = %v, want ErrNoBase", got, err)
 	}

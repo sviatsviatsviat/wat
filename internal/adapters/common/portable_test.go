@@ -4,13 +4,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
 	"github.com/sviatsviatsviat/wat/internal/adapters/common"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
 )
 
 func built(name string) func(hooks.Hook) []hooks.Hook {
@@ -25,7 +23,7 @@ func TestPortable_To(t *testing.T) {
 		SubagentStop: built("subagentstop"),
 		Stop:         built("stop"),
 	}.To("alpha")
-	if adapter.From != model.Dialect || adapter.To != "alpha" {
+	if adapter.From != portable.Dialect || adapter.To != "alpha" {
 		t.Fatalf("To = from %q to %q, want from the portable model to alpha", adapter.From, adapter.To)
 	}
 	tests := []struct {
@@ -33,10 +31,10 @@ func TestPortable_To(t *testing.T) {
 		hook hooks.Hook
 		want string
 	}{
-		{name: "pretool", hook: pretool.NewHook(nil), want: "pretool"},
-		{name: "subagentstop", hook: subagentstop.NewHook(nil), want: "subagentstop"},
-		{name: "stop", hook: stop.NewHook(nil), want: "stop"},
-		{name: "unknown portable event", hook: hooks.Hook{Target: hooks.Target{Agent: model.Dialect, Event: "Other"}}},
+		{name: "pretool", hook: portable.NewPreToolHook(nil), want: "pretool"},
+		{name: "subagentstop", hook: portable.NewSubagentStopHook(nil), want: "subagentstop"},
+		{name: "stop", hook: portable.NewStopHook(nil), want: "stop"},
+		{name: "unknown portable event", hook: hooks.Hook{Target: hooks.Target{Agent: portable.Dialect, Event: "Other"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -53,7 +51,7 @@ func TestPortable_To(t *testing.T) {
 }
 
 func TestPortable_To_missingConstructor(t *testing.T) {
-	if got := (common.Portable{}).To("alpha").Adapt(pretool.NewHook(nil)); got != nil {
+	if got := (common.Portable{}).To("alpha").Adapt(portable.NewPreToolHook(nil)); got != nil {
 		t.Fatalf("Adapt() = %v, want none", got)
 	}
 }

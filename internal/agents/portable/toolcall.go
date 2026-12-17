@@ -1,22 +1,21 @@
-package model
+package portable
 
 import (
 	"encoding/json"
 
 	"github.com/sviatsviatsviat/wat/internal/agents/common"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 )
 
 // ToolCall describes the tool invocation a PreTool event refers to.
 type ToolCall struct {
-	// Name is a Tool* constant of portable/tools when the agent's name is a known
+	// Name is a Tool* constant when the agent's name is a known
 	// alias (powershell is ToolBash, for example), else the agent's own name.
 	Name string
 	// Native is the agent's own tool name. Cursor's dedicated shell, read and
 	// edit events carry none, so it may be the event name.
 	Native string
 	// Input is the typed tool input for this call.
-	Input tools.Input
+	Input ToolInput
 	// ID is the tool_use_id or tool call id when available.
 	ID string
 	// Shell is the command string for shell execution tools when available.
@@ -31,13 +30,13 @@ type ToolCall struct {
 func NewToolCall(native string, input json.RawMessage, id string) *ToolCall {
 	name, mcp := common.NormalizeToolName(native)
 	tc := &ToolCall{
-		Input:  tools.NewInput(name, input),
+		Input:  NewToolInput(name, input),
 		Name:   name,
 		Native: native,
 		ID:     id,
 		MCP:    mcp,
 	}
-	if name == tools.ToolBash {
+	if name == ToolBash {
 		tc.Shell = common.ExtractShellCommand(input)
 	}
 	return tc

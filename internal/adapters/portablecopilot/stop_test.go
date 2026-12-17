@@ -6,10 +6,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/agents/copilot"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	portablestop "github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
-	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
@@ -30,16 +29,16 @@ func TestMapAgentStop(t *testing.T) {
 	}
 	scoped := main
 	scoped.AgentName = taskAgent
-	envelope := model.Envelope{Agent: agentCopilot, Name: "Stop", Session: "s1", Cwd: "/w", TranscriptPath: transcript}
-	turn := &model.TurnEnd{Status: endTurn, StopHookActive: true}
+	envelope := portable.Envelope{Agent: agentCopilot, Name: "Stop", Session: "s1", Cwd: "/w", TranscriptPath: transcript}
+	turn := &portable.TurnEnd{Status: endTurn, StopHookActive: true}
 	tests := []struct {
 		name      string
 		got, want any
 	}{
-		{name: "stop of the main agent", got: mapAgentStop(main), want: &portablestop.Event{Envelope: envelope, Turn: turn}},
-		{name: "stop skips a subagent", got: mapAgentStop(scoped), want: (*portablestop.Event)(nil)},
-		{name: "subagent stop of a subagent", got: mapAgentStopAsSubagent(scoped), want: &portablesubagentstop.Event{Event: portablestop.Event{Envelope: envelope, Turn: turn, Subagent: &model.Subagent{Type: taskAgent, Status: endTurn}}}},
-		{name: "subagent stop skips the main agent", got: mapAgentStopAsSubagent(main), want: (*portablesubagentstop.Event)(nil)},
+		{name: "stop of the main agent", got: mapAgentStop(main), want: &portable.StopEvent{Envelope: envelope, Turn: turn}},
+		{name: "stop skips a subagent", got: mapAgentStop(scoped), want: (*portable.StopEvent)(nil)},
+		{name: "subagent stop of a subagent", got: mapAgentStopAsSubagent(scoped), want: &portable.SubagentStopEvent{StopEvent: portable.StopEvent{Envelope: envelope, Turn: turn, Subagent: &portable.Subagent{Type: taskAgent, Status: endTurn}}}},
+		{name: "subagent stop skips the main agent", got: mapAgentStopAsSubagent(main), want: (*portable.SubagentStopEvent)(nil)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -58,10 +57,10 @@ func TestMapSubagentStop(t *testing.T) {
 	}
 	in.AgentName = taskAgent
 
-	want := &portablesubagentstop.Event{Event: portablestop.Event{
-		Envelope: model.Envelope{Agent: agentCopilot, Name: "SubagentStop", Session: "s1", Cwd: "/w", TranscriptPath: transcript},
-		Turn:     &model.TurnEnd{Status: endTurn, LastAssistantMessage: lastMessage},
-		Subagent: &model.Subagent{Type: taskAgent, Status: endTurn, Summary: lastMessage},
+	want := &portable.SubagentStopEvent{StopEvent: portable.StopEvent{
+		Envelope: portable.Envelope{Agent: agentCopilot, Name: "SubagentStop", Session: "s1", Cwd: "/w", TranscriptPath: transcript},
+		Turn:     &portable.TurnEnd{Status: endTurn, LastAssistantMessage: lastMessage},
+		Subagent: &portable.Subagent{Type: taskAgent, Status: endTurn, Summary: lastMessage},
 	}}
 	if got := mapSubagentStop(in); !reflect.DeepEqual(got, want) {
 		t.Fatalf("event = %+v, want %+v", got, want)
