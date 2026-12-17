@@ -27,11 +27,12 @@ type Deps struct {
 	// Stdout receives the report.
 	Stdout io.Writer
 	// SetResult receives exit code 4 when any reported check failed.
-	SetResult  cli.SetResult
-	Getenv     func(string) string
-	LookupEnv  func(string) (string, bool)
-	Stat       func(string) (os.FileInfo, error)
-	ReadFile   func(string) ([]byte, error)
-	LookPath   func(string) (string, error)
-	IsTerminal func(io.Writer) bool
+	SetResult        cli.SetResult
+	Getenv           func(string) string
+	LookupEnv        func(string) (string, bool)
+	Stat             func(string) (os.FileInfo, error)
+	ReadFile         func(string) ([]byte, error)
+	LookPath         func(string) (string, error)
+	IsTerminal       func(io.Writer) bool
+	ParseHookCommand common.HookCommandParser
 }

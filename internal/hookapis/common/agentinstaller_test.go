@@ -12,7 +12,7 @@ import (
 )
 
 func TestAgentInstaller_install(t *testing.T) {
-	const current = `{"type":"command","command":"/usr/bin/wat hook --agent alpha --event preToolUse"}`
+	const current = `{"type":"command","command":"\"/usr/bin/wat\" hook --agent alpha --event preToolUse"}`
 	tests := []struct {
 		name, file, want string
 		enabled          bool
@@ -37,7 +37,7 @@ func TestAgentInstaller_install(t *testing.T) {
 			path := filepath.Join(root, "alpha", "hooks.json")
 			var written []byte
 			call := InstallCall{
-				Root: root, WatPath: testWat, GetHooks: hooksOfTestAgent(),
+				Root: root, WatPath: testWat, GetHooks: hooksOfTestAgent(), ParseHookCommand: parseTestCommand,
 				Stat: func(string) (os.FileInfo, error) { return nil, configError(tt.file) },
 				ReadFile: func(pathRead string) ([]byte, error) {
 					if pathRead != path {
@@ -79,7 +79,7 @@ func TestAgentInstaller_installLeavesMalformedConfigUntouched(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, installer.config.Path)
 	err := installer.install(InstallCall{
-		Root: root, WatPath: testWat, GetHooks: hooksOfTestAgent(testHook),
+		Root: root, WatPath: testWat, GetHooks: hooksOfTestAgent(testHook), ParseHookCommand: parseTestCommand,
 		ReadFile: func(string) ([]byte, error) { return []byte(`{"hooks":`), nil },
 		WriteFile: func(string, []byte, os.FileMode) error {
 			t.Fatal("wrote a malformed config")
@@ -111,4 +111,48 @@ func configError(contents string) error {
 		return os.ErrNotExist
 	}
 	return nil
+}
+
+func TestWatHookCommand_alwaysQuotesThePath(t *testing.T) {
+	watAbs := filepath.Join("C:", "Program Files", "wat", "wat.exe")
+	got := watHookCommand(watAbs, "claude", "PreToolUse")
+	if !strings.HasPrefix(got, `"`) || !strings.Contains(got, `" hook --agent claude --event PreToolUse`) {
+		t.Fatalf("watHookCommand = %q", got)
+	}
+	plain := watHookCommand(`/usr/bin/wat`, "cursor", "sessionStart")
+	if plain != `"/usr/bin/wat" hook --agent cursor --event sessionStart` {
+		t.Fatalf("plain watHookCommand = %q", plain)
+	}
+}
+
+func TestWatHookCommand_escapesShellMetacharacters(t *testing.T) {
+	tests := []struct {
+		name   string
+		watAbs string
+		want   string
+	}{
+		{
+			name:   "dollar",
+			watAbs: `/opt/$HOME/wat`,
+			want:   `"/opt/\$HOME/wat" hook --agent claude --event PreToolUse`,
+		},
+		{
+			name:   "backticks",
+			watAbs: "/tmp/wat`id`.bin",
+			want:   "\"/tmp/wat\\`id\\`.bin\" hook --agent claude --event PreToolUse",
+		},
+		{
+			name:   "windows backslashes",
+			watAbs: `C:\Tools\wat\wat.exe`,
+			want:   `"C:\\Tools\\wat\\wat.exe" hook --agent claude --event PreToolUse`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := watHookCommand(tt.watAbs, "claude", "PreToolUse")
+			if got != tt.want {
+				t.Fatalf("watHookCommand = %q, want %q", got, tt.want)
+			}
+		})
+	}
 }

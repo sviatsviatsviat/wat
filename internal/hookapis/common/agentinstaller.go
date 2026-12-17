@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
@@ -27,7 +28,10 @@ func (i agentInstaller) install(in InstallCall) error {
 	for _, event := range events {
 		commands[event] = watHookCommand(in.WatPath, i.agent, event)
 	}
-	managed := func(command string) bool { return isWatManagedAgentCommand(command, i.agent, in.WatPath) }
+	managed := func(command string) bool {
+		c, ok := in.ParseHookCommand(command)
+		return ok && c.managedFor(i.agent, in.WatPath)
+	}
 	if err := i.config.Reconcile(&file, managed, commands); err != nil {
 		return fmt.Errorf("parse %s: %w", path, err)
 	}
@@ -82,4 +86,24 @@ func writeConfig(path string, file hooks.JSONObject, in InstallCall) error {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return nil
+}
+
+func watHookCommand(watAbs, agent, event string) string {
+	// The path is quoted so that host shells invoke the binary literally.
+	return fmt.Sprintf("%s %s --agent %s --event %s", quoteShellArg(watAbs), hookSubcommand, agent, event)
+}
+
+func quoteShellArg(s string) string {
+	var b strings.Builder
+	b.Grow(len(s) + 2)
+	b.WriteByte('"')
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '\\', '"', '$', '`':
+			b.WriteByte('\\')
+		}
+		b.WriteByte(s[i])
+	}
+	b.WriteByte('"')
+	return b.String()
 }

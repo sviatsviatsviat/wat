@@ -63,13 +63,14 @@ func (c Cmd) install(installers []common.Installer) error {
 	}
 
 	in := common.InstallCall{
-		Root:      c.Root,
-		WatPath:   watAbs,
-		GetHooks:  c.GetHooks,
-		ReadFile:  c.ReadFile,
-		Stat:      c.Stat,
-		MkdirAll:  c.MkdirAll,
-		WriteFile: c.WriteFile,
+		Root:             c.Root,
+		WatPath:          watAbs,
+		GetHooks:         c.GetHooks,
+		ParseHookCommand: c.ParseHookCommand,
+		ReadFile:         c.ReadFile,
+		Stat:             c.Stat,
+		MkdirAll:         c.MkdirAll,
+		WriteFile:        c.WriteFile,
 	}
 	for _, installer := range installers {
 		if err := installer(in); err != nil {

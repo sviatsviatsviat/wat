@@ -22,7 +22,8 @@ func TestRegistry_Installers(t *testing.T) {
 	}
 	var paths []string
 	call := InstallCall{
-		GetHooks: func(string) []hooks.Hook { return nil },
+		ParseHookCommand: parseTestCommand,
+		GetHooks:         func(string) []hooks.Hook { return nil },
 		Stat: func(path string) (os.FileInfo, error) {
 			paths = append(paths, path)
 			return nil, os.ErrNotExist
