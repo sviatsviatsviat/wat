@@ -50,14 +50,14 @@ func (d Doctor) checkHookFile(in Installation, events []string) []Diagnosis {
 	if err := json.Unmarshal(data, &file); err != nil {
 		return []Diagnosis{d.unreadable(err)}
 	}
-	diagnoses := d.checkHookEntries(file, events, in.WatPath)
+	diagnoses := d.checkHookEntries(file, events, in)
 	if d.Settings != nil {
 		diagnoses = append(diagnoses, d.Settings(file)...)
 	}
 	return diagnoses
 }
 
-func (d Doctor) checkHookEntries(file hooks.JSONObject, events []string, watPath string) []Diagnosis {
+func (d Doctor) checkHookEntries(file hooks.JSONObject, events []string, in Installation) []Diagnosis {
 	all, err := d.Config.Commands(file)
 	if err != nil {
 		return []Diagnosis{d.unreadable(err)}
@@ -66,10 +66,10 @@ func (d Doctor) checkHookEntries(file hooks.JSONObject, events []string, watPath
 
 	var diagnoses []Diagnosis
 	for _, entry := range commands {
-		diagnoses = append(diagnoses, d.checkInstalledEntry(entry, events, watPath)...)
+		diagnoses = append(diagnoses, d.checkInstalledEntry(entry, events, in)...)
 	}
 	for _, event := range events {
-		diagnoses = append(diagnoses, d.checkExpectedEvent(event, commands, watPath)...)
+		diagnoses = append(diagnoses, d.checkExpectedEvent(event, commands, in)...)
 	}
 	if len(diagnoses) == 0 && len(events) > 0 {
 		diagnoses = append(diagnoses, Diagnosis{Level: Pass, Message: fmt.Sprintf("%d hook entries present", len(events))})
@@ -77,32 +77,32 @@ func (d Doctor) checkHookEntries(file hooks.JSONObject, events []string, watPath
 	return diagnoses
 }
 
-func (d Doctor) checkInstalledEntry(entry hooks.InstalledCommand, events []string, watPath string) []Diagnosis {
+func (d Doctor) checkInstalledEntry(entry hooks.InstalledCommand, events []string, in Installation) []Diagnosis {
 	const editFix = "re-run wat install or fix the command in the config file"
-	agent, event, ok := parseWatFlags(entry.Command)
+	c, ok := in.ParseHookCommand(entry.Command)
 	if !ok {
 		line, _, _ := strings.Cut(entry.Command, "\n")
 		return []Diagnosis{{Level: Fail, Message: "invalid wat hook command in config: " + line, Fix: editFix}}
 	}
-	if agent != d.Agent {
-		return []Diagnosis{{Level: Fail, Message: fmt.Sprintf("hooks[%q] has --agent %q", entry.Event, agent), Fix: editFix}}
+	if c.Agent != d.Agent {
+		return []Diagnosis{{Level: Fail, Message: fmt.Sprintf("hooks[%q] has --agent %q", entry.Event, c.Agent), Fix: editFix}}
 	}
 
 	var diagnoses []Diagnosis
-	if event != entry.Event {
-		diagnoses = append(diagnoses, Diagnosis{Level: Warn, Message: fmt.Sprintf("hooks[%q] has --event %q", entry.Event, event), Fix: d.reinstall()})
+	if c.Event != entry.Event {
+		diagnoses = append(diagnoses, Diagnosis{Level: Warn, Message: fmt.Sprintf("hooks[%q] has --event %q", entry.Event, c.Event), Fix: d.reinstall()})
 	}
 	// A stale entry: no enabled hook targets its event any more.
-	if isWatManagedAgentCommand(entry.Command, d.Agent, watPath) && !slices.Contains(events, event) {
-		diagnoses = append(diagnoses, Diagnosis{Level: Fail, Message: fmt.Sprintf("unregistered --event %q is still installed", event), Fix: d.reinstall()})
+	if c.managedFor(d.Agent, in.WatPath) && !slices.Contains(events, c.Event) {
+		diagnoses = append(diagnoses, Diagnosis{Level: Fail, Message: fmt.Sprintf("unregistered --event %q is still installed", c.Event), Fix: d.reinstall()})
 	}
 	return diagnoses
 }
 
-func (d Doctor) checkExpectedEvent(event string, commands []hooks.InstalledCommand, watPath string) []Diagnosis {
+func (d Doctor) checkExpectedEvent(event string, commands []hooks.InstalledCommand, in Installation) []Diagnosis {
 	count := 0
 	for _, entry := range commands {
-		if isWatManagedCommand(entry.Command, d.Agent, event, watPath) {
+		if c, ok := in.ParseHookCommand(entry.Command); ok && c.Event == event && c.managedFor(d.Agent, in.WatPath) {
 			count++
 		}
 	}
@@ -124,17 +124,7 @@ func (d Doctor) reinstall() string {
 	return "run wat install --agent " + d.Agent
 }
 
-func isWatManagedCommand(command, agent, event, watAbs string) bool {
-	// Any other entry, however it mentions wat, is foreign and left untouched.
-	parsedAgent, parsedEvent, ok := parseWatFlags(command)
-	if !ok || parsedAgent != agent || parsedEvent != event {
-		return false
-	}
-	return isWatHookCommand(command, watAbs)
-}
-
 func mentionsWatCommand(command string) bool {
-	// A cheap filter: parseWatFlags and the isWatManaged functions decide
-	// whether a candidate is valid.
-	return strings.Contains(command, hookCommand+" --agent ")
+	// A cheap filter: ParseHookCommand decides whether a candidate is valid.
+	return strings.Contains(command, hookSubcommand+" --agent ")
 }

@@ -16,6 +16,14 @@ const (
 	testEvent = "preToolUse"
 )
 
+func parseTestCommand(command string) (HookCommand, bool) {
+	f := strings.Fields(command)
+	if len(f) != 6 || f[1] != "hook" || f[2] != "--agent" || f[4] != "--event" {
+		return HookCommand{}, false
+	}
+	return HookCommand{Program: strings.Trim(f[0], `"`), Agent: f[3], Event: f[5]}, true
+}
+
 func diagnose(read func(string) ([]byte, error)) []Diagnosis {
 	doctor := Doctor{Agent: testAgent, Config: FlatHookConfig{File: "alpha/hooks.json"}.HookConfig()}
 	return doctor.Diagnose(Installation{
@@ -23,6 +31,8 @@ func diagnose(read func(string) ([]byte, error)) []Diagnosis {
 		WatPath:  testWat,
 		Hooks:    []hooks.Hook{{Target: hooks.Target{Agent: testAgent, Event: testEvent}}},
 		ReadFile: read,
+
+		ParseHookCommand: parseTestCommand,
 	})
 }
 
@@ -87,5 +97,17 @@ func TestDoctorDiagnose_unreadableFile(t *testing.T) {
 	}
 	if strings.Contains(got[0].Fix, "wat install") {
 		t.Errorf("fix = %q, wat install cannot repair an unreadable file", got[0].Fix)
+	}
+}
+
+func TestMentionsWatCommand(t *testing.T) {
+	for command, want := range map[string]bool{
+		"/usr/bin/wat hook --agent claude --event Stop": true,
+		"echo unrelated":     false,
+		"/usr/bin/wat check": false,
+	} {
+		if got := mentionsWatCommand(command); got != want {
+			t.Fatalf("mentionsWatCommand(%q) = %v, want %v", command, got, want)
+		}
 	}
 }

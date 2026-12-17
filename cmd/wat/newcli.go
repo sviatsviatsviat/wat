@@ -41,14 +41,15 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 		WriteFile:    os.WriteFile,
 	})
 	commands.Install = installcmd.New(installcmd.Deps{
-		GetInstallers: agents.Installers,
-		Root:          root,
-		GetHooks:      getHooks,
-		Stat:          os.Stat,
-		ReadFile:      os.ReadFile,
-		MkdirAll:      os.MkdirAll,
-		WriteFile:     os.WriteFile,
-		LookPath:      exec.LookPath,
+		GetInstallers:    agents.Installers,
+		Root:             root,
+		GetHooks:         getHooks,
+		Stat:             os.Stat,
+		ReadFile:         os.ReadFile,
+		MkdirAll:         os.MkdirAll,
+		WriteFile:        os.WriteFile,
+		LookPath:         exec.LookPath,
+		ParseHookCommand: parseHookCommand,
 	})
 	commands.Hook = hookcmd.New(hookcmd.Deps{
 		GetRunner: agents.Runner,
@@ -66,19 +67,20 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 		SetResult: setResult,
 	})
 	commands.Doctor = doctorcmd.New(doctorcmd.Deps{
-		Doctors:    agents.Doctors(),
-		Root:       root,
-		ConfigPath: configPath,
-		GetHooks:   getHooks,
-		LoadErr:    loadErr,
-		Stdout:     stdout,
-		SetResult:  setResult,
-		Getenv:     os.Getenv,
-		LookupEnv:  os.LookupEnv,
-		Stat:       os.Stat,
-		ReadFile:   os.ReadFile,
-		LookPath:   exec.LookPath,
-		IsTerminal: isTerminal,
+		Doctors:          agents.Doctors(),
+		Root:             root,
+		ConfigPath:       configPath,
+		GetHooks:         getHooks,
+		LoadErr:          loadErr,
+		Stdout:           stdout,
+		SetResult:        setResult,
+		Getenv:           os.Getenv,
+		LookupEnv:        os.LookupEnv,
+		Stat:             os.Stat,
+		ReadFile:         os.ReadFile,
+		LookPath:         exec.LookPath,
+		IsTerminal:       isTerminal,
+		ParseHookCommand: parseHookCommand,
 	})
 	commands.Version = versioncmd.New(versioncmd.Deps{Stdout: stdout})
 	return commands
