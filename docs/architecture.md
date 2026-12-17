@@ -53,7 +53,7 @@ internal/hookapis/portable      (and its event packages)
 
 internal/hookapis/{claude,copilot,cursor}
   -> internal/hookapis/common
-  -> internal/core/hooks        (the types of its hook config file, and its Target)
+  -> internal/core/hooks        (the types of its hook config file, and the Target, Decoder and Responder of its events)
 
 internal/hookapis/adapters      (what the adapter packages share)
   -> internal/hookapis/common
@@ -121,7 +121,7 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/core/hooks`
 
-`internal/core/hooks` holds the hook contracts the packages that define and run hooks share, and what wat reads and writes in an agent's hook config file. The contracts are `Hook` and `NewHook`, `Env`, `Target` and `Adapter`. The config file's side is the format each agent supplies (`HookConfig`), its installed commands and the JSON object that keeps a file's key order.
+`internal/core/hooks` holds the hook contracts the packages that define and run hooks share, and what wat reads and writes in an agent's hook config file. The contracts are `Hook` and `NewHook`, `Env`, `Target` and `Adapter`, and the `Decoder`, `Responder` and `Events` an agent registers its native events with. The config file's side is the format each agent supplies (`HookConfig`), its installed commands and the JSON object that keeps a file's key order.
 
 ### `internal/modules` and `internal/core/checks`
 

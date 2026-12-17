@@ -19,7 +19,7 @@ type Registry struct {
 // Register adds agent name (its --agent value) with its events' decoders and
 // responders. failClosedExit makes it deny when wat or a hook fails; settings is
 // its Doctor's, nil for none.
-func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis, decoders map[hooks.Target]Decoder, responders map[hooks.Target]Responder) {
+func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis, decoders map[hooks.Target]hooks.Decoder, responders map[hooks.Target]hooks.Responder) {
 	if r.runners == nil {
 		r.runners = map[string]Runner{}
 	}

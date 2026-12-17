@@ -1,14 +1,15 @@
 package pretooluse
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Responder joins the reasons of every hook's Output, as no verdict ends the
 // run: the remaining hooks still run.
-func Responder() common.Responder {
-	return common.NewResponder(mergeAsks, nil, encodeAsk)
+func Responder() hooks.Responder {
+	return hooks.NewResponder(mergeAsks, nil, encodeAsk)
 }
 
 func mergeAsks(acc, out *Output) *Output {
