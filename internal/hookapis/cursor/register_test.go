@@ -8,8 +8,10 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/event"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/agent/stopevent"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/beforereadfile"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/hooks/tool/beforeshellexecution"
 )
 
 const onShell = "beforeShellExecution"
@@ -24,19 +26,25 @@ const onStop = "stop"
 
 const stopPayload = `{"hook_event_name":"stop","conversation_id":"c1","status":"completed","loop_count":0}`
 
-func preTool(result *pretool.Result, err error) common.Hook {
-	return pretool.NewHook(func(context.Context, common.Env, pretool.Event) (*pretool.Result, error) {
-		return result, err
+func shellHook(out *event.PermissionOutput, err error) common.Hook {
+	return common.NewHook(func(context.Context, common.Env, beforeshellexecution.Event) (*event.PermissionOutput, error) {
+		return out, err
 	})
 }
 
-func ask(message string) common.Hook { return preTool(pretool.Ask(message), nil) }
+func readHook(out *event.PermissionOutput, err error) common.Hook {
+	return common.NewHook(func(context.Context, common.Env, beforereadfile.Event) (*event.PermissionOutput, error) {
+		return out, err
+	})
+}
 
-var broken = preTool(nil, errors.New("boom"))
+func ask(message string) common.Hook { return shellHook(event.AskPermission(message), nil) }
+
+var broken = shellHook(nil, errors.New("boom"))
 
 func followUp(text func(common.Env) string) common.Hook {
-	return stop.NewHook(func(_ context.Context, env common.Env, _ stop.Event) (*stop.Result, error) {
-		return stop.FollowUp(text(env)), nil
+	return common.NewHook(func(_ context.Context, env common.Env, _ stopevent.Event) (*stopevent.Output, error) {
+		return stopevent.FollowUp(text(env)), nil
 	})
 }
 
@@ -60,17 +68,12 @@ func checkRunner(t *testing.T, tests []runnerCase) {
 	if !ok {
 		t.Fatal("Register added no cursor runner")
 	}
-	adapt := r.Adapters()[0]
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var native []common.Hook
-			for _, h := range tt.hooks {
-				native = append(native, adapt(h)...)
-			}
 			var stdout, stderr bytes.Buffer
 			stdin := strings.NewReader(tt.payload)
 			code := runner(context.Background(), common.HookCall{
-				Root: "/repo", Hooks: native, Event: tt.event, FailClosed: tt.failClosed,
+				Root: "/repo", Hooks: tt.hooks, Event: tt.event, FailClosed: tt.failClosed,
 				Stdin: stdin, Stdout: &stdout, Stderr: &stderr,
 			})
 			if code != tt.code || stdout.String() != tt.stdout || !strings.HasPrefix(stderr.String(), tt.stderr) || (tt.stderr == "") != (stderr.Len() == 0) {
@@ -92,7 +95,7 @@ func TestRegister_runnerResponses(t *testing.T) {
 		},
 		{
 			name: "a denial skips the later hooks", event: onRead, payload: readPayload,
-			hooks:  []common.Hook{ask("no"), broken},
+			hooks:  []common.Hook{readHook(event.DenyPermissionUserMessage("no"), nil), readHook(nil, errors.New("boom"))},
 			stdout: `{"permission":"deny","user_message":"no"}`,
 		},
 		{

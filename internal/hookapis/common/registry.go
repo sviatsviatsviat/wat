@@ -18,17 +18,21 @@ type Registry struct {
 
 // Register adds an agent, name being its --agent value. failClosedExit makes it
 // deny when wat or a hook fails; settings are its Doctor's, nil for none.
-func (r *Registry) Register(name string, adapter Adapter, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis) {
+func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis) {
 	if r.runners == nil {
 		r.runners = map[string]Runner{}
 	}
 	r.runners[strings.ToLower(name)] = agentRunner{failClosedExit: failClosedExit}.run
-	r.adapters = append(r.adapters, adapter)
 	r.doctors = append(r.doctors, Doctor{Agent: name, Config: config, Settings: settings})
 	r.installers = append(r.installers, agentInstaller{agent: name, config: config})
 }
 
-// Adapters returns the adapter of each agent, in the order registered. Each
+// RegisterAdapter adds a, whatever agents are registered.
+func (r *Registry) RegisterAdapter(a Adapter) {
+	r.adapters = append(r.adapters, a)
+}
+
+// Adapters returns the adapters in the order registered. Each
 // call returns a new slice that the caller may modify.
 func (r *Registry) Adapters() []Adapter {
 	return slices.Clone(r.adapters)

@@ -13,6 +13,9 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 	corecli "github.com/sviatsviatsviat/wat/internal/core/cli"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/adapters/portableclaude"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/adapters/portablecopilot"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/adapters/portablecursor"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
@@ -78,6 +81,9 @@ func initAgents() *common.Registry {
 	claude.Register(&agents)
 	copilot.Register(&agents)
 	cursor.Register(&agents)
+	portableclaude.Register(&agents)
+	portablecopilot.Register(&agents)
+	portablecursor.Register(&agents)
 	return &agents
 }
 

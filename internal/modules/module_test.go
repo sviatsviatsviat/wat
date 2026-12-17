@@ -18,12 +18,9 @@ func hookOf(agent, event string) common.Hook {
 }
 
 func adaptTo(from, agent string) common.Adapter {
-	return func(h common.Hook) []common.Hook {
-		if h.Target.Agent != from {
-			return nil
-		}
+	return common.Adapter{From: from, To: agent, Adapt: func(h common.Hook) []common.Hook {
 		return []common.Hook{hookOf(agent, "Native"+h.Target.Event)}
-	}
+	}}
 }
 
 func targets(hooks []common.Hook) []string {

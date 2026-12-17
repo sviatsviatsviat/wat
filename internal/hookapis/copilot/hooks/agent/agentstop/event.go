@@ -2,7 +2,7 @@ package agentstop
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/event"
 )
 
 const hookEventName = "Stop"

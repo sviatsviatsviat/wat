@@ -2,7 +2,7 @@ package beforemcpexecution
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/internal/runtime"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/runtime"
 )
 
 type cursorBeforeMCPExecutionEvent struct{}

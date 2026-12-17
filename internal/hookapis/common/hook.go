@@ -46,6 +46,14 @@ func NewHook[E Event, O Output](run func(ctx context.Context, env Env, e E) (O, 
 	}}
 }
 
-// Adapter returns one agent's native hooks that run h, none when the agent does
-// not support it.
-type Adapter func(h Hook) []Hook
+// Adapter makes the hooks of agent To that run a hook of agent From.
+type Adapter struct {
+	// From is the Target.Agent of the hooks that Adapt takes; it is never
+	// called with another.
+	From string
+	// To is the Target.Agent of the hooks that Adapt returns.
+	To string
+	// Adapt returns the hooks of To that run h, none when To does not support
+	// it.
+	Adapt func(h Hook) []Hook
+}

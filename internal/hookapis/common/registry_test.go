@@ -14,8 +14,8 @@ func TestRegistry_Installers(t *testing.T) {
 		t.Fatalf("empty registry Installers = %v, %t, want no installers and success", got, ok)
 	}
 	const bPath = "b.json"
-	r.Register("b", nil, FlatHookConfig{File: bPath}.HookConfig(), 0, nil)
-	r.Register("a", nil, FlatHookConfig{File: "a.json"}.HookConfig(), 0, nil)
+	r.Register("b", FlatHookConfig{File: bPath}.HookConfig(), 0, nil)
+	r.Register("a", FlatHookConfig{File: "a.json"}.HookConfig(), 0, nil)
 	all, ok := r.Installers("")
 	if !ok || len(all) != 2 {
 		t.Fatalf("lookup found %d installers, ok = %t", len(all), ok)
@@ -51,22 +51,22 @@ func TestRegistry_Installers(t *testing.T) {
 
 func TestRegistry_Adapters(t *testing.T) {
 	var r Registry
-	r.Register("Alpha", func(h Hook) []Hook { return []Hook{h} }, hooks.HookConfig{}, 0, nil)
-	r.Register("Beta", func(Hook) []Hook { return nil }, hooks.HookConfig{}, 0, nil)
+	r.RegisterAdapter(Adapter{From: "a", To: "b"})
+	r.RegisterAdapter(Adapter{From: "c", To: "d"})
 
 	got := r.Adapters()
-	if len(got) != 2 || len(got[0](Hook{})) != 1 || len(got[1](Hook{})) != 0 {
-		t.Fatalf("Adapters = %v, want the adapters of alpha and beta in that order", got)
+	if len(got) != 2 || got[0].To != "b" || got[1].To != "d" {
+		t.Fatalf("Adapters = %v, want the two adapters in the order registered", got)
 	}
-	got[0] = nil
-	if r.Adapters()[0] == nil {
+	got[0].To = "changed"
+	if r.Adapters()[0].To != "b" {
 		t.Fatal("a caller's change to its copy reached the Registry")
 	}
 }
 
 func TestRegistry_Runner_ignoresCase(t *testing.T) {
 	var r Registry
-	r.Register("Alpha", nil, hooks.HookConfig{}, 0, nil)
+	r.Register("Alpha", hooks.HookConfig{}, 0, nil)
 
 	_, known := r.Runner("ALPHA")
 	_, unknown := r.Runner("beta")
