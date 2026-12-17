@@ -7,16 +7,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/event"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/beforemcpexecution"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/beforereadfile"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/beforeshellexecution"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
 	portablepretool "github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 const (
@@ -32,9 +27,9 @@ func TestMapPreToolUse(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.native, func(t *testing.T) {
 			path := "/t.jsonl"
-			in := pretooluse.Event{
-				Envelope:   event.Envelope{ConversationID: "c1", Cwd: "/w", TranscriptPath: &path},
-				ToolFields: event.ToolFields{ToolName: tt.native, ToolUseID: "t1"},
+			in := cursor.PreToolUseEvent{
+				Envelope:   cursor.Envelope{ConversationID: "c1", Cwd: "/w", TranscriptPath: &path},
+				ToolFields: cursor.ToolFields{ToolName: tt.native, ToolUseID: "t1"},
 			}
 			if err := in.BindToolInput([]byte(tt.raw)); err != nil {
 				t.Fatal(err)
@@ -52,8 +47,8 @@ func TestMapPreToolUse(t *testing.T) {
 }
 
 func TestMapBeforeShellExecution(t *testing.T) {
-	got := mapBeforeShellExecution(beforeshellexecution.Event{
-		Envelope: event.Envelope{ConversationID: "c1", Cwd: "/w"},
+	got := mapBeforeShellExecution(cursor.BeforeShellExecutionEvent{
+		Envelope: cursor.Envelope{ConversationID: "c1", Cwd: "/w"},
 		Command:  "ls",
 	})
 
@@ -67,9 +62,9 @@ func TestMapBeforeShellExecution(t *testing.T) {
 }
 
 func TestMapBeforeMCPExecution(t *testing.T) {
-	in := beforemcpexecution.Event{
-		Envelope:   event.Envelope{ConversationID: "c1", Cwd: "/w"},
-		ToolFields: event.ToolFields{ToolName: mcpTool},
+	in := cursor.BeforeMCPExecutionEvent{
+		Envelope:   cursor.Envelope{ConversationID: "c1", Cwd: "/w"},
+		ToolFields: cursor.ToolFields{ToolName: mcpTool},
 	}
 	if err := in.BindToolInput([]byte(`{"tool_input":{"a":1}}`)); err != nil {
 		t.Fatal(err)
@@ -87,7 +82,7 @@ func TestMapBeforeMCPExecution(t *testing.T) {
 }
 
 func TestMapBeforeReadFile(t *testing.T) {
-	got := mapBeforeReadFile(beforereadfile.Event{Envelope: event.Envelope{ConversationID: "c1"}})
+	got := mapBeforeReadFile(cursor.BeforeReadFileEvent{Envelope: cursor.Envelope{ConversationID: "c1"}})
 
 	want := &portablepretool.Event{
 		Envelope: model.Envelope{Agent: agentCursor, Name: "beforeReadFile", Session: "c1"},
@@ -105,14 +100,11 @@ func TestPreToolVerdicts(t *testing.T) {
 	if err := errors.Join(askErr, denyErr); err != nil {
 		t.Fatal(err)
 	}
-	responder := event.PermissionResponder()
-	asked, askExit, askErr := responder.Encode(ask)
-	denied, denyExit, denyErr := responder.Encode(deny)
-	if err := errors.Join(askErr, denyErr); err != nil || askExit != 0 || denyExit != 0 {
-		t.Fatalf("Encode = %v, exits %d and %d", err, askExit, denyExit)
+	if want := cursor.AskPermission("sure?"); !reflect.DeepEqual(ask, want) {
+		t.Fatalf("verdict = %+v, want an ask with the reason for the agent", ask)
 	}
-	if string(asked) != `{"agent_message":"sure?","permission":"ask"}` || string(denied) != `{"permission":"deny","user_message":"sure?"}` {
-		t.Fatalf("verdicts = %s and %s, want an ask and a denial with the reason", asked, denied)
+	if want := cursor.DenyPermissionUserMessage("sure?"); !reflect.DeepEqual(deny, want) {
+		t.Fatalf("read verdict = %+v, want a denial with the reason for the user", deny)
 	}
 }
 

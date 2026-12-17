@@ -3,27 +3,26 @@ package portablecursor
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/event"
+	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 func TestEnvelope(t *testing.T) {
 	path := "/t.jsonl"
 	tests := []struct {
 		name string
-		in   event.Envelope
+		in   cursor.Envelope
 		want model.Envelope
 	}{
 		{
 			name: "the conversation is the session",
-			in:   event.Envelope{ConversationID: "c1", SessionID: "s1", Cwd: "/w", TranscriptPath: &path},
+			in:   cursor.Envelope{ConversationID: "c1", SessionID: "s1", Cwd: "/w", TranscriptPath: &path},
 			want: model.Envelope{Agent: agentCursor, Name: stopName, Session: "c1", Cwd: "/w", TranscriptPath: path},
 		},
 		{
 			name: "without a conversation the session ID is",
-			in:   event.Envelope{SessionID: "s1"},
+			in:   cursor.Envelope{SessionID: "s1"},
 			want: model.Envelope{Agent: agentCursor, Name: stopName, Session: "s1"},
 		},
 	}

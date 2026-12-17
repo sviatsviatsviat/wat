@@ -6,14 +6,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-
-	"github.com/sviatsviatsviat/wat/internal/agents/copilot/event"
-	"github.com/sviatsviatsviat/wat/internal/agents/copilot/hooks/agent/agentstop"
-	"github.com/sviatsviatsviat/wat/internal/agents/copilot/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agents/copilot"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
 	portablestop "github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
 	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 const (
@@ -26,8 +23,8 @@ const (
 )
 
 func TestMapAgentStop(t *testing.T) {
-	main := agentstop.Event{
-		Envelope:       event.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
+	main := copilot.AgentStopEvent{
+		Envelope:       copilot.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
 		StopReason:     endTurn,
 		StopHookActive: true,
 	}
@@ -54,8 +51,8 @@ func TestMapAgentStop(t *testing.T) {
 }
 
 func TestMapSubagentStop(t *testing.T) {
-	in := subagentstop.Event{
-		Envelope:             event.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
+	in := copilot.SubagentStopEvent{
+		Envelope:             copilot.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
 		StopReason:           endTurn,
 		LastAssistantMessage: lastMessage,
 	}

@@ -4,9 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/event"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/agent/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
 	portablestop "github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
 	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
@@ -18,8 +16,8 @@ const (
 )
 
 func TestMapStop(t *testing.T) {
-	got := mapStop(stopevent.Event{
-		Envelope:  event.Envelope{ConversationID: "c1", Cwd: "/w"},
+	got := mapStop(cursor.StopEvent{
+		Envelope:  cursor.Envelope{ConversationID: "c1", Cwd: "/w"},
 		Status:    completed,
 		LoopCount: 2,
 	})
@@ -35,9 +33,9 @@ func TestMapStop(t *testing.T) {
 
 func TestMapSubagentStop(t *testing.T) {
 	transcript := "/t.txt"
-	got := mapSubagentStop(subagentstop.Event{
-		Envelope:            event.Envelope{ConversationID: "c1"},
-		SubagentFields:      event.SubagentFields{SubagentID: "a1", SubagentType: "explore", Task: "look"},
+	got := mapSubagentStop(cursor.SubagentStopEvent{
+		Envelope:            cursor.Envelope{ConversationID: "c1"},
+		SubagentFields:      cursor.SubagentFields{SubagentID: "a1", SubagentType: "explore", Task: "look"},
 		Status:              completed,
 		Summary:             "done",
 		LoopCount:           1,

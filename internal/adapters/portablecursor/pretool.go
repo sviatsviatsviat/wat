@@ -1,24 +1,18 @@
 package portablecursor
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/event"
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-
-	portablepretool "github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/core/adapters"
-
 	"github.com/sviatsviatsviat/wat/internal/agents/common"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/beforemcpexecution"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/beforereadfile"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/beforeshellexecution"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
+	portablepretool "github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
+	"github.com/sviatsviatsviat/wat/internal/core/adapters"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-func mapPreToolUse(e pretooluse.Event) *portablepretool.Event {
+func mapPreToolUse(e cursor.PreToolUseEvent) *portablepretool.Event {
 	ev := &portablepretool.Event{
-		Envelope: envelope(e.Envelope, pretooluse.Target()),
+		Envelope: envelope(e.Envelope, cursor.PreToolUseTarget()),
 		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
 	}
 	if shell := e.ShellCommand(); shell != "" {
@@ -27,17 +21,17 @@ func mapPreToolUse(e pretooluse.Event) *portablepretool.Event {
 	return ev
 }
 
-func mapBeforeShellExecution(e beforeshellexecution.Event) *portablepretool.Event {
+func mapBeforeShellExecution(e cursor.BeforeShellExecutionEvent) *portablepretool.Event {
 	return &portablepretool.Event{
-		Envelope: envelope(e.Envelope, beforeshellexecution.Target()),
-		Tool:     &model.ToolCall{Name: tools.ToolBash, Native: beforeshellexecution.Target().Event, Shell: e.Command},
+		Envelope: envelope(e.Envelope, cursor.BeforeShellExecutionTarget()),
+		Tool:     &model.ToolCall{Name: tools.ToolBash, Native: cursor.BeforeShellExecutionTarget().Event, Shell: e.Command},
 	}
 }
 
-func mapBeforeMCPExecution(e beforemcpexecution.Event) *portablepretool.Event {
+func mapBeforeMCPExecution(e cursor.BeforeMCPExecutionEvent) *portablepretool.Event {
 	nameNorm, _ := common.NormalizeToolName(e.ToolName)
 	return &portablepretool.Event{
-		Envelope: envelope(e.Envelope, beforemcpexecution.Target()),
+		Envelope: envelope(e.Envelope, cursor.BeforeMCPExecutionTarget()),
 		Tool: &model.ToolCall{
 			Name:   nameNorm,
 			Native: e.ToolName,
@@ -47,28 +41,28 @@ func mapBeforeMCPExecution(e beforemcpexecution.Event) *portablepretool.Event {
 	}
 }
 
-func mapBeforeReadFile(e beforereadfile.Event) *portablepretool.Event {
+func mapBeforeReadFile(e cursor.BeforeReadFileEvent) *portablepretool.Event {
 	return &portablepretool.Event{
-		Envelope: envelope(e.Envelope, beforereadfile.Target()),
-		Tool:     &model.ToolCall{Name: tools.ToolRead, Native: beforereadfile.Target().Event},
+		Envelope: envelope(e.Envelope, cursor.BeforeReadFileTarget()),
+		Tool:     &model.ToolCall{Name: tools.ToolRead, Native: cursor.BeforeReadFileTarget().Event},
 	}
 }
 
-func cursorVerdict(r *portablepretool.Result) (*event.PermissionOutput, error) {
+func cursorVerdict(r *portablepretool.Result) (*cursor.PermissionOutput, error) {
 	// Cursor applies each event's own ask semantics when it reads the response.
-	return event.AskPermission(r.Reason), nil
+	return cursor.AskPermission(r.Reason), nil
 }
 
-func beforeReadFileOutput(r *portablepretool.Result) (*beforereadfile.Output, error) {
+func beforeReadFileOutput(r *portablepretool.Result) (*cursor.PermissionOutput, error) {
 	// beforeReadFile has no ask value, so Ask is encoded as a denial.
-	return event.DenyPermissionUserMessage(r.Reason), nil
+	return cursor.DenyPermissionUserMessage(r.Reason), nil
 }
 
 func preTool(h hooks.Hook) []hooks.Hook {
 	return []hooks.Hook{
-		hooks.NewHook(pretooluse.Target(), adapters.Emit(mapPreToolUse, cursorVerdict, h)),
-		hooks.NewHook(beforeshellexecution.Target(), adapters.Emit(mapBeforeShellExecution, cursorVerdict, h)),
-		hooks.NewHook(beforemcpexecution.Target(), adapters.Emit(mapBeforeMCPExecution, cursorVerdict, h)),
-		hooks.NewHook(beforereadfile.Target(), adapters.Emit(mapBeforeReadFile, beforeReadFileOutput, h)),
+		hooks.NewHook(cursor.PreToolUseTarget(), adapters.Emit(mapPreToolUse, cursorVerdict, h)),
+		hooks.NewHook(cursor.BeforeShellExecutionTarget(), adapters.Emit(mapBeforeShellExecution, cursorVerdict, h)),
+		hooks.NewHook(cursor.BeforeMCPExecutionTarget(), adapters.Emit(mapBeforeMCPExecution, cursorVerdict, h)),
+		hooks.NewHook(cursor.BeforeReadFileTarget(), adapters.Emit(mapBeforeReadFile, beforeReadFileOutput, h)),
 	}
 }

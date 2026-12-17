@@ -3,7 +3,7 @@ package portablecopilot
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/copilot/event"
+	"github.com/sviatsviatsviat/wat/internal/agents/copilot"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 )
 
@@ -18,7 +18,7 @@ func TestToolCall(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.native, func(t *testing.T) {
-			fields := event.ToolFields{ToolName: tt.native}
+			fields := copilot.ToolFields{ToolName: tt.native}
 			if err := fields.BindToolInput([]byte(tt.raw)); err != nil {
 				t.Fatal(err)
 			}

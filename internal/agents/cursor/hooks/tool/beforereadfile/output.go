@@ -1,7 +1,0 @@
-package beforereadfile
-
-import "github.com/sviatsviatsviat/wat/internal/agents/cursor/event"
-
-// Output is the Cursor permission response for this event. A nil value leaves
-// the decision to Cursor.
-type Output = event.PermissionOutput
