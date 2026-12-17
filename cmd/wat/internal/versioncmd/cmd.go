@@ -36,7 +36,7 @@ func (c Cmd) report(version string) error {
 
 const help = `Print the module version of this wat build.
 
-Tagged installs print the release tag (for example v0.4.0-alpha). Local builds with VCS
+Tagged installs print the release tag (for example v0.5.0). Local builds with VCS
 stamping print a pseudo-version. Builds without module or VCS version information fail.`
 
 // Help returns the long help of wat version, which Kong prints.
