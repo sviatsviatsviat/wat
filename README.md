@@ -84,18 +84,14 @@ Hooks are named by the portable event they handle: PreTool before a tool call, S
 
 Each module's page explains its checks, hooks and settings; `wat init` writes every setting, with its default, into `.wat.json`.
 
-## Documentation
-
-`wat --help` and `wat <command> --help` describe the CLI. The package godoc, read with `go doc` from a checkout, describes the internal packages; each native agent package overview describes what its agent does with hook output and links the agent's hook documentation. The pages in [docs/modules](docs/modules/) describe each module's checks, hooks and settings. [Contributing](CONTRIBUTING.md) explains how to make a change, and the [Changelog](CHANGELOG.md) what each release changed.
-
-## Development
+## Contributing
 
 ```bash
 ./scripts/build.sh
 ./scripts/check.sh
 ```
 
-The repository also provides a pinned Linux development environment in [`.devcontainer/`](.devcontainer/README.md). People and coding agents follow [AGENTS.md](AGENTS.md).
+The repository also provides a pinned Linux development environment in [`.devcontainer/`](.devcontainer/README.md). People and coding agents follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). The [Changelog](CHANGELOG.md) lists what each release changed.
 
 ## License
 
