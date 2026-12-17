@@ -1,3 +1,0 @@
-package ok
-
-func probe() {}
