@@ -14,16 +14,15 @@ import (
 // registers itself.
 type Registry struct {
 	config   *settings.Config
-	adapters map[string]common.Adapter
+	adapters []common.Adapter
 	checks   []checks.Check
-	hooks    map[string][]common.Hook
+	hooks    []common.Hook
 }
 
 // NewRegistry returns an empty Registry that binds the settings of modules from
-// config and adapts their hooks to each agent of adapters, keyed by lower-case
-// name.
-func NewRegistry(config *settings.Config, adapters map[string]common.Adapter) *Registry {
-	return &Registry{config: config, adapters: adapters, hooks: map[string][]common.Hook{}}
+// config and adapts their hooks with adapters.
+func NewRegistry(config *settings.Config, adapters []common.Adapter) *Registry {
+	return &Registry{config: config, adapters: adapters}
 }
 
 // Module binds the object name of .wat.json over defaults and returns the merged
@@ -44,8 +43,14 @@ func (r *Registry) Checks() []checks.Check {
 	return slices.Clone(r.checks)
 }
 
-// Hooks returns the native hooks of agent, ignoring case, in the order added.
+// Hooks returns the hooks that target agent, ignoring case, in the order added.
 // Each call returns a new slice that the caller may modify.
 func (r *Registry) Hooks(agent string) []common.Hook {
-	return slices.Clone(r.hooks[strings.ToLower(agent)])
+	var hooks []common.Hook
+	for _, h := range r.hooks {
+		if strings.EqualFold(h.Target.Agent, agent) {
+			hooks = append(hooks, h)
+		}
+	}
+	return hooks
 }

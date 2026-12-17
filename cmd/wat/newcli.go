@@ -21,7 +21,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
-func newCLI(agents *common.Registry, getwd func() (string, error), build func(*settings.Config, map[string]common.Adapter) *modules.Registry, stdout, stderr io.Writer) *cli {
+func newCLI(agents *common.Registry, getwd func() (string, error), build func(*settings.Config, []common.Adapter) *modules.Registry, stdout, stderr io.Writer) *cli {
 	const configPath = ".wat.json"
 	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build, agents.Adapters())
 	var checks []checks.Check
@@ -82,7 +82,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 	return commands
 }
 
-func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(*settings.Config, map[string]common.Adapter) *modules.Registry, adapters map[string]common.Adapter) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
+func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(*settings.Config, []common.Adapter) *modules.Registry, adapters []common.Adapter) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
 	root, err = getwd()
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("getwd: %w", err)

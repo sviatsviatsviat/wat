@@ -14,7 +14,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
 )
 
-func initModules(cfg *settings.Config, adapters map[string]common.Adapter) *modules.Registry {
+func initModules(cfg *settings.Config, adapters []common.Adapter) *modules.Registry {
 	r := modules.NewRegistry(cfg, adapters)
 	agentcontext.Register(r)
 	docs.Register(r)
