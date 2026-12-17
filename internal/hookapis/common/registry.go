@@ -1,20 +1,19 @@
 package common
 
 import (
-	"maps"
 	"slices"
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-// Registry holds Doctors and Installers in the order registered, and Runners
-// and Adapters by name. The zero Registry holds none.
+// Registry holds Doctors, Installers and Adapters in the order registered, and
+// Runners by name. The zero Registry holds none.
 type Registry struct {
 	doctors    []Doctor
 	installers []agentInstaller
 	runners    map[string]Runner
-	adapters   map[string]Adapter
+	adapters   []Adapter
 }
 
 // Register adds an agent, name being its --agent value. failClosedExit makes it
@@ -22,18 +21,17 @@ type Registry struct {
 func (r *Registry) Register(name string, adapter Adapter, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis) {
 	if r.runners == nil {
 		r.runners = map[string]Runner{}
-		r.adapters = map[string]Adapter{}
 	}
 	r.runners[strings.ToLower(name)] = agentRunner{failClosedExit: failClosedExit}.run
-	r.adapters[strings.ToLower(name)] = adapter
+	r.adapters = append(r.adapters, adapter)
 	r.doctors = append(r.doctors, Doctor{Agent: name, Config: config, Settings: settings})
 	r.installers = append(r.installers, agentInstaller{agent: name, config: config})
 }
 
-// Adapters returns the adapter of each agent, under its lower-case name. Each
-// call returns a new map that the caller may modify.
-func (r *Registry) Adapters() map[string]Adapter {
-	return maps.Clone(r.adapters)
+// Adapters returns the adapter of each agent, in the order registered. Each
+// call returns a new slice that the caller may modify.
+func (r *Registry) Adapters() []Adapter {
+	return slices.Clone(r.adapters)
 }
 
 // Doctors returns the doctors in the order added.

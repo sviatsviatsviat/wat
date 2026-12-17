@@ -52,13 +52,14 @@ func TestRegistry_Installers(t *testing.T) {
 func TestRegistry_Adapters(t *testing.T) {
 	var r Registry
 	r.Register("Alpha", func(h Hook) []Hook { return []Hook{h} }, hooks.HookConfig{}, 0, nil)
+	r.Register("Beta", func(Hook) []Hook { return nil }, hooks.HookConfig{}, 0, nil)
 
 	got := r.Adapters()
-	if len(got) != 1 || len(got["alpha"](Hook{})) != 1 {
-		t.Fatalf("Adapters = %v, want the adapter under alpha", got)
+	if len(got) != 2 || len(got[0](Hook{})) != 1 || len(got[1](Hook{})) != 0 {
+		t.Fatalf("Adapters = %v, want the adapters of alpha and beta in that order", got)
 	}
-	delete(got, "alpha")
-	if len(r.Adapters()) != 1 {
+	got[0] = nil
+	if r.Adapters()[0] == nil {
 		t.Fatal("a caller's change to its copy reached the Registry")
 	}
 }

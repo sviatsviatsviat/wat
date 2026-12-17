@@ -95,7 +95,7 @@ Wire fields and native concepts shared by several events stay in the owning agen
 
 ### `internal/hookapis/portable`
 
-Portable owns the normalized hook model and how compiled-in modules adopt it. A portable hook is a `common.Hook` whose `Target.Agent` is `model.Dialect`, which names no agent. Each agent's adapter owns the mapping between portable events and its native protocol, and the agent package's `Register` supplies that adapter to `common.Registry` for its handlers. The `modules.Registry` adapts each hook a module adds with every agent's adapter, so dispatch, installation and diagnosis see native hooks only.
+Portable owns the normalized hook model and how compiled-in modules adopt it. A portable hook is a `common.Hook` whose `Target.Agent` is `model.Dialect`, which names no agent. Each agent's adapter owns the mapping between portable events and its native protocol, and the agent package's `Register` supplies that adapter to `common.Registry` for its handlers. The `modules.Registry` keeps each hook a module adds under its own target, with what every agent's adapter makes of it; dispatch, installation and diagnosis ask for the hooks of one agent, so they see native hooks only.
 
 Canonical tool names and typed portable inputs live in `internal/hookapis/portable/tools`. Native names are always preserved on `ToolCall.Native`; normalization must not discard protocol information.
 

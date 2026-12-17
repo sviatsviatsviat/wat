@@ -60,7 +60,7 @@ func checkRunner(t *testing.T, tests []runnerCase) {
 	if !ok {
 		t.Fatal("Register added no cursor runner")
 	}
-	adapt := r.Adapters()["cursor"]
+	adapt := r.Adapters()[0]
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var native []common.Hook
