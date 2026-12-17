@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
 )
 
 const (

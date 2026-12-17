@@ -1,0 +1,14 @@
+package stop
+
+import (
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+)
+
+// Run handles one Event of the portable stop event. A nil Result means the
+// hook has no opinion and a non-nil error means it failed.
+type Run = model.Run[Event, Result]
+
+// NewHook returns the portable Stop hook that runs run. A nil run fails when
+// the hook is invoked.
+func NewHook(run Run) hooks.Hook { return hooks.NewHook(Target(), run) }

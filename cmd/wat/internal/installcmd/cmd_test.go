@@ -10,7 +10,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/install"
 )
 
 const betaAgent = "beta"
@@ -22,11 +22,11 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	var operations []string
 	var calls int
 	deps := Deps{
-		GetInstallers: func(name string) ([]common.Installer, bool) {
+		GetInstallers: func(name string) ([]install.Installer, bool) {
 			if name != betaAgent {
 				t.Fatalf("lookup = %q, want beta", name)
 			}
-			return []common.Installer{func(call common.InstallCall) error {
+			return []install.Installer{func(call install.Call) error {
 				calls++
 				if call.Root != root || call.WatPath != watPath || !reflect.DeepEqual(call.GetHooks(betaAgent), stopHooks) {
 					t.Fatalf("installer received root %q, executable %q, hooks %v", call.Root, call.WatPath, call.GetHooks(betaAgent))
@@ -75,8 +75,8 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 func TestRun_allInstallersUsePathAndRunInOrder(t *testing.T) {
 	watPath := filepath.Join(t.TempDir(), "wat")
 	var ran []string
-	installer := func(agent string) common.Installer {
-		return func(call common.InstallCall) error {
+	installer := func(agent string) install.Installer {
+		return func(call install.Call) error {
 			if call.WatPath != watPath {
 				t.Fatalf("WatPath = %q, want %q", call.WatPath, watPath)
 			}
@@ -85,11 +85,11 @@ func TestRun_allInstallersUsePathAndRunInOrder(t *testing.T) {
 		}
 	}
 	cmd := New(Deps{
-		GetInstallers: func(name string) ([]common.Installer, bool) {
+		GetInstallers: func(name string) ([]install.Installer, bool) {
 			if name != "" {
 				t.Fatalf("lookup = %q, want all installers", name)
 			}
-			return []common.Installer{installer(betaAgent), installer("alpha")}, true
+			return []install.Installer{installer(betaAgent), installer("alpha")}, true
 		},
 		LookPath: func(name string) (string, error) {
 			if name != "wat" {
@@ -123,16 +123,16 @@ func TestRun_failures(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var ran bool
 			cmd := New(Deps{
-				GetInstallers: func(string) ([]common.Installer, bool) {
+				GetInstallers: func(string) ([]install.Installer, bool) {
 					if !tt.known {
 						return nil, false
 					}
-					return []common.Installer{
-						func(common.InstallCall) error {
+					return []install.Installer{
+						func(install.Call) error {
 							ran = true
 							return errors.New("cannot write config")
 						},
-						func(common.InstallCall) error {
+						func(install.Call) error {
 							t.Fatal("ran another installer after a failure")
 							return nil
 						},

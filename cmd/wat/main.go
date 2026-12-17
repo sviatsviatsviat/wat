@@ -13,17 +13,10 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 	corecli "github.com/sviatsviatsviat/wat/internal/core/cli"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/adapters/portableclaude"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/adapters/portablecopilot"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/adapters/portablecursor"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor"
 )
 
 func main() {
-	commands := newCLI(initAgents(), os.Getwd, initModules, os.Stdout, os.Stderr)
+	commands := newCLI(os.Getwd, initRegistry, os.Stdout, os.Stderr)
 	os.Exit(run(os.Args[1:], commands, os.Stdout, os.Stderr))
 }
 
@@ -74,17 +67,6 @@ func run(args []string, commands *cli, stdout, stderr io.Writer) int {
 		return corecli.ExitFailure
 	}
 	return commands.result
-}
-
-func initAgents() *common.Registry {
-	var agents common.Registry
-	claude.Register(&agents)
-	copilot.Register(&agents)
-	cursor.Register(&agents)
-	portableclaude.Register(&agents)
-	portablecopilot.Register(&agents)
-	portablecursor.Register(&agents)
-	return &agents
 }
 
 func isTerminal(w io.Writer) bool {

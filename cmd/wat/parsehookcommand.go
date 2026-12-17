@@ -6,13 +6,13 @@ import (
 
 	"github.com/alecthomas/kong"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-func parseHookCommand(command string) (common.HookCommand, bool) {
+func parseHookCommand(command string) (hooks.HookCommand, bool) {
 	fields := splitCommandFields(command)
 	if len(fields) == 0 {
-		return common.HookCommand{}, false
+		return hooks.HookCommand{}, false
 	}
 	// Kong parses the flags of wat hook as it does when the agent runs the command.
 	var parsed struct {
@@ -20,10 +20,10 @@ func parseHookCommand(command string) (common.HookCommand, bool) {
 	}
 	parser := kong.Must(&parsed, kong.NoDefaultHelp(), kong.Writers(io.Discard, io.Discard))
 	if _, err := parser.Parse(fields[1:]); err != nil {
-		return common.HookCommand{}, false
+		return hooks.HookCommand{}, false
 	}
 	agent, event := parsed.Hook.Agent, parsed.Hook.Event
-	return common.HookCommand{Program: fields[0], Agent: agent, Event: event}, agent != "" && event != ""
+	return hooks.HookCommand{Program: fields[0], Agent: agent, Event: event}, agent != "" && event != ""
 }
 
 func splitCommandFields(command string) []string {

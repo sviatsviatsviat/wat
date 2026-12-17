@@ -7,10 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-
+	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
 const (
@@ -20,10 +18,18 @@ const (
 
 func TestLoad_noWorkingDirectory(t *testing.T) {
 	boom := errors.New("boom")
-	root, registry, encode, err := load(testConfigPath, func() (string, error) { return "", boom }, nil, nil, nil)
+	agentsOnly := composition.NewRegistry(nil)
+	build := func(cfg *settings.Config) *composition.Registry {
+		if cfg != nil {
+			t.Fatal("built the modules without a working directory")
+		}
+		return agentsOnly
+	}
 
-	if !errors.Is(err, boom) || root != "" || registry != nil || encode != nil {
-		t.Fatalf("load = root %q, %v, want only the getwd error", root, err)
+	root, registry, encode, err := load(testConfigPath, func() (string, error) { return "", boom }, nil, build)
+
+	if !errors.Is(err, boom) || root != "" || registry != agentsOnly || encode != nil {
+		t.Fatalf("load = root %q, %v, want only the getwd error and the registry without modules", root, err)
 	}
 }
 
@@ -41,7 +47,7 @@ func TestLoad_appliesConfiguration(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := filepath.Join("repo", "project")
 			var settingsUsed settings.Switch
-			var built *modules.Registry
+			var built *composition.Registry
 			root, registry, encode, err := load(
 				testConfigPath,
 				func() (string, error) { return dir, nil },
@@ -51,13 +57,12 @@ func TestLoad_appliesConfiguration(t *testing.T) {
 					}
 					return []byte(tt.data), tt.readErr
 				},
-				func(cfg *settings.Config, _ []hooks.Adapter) *modules.Registry {
+				func(cfg *settings.Config) *composition.Registry {
 					settingsUsed = settings.Switch{Enabled: true}
 					cfg.BindSettings("demo", &settingsUsed, nil)
-					built = modules.NewRegistry(cfg, nil)
+					built = composition.NewRegistry(cfg)
 					return built
 				},
-				nil,
 			)
 			if err != nil || root != dir || built == nil || registry != built || encode == nil {
 				t.Fatalf("load = root %q, registry %p, encode present %t, %v", root, registry, encode != nil, err)
@@ -74,7 +79,7 @@ func TestLoad_appliesConfiguration(t *testing.T) {
 	}
 }
 
-func TestLoad_returnsOnlyRootOnConfigError(t *testing.T) {
+func TestLoad_returnsNoModulesOnConfigError(t *testing.T) {
 	const dir = "repo"
 	const configPath = ".wat.json"
 	tests := []struct {
@@ -93,18 +98,21 @@ func TestLoad_returnsOnlyRootOnConfigError(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var built bool
+			agentsOnly := composition.NewRegistry(nil)
 			root, registry, encode, err := load(
 				configPath,
 				func() (string, error) { return dir, nil },
 				func(string) ([]byte, error) { return []byte(tt.data), tt.readErr },
-				func(cfg *settings.Config, adapters []hooks.Adapter) *modules.Registry {
+				func(cfg *settings.Config) *composition.Registry {
+					if cfg == nil {
+						return agentsOnly
+					}
 					built = true
-					return modules.NewRegistry(cfg, adapters)
+					return composition.NewRegistry(cfg)
 				},
-				nil,
 			)
-			if err == nil || err.Error() != tt.want || root != dir || registry != nil || encode != nil || built != tt.wantBuild {
-				t.Fatalf("load = root %q, registry %p, encode present %t, build called %t, err %v, want only root and %q",
+			if err == nil || err.Error() != tt.want || root != dir || registry != agentsOnly || encode != nil || built != tt.wantBuild {
+				t.Fatalf("load = root %q, registry %p, encode present %t, build called %t, err %v, want root, the registry without modules and %q",
 					root, registry, encode != nil, built, err, tt.want)
 			}
 			if tt.readErr != nil && !errors.Is(err, tt.readErr) {

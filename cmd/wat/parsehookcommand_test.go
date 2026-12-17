@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 const (
@@ -16,13 +16,13 @@ func TestParseHookCommand(t *testing.T) {
 	tests := []struct {
 		name    string
 		command string
-		want    common.HookCommand
+		want    hooks.HookCommand
 	}{
-		{"plain", `/usr/bin/wat hook --agent claude --event PreToolUse`, common.HookCommand{Program: "/usr/bin/wat", Agent: testAgent, Event: "PreToolUse"}},
-		{"quoted path with spaces", `"/opt/my wat/wat" hook --agent cursor --event stop`, common.HookCommand{Program: "/opt/my wat/wat", Agent: "cursor", Event: "stop"}},
-		{"escaped path", `"/opt/\$HOME/wat" hook --agent claude --event Stop`, common.HookCommand{Program: "/opt/$HOME/wat", Agent: testAgent, Event: testEvent}},
-		{"flags in any order", `wat hook --event Stop --agent claude`, common.HookCommand{Program: "wat", Agent: testAgent, Event: testEvent}},
-		{"fail closed", `wat hook --agent claude --event Stop --fail-closed`, common.HookCommand{Program: "wat", Agent: testAgent, Event: testEvent}},
+		{"plain", `/usr/bin/wat hook --agent claude --event PreToolUse`, hooks.HookCommand{Program: "/usr/bin/wat", Agent: testAgent, Event: "PreToolUse"}},
+		{"quoted path with spaces", `"/opt/my wat/wat" hook --agent cursor --event stop`, hooks.HookCommand{Program: "/opt/my wat/wat", Agent: "cursor", Event: "stop"}},
+		{"escaped path", `"/opt/\$HOME/wat" hook --agent claude --event Stop`, hooks.HookCommand{Program: "/opt/$HOME/wat", Agent: testAgent, Event: testEvent}},
+		{"flags in any order", `wat hook --event Stop --agent claude`, hooks.HookCommand{Program: "wat", Agent: testAgent, Event: testEvent}},
+		{"fail closed", `wat hook --agent claude --event Stop --fail-closed`, hooks.HookCommand{Program: "wat", Agent: testAgent, Event: testEvent}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

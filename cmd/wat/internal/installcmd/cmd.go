@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/install"
 )
 
 // Cmd is the wat install command, whose flags Kong parses into it. New builds
@@ -56,13 +56,13 @@ or shell metacharacters is double-quoted and escaped.`
 // Help returns the long help of wat install, which Kong prints.
 func (Cmd) Help() string { return help }
 
-func (c Cmd) install(installers []common.Installer) error {
+func (c Cmd) install(installers []install.Installer) error {
 	watAbs, err := resolveWatPath(c.WatPath, c.Deps)
 	if err != nil {
 		return err
 	}
 
-	in := common.InstallCall{
+	in := install.Call{
 		Root:             c.Root,
 		WatPath:          watAbs,
 		GetHooks:         c.GetHooks,

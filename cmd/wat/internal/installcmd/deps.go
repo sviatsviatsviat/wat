@@ -5,14 +5,14 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/install"
 )
 
 // Deps holds the injectable dependencies of Cmd.
 type Deps struct {
 	// GetInstallers reports whether the name resolved. An empty name resolves
 	// to all installers in order, even when none are registered.
-	GetInstallers func(string) ([]common.Installer, bool)
+	GetInstallers func(string) ([]install.Installer, bool)
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// GetHooks returns the enabled hooks of an agent, in invocation order.
@@ -22,5 +22,5 @@ type Deps struct {
 	MkdirAll         func(string, os.FileMode) error
 	WriteFile        func(string, []byte, os.FileMode) error
 	LookPath         func(string) (string, error)
-	ParseHookCommand common.HookCommandParser
+	ParseHookCommand hooks.HookCommandParser
 }

@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 )
 
 // CallOf returns what e does, or nil when no guard judges it, such as for a

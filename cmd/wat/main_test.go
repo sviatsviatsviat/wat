@@ -15,7 +15,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/runner"
 )
 
 const (
@@ -102,11 +102,11 @@ func TestRunHook_passesFlagsAndExitStatus(t *testing.T) {
 	calls := 0
 	commands := new(cli)
 	commands.Hook = hookcmd.New(hookcmd.Deps{
-		GetRunner: func(agent string) (common.Runner, bool) {
+		GetRunner: func(agent string) (runner.Runner, bool) {
 			if agent != demoAgent {
 				t.Fatalf("runner lookup = %q, want %q", agent, demoAgent)
 			}
-			return func(_ context.Context, call common.HookCall) int {
+			return func(_ context.Context, call runner.Call) int {
 				calls++
 				if call.Event != demoEvent || !call.FailClosed {
 					t.Fatalf("runner got event %q, fail-closed = %t", call.Event, call.FailClosed)

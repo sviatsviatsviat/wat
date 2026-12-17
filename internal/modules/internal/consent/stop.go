@@ -5,9 +5,9 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
 )
 
 // StopRun returns a guard's Stop and SubagentStop Run. It stays quiet after a

@@ -7,18 +7,18 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
-	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
 // Register adds the module's check and hooks to r, with the settings .wat.json
 // holds for the module, enabled by default.
-func Register(r *modules.Registry) {
+func Register(r *composition.Registry) {
 	s, m := r.Module(moduleName, defaultSettings(), (*moduleSettings).Validate)
 	// MADR 4.0.0 is at https://adr.github.io/madr/; the pros and cons come from
 	// its full template.
