@@ -4,6 +4,8 @@
 
 The checks read the repository through git, so run them in a git checkout.
 
+The [Changelog](CHANGELOG.md) lists what each release changed.
+
 ## Quick start
 
 Install the CLI without Go on Linux or macOS. The script downloads the newest release for your machine, checks it against the release's `sha256sums.txt` and puts `wat` in `~/.local/bin`:
@@ -86,12 +88,7 @@ Each module's page explains its checks, hooks and settings; `wat init` writes ev
 
 ## Contributing
 
-```bash
-./scripts/build.sh
-./scripts/check.sh
-```
-
-The repository also provides a pinned Linux development environment in [`.devcontainer/`](.devcontainer/README.md). People and coding agents follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). The [Changelog](CHANGELOG.md) lists what each release changed.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
