@@ -7,8 +7,8 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
 )
 
 func TestStopRun(t *testing.T) {

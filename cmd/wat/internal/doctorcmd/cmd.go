@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/doctor"
 )
 
 // Cmd is the wat doctor command. New builds one.
@@ -86,7 +86,7 @@ func colorEnabled(deps Deps, w io.Writer) bool {
 	return false
 }
 
-func printResult(w io.Writer, r common.Diagnosis, color bool) {
+func printResult(w io.Writer, r doctor.Diagnosis, color bool) {
 	label, ansi := statusLabel(r.Level)
 	prefix := fmt.Sprintf("%-4s", label)
 	if color && ansi != "" {
@@ -98,13 +98,13 @@ func printResult(w io.Writer, r common.Diagnosis, color bool) {
 	}
 }
 
-func statusLabel(s common.Level) (label, color string) {
+func statusLabel(s doctor.Level) (label, color string) {
 	switch s {
-	case common.Pass:
+	case doctor.Pass:
 		return "PASS", ansiGreen
-	case common.Fail:
+	case doctor.Fail:
 		return "FAIL", ansiRed
-	case common.Warn:
+	case doctor.Warn:
 		return "WARN", ansiYellow
 	default:
 		return "????", ""
@@ -126,10 +126,10 @@ func printFailureSummary(w io.Writer, failCount int, color bool) {
 	_, _ = fmt.Fprintf(w, "\n%s\n", msg)
 }
 
-func failCount(results []common.Diagnosis) int {
+func failCount(results []doctor.Diagnosis) int {
 	n := 0
 	for _, r := range results {
-		if r.Level == common.Fail {
+		if r.Level == doctor.Fail {
 			n++
 		}
 	}

@@ -6,14 +6,14 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
 	"github.com/sviatsviatsviat/wat/internal/core/cli"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/runner"
 )
 
 // Deps holds the injectable dependencies of Run.
 type Deps struct {
 	// GetRunner returns the Runner of the agent that --agent names, and whether
 	// there is one.
-	GetRunner func(agent string) (common.Runner, bool)
+	GetRunner func(agent string) (runner.Runner, bool)
 	// SetResult receives the runner's exit code.
 	SetResult cli.SetResult
 	// Root is the absolute path of the directory wat runs in.

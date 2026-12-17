@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/doctor"
 )
 
 const (
@@ -14,34 +14,34 @@ const (
 	subjectInstall = "install"
 )
 
-func runChecks(deps Deps) []common.Diagnosis {
+func runChecks(deps Deps) []doctor.Diagnosis {
 	config := checkConfig(deps)
 	// The installed hooks can only be compared with a project that loaded.
 	if deps.LoadErr != nil {
-		return []common.Diagnosis{config, {
+		return []doctor.Diagnosis{config, {
 			Subject: subjectInstall,
-			Level:   common.Fail,
+			Level:   doctor.Fail,
 			Message: fmt.Sprintf("cannot verify install without a valid %s", deps.ConfigPath),
 			Fix:     fmt.Sprintf("fix %s and re-run wat doctor", deps.ConfigPath),
 		}}
 	}
 	watPath, onPath := checkWatOnPath(deps)
-	results := []common.Diagnosis{config, onPath}
-	for _, doctor := range deps.Doctors {
-		install := common.Installation{Root: deps.Root, WatPath: watPath, Hooks: deps.GetHooks(doctor.Agent), ReadFile: deps.ReadFile, ParseHookCommand: deps.ParseHookCommand}
-		results = append(results, doctor.Diagnose(install)...)
+	results := []doctor.Diagnosis{config, onPath}
+	for _, agent := range deps.Doctors {
+		installation := doctor.Installation{Root: deps.Root, WatPath: watPath, Hooks: deps.GetHooks(agent.Agent), ReadFile: deps.ReadFile, ParseHookCommand: deps.ParseHookCommand}
+		results = append(results, agent.Diagnose(installation)...)
 	}
 	if failCount(results) == 0 {
-		results = append(results, common.Diagnosis{Subject: subjectInstall, Level: common.Pass, Message: "no install problems"})
+		results = append(results, doctor.Diagnosis{Subject: subjectInstall, Level: doctor.Pass, Message: "no install problems"})
 	}
 	return results
 }
 
-func checkConfig(deps Deps) common.Diagnosis {
+func checkConfig(deps Deps) doctor.Diagnosis {
 	if deps.LoadErr != nil {
-		return common.Diagnosis{
+		return doctor.Diagnosis{
 			Subject: subjectConfig,
-			Level:   common.Fail,
+			Level:   doctor.Fail,
 			Message: deps.LoadErr.Error(),
 			Fix:     fmt.Sprintf("fix the problems named above in %s and re-run wat doctor", deps.ConfigPath),
 		}
@@ -50,16 +50,16 @@ func checkConfig(deps Deps) common.Diagnosis {
 	if _, err := deps.Stat(filepath.Join(deps.Root, deps.ConfigPath)); errors.Is(err, os.ErrNotExist) {
 		message = fmt.Sprintf("no %s in %s; the defaults apply", deps.ConfigPath, deps.Root)
 	}
-	return common.Diagnosis{Subject: subjectConfig, Level: common.Pass, Message: message}
+	return doctor.Diagnosis{Subject: subjectConfig, Level: doctor.Pass, Message: message}
 }
 
-func checkWatOnPath(deps Deps) (string, common.Diagnosis) {
+func checkWatOnPath(deps Deps) (string, doctor.Diagnosis) {
 	watAbs, err := deps.LookPath("wat")
 	if err != nil {
 		// The bare name still recognizes the entries installed for it.
-		return "wat", common.Diagnosis{
+		return "wat", doctor.Diagnosis{
 			Subject: subjectInstall,
-			Level:   common.Warn,
+			Level:   doctor.Warn,
 			Message: "wat not found on PATH",
 			Fix:     "install wat and ensure it is on PATH (or use wat install --wat-path)",
 		}
@@ -67,5 +67,5 @@ func checkWatOnPath(deps Deps) (string, common.Diagnosis) {
 	if abs, err := filepath.Abs(watAbs); err == nil {
 		watAbs = abs
 	}
-	return watAbs, common.Diagnosis{Subject: subjectInstall, Level: common.Pass, Message: "wat on PATH at " + watAbs}
+	return watAbs, doctor.Diagnosis{Subject: subjectInstall, Level: doctor.Pass, Message: "wat on PATH at " + watAbs}
 }

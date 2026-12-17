@@ -7,13 +7,13 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
 	"github.com/sviatsviatsviat/wat/internal/core/cli"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/doctor"
 )
 
 // Deps holds injectable dependencies of Cmd.
 type Deps struct {
 	// Doctors check the hook config of one agent each, in report order.
-	Doctors []common.Doctor
+	Doctors []doctor.Doctor
 	// Root is the absolute path of the directory wat runs in, empty when it could
 	// not be determined.
 	Root string
@@ -34,5 +34,5 @@ type Deps struct {
 	ReadFile         func(string) ([]byte, error)
 	LookPath         func(string) (string, error)
 	IsTerminal       func(io.Writer) bool
-	ParseHookCommand common.HookCommandParser
+	ParseHookCommand hooks.HookCommandParser
 }

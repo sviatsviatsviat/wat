@@ -1,14 +1,14 @@
 package dependencies
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
 // Register adds the module's hook to r, with the settings .wat.json holds for
 // the module, enabled by default.
-func Register(r *modules.Registry) {
+func Register(r *composition.Registry) {
 	s, m := r.Module(moduleName, defaultSettings(), (*moduleSettings).Validate)
 	m.AddHook(pretool.NewHook(preToolRun(&s.Hooks, consent.ReadFile)))
 }

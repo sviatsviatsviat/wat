@@ -18,14 +18,13 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
+	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/modules"
 )
 
-func newCLI(agents *common.Registry, getwd func() (string, error), build func(*settings.Config, []hooks.Adapter) *modules.Registry, stdout, stderr io.Writer) *cli {
+func newCLI(getwd func() (string, error), build func(*settings.Config) *composition.Registry, stdout, stderr io.Writer) *cli {
 	const configPath = ".wat.json"
-	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build, agents.Adapters())
+	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build)
 	var checks []checks.Check
 	getHooks := func(string) []hooks.Hook { return nil }
 	if loadErr == nil {
@@ -41,7 +40,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 		WriteFile:    os.WriteFile,
 	})
 	commands.Install = installcmd.New(installcmd.Deps{
-		GetInstallers:    agents.Installers,
+		GetInstallers:    registry.Installers,
 		Root:             root,
 		GetHooks:         getHooks,
 		Stat:             os.Stat,
@@ -52,7 +51,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 		ParseHookCommand: parseHookCommand,
 	})
 	commands.Hook = hookcmd.New(hookcmd.Deps{
-		GetRunner: agents.Runner,
+		GetRunner: registry.Runner,
 		SetResult: setResult,
 		Root:      root,
 		GetHooks:  getHooks,
@@ -67,7 +66,7 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 		SetResult: setResult,
 	})
 	commands.Doctor = doctorcmd.New(doctorcmd.Deps{
-		Doctors:          agents.Doctors(),
+		Doctors:          registry.Doctors(),
 		Root:             root,
 		ConfigPath:       configPath,
 		GetHooks:         getHooks,
@@ -86,18 +85,19 @@ func newCLI(agents *common.Registry, getwd func() (string, error), build func(*s
 	return commands
 }
 
-func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(*settings.Config, []hooks.Adapter) *modules.Registry, adapters []hooks.Adapter) (root string, registry *modules.Registry, encode func() ([]byte, error), err error) {
+func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(*settings.Config) *composition.Registry) (root string, registry *composition.Registry, encode func() ([]byte, error), err error) {
 	root, err = getwd()
 	if err != nil {
-		return "", nil, nil, fmt.Errorf("getwd: %w", err)
+		return "", build(nil), nil, fmt.Errorf("getwd: %w", err)
 	}
 	cfg, err := readConfig(root, configPath, readFile)
 	if err != nil {
-		return root, nil, nil, err
+		return root, build(nil), nil, err
 	}
-	registry = build(cfg, adapters)
+	registry = build(cfg)
 	if err := cfg.Validate(configPath); err != nil {
-		return root, nil, nil, err
+		// The modules that bound a config that does not validate must not run.
+		return root, build(nil), nil, err
 	}
 	return root, registry, cfg.Encode, nil
 }

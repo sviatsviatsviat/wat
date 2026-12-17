@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 

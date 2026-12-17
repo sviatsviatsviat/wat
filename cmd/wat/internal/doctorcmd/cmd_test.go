@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/doctor"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 const testConfigPath = "project-settings.json"
@@ -96,7 +96,7 @@ func TestRun_warningsEndWithThePassingRow(t *testing.T) {
 	deps.GetHooks = func(string) []hooks.Hook {
 		return []hooks.Hook{{Target: hooks.Target{Event: "Stop"}}}
 	}
-	deps.Doctors = []common.Doctor{{Agent: "alpha", Config: common.FlatHookConfig{File: "alpha.json"}.HookConfig()}}
+	deps.Doctors = []doctor.Doctor{{Agent: "alpha", Config: hooks.HookConfig{Path: "alpha.json"}}}
 	deps.ReadFile = func(string) ([]byte, error) { return nil, os.ErrNotExist }
 
 	stdout, code, err := runDoctor(deps)
@@ -117,7 +117,7 @@ func TestRun_invalidConfig(t *testing.T) {
 		Root:       t.TempDir(),
 		ConfigPath: testConfigPath,
 		LoadErr:    errors.New(`project-settings.json: no module named "nosuch"`),
-		Doctors:    []common.Doctor{{Config: common.FlatHookConfig{File: "alpha.json"}.HookConfig()}},
+		Doctors:    []doctor.Doctor{{Config: hooks.HookConfig{Path: "alpha.json"}}},
 		Getenv:     func(string) string { return "" },
 		LookupEnv:  func(string) (string, bool) { return "", false },
 	}
@@ -146,11 +146,11 @@ func TestRun_noWorkingDirectory(t *testing.T) {
 
 func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 	root := t.TempDir()
-	doctor := func(agent string, diagnosis common.Diagnosis) common.Doctor {
-		return common.Doctor{
+	agentDoctor := func(agent string, diagnosis doctor.Diagnosis) doctor.Doctor {
+		return doctor.Doctor{
 			Agent:    agent,
-			Config:   common.FlatHookConfig{File: fmt.Sprintf("%s.json", agent)}.HookConfig(),
-			Settings: func(hooks.JSONObject) []common.Diagnosis { return []common.Diagnosis{diagnosis} },
+			Config:   hooks.HookConfig{Path: fmt.Sprintf("%s.json", agent), Commands: noCommands},
+			Settings: func(hooks.JSONObject) []doctor.Diagnosis { return []doctor.Diagnosis{diagnosis} },
 		}
 	}
 	deps := reportDeps(t, root, nil, nil)
@@ -160,9 +160,9 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 		}
 		return []hooks.Hook{{Target: hooks.Target{Agent: "beta", Event: "Stop"}}}
 	}
-	deps.Doctors = []common.Doctor{
-		doctor("beta", common.Diagnosis{Level: common.Fail, Message: "broken entry", Fix: "repair the entry"}),
-		doctor("alpha", common.Diagnosis{Level: common.Warn, Message: "hooks are off"}),
+	deps.Doctors = []doctor.Doctor{
+		agentDoctor("beta", doctor.Diagnosis{Level: doctor.Fail, Message: "broken entry", Fix: "repair the entry"}),
+		agentDoctor("alpha", doctor.Diagnosis{Level: doctor.Warn, Message: "hooks are off"}),
 	}
 	var reads []string
 	deps.ReadFile = func(path string) ([]byte, error) {
@@ -190,21 +190,25 @@ wat doctor: 1 check(s) failed
 	}
 }
 
+func noCommands(hooks.JSONObject) ([]hooks.InstalledCommand, error) {
+	return nil, nil
+}
+
 const sampleSubject = "demo"
 
 func TestPrintResult_knownStatuses(t *testing.T) {
 	var buf bytes.Buffer
-	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Pass, Message: "ok"}, false)
+	printResult(&buf, doctor.Diagnosis{Subject: sampleSubject, Level: doctor.Pass, Message: "ok"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "PASS") {
 		t.Fatalf("pass prefix = %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Fail, Message: "bad", Fix: "fix it"}, false)
+	printResult(&buf, doctor.Diagnosis{Subject: sampleSubject, Level: doctor.Fail, Message: "bad", Fix: "fix it"}, false)
 	if got := buf.String(); !strings.Contains(got, "FAIL") || !strings.Contains(got, "fix: fix it") {
 		t.Fatalf("fail output = %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Warn, Message: "maybe"}, false)
+	printResult(&buf, doctor.Diagnosis{Subject: sampleSubject, Level: doctor.Warn, Message: "maybe"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "WARN") {
 		t.Fatalf("warn prefix = %q", got)
 	}
@@ -212,7 +216,7 @@ func TestPrintResult_knownStatuses(t *testing.T) {
 
 func TestPrintResult_unknownStatus(t *testing.T) {
 	var buf bytes.Buffer
-	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Level(99), Message: "odd"}, false)
+	printResult(&buf, doctor.Diagnosis{Subject: sampleSubject, Level: doctor.Level(99), Message: "odd"}, false)
 	if got := buf.String(); !strings.HasPrefix(got, "????") {
 		t.Fatalf("unknown prefix = %q", got)
 	}
@@ -220,19 +224,19 @@ func TestPrintResult_unknownStatus(t *testing.T) {
 
 func TestPrintResult_color(t *testing.T) {
 	var buf bytes.Buffer
-	printResult(&buf, common.Diagnosis{Subject: sampleSubject, Level: common.Pass, Message: "ok"}, true)
+	printResult(&buf, doctor.Diagnosis{Subject: sampleSubject, Level: doctor.Pass, Message: "ok"}, true)
 	got := buf.String()
 	if !strings.Contains(got, ansiGreen) || !strings.Contains(got, ansiReset) {
 		t.Fatalf("expected green PASS, got %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Diagnosis{Subject: "install", Level: common.Warn, Message: "gap"}, true)
+	printResult(&buf, doctor.Diagnosis{Subject: "install", Level: doctor.Warn, Message: "gap"}, true)
 	got = buf.String()
 	if !strings.Contains(got, ansiYellow) {
 		t.Fatalf("expected yellow WARN, got %q", got)
 	}
 	buf.Reset()
-	printResult(&buf, common.Diagnosis{Subject: "script", Level: common.Fail, Message: "bad"}, true)
+	printResult(&buf, doctor.Diagnosis{Subject: "script", Level: doctor.Fail, Message: "bad"}, true)
 	got = buf.String()
 	if !strings.Contains(got, ansiRed) {
 		t.Fatalf("expected red FAIL, got %q", got)

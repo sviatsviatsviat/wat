@@ -7,7 +7,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 

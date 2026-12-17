@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/runner"
 )
 
 // Cmd is the wat hook command, whose flags Kong parses into it. New builds one.
@@ -28,11 +28,11 @@ func (c Cmd) Run() error {
 	if agent == "" || event == "" {
 		return errors.New("wat hook: --agent and --event are required")
 	}
-	runner, ok := c.GetRunner(agent)
+	run, ok := c.GetRunner(agent)
 	if !ok {
 		return fmt.Errorf("wat hook: unknown agent dialect %q", c.Agent)
 	}
-	code := runner(context.Background(), common.HookCall{
+	code := run(context.Background(), runner.Call{
 		Root:       c.Root,
 		Hooks:      c.GetHooks(agent),
 		Event:      event,

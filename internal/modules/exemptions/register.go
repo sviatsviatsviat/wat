@@ -7,16 +7,16 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
-	"github.com/sviatsviatsviat/wat/internal/modules"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
+	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
 // Register adds the module's hooks to r, with the settings .wat.json holds for
 // the module, enabled by default.
-func Register(r *modules.Registry) {
+func Register(r *composition.Registry) {
 	s, m := r.Module(moduleName, defaultSettings(), (*moduleSettings).Validate)
 	m.AddHook(consent.GuardHooks(preToolRun(&s.Hooks, consent.ReadFile), stopRun(&s.Hooks, consent.Git))...)
 }

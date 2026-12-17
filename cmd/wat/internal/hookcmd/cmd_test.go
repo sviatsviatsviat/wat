@@ -9,7 +9,7 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/runner"
 )
 
 func hooksOf(owner, event string) func(string) []hooks.Hook {
@@ -39,15 +39,15 @@ func TestRun(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			var calls []common.HookCall
+			var calls []runner.Call
 			var code int
 			var reported bool
-			runner := func(_ context.Context, call common.HookCall) int {
+			run := func(_ context.Context, call runner.Call) int {
 				calls = append(calls, call)
 				return tt.exit
 			}
 			deps := Deps{
-				GetRunner: func(agent string) (common.Runner, bool) { return runner, agent == alpha },
+				GetRunner: func(agent string) (runner.Runner, bool) { return run, agent == alpha },
 				SetResult: func(result int) {
 					code, reported = result, true
 				},
@@ -68,9 +68,9 @@ func TestRun(t *testing.T) {
 			if code != tt.code || gotErr != tt.wantErr || stdout.Len() != 0 || stderr.Len() != 0 {
 				t.Fatalf("exit = %d, error = %v, stdout = %q, stderr = %q", code, err, stdout.String(), stderr.String())
 			}
-			var want []common.HookCall
+			var want []runner.Call
 			if tt.ran {
-				want = []common.HookCall{{
+				want = []runner.Call{{
 					Root: deps.Root, Hooks: []hooks.Hook{{Target: hooks.Target{Event: stop}}}, Event: stop, FailClosed: tt.failClosed,
 					Stdin: deps.Stdin, Stdout: deps.Stdout, Stderr: deps.Stderr,
 				}}
