@@ -3,8 +3,9 @@ package portablecursor
 import (
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
@@ -13,17 +14,17 @@ func TestEnvelope(t *testing.T) {
 	tests := []struct {
 		name string
 		in   cursor.Envelope
-		want model.Envelope
+		want portable.Envelope
 	}{
 		{
 			name: "the conversation is the session",
 			in:   cursor.Envelope{ConversationID: "c1", SessionID: "s1", Cwd: "/w", TranscriptPath: &path},
-			want: model.Envelope{Agent: agentCursor, Name: stopName, Session: "c1", Cwd: "/w", TranscriptPath: path},
+			want: portable.Envelope{Agent: agentCursor, Name: stopName, Session: "c1", Cwd: "/w", TranscriptPath: path},
 		},
 		{
 			name: "without a conversation the session ID is",
 			in:   cursor.Envelope{SessionID: "s1"},
-			want: model.Envelope{Agent: agentCursor, Name: stopName, Session: "s1"},
+			want: portable.Envelope{Agent: agentCursor, Name: stopName, Session: "s1"},
 		},
 	}
 	for _, tt := range tests {

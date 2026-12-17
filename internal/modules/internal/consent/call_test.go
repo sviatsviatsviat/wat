@@ -8,8 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
 )
 
 const (
@@ -36,14 +35,14 @@ func abs(p string) string {
 	return a
 }
 
-func toolEvent(cwd, native string, input any) pretool.Event {
+func toolEvent(cwd, native string, input any) portable.PreToolEvent {
 	raw, err := json.Marshal(input)
 	if err != nil {
 		panic(err)
 	}
-	return pretool.Event{
-		Envelope: model.Envelope{Cwd: cwd},
-		Tool:     model.NewToolCall(native, raw, ""),
+	return portable.PreToolEvent{
+		Envelope: portable.Envelope{Cwd: cwd},
+		Tool:     portable.NewToolCall(native, raw, ""),
 	}
 }
 
@@ -60,7 +59,7 @@ func TestCallOf(t *testing.T) {
 	current := files(map[string]string{aFile: oldText})
 	tests := []struct {
 		name  string
-		event pretool.Event
+		event portable.PreToolEvent
 		want  *Call
 	}{
 		{
@@ -104,7 +103,7 @@ func TestCallOf(t *testing.T) {
 		{name: "an edit without a path", event: toolEvent("", "Edit", map[string]any{oldKey: "a", newKey: "b"})},
 		{name: "another tool", event: toolEvent("", "Read", map[string]any{filePath: abFile})},
 		{name: "a bash call without a command", event: toolEvent("", "Bash", map[string]any{})},
-		{name: "an event without a tool", event: pretool.Event{}},
+		{name: "an event without a tool", event: portable.PreToolEvent{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

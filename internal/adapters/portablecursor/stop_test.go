@@ -4,10 +4,9 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	portablestop "github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
-	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
 )
 
 const (
@@ -22,9 +21,9 @@ func TestMapStop(t *testing.T) {
 		LoopCount: 2,
 	})
 
-	want := &portablestop.Event{
-		Envelope: model.Envelope{Agent: agentCursor, Name: stopName, Session: "c1", Cwd: "/w"},
-		Turn:     &model.TurnEnd{Status: completed, LoopCount: 2},
+	want := &portable.StopEvent{
+		Envelope: portable.Envelope{Agent: agentCursor, Name: stopName, Session: "c1", Cwd: "/w"},
+		Turn:     &portable.TurnEnd{Status: completed, LoopCount: 2},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("event = %+v, turn = %+v, want %+v", got, got.Turn, want)
@@ -42,9 +41,9 @@ func TestMapSubagentStop(t *testing.T) {
 		AgentTranscriptPath: &transcript,
 	})
 
-	want := &portablesubagentstop.Event{Event: portablestop.Event{
-		Envelope: model.Envelope{Agent: agentCursor, Name: "subagentStop", Session: "c1"},
-		Subagent: &model.Subagent{ID: "a1", Type: "explore", Task: "look", Summary: "done", Status: completed, TranscriptPath: "/t.txt", LoopCount: 1},
+	want := &portable.SubagentStopEvent{StopEvent: portable.StopEvent{
+		Envelope: portable.Envelope{Agent: agentCursor, Name: "subagentStop", Session: "c1"},
+		Subagent: &portable.Subagent{ID: "a1", Type: "explore", Task: "look", Summary: "done", Status: completed, TranscriptPath: "/t.txt", LoopCount: 1},
 	}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("event = %+v, subagent = %+v, want %+v", got, got.Subagent, want)

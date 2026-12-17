@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
 )
@@ -23,7 +23,7 @@ const (
 	badManifest = "bad/package.json"
 )
 
-func toolEvent(native string, input map[string]any) pretool.Event {
+func toolEvent(native string, input map[string]any) portable.PreToolEvent {
 	if p, ok := input[filePath].(string); ok {
 		input[filePath] = consenttest.Abs(fmt.Sprintf("%s/%s", repoRoot, p))
 	}
@@ -31,24 +31,24 @@ func toolEvent(native string, input map[string]any) pretool.Event {
 	if err != nil {
 		panic(err)
 	}
-	return pretool.Event{Tool: model.NewToolCall(native, raw, "")}
+	return portable.PreToolEvent{Tool: portable.NewToolCall(native, raw, "")}
 }
 
-func bash(command string) pretool.Event {
+func bash(command string) portable.PreToolEvent {
 	return toolEvent("Bash", map[string]any{"command": command})
 }
 
-func edit(path, oldText, newText string) pretool.Event {
+func edit(path, oldText, newText string) portable.PreToolEvent {
 	return toolEvent("Edit", map[string]any{filePath: path, "old_string": oldText, "new_string": newText})
 }
 
-func write(path, content string) pretool.Event {
+func write(path, content string) portable.PreToolEvent {
 	return toolEvent("Write", map[string]any{filePath: path, "content": content})
 }
 
 type preToolCase struct {
 	name  string
-	event pretool.Event
+	event portable.PreToolEvent
 	want  string
 }
 
@@ -98,7 +98,7 @@ func TestPreToolRun(t *testing.T) {
 	}
 }
 
-func askReason(r *pretool.Result) string {
+func askReason(r *portable.PreToolResult) string {
 	if r == nil {
 		return ""
 	}

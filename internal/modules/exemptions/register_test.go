@@ -6,10 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
@@ -36,7 +34,7 @@ func TestPreToolRun(t *testing.T) {
 	tests := []struct {
 		name     string
 		settings *hookSettings
-		event    pretool.Event
+		event    portable.PreToolEvent
 		want     string
 	}{
 		{
@@ -105,8 +103,8 @@ func TestStopRun_blocksOnceThenStaysQuiet(t *testing.T) {
 		return repo
 	}
 	// The Stop and SubagentStop hooks run the same function.
-	run := subagentstop.Run(stopRun(s, newRepo))
-	event := stop.Event{Turn: &model.TurnEnd{}}
+	run := portable.SubagentStopRun(stopRun(s, newRepo))
+	event := portable.StopEvent{Turn: &portable.TurnEnd{}}
 
 	want := `Exemption check: since main, this branch has changes that need the user's consent:
 - a weakening value in .wat.json: "enabled": false,
@@ -125,20 +123,20 @@ func TestStopRun_noOpinion(t *testing.T) {
 	tests := []struct {
 		name  string
 		s     *hookSettings
-		event stop.Event
+		event portable.StopEvent
 	}{
-		{name: "a stop that a hook already continued", s: newSettings(), event: stop.Event{Turn: &model.TurnEnd{StopHookActive: true}}},
-		{name: "a stop in a Cursor loop", s: newSettings(), event: stop.Event{Turn: &model.TurnEnd{LoopCount: 1}}},
-		{name: "settings with nothing to look for", s: &hookSettings{Base: mainBranch}, event: stop.Event{Turn: &model.TurnEnd{}}},
+		{name: "a stop that a hook already continued", s: newSettings(), event: portable.StopEvent{Turn: &portable.TurnEnd{StopHookActive: true}}},
+		{name: "a stop in a Cursor loop", s: newSettings(), event: portable.StopEvent{Turn: &portable.TurnEnd{LoopCount: 1}}},
+		{name: "settings with nothing to look for", s: &hookSettings{Base: mainBranch}, event: portable.StopEvent{Turn: &portable.TurnEnd{}}},
 	}
 	for _, tt := range tests {
-		newRun := func(newRepo func(string) consent.Repo) stop.Run { return stopRun(tt.s, newRepo) }
+		newRun := func(newRepo func(string) consent.Repo) portable.StopRun { return stopRun(tt.s, newRepo) }
 		consenttest.AssertQuiet(t, tt.name, newRun, tt.event, changes, false)
 	}
 }
 
 func TestStopRun_missingBaseIsAnError(t *testing.T) {
-	consenttest.AssertMissingBase(t, func(newRepo func(string) consent.Repo) stop.Run {
+	consenttest.AssertMissingBase(t, func(newRepo func(string) consent.Repo) portable.StopRun {
 		return stopRun(newSettings(), newRepo)
 	})
 }

@@ -3,18 +3,19 @@ package portablecopilot
 import (
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/agents/copilot"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 )
 
 func TestToolCall(t *testing.T) {
 	tests := []struct {
 		native, raw, name string
-		edit              tools.EditInput
+		edit              portable.EditInput
 	}{
-		{native: "edit", raw: `{"tool_input":{"path":"a.go","old_str":"x","new_str":"y"}}`, name: tools.ToolEdit, edit: tools.EditInput{Path: "a.go", OldString: "x", NewString: "y"}},
-		{native: "str_replace_editor", raw: `{"tool_input":{"file_path":"a.go","file_text":"package a"}}`, name: tools.ToolEdit, edit: tools.EditInput{Path: "a.go", Content: "package a"}},
-		{native: "bash", raw: `{"tool_input":{"command":"ls"}}`, name: tools.ToolBash},
+		{native: "edit", raw: `{"tool_input":{"path":"a.go","old_str":"x","new_str":"y"}}`, name: portable.ToolEdit, edit: portable.EditInput{Path: "a.go", OldString: "x", NewString: "y"}},
+		{native: "str_replace_editor", raw: `{"tool_input":{"file_path":"a.go","file_text":"package a"}}`, name: portable.ToolEdit, edit: portable.EditInput{Path: "a.go", Content: "package a"}},
+		{native: "bash", raw: `{"tool_input":{"command":"ls"}}`, name: portable.ToolBash},
 	}
 	for _, tt := range tests {
 		t.Run(tt.native, func(t *testing.T) {

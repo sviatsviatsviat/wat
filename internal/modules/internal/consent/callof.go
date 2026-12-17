@@ -5,39 +5,38 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
 )
 
 // CallOf returns what e does, or nil when no guard judges it, such as for a
 // path outside root. The error is read's.
-func CallOf(read ReadFunc, root string, e pretool.Event) (*Call, error) {
+func CallOf(read ReadFunc, root string, e portable.PreToolEvent) (*Call, error) {
 	if e.Tool == nil {
 		return nil, nil
 	}
 	switch e.Tool.Name {
-	case tools.ToolBash:
+	case portable.ToolBash:
 		return bashCall(e), nil
-	case tools.ToolWrite:
+	case portable.ToolWrite:
 		in, ok := e.Tool.Input.AsWrite()
 		if !ok {
 			return nil, nil
 		}
-		return replaceFile(read, root, fileCall(root, e.Cwd, tools.ToolWrite, in.Path, "", in.Content))
-	case tools.ToolEdit:
+		return replaceFile(read, root, fileCall(root, e.Cwd, portable.ToolWrite, in.Path, "", in.Content))
+	case portable.ToolEdit:
 		in, ok := e.Tool.Input.AsEdit()
 		if !ok {
 			return nil, nil
 		}
 		if in.Content != "" {
-			return replaceFile(read, root, fileCall(root, e.Cwd, tools.ToolEdit, in.Path, "", in.Content))
+			return replaceFile(read, root, fileCall(root, e.Cwd, portable.ToolEdit, in.Path, "", in.Content))
 		}
-		return fileCall(root, e.Cwd, tools.ToolEdit, in.Path, in.OldString, in.NewString), nil
+		return fileCall(root, e.Cwd, portable.ToolEdit, in.Path, in.OldString, in.NewString), nil
 	}
 	return nil, nil
 }
 
-func bashCall(e pretool.Event) *Call {
+func bashCall(e portable.PreToolEvent) *Call {
 	command := e.Tool.Shell
 	if in, ok := e.Tool.Input.AsBash(); command == "" && ok {
 		command = in.Command
@@ -45,7 +44,7 @@ func bashCall(e pretool.Event) *Call {
 	if command == "" {
 		return nil
 	}
-	return &Call{Tool: tools.ToolBash, Command: command}
+	return &Call{Tool: portable.ToolBash, Command: command}
 }
 
 func fileCall(root, cwd, tool, given, removed, added string) *Call {

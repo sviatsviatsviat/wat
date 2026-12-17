@@ -10,7 +10,7 @@ import (
 
 // Call is the part of a tool call that a PreTool guard judges.
 type Call struct {
-	// Tool is tools.ToolEdit, tools.ToolWrite or tools.ToolBash.
+	// Tool is portable.ToolEdit, portable.ToolWrite or portable.ToolBash.
 	Tool string
 	// Path is the slash-separated path, relative to the repository root, of the
 	// file an Edit or Write changes. It is empty for a Bash call.

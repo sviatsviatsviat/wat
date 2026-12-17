@@ -5,19 +5,20 @@ import (
 	"fmt"
 	"regexp"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
-func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
-	return func(_ context.Context, env hooks.Env, e pretool.Event) (*pretool.Result, error) {
+func preToolRun(s *hookSettings, read consent.ReadFunc) portable.PreToolRun {
+	return func(_ context.Context, env hooks.Env, e portable.PreToolEvent) (*portable.PreToolResult, error) {
 		return ask(s, func(r *rule) (string, error) { return r.addition(read, env.Root, e) })
 	}
 }
 
-func ask(s *hookSettings, judge func(*rule) (string, error)) (*pretool.Result, error) {
+func ask(s *hookSettings, judge func(*rule) (string, error)) (*portable.PreToolResult, error) {
 	r, err := newRule(s)
 	if err != nil {
 		return nil, err
@@ -26,7 +27,7 @@ func ask(s *hookSettings, judge func(*rule) (string, error)) (*pretool.Result, e
 	if why == "" || err != nil {
 		return nil, err
 	}
-	return pretool.Ask(consent.Reason(fmt.Sprintf("Dependency guard: %s. A new dependency needs the user's approval.", why), s.Cite)), nil
+	return portable.Ask(consent.Reason(fmt.Sprintf("Dependency guard: %s. A new dependency needs the user's approval.", why), s.Cite)), nil
 }
 
 func newRule(s *hookSettings) (*rule, error) {

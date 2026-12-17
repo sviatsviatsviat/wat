@@ -5,11 +5,10 @@ import (
 	"fmt"
 	"regexp"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
@@ -21,25 +20,25 @@ func Register(r *composition.Registry) {
 	m.AddHook(consent.GuardHooks(preToolRun(&s.Hooks, consent.ReadFile), stopRun(&s.Hooks, consent.Git))...)
 }
 
-func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
-	return func(_ context.Context, env hooks.Env, e pretool.Event) (*pretool.Result, error) {
+func preToolRun(s *hookSettings, read consent.ReadFunc) portable.PreToolRun {
+	return func(_ context.Context, env hooks.Env, e portable.PreToolEvent) (*portable.PreToolResult, error) {
 		r, err := newRule(s)
 		if err != nil || r.empty() {
 			return nil, err
 		}
 		call, err := consent.CallOf(read, env.Root, e)
-		if err != nil || call == nil || call.Tool == tools.ToolBash {
+		if err != nil || call == nil || call.Tool == portable.ToolBash {
 			return nil, err
 		}
 		why := r.suppression(call.Path, call.Removed, call.Added)
 		if why == "" {
 			return nil, nil
 		}
-		return pretool.Ask(consent.Reason(fmt.Sprintf("Exemption guard: %s. Suppressing or weakening a check needs the user's consent.", why), s.Cite)), nil
+		return portable.Ask(consent.Reason(fmt.Sprintf("Exemption guard: %s. Suppressing or weakening a check needs the user's consent.", why), s.Cite)), nil
 	}
 }
 
-func stopRun(s *hookSettings, newRepo func(root string) consent.Repo) stop.Run {
+func stopRun(s *hookSettings, newRepo func(root string) consent.Repo) portable.StopRun {
 	return consent.StopRun(newRepo, func() (*consent.Scan, error) {
 		r, err := newRule(s)
 		if err != nil || r.empty() {

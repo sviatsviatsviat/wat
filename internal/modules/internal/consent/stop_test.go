@@ -5,10 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 func TestStopRun(t *testing.T) {
@@ -19,7 +18,7 @@ func TestStopRun(t *testing.T) {
 	active := newScan("")
 	tests := []struct {
 		name    string
-		event   stop.Event
+		event   portable.StopEvent
 		scan    func() (*Scan, error)
 		repo    *fakeRepo
 		want    string
@@ -27,21 +26,21 @@ func TestStopRun(t *testing.T) {
 		wantGit bool
 	}{
 		{
-			name: "a finding blocks the stop", event: stop.Event{Turn: &model.TurnEnd{}},
+			name: "a finding blocks the stop", event: portable.StopEvent{Turn: &portable.TurnEnd{}},
 			scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")},
 			want: headerX + "\n- changed a\n" + followUpTail, wantGit: true,
 		},
 		{
-			name: "a subagent stop blocks the same way", event: stop.Event{Subagent: &model.Subagent{}},
+			name: "a subagent stop blocks the same way", event: portable.StopEvent{Subagent: &portable.Subagent{}},
 			scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")},
 			want: headerX + "\n- changed a\n" + followUpTail, wantGit: true,
 		},
-		{name: "a stop that a hook already continued", event: stop.Event{Turn: &model.TurnEnd{StopHookActive: true}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},
-		{name: "a Cursor stop in a loop", event: stop.Event{Turn: &model.TurnEnd{LoopCount: 1}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},
-		{name: "a Cursor subagent stop in a loop", event: stop.Event{Subagent: &model.Subagent{LoopCount: 2}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},
-		{name: "a guard with nothing to look for", event: stop.Event{Turn: &model.TurnEnd{}}, scan: scanOf(nil, nil), repo: &fakeRepo{changes: changed("a")}},
-		{name: "a rule that fails", event: stop.Event{Turn: &model.TurnEnd{}}, scan: scanOf(nil, boom), repo: &fakeRepo{}, wantErr: boom},
-		{name: "git that fails", event: stop.Event{Turn: &model.TurnEnd{}}, scan: scanOf(&active, nil), repo: &fakeRepo{changesErr: boom}, wantErr: boom, wantGit: true},
+		{name: "a stop that a hook already continued", event: portable.StopEvent{Turn: &portable.TurnEnd{StopHookActive: true}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},
+		{name: "a Cursor stop in a loop", event: portable.StopEvent{Turn: &portable.TurnEnd{LoopCount: 1}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},
+		{name: "a Cursor subagent stop in a loop", event: portable.StopEvent{Subagent: &portable.Subagent{LoopCount: 2}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},
+		{name: "a guard with nothing to look for", event: portable.StopEvent{Turn: &portable.TurnEnd{}}, scan: scanOf(nil, nil), repo: &fakeRepo{changes: changed("a")}},
+		{name: "a rule that fails", event: portable.StopEvent{Turn: &portable.TurnEnd{}}, scan: scanOf(nil, boom), repo: &fakeRepo{}, wantErr: boom},
+		{name: "git that fails", event: portable.StopEvent{Turn: &portable.TurnEnd{}}, scan: scanOf(&active, nil), repo: &fakeRepo{changesErr: boom}, wantErr: boom, wantGit: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

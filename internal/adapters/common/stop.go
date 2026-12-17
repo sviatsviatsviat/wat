@@ -1,15 +1,15 @@
 package common
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
 	"github.com/sviatsviatsviat/wat/internal/core/adapters"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 // NativeFollowUp converts a non-nil portable result using the agent's native
 // follow-up builder. An empty follow-up has no opinion: it builds nothing.
-func NativeFollowUp[O any](build func(string) O) func(*stop.Result) (O, error) {
-	return func(r *stop.Result) (O, error) {
+func NativeFollowUp[O any](build func(string) O) func(*portable.StopResult) (O, error) {
+	return func(r *portable.StopResult) (O, error) {
 		var zero O
 		if r.FollowUp == "" {
 			return zero, nil

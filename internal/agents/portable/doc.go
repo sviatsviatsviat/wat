@@ -9,6 +9,6 @@
 //   - PreTool: PreToolUse; PreToolUse; preToolUse, beforeShellExecution,
 //     beforeMCPExecution and beforeReadFile. Ask.
 //   - SubagentStop: SubagentStop; SubagentStop and a Stop scoped to a
-//     subagent; subagentStop. stop.FollowUp.
+//     subagent; subagentStop. FollowUp.
 //   - Stop: Stop; a Stop of the main agent; stop. FollowUp.
 package portable

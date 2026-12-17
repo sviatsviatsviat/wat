@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/pretool"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
@@ -45,7 +45,7 @@ func (r *rule) manifestFor(path string) (manifest, bool) {
 	return manifest{}, false
 }
 
-func (r *rule) addition(read consent.ReadFunc, root string, e pretool.Event) (string, error) {
+func (r *rule) addition(read consent.ReadFunc, root string, e portable.PreToolEvent) (string, error) {
 	if r.empty() {
 		return "", nil
 	}
@@ -53,7 +53,7 @@ func (r *rule) addition(read consent.ReadFunc, root string, e pretool.Event) (st
 	switch {
 	case err != nil || call == nil:
 		return "", err
-	case call.Tool == tools.ToolBash:
+	case call.Tool == portable.ToolBash:
 		return r.command(call.Command), nil
 	}
 	return r.manifestGain(read, root, call)
@@ -66,7 +66,7 @@ func (r *rule) manifestGain(read consent.ReadFunc, root string, call *consent.Ca
 	}
 	current := call.Removed
 	next := call.Added
-	if call.Tool == tools.ToolEdit {
+	if call.Tool == portable.ToolEdit {
 		var err error
 		if current, err = read(root, call.Path); err != nil {
 			return "", fmt.Errorf("read %s: %w", call.Path, err)

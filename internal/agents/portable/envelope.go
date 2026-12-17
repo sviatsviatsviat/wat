@@ -1,4 +1,4 @@
-package model
+package portable
 
 // Dialect is the agent of the portable events' Targets.
 const Dialect = "portable"

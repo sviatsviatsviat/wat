@@ -4,10 +4,9 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+
 	"github.com/sviatsviatsviat/wat/internal/agents/claude"
-	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
-	portablestop "github.com/sviatsviatsviat/wat/internal/agents/portable/stop"
-	portablesubagentstop "github.com/sviatsviatsviat/wat/internal/agents/portable/subagentstop"
 )
 
 func TestMapStop(t *testing.T) {
@@ -16,9 +15,9 @@ func TestMapStop(t *testing.T) {
 		StopActiveFields: claude.StopActiveFields{StopHookActive: true, LastAssistantMessage: lastMessage},
 	})
 
-	want := &portablestop.Event{
-		Envelope: model.Envelope{Agent: agentClaude, Name: "Stop", Session: "s1", Cwd: "/w", TranscriptPath: transcript},
-		Turn:     &model.TurnEnd{StopHookActive: true, LastAssistantMessage: lastMessage},
+	want := &portable.StopEvent{
+		Envelope: portable.Envelope{Agent: agentClaude, Name: "Stop", Session: "s1", Cwd: "/w", TranscriptPath: transcript},
+		Turn:     &portable.TurnEnd{StopHookActive: true, LastAssistantMessage: lastMessage},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("event = %+v, turn = %+v, want %+v", got, got.Turn, want)
@@ -31,10 +30,10 @@ func TestMapSubagentStop(t *testing.T) {
 		StopActiveFields: claude.StopActiveFields{StopHookActive: true, LastAssistantMessage: lastMessage},
 	})
 
-	want := &portablesubagentstop.Event{Event: portablestop.Event{
-		Envelope: model.Envelope{Agent: agentClaude, Name: "SubagentStop", Session: "s1", Cwd: "/w", TranscriptPath: transcript},
-		Turn:     &model.TurnEnd{StopHookActive: true, LastAssistantMessage: lastMessage},
-		Subagent: &model.Subagent{ID: "a1", Type: "Explore", Summary: lastMessage},
+	want := &portable.SubagentStopEvent{StopEvent: portable.StopEvent{
+		Envelope: portable.Envelope{Agent: agentClaude, Name: "SubagentStop", Session: "s1", Cwd: "/w", TranscriptPath: transcript},
+		Turn:     &portable.TurnEnd{StopHookActive: true, LastAssistantMessage: lastMessage},
+		Subagent: &portable.Subagent{ID: "a1", Type: "Explore", Summary: lastMessage},
 	}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("event = %+v, turn = %+v, subagent = %+v, want %+v", got, got.Turn, got.Subagent, want)

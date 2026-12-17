@@ -1,4 +1,4 @@
-package tools
+package portable
 
 import "github.com/sviatsviatsviat/wat/internal/agents/common"
 
