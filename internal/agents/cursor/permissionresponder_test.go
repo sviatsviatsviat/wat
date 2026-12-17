@@ -1,8 +1,6 @@
 package cursor
 
-import (
-	"testing"
-)
+import "testing"
 
 func TestEncodePermissionOutput(t *testing.T) {
 	const want = `{"agent_message":"agent","permission":"ask","user_message":"user"}`

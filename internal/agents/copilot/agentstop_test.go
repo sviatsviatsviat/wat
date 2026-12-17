@@ -9,17 +9,10 @@ func TestEncodeAgentStop(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			body, exit, err := encodeAgentStop(&AgentStopOutput{reason: tt.reason})
+			body, exit, err := encodeAgentStop(AgentStop.Output(tt.reason))
 			if string(body) != tt.want || exit != 0 || err != nil {
 				t.Fatalf("encodeAgentStop = (%s, %d, %v), want %q", body, exit, err, tt.want)
 			}
 		})
-	}
-}
-
-func TestMergeAgentStops(t *testing.T) {
-	got := mergeAgentStops(&AgentStopOutput{reason: "first"}, &AgentStopOutput{reason: "second"})
-	if got.reason != "first\n\nsecond" {
-		t.Fatalf("mergeAgentStops = %+v, want both texts joined", got)
 	}
 }

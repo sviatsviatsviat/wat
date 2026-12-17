@@ -8,11 +8,11 @@ import (
 
 func mapPreToolUse(e claude.PreToolUseEvent) *portablepretool.Event {
 	return &portablepretool.Event{
-		Envelope: envelope(e.Envelope, claude.PreToolUseTarget()),
+		Envelope: envelope(e.Envelope, claude.PreToolUse.Target()),
 		Tool:     model.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
 	}
 }
 
 func preToolUseOutput(r *portablepretool.Result) (*claude.PreToolUseOutput, error) {
-	return claude.AskPreToolUse(r.Reason), nil
+	return claude.PreToolUse.Output(r.Reason), nil
 }

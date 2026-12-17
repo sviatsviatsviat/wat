@@ -6,8 +6,7 @@ import (
 )
 
 // MergeRankedString keeps the stricter (higher rank) decision with its detail,
-// even an empty one. Equal ranks join details in call order with
-// [JoinReasons].
+// even an empty one. Equal ranks join the details in call order.
 func MergeRankedString(dstDecision, dstDetail, srcDecision, srcDetail string, rank func(string) int) (decision, detail string) {
 	oldRank := rank(dstDecision)
 	newRank := rank(srcDecision)
@@ -17,13 +16,13 @@ func MergeRankedString(dstDecision, dstDetail, srcDecision, srcDetail string, ra
 	case newRank > oldRank:
 		return srcDecision, srcDetail
 	default:
-		return srcDecision, JoinReasons(dstDetail, srcDetail)
+		return srcDecision, joinReasons(dstDetail, srcDetail)
 	}
 }
 
-// JoinReasons joins two reasons with a blank line, existing first, dropping an
-// empty side and a repeat of existing.
-func JoinReasons(existing, add string) string {
+func joinReasons(existing, add string) string {
+	// Joined with a blank line, existing first, dropping an empty side and a
+	// repeat of existing.
 	if existing == add {
 		return existing
 	}

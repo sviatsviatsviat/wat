@@ -10,8 +10,8 @@ import (
 // Register adds the adapter from the portable model to Claude Code to r.
 func Register(r *composition.Registry) {
 	r.RegisterAdapter(common.Portable{
-		PreTool:      adapters.Emitting(claude.PreToolUseTarget(), mapPreToolUse, preToolUseOutput),
-		SubagentStop: common.NativeHook(claude.SubagentStopTarget(), mapSubagentStop, claude.SubagentStopFollowUp),
-		Stop:         common.NativeHook(claude.StopTarget(), mapStop, claude.StopFollowUp),
+		PreTool:      adapters.Emitting(claude.PreToolUse.Target(), mapPreToolUse, preToolUseOutput),
+		SubagentStop: common.NativeHook(claude.SubagentStop.Target(), mapSubagentStop, claude.SubagentStop.Output),
+		Stop:         common.NativeHook(claude.Stop.Target(), mapStop, claude.Stop.Output),
 	}.To(claude.Dialect))
 }

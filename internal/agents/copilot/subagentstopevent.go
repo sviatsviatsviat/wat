@@ -1,8 +1,6 @@
 package copilot
 
-import (
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-)
+import "github.com/sviatsviatsviat/wat/internal/agents/common"
 
 // SubagentStopEvent is the SubagentStop event. VS Code-style Stop payloads with
 // agent_name decode as AgentStopEvent instead.
@@ -22,15 +20,6 @@ func (e SubagentStopEvent) Reason() string {
 	return e.StopReason
 }
 
-const subagentStopEventName = "SubagentStop"
-
-// SubagentStopTarget is the target of the SubagentStop hook event.
-func SubagentStopTarget() hooks.Target {
-	return hooks.Target{Agent: Dialect, Event: subagentStopEventName}
-}
-
-// SubagentStopFollowUp forces another subagent turn with reason, by a "block"
-// decision.
-func SubagentStopFollowUp(reason string) *AgentStopOutput {
-	return AgentStopFollowUp(reason)
-}
+// SubagentStop is the SubagentStop event, whose hooks force another subagent
+// turn with a reason, by a "block" decision.
+var SubagentStop = common.NewReasonEvent[SubagentStopEvent](Dialect, "SubagentStop")

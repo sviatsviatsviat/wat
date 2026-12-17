@@ -15,7 +15,7 @@ func mapAgentStop(e copilot.AgentStopEvent) *portablestop.Event {
 	if e.IsSubagent() {
 		return nil
 	}
-	return portablestop.FromTurn(envelope(e.Envelope, copilot.AgentStopTarget()), model.TurnEnd{
+	return portablestop.FromTurn(envelope(e.Envelope, copilot.AgentStop.Target()), model.TurnEnd{
 		Status:         e.Reason(),
 		StopHookActive: e.StopHookActive,
 	})
@@ -30,7 +30,7 @@ func mapAgentStopAsSubagent(e copilot.AgentStopEvent) *portablesubagentstop.Even
 		typ = e.DisplayName()
 	}
 	return &portablesubagentstop.Event{Event: portablestop.Event{
-		Envelope: envelope(e.Envelope, copilot.AgentStopTarget()),
+		Envelope: envelope(e.Envelope, copilot.AgentStop.Target()),
 		Subagent: &model.Subagent{
 			Type:   typ,
 			Status: e.Reason(),
@@ -44,7 +44,7 @@ func mapAgentStopAsSubagent(e copilot.AgentStopEvent) *portablesubagentstop.Even
 
 func mapSubagentStop(e copilot.SubagentStopEvent) *portablesubagentstop.Event {
 	return &portablesubagentstop.Event{Event: portablestop.Event{
-		Envelope: envelope(e.Envelope, copilot.SubagentStopTarget()),
+		Envelope: envelope(e.Envelope, copilot.SubagentStop.Target()),
 		Subagent: &model.Subagent{
 			Type:    e.Name(),
 			Status:  e.Reason(),
@@ -59,7 +59,7 @@ func mapSubagentStop(e copilot.SubagentStopEvent) *portablesubagentstop.Event {
 
 func subagentStop(h hooks.Hook) []hooks.Hook {
 	return []hooks.Hook{
-		hooks.NewHook(copilot.SubagentStopTarget(), adapters.Emit(mapSubagentStop, common.NativeFollowUp(copilot.SubagentStopFollowUp), h)),
-		hooks.NewHook(copilot.AgentStopTarget(), adapters.Emit(mapAgentStopAsSubagent, common.NativeFollowUp(copilot.AgentStopFollowUp), h)),
+		hooks.NewHook(copilot.SubagentStop.Target(), adapters.Emit(mapSubagentStop, common.NativeFollowUp(copilot.SubagentStop.Output), h)),
+		hooks.NewHook(copilot.AgentStop.Target(), adapters.Emit(mapAgentStopAsSubagent, common.NativeFollowUp(copilot.AgentStop.Output), h)),
 	}
 }

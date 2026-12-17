@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/agents/common"
 	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/core/runner"
@@ -47,8 +48,8 @@ var unregistered = hooks.Hook{Target: hooks.Target{Agent: "cursor", Event: "unre
 var broken = shellHook(nil, errors.New("boom"))
 
 func followUp(text func(hooks.Env) string) hooks.Hook {
-	return hooks.NewHook(StopTarget(), func(_ context.Context, env hooks.Env, _ StopEvent) (*StopOutput, error) {
-		return StopFollowUp(text(env)), nil
+	return hooks.NewHook(Stop.Target(), func(_ context.Context, env hooks.Env, _ StopEvent) (*common.ReasonOutput[StopEvent], error) {
+		return Stop.Output(text(env)), nil
 	})
 }
 
@@ -56,7 +57,7 @@ func say(text string) hooks.Hook {
 	return followUp(func(hooks.Env) string { return text })
 }
 
-var silent = hooks.NewHook(StopTarget(), func(context.Context, hooks.Env, StopEvent) (*StopOutput, error) {
+var silent = hooks.NewHook(Stop.Target(), func(context.Context, hooks.Env, StopEvent) (*common.ReasonOutput[StopEvent], error) {
 	return nil, nil
 })
 
