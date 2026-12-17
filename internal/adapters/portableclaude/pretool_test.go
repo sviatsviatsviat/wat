@@ -3,8 +3,7 @@ package portableclaude
 import (
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/claude/event"
-	"github.com/sviatsviatsviat/wat/internal/agents/claude/hooks/tool/pretooluse"
+	"github.com/sviatsviatsviat/wat/internal/agents/claude"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
 )
@@ -16,9 +15,9 @@ const (
 )
 
 func TestMapPreToolUse(t *testing.T) {
-	in := pretooluse.Event{
-		Envelope:   event.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
-		ToolFields: event.ToolFields{ToolName: "Bash", ToolUseID: "t1"},
+	in := claude.PreToolUseEvent{
+		Envelope:   claude.Envelope{SessionID: "s1", Cwd: "/w", TranscriptPath: transcript},
+		ToolFields: claude.ToolFields{ToolName: "Bash", ToolUseID: "t1"},
 	}
 	if err := in.BindToolInput([]byte(`{"tool_input":{"command":"ls"}}`)); err != nil {
 		t.Fatal(err)

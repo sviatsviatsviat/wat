@@ -9,10 +9,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-func hookConfig() hooks.HookConfig {
-	return hooks.HookConfig{Path: ".claude/settings.json", Commands: installedCommands, Reconcile: reconcile}
-}
-
 const (
 	hooksKey    = "hooks"
 	commandType = "command"

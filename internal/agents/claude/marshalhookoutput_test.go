@@ -1,4 +1,4 @@
-package event
+package claude
 
 import (
 	"strings"
@@ -25,17 +25,17 @@ func TestMarshalHookOutput(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			out, code, err := MarshalHookOutput("Notification", tt.fill)
+			out, code, err := marshalHookOutput("Notification", tt.fill)
 			if string(out) != tt.want || code != 0 || err != nil {
-				t.Fatalf("MarshalHookOutput = (%s, %d, %v), want %s", out, code, err, tt.want)
+				t.Fatalf("marshalHookOutput = (%s, %d, %v), want %s", out, code, err, tt.want)
 			}
 		})
 	}
 }
 
 func TestMarshalHookOutput_emptyEventName(t *testing.T) {
-	out, code, err := MarshalHookOutput("", func(_, _ map[string]any) {})
+	out, code, err := marshalHookOutput("", func(_, _ map[string]any) {})
 	if out != nil || code != 0 || err == nil || !strings.Contains(err.Error(), "empty event name") {
-		t.Fatalf("MarshalHookOutput = (%s, %d, %v), want an empty event name error", out, code, err)
+		t.Fatalf("marshalHookOutput = (%s, %d, %v), want an empty event name error", out, code, err)
 	}
 }
