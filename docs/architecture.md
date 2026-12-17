@@ -1,13 +1,13 @@
 # Architecture
 
-`wat` separates native hook protocols, portable policy, process dispatch, and CLI orchestration. The central design rule is that protocol-specific behavior stays in its agent package. `internal/hookapis/portable` defines the portable model and how to adopt it, each agent's `portable` subpackage adapts that agent to the model, and the agent package's `Register` adds the agent, with that adapter and everything else the CLI needs to know about it.
+`wat` separates native hook protocols, portable policy, process dispatch, and CLI orchestration. The central design rule is that protocol-specific behavior stays in its agent package or in that agent's adapter package. The agents are `claude`, `copilot`, `cursor` and `portable`, the abstract one, whose hooks no tool sends; an adapter package in `internal/hookapis/adapters` makes the hooks of one agent of the hooks of another, and an adapter is registered apart from the agents.
 
 ## Dependency direction
 
 ```text
 cmd/wat                         (the composition root)
   -> cmd/wat/internal/*           (the command packages)
-  -> internal/modules/<module>, internal/hookapis/<agent>      (each registered by its Register)
+  -> internal/modules/<module>, internal/hookapis/<agent>, internal/hookapis/adapters/portable<agent>      (each registered by its Register)
   -> internal/**                (nothing in internal imports cmd)
   -> internal/core/settings       (the Config that cmd/wat builds from .wat.json for the module registry)
   -> the standard library       (and Kong, in cmd/wat only)
@@ -54,13 +54,21 @@ internal/hookapis/portable      (and its event packages)
 internal/hookapis/{claude,copilot,cursor}
   -> internal/hookapis/common
   -> internal/core/hooks        (the types of its hook config file)
-  -> its portable subpackage    (for Register)
-  -> internal/hookapis/portable (an agent's portable subpackage adapts it; the native packages do not)
+
+internal/hookapis/adapters      (what the adapter packages share)
+  -> internal/hookapis/common
+  -> internal/hookapis/portable
+
+internal/hookapis/adapters/portable<agent>
+  -> internal/hookapis/common
+  -> internal/hookapis/adapters
+  -> internal/hookapis/portable (the agent it adapts from)
+  -> internal/hookapis/<agent>/...  (the agent it adapts to)
 ```
 
-`internal/hookapis` holds the packages that define hooks: `common`, the shared base; `portable`, the normalized model; and one package per agent. Every package in it may import `common`. Only `claude`, `copilot` and `cursor` may import `portable`; any other import between two of them is forbidden. `common` imports `internal/core/hooks` and no other package of the repository.
+`internal/hookapis` holds the packages that define hooks: `common`, the shared base; one package per agent, `portable` being the abstract one; and `adapters`. Every package in it may import `common`. Only the packages in `adapters` import the agents they adapt between, and any other import between two of them is forbidden. `common` imports `internal/core/hooks` and no other package of the repository.
 
-The only third-party runtime dependency is [Kong](decisions/0001-parse-the-command-line-with-kong.md), imported by the command package `cmd/wat` alone. The nested module `tools/lint` requires the two packages its lint plugin needs and ships nothing. Apart from Kong, `cmd/wat` and its packages import only `internal` and the standard library. Portable defines the model and how to adopt it, and imports no agent; each agent owns its adapter in its `portable` subpackage.
+The only third-party runtime dependency is [Kong](decisions/0001-parse-the-command-line-with-kong.md), imported by the command package `cmd/wat` alone. The nested module `tools/lint` requires the two packages its lint plugin needs and ships nothing. Apart from Kong, `cmd/wat` and its packages import only `internal` and the standard library. Portable imports no agent.
 
 ## Package responsibilities
 
@@ -91,11 +99,15 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 - decode errors that name the agent;
 - the hook config file: its path and format, and the settings in it that turn hooks off.
 
-Wire fields and native concepts shared by several events stay in the owning agent. Each agent's protocol can evolve independently.
+Wire fields and native concepts shared by several events stay in the owning agent. Each agent's protocol can evolve independently. Its `event`, `runtime` and `tools` packages hold what its adapter packages build its hooks from.
+
+### `internal/hookapis/adapters`
+
+An adapter package owns the mapping between the hooks of one agent and those of another. `portableclaude`, `portablecopilot` and `portablecursor` map the portable events to one agent's native protocol, and each has a `Register` that `cmd/wat` calls apart from the agents'. The `modules.Registry` keeps each hook a module adds under its own target, with what the adapters from that target's agent make of it; dispatch, installation and diagnosis ask for the hooks of one agent, so they see native hooks only. The package `adapters` itself holds what the three share.
 
 ### `internal/hookapis/portable`
 
-Portable owns the normalized hook model and how compiled-in modules adopt it. A portable hook is a `common.Hook` whose `Target.Agent` is `model.Dialect`, which names no agent. Each agent's adapter owns the mapping between portable events and its native protocol, and the agent package's `Register` supplies that adapter to `common.Registry` for its handlers. The `modules.Registry` keeps each hook a module adds under its own target, with what every agent's adapter makes of it; dispatch, installation and diagnosis ask for the hooks of one agent, so they see native hooks only.
+Portable is the abstract agent: it owns the hooks that modules write, with the events and results that all three native agents can represent. Its hooks target `model.Dialect`. It has no wire protocol, so there is no runner, installer or `Register` for it.
 
 Canonical tool names and typed portable inputs live in `internal/hookapis/portable/tools`. Native names are always preserved on `ToolCall.Native`; normalization must not discard protocol information.
 
@@ -119,17 +131,17 @@ Each module merges its settings during registration and adds its individual chec
 
 ## Architectural invariants
 
-- Inside `internal/hookapis`, every package may import `common`, only `claude`, `copilot` and `cursor` may import `portable`, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
+- Inside `internal/hookapis`, every package may import `common`, only the packages in `adapters` import an agent package or `adapters`, no adapter package imports another, and no other package imports another. `depguard` in `.golangci.yml` enforces this.
 - `cmd/wat/internal` holds only command packages. Each command package imports only the standard library and packages under `internal`. `depguard` in `.golangci.yml` enforces the import rule.
 - `internal/core` imports only the standard library, so checks run the same in CI. Packages can import them for shared contracts. `depguard` in `.golangci.yml` enforces this.
-- Outside an agent package's own tree, only the command package `cmd/wat` imports it, to call its `Register`; this covers tests. Everything else takes what is agent-specific from the `common.Registry`. `depguard` in `.golangci.yml` enforces this.
-- The command package `cmd/wat`, tests included, imports no package below `internal/hookapis/<name>`. `depguard` in `.golangci.yml` enforces this.
+- Outside the tree of an agent, only the adapter packages that adapt from or to it import it, with the command package `cmd/wat` for the `Register` of `claude`, `copilot` and `cursor`, and the modules for `portable`, which they write hooks for; this covers tests. Everything else takes what is agent-specific from the `common.Registry`. `depguard` in `.golangci.yml` enforces this.
+- The command package `cmd/wat`, tests included, imports no package below `internal/hookapis/<name>`, but `adapters/portable<agent>` for their `Register`. `depguard` in `.golangci.yml` enforces this.
 - Nothing under `internal` imports `cmd`; apart from the dependency below, `cmd/wat` imports only `internal` and the standard library.
 - Native wire encoding stays inside the owning agent package.
 - `wat install` and `wat doctor` derive native events from the `Target` of the enabled modules' hooks; the CLI keeps no event table of its own.
 - The only third-party runtime dependency is Kong, which only the command package `cmd/wat` imports.
 - Portable APIs expose only behavior all three agents can represent.
 - An exported name has a use in non-test code, and an exported func, const or var has one in another package, which `deadexport` in `scripts/check.sh` enforces.
-- Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's and module's `Register`.
+- Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's, adapter's and module's `Register`.
 - A check or hook gets its settings only as a typed value its module got from `Registry.Module`; `common.Env` carries no settings.
 - Merge helpers do not mutate caller-owned maps or slices.

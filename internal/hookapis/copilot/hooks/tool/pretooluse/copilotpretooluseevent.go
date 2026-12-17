@@ -2,7 +2,7 @@ package pretooluse
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/runtime"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/runtime"
 )
 
 type copilotPreToolUseEvent struct{}

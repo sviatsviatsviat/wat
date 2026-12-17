@@ -84,32 +84,89 @@ linters:
     # paths and "$test" is every _test.go file; never add an exclusion.
     depguard:
       rules:
-        # An agent package is reached by its own tree and by cmd/wat, which calls
-        # its Register. Tests included.
+        # An agent package is reached by its own tree, by its adapter package and
+        # by cmd/wat, which calls their Register. Tests included.
         claude-only-in-wiring:
           files:
             - "$all"
             - "!**/cmd/wat/*.go"
             - "!**/internal/hookapis/claude/**"
+            - "!**/internal/hookapis/adapters/portableclaude/**"
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/claude
-              desc: only cmd/wat imports an agent, to call its Register; take what it supplies from the common.Registry
+              desc: only cmd/wat, to call its Register, and the agent's adapter packages import an agent; take what it supplies from the common.Registry
         copilot-only-in-wiring:
           files:
             - "$all"
             - "!**/cmd/wat/*.go"
             - "!**/internal/hookapis/copilot/**"
+            - "!**/internal/hookapis/adapters/portablecopilot/**"
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/copilot
-              desc: only cmd/wat imports an agent, to call its Register; take what it supplies from the common.Registry
+              desc: only cmd/wat, to call its Register, and the agent's adapter packages import an agent; take what it supplies from the common.Registry
         cursor-only-in-wiring:
           files:
             - "$all"
             - "!**/cmd/wat/*.go"
             - "!**/internal/hookapis/cursor/**"
+            - "!**/internal/hookapis/adapters/portablecursor/**"
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/cursor
-              desc: only cmd/wat imports an agent, to call its Register; take what it supplies from the common.Registry
+              desc: only cmd/wat, to call its Register, and the agent's adapter packages import an agent; take what it supplies from the common.Registry
+        # No agent imports an adapter: an adapter reaches the agents it adapts.
+        agents-import-no-adapters:
+          files:
+            - "**/internal/hookapis/claude/**"
+            - "**/internal/hookapis/copilot/**"
+            - "**/internal/hookapis/cursor/**"
+            - "**/internal/hookapis/portable/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/adapters
+              desc: an agent package does not import its adapter packages
+        # The portable agent is reached by its own tree, by the adapters from it
+        # and by the modules that write hooks for it. Tests included.
+        portable-only-in-adapters-and-modules:
+          files:
+            - "$all"
+            - "!**/internal/hookapis/portable/**"
+            - "!**/internal/hookapis/adapters/**"
+            - "!**/internal/modules/**"
+          deny:
+            - pkg: github.com/sviatsviatsviat/wat/internal/hookapis/portable
+              desc: only the adapters and the modules import the portable agent
+        # An adapter package imports the common base, what the adapters share,
+        # the portable agent and its own agent, never another adapter. Another
+        # agent is denied by its own rule above.
+        adapter-claude-imports-no-other-adapter:
+          files:
+            - "**/internal/hookapis/adapters/portableclaude/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/sviatsviatsviat/wat/internal/hookapis/common
+            - github.com/sviatsviatsviat/wat/internal/hookapis/adapters$
+            - github.com/sviatsviatsviat/wat/internal/hookapis/portable
+            - github.com/sviatsviatsviat/wat/internal/hookapis/claude
+        adapter-copilot-imports-no-other-adapter:
+          files:
+            - "**/internal/hookapis/adapters/portablecopilot/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/sviatsviatsviat/wat/internal/hookapis/common
+            - github.com/sviatsviatsviat/wat/internal/hookapis/adapters$
+            - github.com/sviatsviatsviat/wat/internal/hookapis/portable
+            - github.com/sviatsviatsviat/wat/internal/hookapis/copilot
+        adapter-cursor-imports-no-other-adapter:
+          files:
+            - "**/internal/hookapis/adapters/portablecursor/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/sviatsviatsviat/wat/internal/hookapis/common
+            - github.com/sviatsviatsviat/wat/internal/hookapis/adapters$
+            - github.com/sviatsviatsviat/wat/internal/hookapis/portable
+            - github.com/sviatsviatsviat/wat/internal/hookapis/cursor
         common-imports-no-other-hookapi:
           files:
             - "**/internal/hookapis/common/**"
