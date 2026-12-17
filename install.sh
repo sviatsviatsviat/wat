@@ -4,7 +4,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/sviatsviatsviat/wat/main/install.sh | sh
 #
 # Environment:
-#   WAT_VERSION      release tag to install, such as v0.4.0-alpha. Default: the
+#   WAT_VERSION      release tag to install, such as v0.5.0. Default: the
 #                    newest release, pre-releases included.
 #   WAT_INSTALL_DIR  directory to put wat in. Default: $HOME/.local/bin.
 #
