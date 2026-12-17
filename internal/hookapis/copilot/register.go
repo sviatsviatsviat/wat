@@ -17,8 +17,8 @@ func Register(r *common.Registry) {
 	// https://docs.github.com/en/copilot/reference/hooks-configuration
 	config := common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."}.HookConfig()
 	var events common.Events
-	common.AddEvent[pretooluse.Event, *pretooluse.Output](&events, runtime.Dialect, pretooluse.Target(), (*pretooluse.Event).BindToolInput)
-	common.AddEvent[agentstop.Event, *agentstop.Output](&events, runtime.Dialect, agentstop.Target(), nil)
-	common.AddEvent[subagentstop.Event, *subagentstop.Output](&events, runtime.Dialect, subagentstop.Target(), nil)
+	common.AddEvent[pretooluse.Event](&events, runtime.Dialect, pretooluse.Target(), (*pretooluse.Event).BindToolInput, pretooluse.Responder())
+	common.AddEvent[agentstop.Event](&events, runtime.Dialect, agentstop.Target(), nil, agentstop.Responder())
+	common.AddEvent[subagentstop.Event](&events, runtime.Dialect, subagentstop.Target(), nil, agentstop.Responder())
 	r.Register(runtime.Dialect, config, event.FailClosedExit, nil, events.Decoders, events.Responders)
 }

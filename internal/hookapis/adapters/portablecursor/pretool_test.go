@@ -104,8 +104,9 @@ func TestPreToolVerdicts(t *testing.T) {
 	if err := errors.Join(askErr, denyErr); err != nil {
 		t.Fatal(err)
 	}
-	asked, askExit, askErr := ask.Encode()
-	denied, denyExit, denyErr := deny.Encode()
+	responder := event.PermissionResponder()
+	asked, askExit, askErr := responder.Encode(ask)
+	denied, denyExit, denyErr := responder.Encode(deny)
 	if err := errors.Join(askErr, denyErr); err != nil || askExit != 0 || denyExit != 0 {
 		t.Fatalf("Encode = %v, exits %d and %d", err, askExit, denyExit)
 	}
