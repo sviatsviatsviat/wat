@@ -1,14 +1,9 @@
 package cursor
 
-import (
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-)
+import "github.com/sviatsviatsviat/wat/internal/agents/common"
 
-const subagentStopEventName = "subagentStop"
-
-// SubagentStopEvent is the subagentStop event. Cursor consumes a
-// [SubagentStopFollowUp] only when Status is "completed", and caps follow-ups
-// with hooks.json loop_limit.
+// SubagentStopEvent is the subagentStop event. Cursor consumes a follow-up only
+// when Status is "completed", and caps follow-ups with hooks.json loop_limit.
 type SubagentStopEvent struct {
 	Envelope
 	SubagentFields
@@ -23,13 +18,7 @@ type SubagentStopEvent struct {
 	AgentTranscriptPath *string `json:"agent_transcript_path"`
 }
 
-// SubagentStopTarget is the target of the subagentStop hook event.
-func SubagentStopTarget() hooks.Target {
-	return hooks.Target{Agent: Dialect, Event: subagentStopEventName}
-}
-
-// SubagentStopFollowUp makes Cursor submit text as the next user message, up to
-// hooks.json loop_limit, only when the subagent's status is "completed".
-func SubagentStopFollowUp(text string) *StopOutput {
-	return StopFollowUp(text)
-}
+// SubagentStop is the subagentStop event, whose hooks make Cursor submit text as
+// the next user message, up to hooks.json loop_limit, only when the subagent's
+// status is "completed".
+var SubagentStop = common.NewReasonEvent[SubagentStopEvent](Dialect, "subagentStop")

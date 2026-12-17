@@ -1,11 +1,6 @@
 package claude
 
-import (
-	"github.com/sviatsviatsviat/wat/internal/agents/common"
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-)
-
-const preToolUseEventName = "PreToolUse"
+import "github.com/sviatsviatsviat/wat/internal/agents/common"
 
 // PreToolUseEvent is the PreToolUse hook event.
 type PreToolUseEvent struct {
@@ -13,31 +8,19 @@ type PreToolUseEvent struct {
 	ToolFields
 }
 
-// PreToolUseOutput is the response for PreToolUse events.
-// Construct via AskPreToolUse. A nil value is a no-op.
-type PreToolUseOutput struct {
-	reason string
-}
+// PreToolUse is the PreToolUse event, whose hooks return an ask verdict with an
+// agent-facing reason.
+var PreToolUse = common.NewReasonEvent[PreToolUseEvent](Dialect, "PreToolUse")
 
-// PreToolUseTarget is the target of the PreToolUse hook event.
-func PreToolUseTarget() hooks.Target {
-	return hooks.Target{Agent: Dialect, Event: preToolUseEventName}
-}
-
-// AskPreToolUse returns an ask verdict with an agent-facing reason.
-func AskPreToolUse(reason string) *PreToolUseOutput {
-	return &PreToolUseOutput{reason: reason}
-}
-
-func mergeAsks(acc, out *PreToolUseOutput) *PreToolUseOutput {
-	return &PreToolUseOutput{reason: common.JoinReasons(acc.reason, out.reason)}
-}
+// PreToolUseOutput is the response of a PreToolUse hook, built by
+// PreToolUse.Output.
+type PreToolUseOutput = common.ReasonOutput[PreToolUseEvent]
 
 func encodeAsk(o *PreToolUseOutput) ([]byte, int, error) {
-	return marshalHookOutput(preToolUseEventName, func(_, hso map[string]any) {
+	return marshalHookOutput(PreToolUse.Target().Event, func(_, hso map[string]any) {
 		hso["permissionDecision"] = "ask"
-		if o.reason != "" {
-			hso["permissionDecisionReason"] = o.reason
+		if o.Reason() != "" {
+			hso["permissionDecisionReason"] = o.Reason()
 		}
 	})
 }

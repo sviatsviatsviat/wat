@@ -1,8 +1,6 @@
 package cursor
 
-import (
-	"testing"
-)
+import "testing"
 
 func TestPermissionBuilders(t *testing.T) {
 	ask := AskPermission("sure?")

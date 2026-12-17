@@ -10,8 +10,8 @@ import (
 // Register adds the adapter from the portable model to GitHub Copilot to r.
 func Register(r *composition.Registry) {
 	r.RegisterAdapter(common.Portable{
-		PreTool:      adapters.Emitting(copilot.PreToolUseTarget(), mapPreToolUse, preToolUseOutput),
+		PreTool:      adapters.Emitting(copilot.PreToolUse.Target(), mapPreToolUse, preToolUseOutput),
 		SubagentStop: subagentStop,
-		Stop:         common.NativeHook(copilot.AgentStopTarget(), mapAgentStop, copilot.AgentStopFollowUp),
+		Stop:         common.NativeHook(copilot.AgentStop.Target(), mapAgentStop, copilot.AgentStop.Output),
 	}.To(copilot.Dialect))
 }

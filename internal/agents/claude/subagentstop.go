@@ -1,8 +1,6 @@
 package claude
 
-import "github.com/sviatsviatsviat/wat/internal/core/hooks"
-
-const subagentStopEventName = "SubagentStop"
+import "github.com/sviatsviatsviat/wat/internal/agents/common"
 
 // SubagentStopEvent is the SubagentStop hook event.
 type SubagentStopEvent struct {
@@ -10,13 +8,7 @@ type SubagentStopEvent struct {
 	StopActiveFields
 }
 
-// SubagentStopTarget is the target of the SubagentStop hook event.
-func SubagentStopTarget() hooks.Target {
-	return hooks.Target{Agent: Dialect, Event: subagentStopEventName}
-}
-
-// SubagentStopFollowUp blocks completion with decision "block" and feeds
-// reason back to Claude. Gate on StopHookActive before returning it.
-func SubagentStopFollowUp(reason string) *StopOutput {
-	return &StopOutput{eventName: subagentStopEventName, reason: reason}
-}
+// SubagentStop is the SubagentStop event, whose hooks block completion with
+// decision "block" and feed a reason back to Claude. Gate on StopHookActive
+// first.
+var SubagentStop = common.NewReasonEvent[SubagentStopEvent](Dialect, "SubagentStop")

@@ -9,17 +9,10 @@ func TestEncodeAsk(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			body, exit, err := encodeAsk(&PreToolUseOutput{reason: tt.reason})
+			body, exit, err := encodeAsk(PreToolUse.Output(tt.reason))
 			if string(body) != tt.want || exit != 0 || err != nil {
 				t.Fatalf("encodeAsk = (%s, %d, %v), want %s", body, exit, err, tt.want)
 			}
 		})
-	}
-}
-
-func TestMergeAsks(t *testing.T) {
-	got := mergeAsks(&PreToolUseOutput{reason: "first"}, &PreToolUseOutput{reason: "second"})
-	if got.reason != "first\n\nsecond" {
-		t.Fatalf("mergeAsks = %+v, want both reasons joined", got)
 	}
 }

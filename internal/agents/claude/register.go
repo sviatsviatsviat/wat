@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/agents/common"
 	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
@@ -9,9 +10,9 @@ import (
 // every agent from.
 func Register(r *composition.Registry) {
 	var events hooks.Events
-	events.Add(PreToolUseTarget(), hooks.NewDecoder(Dialect, (*PreToolUseEvent).BindToolInput), preToolUseResponder())
-	events.Add(StopTarget(), hooks.NewDecoder[StopEvent](Dialect, nil), stopResponder())
-	events.Add(SubagentStopTarget(), hooks.NewDecoder[SubagentStopEvent](Dialect, nil), stopResponder())
+	events.Add(PreToolUse.Target(), hooks.NewDecoder(Dialect, (*PreToolUseEvent).BindToolInput), common.ReasonResponder[PreToolUseEvent](encodeAsk))
+	events.Add(Stop.Target(), hooks.NewDecoder[StopEvent](Dialect, nil), common.ReasonResponder[StopEvent](encodeFollowUp(Stop)))
+	events.Add(SubagentStop.Target(), hooks.NewDecoder[SubagentStopEvent](Dialect, nil), common.ReasonResponder[SubagentStopEvent](encodeFollowUp(SubagentStop)))
 	// A runner failure exits 2, which makes Claude deny: exit 2 blocks and gives
 	// the model stderr, not stdout, while exit 1 proceeds. See
 	// https://code.claude.com/docs/en/hooks.md.
@@ -23,14 +24,13 @@ func hookConfig() hooks.HookConfig {
 	return hooks.HookConfig{Path: ".claude/settings.json", Commands: installedCommands, Reconcile: reconcile}
 }
 
-func preToolUseResponder() hooks.Responder {
-	// Reasons are joined, as no verdict ends the run: the remaining hooks still
-	// run.
-	return hooks.NewResponder(mergeAsks, nil, encodeAsk)
-}
-
-func stopResponder() hooks.Responder {
-	// Reasons are joined, as a block keeps the agent working: the remaining
-	// hooks still run. It serves Stop and SubagentStop.
-	return hooks.NewResponder(mergeFollowUps, nil, encodeFollowUp)
+func encodeFollowUp[E any](event common.ReasonEvent[E]) func(*common.ReasonOutput[E]) ([]byte, int, error) {
+	return func(o *common.ReasonOutput[E]) ([]byte, int, error) {
+		return marshalHookOutput(event.Target().Event, func(top, _ map[string]any) {
+			top["decision"] = "block"
+			if o.Reason() != "" {
+				top["reason"] = o.Reason()
+			}
+		})
+	}
 }
