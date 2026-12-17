@@ -80,8 +80,8 @@ linters:
         - ST1020
         - ST1021
         - ST1022
-    # Dependency direction of docs/architecture.md. Patterns match absolute file
-    # paths and "$test" is every _test.go file; never add an exclusion.
+    # Which package may import which. Patterns match absolute file paths and
+    # "$test" is every _test.go file; never add an exclusion.
     depguard:
       rules:
         # An agent package is reached by its own tree, by its adapter package and

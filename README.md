@@ -80,7 +80,7 @@ Run commands in the repository root: wat reads `.wat.json` from the current dire
 
 ## Documentation
 
-`wat --help` and `wat <command> --help` describe the CLI. The package godoc, read with `go doc` from a checkout, describes the internal packages; each native agent package overview describes what its agent does with hook output and links the agent's hook documentation. [Architecture](docs/architecture.md) explains the package design, [Contributing](CONTRIBUTING.md) how to make a change, and the [Changelog](CHANGELOG.md) what each release changed.
+`wat --help` and `wat <command> --help` describe the CLI. The package godoc, read with `go doc` from a checkout, describes the internal packages; each native agent package overview describes what its agent does with hook output and links the agent's hook documentation. [Contributing](CONTRIBUTING.md) explains how to make a change, and the [Changelog](CHANGELOG.md) what each release changed.
 
 ## Development
 
