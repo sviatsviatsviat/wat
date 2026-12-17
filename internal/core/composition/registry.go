@@ -1,6 +1,7 @@
 package composition
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -13,12 +14,11 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
 
-// Registry holds the agents, the adapters and the modules' checks and hooks, in
-// the order registered.
+// Registry holds the agents, the adapters and the modules' checks and hooks.
 type Registry struct {
 	config     *settings.Config
 	doctors    []doctor.Doctor
-	installers []agentInstaller
+	installers map[string]install.Installer
 	runners    map[string]runner.Runner
 	adapters   []adapters.Adapter
 	checks     []checks.Check
@@ -37,10 +37,12 @@ func NewRegistry(config *settings.Config) *Registry {
 func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []doctor.Diagnosis, decoders map[hooks.Target]hooks.Decoder, responders map[hooks.Target]hooks.Responder) {
 	if r.runners == nil {
 		r.runners = map[string]runner.Runner{}
+		r.installers = map[string]install.Installer{}
 	}
-	r.runners[strings.ToLower(name)] = runner.New(failClosedExit, decoders, responders)
+	key := strings.ToLower(name)
+	r.runners[key] = runner.New(failClosedExit, decoders, responders)
+	r.installers[key] = install.New(name, config)
 	r.doctors = append(r.doctors, doctor.Doctor{Agent: name, Config: config, Settings: settings})
-	r.installers = append(r.installers, agentInstaller{agent: name, install: install.New(name, config)})
 }
 
 // RegisterAdapter adds a, whatever agents are registered.
@@ -67,21 +69,20 @@ func (r *Registry) Doctors() []doctor.Doctor {
 }
 
 // Installers returns the installer for name, ignoring case, and whether it
-// exists. An empty name returns all installers in registration order and true.
+// exists. An empty name returns all installers, sorted by agent name, and true.
 func (r *Registry) Installers(name string) ([]install.Installer, bool) {
 	if name == "" {
-		installers := make([]install.Installer, len(r.installers))
-		for i, installer := range r.installers {
-			installers[i] = installer.install
+		var installers []install.Installer
+		for _, agent := range slices.Sorted(maps.Keys(r.installers)) {
+			installers = append(installers, r.installers[agent])
 		}
 		return installers, true
 	}
-	for _, installer := range r.installers {
-		if strings.EqualFold(installer.agent, name) {
-			return []install.Installer{installer.install}, true
-		}
+	installer, ok := r.installers[strings.ToLower(name)]
+	if !ok {
+		return nil, false
 	}
-	return nil, false
+	return []install.Installer{installer}, true
 }
 
 // Runner returns the Runner of the agent name, ignoring case, and whether one is
