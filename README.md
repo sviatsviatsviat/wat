@@ -2,21 +2,6 @@
 
 `wat` ships repository checks and agent hooks as modules compiled into the CLI and installs them into Claude Code, GitHub Copilot, and Cursor. A repository configures them in one `.wat.json` file at its root; the same checks run in CI and locally. Its CLI initializes, installs, runs, checks, and diagnoses a repository's modules. wat's Go packages are internal: modules are added to wat itself rather than imported from outside.
 
-wat ships these modules. Hooks are named by the portable event they handle: PreTool before a tool call, Stop when the agent finishes and SubagentStop when a subagent does.
-
-| Module | Checks | Hooks | What it guards |
-|---|---|---|---|
-| `agentContext` | `agentsImport`, `skills` | | `CLAUDE.md` imports `@AGENTS.md`; `.claude/skills` links to `.agents/skills` |
-| `docs` | `links` | | Relative Markdown links point to files of the repository |
-| `files` | `size` | | Tracked files stay under a size limit |
-| `decisions` | `records` | PreTool, Stop, SubagentStop | Decision records follow MADR; an accepted one changes only with the user's consent |
-| `changelog` | `format` | | `CHANGELOG.md` follows Keep a Changelog |
-| `ciPins` | `actions` | | GitHub Actions are pinned to exact versions |
-| `exemptions` | | PreTool, Stop, SubagentStop | Suppressing or weakening a check needs the user's consent |
-| `dependencies` | | PreTool | Adding a dependency needs the user's consent |
-
-`wat init` writes every setting, with its default, into `.wat.json`. A hook that asks the user only informs on Cursor, which does not enforce an ask. The `exemptions` and `dependencies` hooks ship no language patterns: a repository lists its own in the module's `hooks` object. The [Changelog](CHANGELOG.md) describes each module in full.
-
 The checks read the repository through git, so run them in a git checkout.
 
 ## Quick start
@@ -82,9 +67,26 @@ Run commands in the repository root: wat reads `.wat.json` from the current dire
 
 `wat init`, `wat install`, `wat hook`, `wat check`, `wat doctor` and `wat version`. Agents invoke `wat hook`; you run the others. `wat --help` lists them and describes where it looks for `.wat.json` and the exit codes; `wat <command> --help` gives a command's behavior and flags.
 
+## Modules
+
+Hooks are named by the portable event they handle: PreTool before a tool call, Stop when the agent finishes and SubagentStop when a subagent does.
+
+| Module | Checks | Hooks | What it guards |
+|---|---|---|---|
+| [`agentContext`](docs/modules/agentContext.md) | `agentsImport`, `skills` | | `CLAUDE.md` imports `@AGENTS.md`; `.claude/skills` links to `.agents/skills` |
+| [`docs`](docs/modules/docs.md) | `links` | | Relative Markdown links point to files of the repository |
+| [`files`](docs/modules/files.md) | `size` | | Tracked files stay under a size limit |
+| [`decisions`](docs/modules/decisions.md) | `records` | PreTool, Stop, SubagentStop | Decision records follow MADR; an accepted one changes only with the user's consent |
+| [`changelog`](docs/modules/changelog.md) | `format` | | `CHANGELOG.md` follows Keep a Changelog |
+| [`ciPins`](docs/modules/ciPins.md) | `actions` | | GitHub Actions are pinned to exact versions |
+| [`exemptions`](docs/modules/exemptions.md) | | PreTool, Stop, SubagentStop | Suppressing or weakening a check needs the user's consent |
+| [`dependencies`](docs/modules/dependencies.md) | | PreTool | Adding a dependency needs the user's consent |
+
+Each module's page explains its checks, hooks and settings; `wat init` writes every setting, with its default, into `.wat.json`.
+
 ## Documentation
 
-`wat --help` and `wat <command> --help` describe the CLI. The package godoc, read with `go doc` from a checkout, describes the internal packages; each native agent package overview describes what its agent does with hook output and links the agent's hook documentation. [Contributing](CONTRIBUTING.md) explains how to make a change, and the [Changelog](CHANGELOG.md) what each release changed.
+`wat --help` and `wat <command> --help` describe the CLI. The package godoc, read with `go doc` from a checkout, describes the internal packages; each native agent package overview describes what its agent does with hook output and links the agent's hook documentation. The pages in [docs/modules](docs/modules/) describe each module's checks, hooks and settings. [Contributing](CONTRIBUTING.md) explains how to make a change, and the [Changelog](CHANGELOG.md) what each release changed.
 
 ## Development
 
