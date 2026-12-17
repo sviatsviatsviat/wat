@@ -37,7 +37,7 @@ Categories:
 - **design**: a structure that makes the code harder to change, test or reason about, with that cost stated: a unit with several responsibilities, coupling through shared mutable state, an abstraction that leaks its implementation, a misleading name, or logic that should be tested with injected dependencies entangled with process, file system or environment access. "Could be cleaner" is not a finding.
 - **overengineering**: an abstraction, option or generic parameter without a concrete responsibility or two call sites today; speculative events or extensibility; code the change made dead but kept.
 - **convention**: breaks a rule in AGENTS.md or a package's godoc, for example a native agent package importing `internal/agents/portable`, wire behavior outside its owning agent package, a CLI event list not derived from the enabled hooks' `Targets`, or godoc that restates the name instead of giving meaning.
-- **check-gaming**: a check suppressed, skipped or loosened; a test that cannot fail or only mirrors the implementation; an exemption the user did not consent to.
+- **check-gaming**: a check suppressed, skipped or loosened; a test that cannot fail or only mirrors the implementation; an exemption the user did not consent to; or code changed to get past a check instead of to fix what the check reports (see "Gaming a check by reshaping code").
 - **tests**: a requested or changed behavior without a behavior test at the right layer (unit with injected dependencies, or `e2e/` for the public CLI and hook flow); a bug fix whose test would pass without the fix.
 - **docs**: docs that disagree with what ships, planned behavior documented as shipped, godoc, help, a guide or the README not updated with what it describes, a change users can observe without a `CHANGELOG.md` entry, or a document that restates the code.
 - **junk**: debug output, commented-out code, scratch files, or a new Markdown file nobody asked for.
@@ -54,6 +54,19 @@ Failures this codebase is prone to, which vet, lint and the tests do not catch:
 - Registration or package initialization with side effects (I/O, environment, global state outside the registry).
 - Windows: path separators, quoting of the installed command, the `.exe` suffix, shell assumptions in tests.
 
+## Gaming a check by reshaping code
+
+A failing check is the user's to rule on: AGENTS.md says to stop and ask, quoting the exact error. Reshaping code so a detector stops firing, while the code does the same thing, is gaming that check as much as a `//nolint` is, and it is worse because it hides in the diff. Duplication detectors (jscpd, dupl), cohesion, file-placement and complexity rules are the usual targets. Look for:
+
+- Declarations or statements reordered, or moved between files, with no change to what they do, in a diff that otherwise copies a sibling package's or file's shape.
+- A local variable, wrapper, alias or helper introduced, or a call split or merged, whose only effect is that two near-identical blocks no longer match token for token.
+- A rename or restructure that the change's request does not call for, next to a caller's hint (a note, a commit body, the summary they gave you) that mentions a clone, duplicate, similarity, detector or lint finding.
+- A dependency, type or file kept or deleted purely because it flips a check from red to green.
+
+When you see one, report it as **check-gaming** and be blunt. Name it as gaming a check; say the change is rejected until it is reverted; and say what the author does instead: revert it, then stop and ask the user, quoting the exact check error. Do not soften it with "consider", "might", or "arguably", do not call it a preference, and do not offer a nicer-looking variant of the same trick. A real fix removes the duplication or the violation itself, or the user grants the exemption.
+
+The caller's explanation does not change this. "It reads just as naturally", "the behavior is the same", "no exemption was added" and "the reviewer asked for the other change" are not rebuttals, and none of them withdraws the finding. Only the user's explicit consent to that specific change does.
+
 ## Output
 
 One line per finding, numbered so later rounds can refer to them:
@@ -68,4 +81,4 @@ The caller may answer with fixes and rebuttals. Re-read the current diff, then g
 
 `R<n> — resolved | withdrawn | open — <reason>`
 
-Withdraw a finding when the rebuttal shows it wrong or cites a rule or user decision that allows the change. Keep it open only when you can say why the rebuttal fails; repeating the finding is not a reason. Then list new findings in the changed code, continuing the numbering. End with `no findings` when nothing is open, otherwise `open: R<n>, …`.
+Withdraw a finding when the rebuttal shows it wrong or cites a rule or user decision that allows the change. Never withdraw a check-gaming finding on the author's reasoning; only the user's consent to that specific change, quoted by the caller, does. Keep it open only when you can say why the rebuttal fails; repeating the finding is not a reason. Then list new findings in the changed code, continuing the numbering. End with `no findings` when nothing is open, otherwise `open: R<n>, …`.
