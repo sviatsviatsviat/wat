@@ -13,8 +13,8 @@ import (
 // every agent from.
 func Register(r *common.Registry) {
 	var events common.Events
-	common.AddEvent[pretooluse.Event](&events, runtime.Dialect, pretooluse.Target(), (*pretooluse.Event).BindToolInput, pretooluse.Responder())
-	common.AddEvent[stopevent.Event](&events, runtime.Dialect, stopevent.Target(), nil, stopevent.Responder())
-	common.AddEvent[subagentstop.Event](&events, runtime.Dialect, subagentstop.Target(), nil, stopevent.Responder())
+	events.Add(pretooluse.Target(), common.NewDecoder(runtime.Dialect, (*pretooluse.Event).BindToolInput), pretooluse.Responder())
+	events.Add(stopevent.Target(), common.NewDecoder[stopevent.Event](runtime.Dialect, nil), stopevent.Responder())
+	events.Add(subagentstop.Target(), common.NewDecoder[subagentstop.Event](runtime.Dialect, nil), stopevent.Responder())
 	r.Register(runtime.Dialect, hookConfig(), event.FailClosedExit, disabledHooks, events.Decoders, events.Responders)
 }
