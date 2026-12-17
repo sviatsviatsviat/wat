@@ -8,5 +8,5 @@ func FollowUp(reason string) *Output {
 
 // FollowUpFor is FollowUp for the hook event named eventName.
 func FollowUpFor(eventName, reason string) *Output {
-	return followUpFields{eventName: eventName, reason: reason}.response()
+	return &Output{eventName: eventName, reason: reason}
 }

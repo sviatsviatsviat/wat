@@ -12,11 +12,11 @@ const (
 // enforces ask on beforeShellExecution and beforeMCPExecution; see those
 // events' godoc for contrast with preToolUse.
 func AskPermission(agentMessage string) *PermissionOutput {
-	return permissionOutputFields{decision: decisionAsk, agentMessage: agentMessage}.response()
+	return &PermissionOutput{decision: decisionAsk, agentMessage: agentMessage}
 }
 
 // DenyPermissionUserMessage denies with a user message and exit 0:
 // beforeReadFile ignores agent_message, and exit 2 would re-wrap stdout.
 func DenyPermissionUserMessage(userMessage string) *PermissionOutput {
-	return permissionOutputFields{decision: decisionDeny, userMessage: userMessage}.response()
+	return &PermissionOutput{decision: decisionDeny, userMessage: userMessage}
 }
