@@ -6,7 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/agentstop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/subagentstop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/tool/pretooluse"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/runtime"
 )
 
 // Register adds GitHub Copilot to r, the Registry that the composition root takes
@@ -17,8 +16,8 @@ func Register(r *common.Registry) {
 	// https://docs.github.com/en/copilot/reference/hooks-configuration
 	config := common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."}.HookConfig()
 	var events common.Events
-	events.Add(pretooluse.Target(), common.NewDecoder(runtime.Dialect, (*pretooluse.Event).BindToolInput), pretooluse.Responder())
-	events.Add(agentstop.Target(), common.NewDecoder[agentstop.Event](runtime.Dialect, nil), agentstop.Responder())
-	events.Add(subagentstop.Target(), common.NewDecoder[subagentstop.Event](runtime.Dialect, nil), agentstop.Responder())
-	r.Register(runtime.Dialect, config, event.FailClosedExit, nil, events.Decoders, events.Responders)
+	events.Add(pretooluse.Target(), common.NewDecoder(event.Dialect, (*pretooluse.Event).BindToolInput), pretooluse.Responder())
+	events.Add(agentstop.Target(), common.NewDecoder[agentstop.Event](event.Dialect, nil), agentstop.Responder())
+	events.Add(subagentstop.Target(), common.NewDecoder[subagentstop.Event](event.Dialect, nil), agentstop.Responder())
+	r.Register(event.Dialect, config, event.FailClosedExit, nil, events.Decoders, events.Responders)
 }

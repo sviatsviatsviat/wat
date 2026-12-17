@@ -1,4 +1,4 @@
-package runtime
+package event
 
 // Dialect is the name of the Cursor agent in --agent flags, targets and
 // installed commands.
