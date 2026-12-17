@@ -3,13 +3,15 @@ package event
 import (
 	"cmp"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // PermissionResponder merges the PermissionOutput of every hook, the strictest
 // decision winning, and ends the run at a denial.
-func PermissionResponder() common.Responder {
-	return common.NewResponder(mergePermissionOutputs, stopsAtDenial, encodePermissionOutput)
+func PermissionResponder() hooks.Responder {
+	return hooks.NewResponder(mergePermissionOutputs, stopsAtDenial, encodePermissionOutput)
 }
 
 func mergePermissionOutputs(acc, out *PermissionOutput) *PermissionOutput {

@@ -1,11 +1,15 @@
 package pretooluse
 
-import "github.com/sviatsviatsviat/wat/internal/hookapis/common"
+import (
+	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+)
 
 // Responder joins the reasons of every hook's Output, as no verdict ends the
 // run: the remaining hooks still run.
-func Responder() common.Responder {
-	return common.NewResponder(mergeToolPermissions, nil, encodeToolPermission)
+func Responder() hooks.Responder {
+	return hooks.NewResponder(mergeToolPermissions, nil, encodeToolPermission)
 }
 
 func mergeToolPermissions(acc, out *Output) *Output {
