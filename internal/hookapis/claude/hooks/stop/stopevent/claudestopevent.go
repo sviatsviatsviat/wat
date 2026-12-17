@@ -1,7 +1,7 @@
 package stopevent
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/runtime"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 

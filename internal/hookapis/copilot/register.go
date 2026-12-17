@@ -2,9 +2,8 @@ package copilot
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/internal/runtime"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/portable"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/event"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/runtime"
 )
 
 // Register adds GitHub Copilot to r, the Registry that the composition root takes
@@ -14,5 +13,5 @@ func Register(r *common.Registry) {
 	// where a command without one runs:
 	// https://docs.github.com/en/copilot/reference/hooks-configuration
 	config := common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."}.HookConfig()
-	r.Register(runtime.Dialect, portable.Adapter().Adapt, config, event.FailClosedExit, nil)
+	r.Register(runtime.Dialect, config, event.FailClosedExit, nil)
 }

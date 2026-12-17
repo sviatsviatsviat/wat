@@ -23,16 +23,18 @@ func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx contex
 	}
 }
 
-// AddHook adds each hook for its own target, then the hooks the adapters make
-// of it, unless the module is off.
+// AddHook adds each hook for its own target, then the hooks the adapters from
+// its agent make of it, unless the module is off.
 func (m Module) AddHook(hooks ...common.Hook) {
 	if !m.on {
 		return
 	}
 	for _, h := range hooks {
-		m.registry.hooks = append(m.registry.hooks, h)
-		for _, adapt := range m.registry.adapters {
-			m.registry.hooks = append(m.registry.hooks, adapt(h)...)
+		m.registry.addHook(h)
+		for _, adapter := range m.registry.adapters[h.Target.Agent] {
+			for _, adapted := range adapter.Adapt(h) {
+				m.registry.addHook(adapted)
+			}
 		}
 	}
 }

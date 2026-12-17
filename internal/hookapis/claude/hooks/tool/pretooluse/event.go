@@ -1,7 +1,7 @@
 package pretooluse
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/internal/event"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/claude/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 

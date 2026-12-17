@@ -11,7 +11,7 @@ import (
 
 func testRunner() Runner {
 	var r Registry
-	r.Register("a", nil, hooks.HookConfig{}, 2, nil)
+	r.Register("a", hooks.HookConfig{}, 2, nil)
 	runner, _ := r.Runner("a")
 	return runner
 }

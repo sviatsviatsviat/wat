@@ -14,15 +14,19 @@ import (
 // registers itself.
 type Registry struct {
 	config   *settings.Config
-	adapters []common.Adapter
+	adapters map[string][]common.Adapter
 	checks   []checks.Check
-	hooks    []common.Hook
+	hooks    map[string][]common.Hook
 }
 
 // NewRegistry returns an empty Registry that binds the settings of modules from
-// config and adapts their hooks with adapters.
+// config and adapts their hooks with adapters, each for the hooks of its From.
 func NewRegistry(config *settings.Config, adapters []common.Adapter) *Registry {
-	return &Registry{config: config, adapters: adapters}
+	byFrom := map[string][]common.Adapter{}
+	for _, a := range adapters {
+		byFrom[a.From] = append(byFrom[a.From], a)
+	}
+	return &Registry{config: config, adapters: byFrom, hooks: map[string][]common.Hook{}}
 }
 
 // Module binds the object name of .wat.json over defaults and returns the merged
@@ -46,11 +50,10 @@ func (r *Registry) Checks() []checks.Check {
 // Hooks returns the hooks that target agent, ignoring case, in the order added.
 // Each call returns a new slice that the caller may modify.
 func (r *Registry) Hooks(agent string) []common.Hook {
-	var hooks []common.Hook
-	for _, h := range r.hooks {
-		if strings.EqualFold(h.Target.Agent, agent) {
-			hooks = append(hooks, h)
-		}
-	}
-	return hooks
+	return slices.Clone(r.hooks[strings.ToLower(agent)])
+}
+
+func (r *Registry) addHook(h common.Hook) {
+	agent := strings.ToLower(h.Target.Agent)
+	r.hooks[agent] = append(r.hooks[agent], h)
 }
