@@ -18,9 +18,8 @@ func TestToolDecision_EncodeFields(t *testing.T) {
 }
 
 func TestToolDecision_MergeFields(t *testing.T) {
-	merged, err := toolDecision{reason: "first"}.MergeFields(toolDecision{reason: "second"})
-	got, ok := merged.(*Output)
-	if err != nil || !ok || got.Fields.reason != "first\n\nsecond" {
-		t.Fatalf("MergeFields = (%+v, %v), want both reasons joined", merged, err)
+	got := toolDecision{reason: "first"}.MergeFields(toolDecision{reason: "second"})
+	if got.Fields.reason != "first\n\nsecond" {
+		t.Fatalf("MergeFields = %+v, want both reasons joined", got)
 	}
 }

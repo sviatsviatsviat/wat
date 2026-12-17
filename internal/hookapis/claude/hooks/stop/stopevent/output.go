@@ -10,9 +10,6 @@ type Output struct {
 	common.ResponseState[*Output, followUpFields]
 }
 
-// IsZero reports false: a block is always sent.
-func (*Output) IsZero() bool { return false }
-
 // Stop reports false: a block keeps the agent working, so the other hooks still
 // run.
 func (*Output) Stop() bool {

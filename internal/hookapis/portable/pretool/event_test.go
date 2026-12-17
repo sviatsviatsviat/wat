@@ -7,8 +7,8 @@ import (
 )
 
 func TestEvent_Target(t *testing.T) {
-	got := pretool.Event{}.Target()
-	if got.Agent != "portable" || got.Event != "PreTool" || got.Decode != nil {
+	got := pretool.Target()
+	if got.Agent != "portable" || got.Event != "PreTool" {
 		t.Fatalf("Target = %+v", got)
 	}
 }

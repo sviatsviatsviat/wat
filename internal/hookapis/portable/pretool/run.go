@@ -11,4 +11,4 @@ type Run = model.Run[Event, Result]
 
 // NewHook returns the portable PreTool hook that runs run. A nil run fails when
 // the hook is invoked.
-func NewHook(run Run) common.Hook { return common.NewHook(run) }
+func NewHook(run Run) common.Hook { return common.NewHook(Target(), run) }

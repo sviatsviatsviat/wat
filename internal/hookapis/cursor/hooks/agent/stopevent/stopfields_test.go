@@ -13,9 +13,8 @@ func TestStopFields_EncodeFields(t *testing.T) {
 }
 
 func TestStopFields_MergeFields(t *testing.T) {
-	merged, err := stopFields{followUpMessage: "first"}.MergeFields(stopFields{followUpMessage: "second"})
-	got, ok := merged.(*Output)
-	if err != nil || !ok || got.Stop() || got.Fields != (stopFields{followUpMessage: "first\n\nsecond"}) {
-		t.Fatalf("MergeFields = (%+v, %v), want both messages joined", merged, err)
+	got := stopFields{followUpMessage: "first"}.MergeFields(stopFields{followUpMessage: "second"})
+	if got.Stop() || got.Fields != (stopFields{followUpMessage: "first\n\nsecond"}) {
+		t.Fatalf("MergeFields = %+v, want both messages joined", got)
 	}
 }

@@ -12,7 +12,7 @@ import (
 func Register(r *common.Registry) {
 	r.RegisterAdapter(adapters.Portable{
 		PreTool:      preTool,
-		SubagentStop: adapters.NativeHook(mapSubagentStop, subagentstop.FollowUp),
-		Stop:         adapters.NativeHook(mapStop, stopevent.FollowUp),
+		SubagentStop: adapters.NativeHook(subagentstop.Target(), mapSubagentStop, subagentstop.FollowUp),
+		Stop:         adapters.NativeHook(stopevent.Target(), mapStop, stopevent.FollowUp),
 	}.To(runtime.Dialect))
 }

@@ -26,7 +26,7 @@ func preToolRun(s *hookSettings, read consent.ReadFunc) pretool.Run {
 		if err != nil || r.empty() {
 			return nil, err
 		}
-		call, err := consent.CallOf(read, env.Root(), e)
+		call, err := consent.CallOf(read, env.Root, e)
 		if err != nil || call == nil || call.Tool == tools.ToolBash {
 			return nil, err
 		}

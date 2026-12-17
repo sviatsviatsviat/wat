@@ -18,7 +18,7 @@ func TestNewHook(t *testing.T) {
 	})
 	agent := &model.Subagent{ID: "a1"}
 
-	out, err := hook.Run(context.Background(), nil, subagentstop.Event{Event: stop.Event{Subagent: agent}})
+	out, err := hook.Run(context.Background(), common.Env{}, subagentstop.Event{Event: stop.Event{Subagent: agent}})
 
 	if out != nil || err != nil || got.Subagent != agent {
 		t.Fatalf("Run = %v, %v, run got %+v", out, err, got)
@@ -26,7 +26,7 @@ func TestNewHook(t *testing.T) {
 }
 
 func TestNewHook_nilRun(t *testing.T) {
-	if _, err := subagentstop.NewHook(nil).Run(context.Background(), nil, subagentstop.Event{}); err == nil {
+	if _, err := subagentstop.NewHook(nil).Run(context.Background(), common.Env{}, subagentstop.Event{}); err == nil {
 		t.Fatal("Run with a nil run = nil error, want an error")
 	}
 }

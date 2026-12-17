@@ -10,11 +10,6 @@ type Output struct {
 	common.ResponseState[*Output, stopFields]
 }
 
-// IsZero reports whether o has no follow-up message.
-func (o *Output) IsZero() bool {
-	return o.Fields.followUpMessage == ""
-}
-
 // Stop reports false: a follow-up keeps the agent working, so the other hooks
 // still run and their reasons are joined.
 func (o *Output) Stop() bool {

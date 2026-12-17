@@ -27,23 +27,29 @@ const onStop = "stop"
 const stopPayload = `{"hook_event_name":"stop","conversation_id":"c1","status":"completed","loop_count":0}`
 
 func shellHook(out *event.PermissionOutput, err error) common.Hook {
-	return common.NewHook(func(context.Context, common.Env, beforeshellexecution.Event) (*event.PermissionOutput, error) {
+	return common.NewHook(beforeshellexecution.Target(), func(context.Context, common.Env, beforeshellexecution.Event) (*event.PermissionOutput, error) {
 		return out, err
 	})
 }
 
 func readHook(out *event.PermissionOutput, err error) common.Hook {
-	return common.NewHook(func(context.Context, common.Env, beforereadfile.Event) (*event.PermissionOutput, error) {
+	return common.NewHook(beforereadfile.Target(), func(context.Context, common.Env, beforereadfile.Event) (*event.PermissionOutput, error) {
 		return out, err
 	})
 }
 
 func ask(message string) common.Hook { return shellHook(event.AskPermission(message), nil) }
 
+var wrongType = common.NewHook(beforeshellexecution.Target(), func(context.Context, common.Env, beforeshellexecution.Event) (any, error) {
+	return "text", nil
+})
+
+var unregistered = common.Hook{Target: common.Target{Agent: "cursor", Event: "unregistered"}}
+
 var broken = shellHook(nil, errors.New("boom"))
 
 func followUp(text func(common.Env) string) common.Hook {
-	return common.NewHook(func(_ context.Context, env common.Env, _ stopevent.Event) (*stopevent.Output, error) {
+	return common.NewHook(stopevent.Target(), func(_ context.Context, env common.Env, _ stopevent.Event) (*stopevent.Output, error) {
 		return stopevent.FollowUp(text(env)), nil
 	})
 }
@@ -51,6 +57,10 @@ func followUp(text func(common.Env) string) common.Hook {
 func say(text string) common.Hook {
 	return followUp(func(common.Env) string { return text })
 }
+
+var silent = common.NewHook(stopevent.Target(), func(context.Context, common.Env, stopevent.Event) (*stopevent.Output, error) {
+	return nil, nil
+})
 
 type runnerCase struct {
 	name, event, payload string
@@ -110,16 +120,16 @@ func TestRegister_runnerResponses(t *testing.T) {
 		},
 		{
 			name: "hooks get the repository", event: onStop, payload: stopPayload,
-			hooks:  []common.Hook{followUp(common.Env.Root)},
+			hooks:  []common.Hook{followUp(func(env common.Env) string { return env.Root })},
 			stdout: `{"followup_message":"/repo"}`,
 		},
 		{
-			name: "an empty response writes nothing", event: onStop, payload: stopPayload,
-			hooks: []common.Hook{say("")},
+			name: "a nil response writes nothing", event: onStop, payload: stopPayload,
+			hooks: []common.Hook{silent},
 		},
 		{
-			name: "an empty response is not merged", event: onStop, payload: stopPayload,
-			hooks:  []common.Hook{say(""), say("go on")},
+			name: "a nil response is not merged", event: onStop, payload: stopPayload,
+			hooks:  []common.Hook{silent, say("go on")},
 			stdout: `{"followup_message":"go on"}`,
 		},
 	})
@@ -132,6 +142,16 @@ func TestRegister_runnerDiagnostics(t *testing.T) {
 			stderr: `wat hook: warning: no handlers for "stop"`,
 		},
 		{
+			name: "a response of another type fails", event: onShell, payload: shellPayload,
+			hooks: []common.Hook{ask("first"), wrongType},
+			code:  1, stderr: "wat hook: merge: ",
+		},
+		{
+			name: "a hook of an event with no decoder", event: "unregistered", payload: shellPayload,
+			hooks: []common.Hook{unregistered},
+			code:  1, stderr: "wat hook: no decoder or responder for cursor unregistered",
+		},
+		{
 			name: "a failed hook stops the rest", event: onShell, payload: shellPayload,
 			hooks: []common.Hook{broken, ask("unused")},
 			code:  1, stderr: "wat hook: boom",
@@ -139,7 +159,7 @@ func TestRegister_runnerDiagnostics(t *testing.T) {
 		{
 			name: "undecodable payload", event: onShell, payload: "not json",
 			hooks: []common.Hook{ask("first")},
-			code:  1, stderr: "wat hook: decode: ",
+			code:  1, stderr: "wat hook: decode: cursor: decode ",
 		},
 		{
 			name: "empty payload", event: onShell,

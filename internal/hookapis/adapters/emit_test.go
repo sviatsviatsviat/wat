@@ -42,7 +42,7 @@ func TestEmit(t *testing.T) {
 		{name: "a nil run is an error", hook: pretool.NewHook(nil), event: *stop.FromTurn(model.Envelope{}, model.TurnEnd{}), wantErr: true},
 		{
 			name: "a result of another type is an error",
-			hook: common.NewHook(func(context.Context, common.Env, pretool.Event) (*stop.Result, error) {
+			hook: common.NewHook(pretool.Target(), func(context.Context, common.Env, pretool.Event) (*stop.Result, error) {
 				return stop.FollowUp("other"), nil
 			}),
 			event:   *stop.FromTurn(model.Envelope{}, model.TurnEnd{}),
@@ -51,7 +51,7 @@ func TestEmit(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			out, err := adapters.Emit(toEvent, toOutput, tt.hook)(context.Background(), nil, tt.event)
+			out, err := adapters.Emit(toEvent, toOutput, tt.hook)(context.Background(), common.Env{}, tt.event)
 			gotOut := ""
 			if out != nil {
 				gotOut = out.FollowUp

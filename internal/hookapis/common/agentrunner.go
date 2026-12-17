@@ -8,6 +8,8 @@ import (
 
 type agentRunner struct {
 	failClosedExit int
+	decoders       map[Target]Decoder
+	responders     map[Target]Responder
 }
 
 func (r agentRunner) run(ctx context.Context, call HookCall) int {
@@ -39,17 +41,23 @@ func (r agentRunner) dispatch(ctx context.Context, call HookCall) int {
 		_, _ = fmt.Fprintln(call.Stderr, "wat hook: empty stdin")
 		return exitFailure
 	}
-	ev, err := hooks[0].Target.Decode(raw)
+	target := hooks[0].Target
+	decode, responder := r.decoders[target], r.responders[target]
+	if decode == nil || responder.Fold == nil {
+		_, _ = fmt.Fprintf(call.Stderr, "wat hook: no decoder or responder for %s %s\n", target.Agent, target.Event)
+		return exitFailure
+	}
+	ev, err := decode(raw)
 	if err != nil {
 		_, _ = fmt.Fprintf(call.Stderr, "wat hook: decode: %v\n", err)
 		return exitFailure
 	}
 
-	acc, code := r.invokeAll(ctx, call, hooks, ev)
+	acc, code := r.invokeAll(ctx, call, hooks, responder.Fold, ev)
 	if code != 0 {
 		return code
 	}
-	return r.write(call, acc)
+	return r.write(call, responder.Encode, acc)
 }
 
 func (r agentRunner) selectHooks(call HookCall) []Hook {
@@ -62,40 +70,36 @@ func (r agentRunner) selectHooks(call HookCall) []Hook {
 	return out
 }
 
-func (r agentRunner) invokeAll(ctx context.Context, call HookCall, hooks []Hook, ev Event) (Output, int) {
-	env := repoEnv{root: call.Root}
-	var acc Output
+func (r agentRunner) invokeAll(ctx context.Context, call HookCall, hooks []Hook, fold func(acc, out any) (any, bool, error), ev any) (any, int) {
+	env := Env{Root: call.Root}
+	var acc any
 	for _, h := range hooks {
 		out, err := h.Run(ctx, env, ev)
 		if err != nil {
 			_, _ = fmt.Fprintf(call.Stderr, "wat hook: %v\n", err)
 			return nil, exitFailure
 		}
-		if out == nil || out.IsZero() {
+		if out == nil {
 			continue
 		}
-		if acc == nil || acc.IsZero() {
-			acc = out
-		} else {
-			merged, err := acc.Merge(out)
-			if err != nil {
-				_, _ = fmt.Fprintf(call.Stderr, "wat hook: merge: %v\n", err)
-				return nil, exitFailure
-			}
-			acc = merged
+		var stop bool
+		acc, stop, err = fold(acc, out)
+		if err != nil {
+			_, _ = fmt.Fprintf(call.Stderr, "wat hook: merge: %v\n", err)
+			return nil, exitFailure
 		}
-		if acc.Stop() {
+		if stop {
 			break
 		}
 	}
 	return acc, 0
 }
 
-func (r agentRunner) write(call HookCall, acc Output) int {
-	if acc == nil || acc.IsZero() {
+func (r agentRunner) write(call HookCall, encode func(any) ([]byte, int, error), acc any) int {
+	if acc == nil {
 		return 0
 	}
-	body, exit, err := acc.Encode()
+	body, exit, err := encode(acc)
 	if err != nil {
 		_, _ = fmt.Fprintf(call.Stderr, "wat hook: encode: %v\n", err)
 		return exitFailure

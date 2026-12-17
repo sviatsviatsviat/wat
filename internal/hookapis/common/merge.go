@@ -57,7 +57,3 @@ func joinContextStrings(existing, add string) string {
 		return fmt.Sprintf("%s\n\n%s", existing, add)
 	}
 }
-
-func errMergeType(want, got any) error {
-	return fmt.Errorf("merge type mismatch: want %T, got %T", want, got)
-}

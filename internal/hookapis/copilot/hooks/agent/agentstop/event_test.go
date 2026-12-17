@@ -1,104 +1,43 @@
 package agentstop
 
 import (
+	"encoding/json"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/event"
 )
 
-const (
-	endTurnReason = "end_turn"
-)
+const endTurn = "end_turn"
 
-const copilotVSCodeStop = `{
-  "hook_event_name": "Stop",
-  "session_id": "s2",
-  "timestamp": "2026-07-12T10:00:00Z",
-  "cwd": "/w",
-  "transcript_path": "/tmp/t",
-  "stop_reason": "end_turn",
-  "stop_hook_active": false
-}`
-
-func TestDecode_VSCodeStop(t *testing.T) {
-	target := Event{}.Target()
-	if target.Agent != "copilot" || target.Event != "Stop" {
-		t.Fatalf("Target = %s/%s, want copilot/Stop", target.Agent, target.Event)
-	}
-	ev, err := target.Decode([]byte(copilotVSCodeStop))
-	if err != nil {
-		t.Fatal(err)
-	}
-	stop, ok := ev.(Event)
-	if !ok {
-		t.Fatalf("got %T", ev)
-	}
-	if stop.EventName() != hookEventName {
-		t.Fatalf("EventName=%q", stop.EventName())
-	}
-	if stop.Reason() != endTurnReason {
-		t.Fatalf("Reason=%q", stop.Reason())
-	}
-	if stop.TranscriptPath != "/tmp/t" {
-		t.Fatalf("TranscriptPath=%q", stop.TranscriptPath)
-	}
-	if stop.StopHookActive {
-		t.Fatalf("StopHookActive=%v, want false", stop.StopHookActive)
+func TestEvent_wireFields(t *testing.T) {
+	var got Event
+	err := json.Unmarshal([]byte(`{"agent_name":"task","stop_reason":"end_turn","stop_hook_active":true}`), &got)
+	if want := (Event{AgentIdentity: event.AgentIdentity{AgentName: "task"}, StopReason: endTurn, StopHookActive: true}); err != nil || got != want {
+		t.Fatalf("Event = %+v, %v, want %+v", got, err, want)
 	}
 }
 
-func TestDecode_VSCodeStopWithAgentScope(t *testing.T) {
-	raw := `{
-  "hook_event_name": "Stop",
-  "session_id": "s2",
-  "timestamp": "2026-07-12T10:00:00Z",
-  "cwd": "/w",
-  "agent_name": "task",
-  "stop_reason": "end_turn"
-}`
-	ev, err := Event{}.Target().Decode([]byte(raw))
-	if err != nil {
-		t.Fatal(err)
+func TestEvent_IsSubagent(t *testing.T) {
+	tests := []struct {
+		name  string
+		agent event.AgentIdentity
+		want  bool
+	}{
+		{name: "no agent fields", want: false},
+		{name: "an agent name", agent: event.AgentIdentity{AgentName: "task"}, want: true},
+		{name: "a display name only", agent: event.AgentIdentity{AgentDisplayName: "Task"}, want: true},
 	}
-	stop, ok := ev.(Event)
-	if !ok {
-		t.Fatalf("got %T, want Event", ev)
-	}
-	if stop.EventName() != hookEventName {
-		t.Fatalf("EventName=%q", stop.EventName())
-	}
-	if !stop.IsSubagent() || stop.Name() != "task" {
-		t.Fatalf("IsSubagent/Name = %v %q", stop.IsSubagent(), stop.Name())
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := (Event{AgentIdentity: tt.agent}).IsSubagent(); got != tt.want {
+				t.Fatalf("IsSubagent = %t, want %t", got, tt.want)
+			}
+		})
 	}
 }
 
-func TestDecode_AgentStop(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"Stop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","stop_reason":"end_turn"}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	e := ev.(Event)
-	if e.Reason() != endTurnReason || e.IsSubagent() || e.StopHookActive {
-		t.Fatalf("AgentStop=%+v", e)
-	}
-}
-
-func TestDecode_AgentStopWithAgentScope(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"Stop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","agent_name":"task","stop_reason":"end_turn","stop_hook_active":true}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	e := ev.(Event)
-	if !e.IsSubagent() || e.Name() != "task" || !e.StopHookActive {
-		t.Fatalf("AgentStop=%+v", e)
-	}
-}
-
-func TestDecode_AgentStopStopHookActive(t *testing.T) {
-	ev, err := Event{}.Target().Decode([]byte(`{"hook_event_name":"Stop","session_id":"s","timestamp":"2026-01-01T00:00:00Z","cwd":"/w","transcript_path":"/t","stop_reason":"end_turn","stop_hook_active":true}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	e := ev.(Event)
-	if !e.StopHookActive || e.Reason() != endTurnReason || e.IsSubagent() {
-		t.Fatalf("AgentStop=%+v", e)
+func TestEvent_Reason(t *testing.T) {
+	if got := (Event{StopReason: endTurn}).Reason(); got != endTurn {
+		t.Fatalf("Reason = %q, want %s", got, endTurn)
 	}
 }

@@ -85,17 +85,17 @@ func TestPreToolRun_errors(t *testing.T) {
 
 	defaults := newGuardSettings()
 
-	if _, err := preToolRun(defaults, failing, present)(context.Background(), consenttest.Env{}, edit); !errors.Is(err, boom) {
+	if _, err := preToolRun(defaults, failing, present)(context.Background(), consenttest.Env(), edit); !errors.Is(err, boom) {
 		t.Errorf("a git failure: error = %v, want %v", err, boom)
 	}
 	// A guard with no record to look for runs no git.
 	off := &guardSettings{Base: mainBranch}
-	if got, err := preToolRun(off, never, present)(context.Background(), consenttest.Env{}, edit); got != nil || err != nil {
+	if got, err := preToolRun(off, never, present)(context.Background(), consenttest.Env(), edit); got != nil || err != nil {
 		t.Errorf("empty records: result = %+v, error = %v, want no opinion", got, err)
 	}
 	// A file that is not a record runs no git either.
 	other := consenttest.Edit(readme, "a", "b")
-	if got, err := preToolRun(defaults, never, present)(context.Background(), consenttest.Env{}, other); got != nil || err != nil {
+	if got, err := preToolRun(defaults, never, present)(context.Background(), consenttest.Env(), other); got != nil || err != nil {
 		t.Errorf("another file: result = %+v, error = %v, want no opinion", got, err)
 	}
 }
@@ -129,7 +129,7 @@ Before finishing, list each one in your reply to the user and say whether the us
 func TestStopRun_reportsADeletedRecord(t *testing.T) {
 	repo := &consenttest.Repo{State: t.TempDir(), Result: []branch.Change{{Path: accepted, Old: recordA, OldExists: true}}}
 	run := stopRun(newGuardSettings(), func(string) consent.Repo { return repo })
-	got, err := run(context.Background(), consenttest.Env{}, stop.Event{Turn: &model.TurnEnd{}})
+	got, err := run(context.Background(), consenttest.Env(), stop.Event{Turn: &model.TurnEnd{}})
 	if err != nil || got == nil || got.FollowUp == "" {
 		t.Fatalf("result = %+v, %v, want a follow-up for the deleted record", got, err)
 	}

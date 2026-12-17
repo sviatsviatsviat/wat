@@ -8,8 +8,5 @@ type Output struct {
 	common.ResponseState[*Output, toolDecision]
 }
 
-// IsZero reports false: an ask is always sent.
-func (*Output) IsZero() bool { return false }
-
 // Stop reports false: the remaining hooks still run.
 func (*Output) Stop() bool { return false }

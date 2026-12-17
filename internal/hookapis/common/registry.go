@@ -16,13 +16,14 @@ type Registry struct {
 	adapters   []Adapter
 }
 
-// Register adds an agent, name being its --agent value. failClosedExit makes it
-// deny when wat or a hook fails; settings are its Doctor's, nil for none.
-func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis) {
+// Register adds agent name (its --agent value) with its events' decoders and
+// responders. failClosedExit makes it deny when wat or a hook fails; settings is
+// its Doctor's, nil for none.
+func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis, decoders map[Target]Decoder, responders map[Target]Responder) {
 	if r.runners == nil {
 		r.runners = map[string]Runner{}
 	}
-	r.runners[strings.ToLower(name)] = agentRunner{failClosedExit: failClosedExit}.run
+	r.runners[strings.ToLower(name)] = agentRunner{failClosedExit: failClosedExit, decoders: decoders, responders: responders}.run
 	r.doctors = append(r.doctors, Doctor{Agent: name, Config: config, Settings: settings})
 	r.installers = append(r.installers, agentInstaller{agent: name, config: config})
 }

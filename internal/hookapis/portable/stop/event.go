@@ -19,7 +19,7 @@ func FromTurn(env model.Envelope, turn model.TurnEnd) *Event {
 	return &Event{Envelope: env, Turn: &turn}
 }
 
-// Target returns the portable target of the event, which no agent sends.
-func (Event) Target() common.Target {
+// Target returns the portable target of Event, which no agent sends.
+func Target() common.Target {
 	return common.Target{Agent: model.Dialect, Event: "Stop"}
 }

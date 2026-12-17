@@ -5,7 +5,7 @@ import "github.com/sviatsviatsviat/wat/internal/hookapis/copilot/tools"
 // ToolFields holds Copilot tool invocation wire fields shared by tool events.
 //
 // Embed on events that carry tool_name / tool_input, and pass BindToolInput to
-// common.BoundEventTarget.
+// common.AddEvent as the after-callback.
 type ToolFields struct {
 	// ToolName is the tool name.
 	ToolName string `json:"tool_name"`

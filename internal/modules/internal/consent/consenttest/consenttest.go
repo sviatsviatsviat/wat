@@ -56,7 +56,7 @@ func Edit(path, oldText, newText string) pretool.Event {
 func AssertAsk(t *testing.T, name string, run pretool.Run, event pretool.Event, want string) {
 	t.Helper()
 	t.Run(name, func(t *testing.T) {
-		got, err := run(context.Background(), Env{}, event)
+		got, err := run(context.Background(), Env(), event)
 		if err != nil {
 			t.Fatalf("Run: %v", err)
 		}
@@ -76,7 +76,7 @@ func AssertAsk(t *testing.T, name string, run pretool.Run, event pretool.Event, 
 // record wantState, the second must have no opinion.
 func AssertBlocksOnce(t *testing.T, run stop.Run, event stop.Event, repo *Repo, module, want, wantState string) {
 	t.Helper()
-	got, err := run(context.Background(), Env{}, event)
+	got, err := run(context.Background(), Env(), event)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func AssertBlocksOnce(t *testing.T, run stop.Run, event stop.Event, repo *Repo, 
 	if err != nil || string(state) != wantState {
 		t.Fatalf("state file = %q, %v, want %q", state, err, wantState)
 	}
-	if got, err := run(context.Background(), Env{}, event); got != nil || err != nil {
+	if got, err := run(context.Background(), Env(), event); got != nil || err != nil {
 		t.Fatalf("second stop = %+v, %v, want no opinion", got, err)
 	}
 }
@@ -104,7 +104,7 @@ func AssertQuiet(t *testing.T, name string, newRun func(func(string) consent.Rep
 	t.Run(name, func(t *testing.T) {
 		repo := &Repo{State: t.TempDir(), Result: changes}
 		run := newRun(func(string) consent.Repo { return repo })
-		if got, err := run(context.Background(), Env{}, event); got != nil || err != nil {
+		if got, err := run(context.Background(), Env(), event); got != nil || err != nil {
 			t.Fatalf("result = %+v, %v, want no opinion", got, err)
 		}
 		if (repo.Calls > 0) != wantGit {
@@ -119,7 +119,7 @@ func AssertMissingBase(t *testing.T, newRun func(func(string) consent.Repo) stop
 	t.Helper()
 	repo := &Repo{Err: branch.ErrNoBase}
 	run := newRun(func(string) consent.Repo { return repo })
-	got, err := run(context.Background(), Env{}, stop.Event{Turn: &model.TurnEnd{}})
+	got, err := run(context.Background(), Env(), stop.Event{Turn: &model.TurnEnd{}})
 	if got != nil || !errors.Is(err, branch.ErrNoBase) {
 		t.Fatalf("result = %+v, error = %v, want ErrNoBase", got, err)
 	}

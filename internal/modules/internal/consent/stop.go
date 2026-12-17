@@ -22,7 +22,7 @@ func StopRun(newRepo func(root string) Repo, scan func() (*Scan, error)) stop.Ru
 		if err != nil || s == nil {
 			return nil, err
 		}
-		text, err := s.FollowUp(ctx, newRepo(env.Root()))
+		text, err := s.FollowUp(ctx, newRepo(env.Root))
 		if err != nil || text == "" {
 			return nil, err
 		}

@@ -20,5 +20,5 @@ func NewHook(run Run) common.Hook {
 			return run(ctx, env, e.Event)
 		}
 	}
-	return common.NewHook(on)
+	return common.NewHook(Target(), on)
 }

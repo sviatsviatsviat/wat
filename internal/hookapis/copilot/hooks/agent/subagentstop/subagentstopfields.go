@@ -23,6 +23,6 @@ func (f subagentStopFields) EncodeFields() ([]byte, int, error) {
 	return nil, 0, nil
 }
 
-func (f subagentStopFields) MergeFields(b subagentStopFields) (common.Output, error) {
-	return subagentStopFields{reason: common.JoinReasons(f.reason, b.reason)}.response(), nil
+func (f subagentStopFields) MergeFields(b subagentStopFields) *Output {
+	return subagentStopFields{reason: common.JoinReasons(f.reason, b.reason)}.response()
 }

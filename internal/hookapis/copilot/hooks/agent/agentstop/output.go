@@ -11,11 +11,6 @@ type Output struct {
 	common.ResponseState[*Output, agentStopFields]
 }
 
-// IsZero reports whether o has no reason to send.
-func (o *Output) IsZero() bool {
-	return o.Fields.reason == ""
-}
-
 // Stop reports false: a follow-up keeps the agent working, so the other hooks
 // still run and their reasons are joined.
 func (o *Output) Stop() bool {
