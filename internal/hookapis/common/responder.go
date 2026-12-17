@@ -3,7 +3,7 @@ package common
 import "fmt"
 
 // Responder merges and encodes the responses that the hooks of one native event
-// return. NewResponder builds it.
+// return.
 type Responder struct {
 	// Fold merges out, a hook's non-nil response, into acc, the response so
 	// far (nil at first). It reports whether to skip the remaining hooks.
