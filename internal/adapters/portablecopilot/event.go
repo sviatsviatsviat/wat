@@ -3,16 +3,15 @@ package portablecopilot
 import (
 	"encoding/json"
 
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-
-	"github.com/sviatsviatsviat/wat/internal/agents/copilot/event"
+	"github.com/sviatsviatsviat/wat/internal/agents/copilot"
 	"github.com/sviatsviatsviat/wat/internal/agents/copilot/tools"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable/model"
 	portabletools "github.com/sviatsviatsviat/wat/internal/agents/portable/tools"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-func envelope(env event.Envelope, target hooks.Target) model.Envelope {
-	return model.NewEnvelope(event.Dialect, target.Event, env.SessionID, env.Cwd, env.TranscriptPath)
+func envelope(env copilot.Envelope, target hooks.Target) model.Envelope {
+	return model.NewEnvelope(copilot.Dialect, target.Event, env.SessionID, env.Cwd, env.TranscriptPath)
 }
 
 func toolCall(native string, in tools.Input) *model.ToolCall {

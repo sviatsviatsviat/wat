@@ -7,13 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/event"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/agent/stopevent"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/beforereadfile"
-	"github.com/sviatsviatsviat/wat/internal/agents/cursor/hooks/tool/beforeshellexecution"
 	"github.com/sviatsviatsviat/wat/internal/core/composition"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/core/runner"
 )
 
@@ -29,21 +24,21 @@ const onStop = "stop"
 
 const stopPayload = `{"hook_event_name":"stop","conversation_id":"c1","status":"completed","loop_count":0}`
 
-func shellHook(out *event.PermissionOutput, err error) hooks.Hook {
-	return hooks.NewHook(beforeshellexecution.Target(), func(context.Context, hooks.Env, beforeshellexecution.Event) (*event.PermissionOutput, error) {
+func shellHook(out *PermissionOutput, err error) hooks.Hook {
+	return hooks.NewHook(BeforeShellExecutionTarget(), func(context.Context, hooks.Env, BeforeShellExecutionEvent) (*PermissionOutput, error) {
 		return out, err
 	})
 }
 
-func readHook(out *event.PermissionOutput, err error) hooks.Hook {
-	return hooks.NewHook(beforereadfile.Target(), func(context.Context, hooks.Env, beforereadfile.Event) (*event.PermissionOutput, error) {
+func readHook(out *PermissionOutput, err error) hooks.Hook {
+	return hooks.NewHook(BeforeReadFileTarget(), func(context.Context, hooks.Env, BeforeReadFileEvent) (*PermissionOutput, error) {
 		return out, err
 	})
 }
 
-func ask(message string) hooks.Hook { return shellHook(event.AskPermission(message), nil) }
+func ask(message string) hooks.Hook { return shellHook(AskPermission(message), nil) }
 
-var wrongType = hooks.NewHook(beforeshellexecution.Target(), func(context.Context, hooks.Env, beforeshellexecution.Event) (any, error) {
+var wrongType = hooks.NewHook(BeforeShellExecutionTarget(), func(context.Context, hooks.Env, BeforeShellExecutionEvent) (any, error) {
 	return "text", nil
 })
 
@@ -52,8 +47,8 @@ var unregistered = hooks.Hook{Target: hooks.Target{Agent: "cursor", Event: "unre
 var broken = shellHook(nil, errors.New("boom"))
 
 func followUp(text func(hooks.Env) string) hooks.Hook {
-	return hooks.NewHook(stopevent.Target(), func(_ context.Context, env hooks.Env, _ stopevent.Event) (*stopevent.Output, error) {
-		return stopevent.FollowUp(text(env)), nil
+	return hooks.NewHook(StopTarget(), func(_ context.Context, env hooks.Env, _ StopEvent) (*StopOutput, error) {
+		return StopFollowUp(text(env)), nil
 	})
 }
 
@@ -61,7 +56,7 @@ func say(text string) hooks.Hook {
 	return followUp(func(hooks.Env) string { return text })
 }
 
-var silent = hooks.NewHook(stopevent.Target(), func(context.Context, hooks.Env, stopevent.Event) (*stopevent.Output, error) {
+var silent = hooks.NewHook(StopTarget(), func(context.Context, hooks.Env, StopEvent) (*StopOutput, error) {
 	return nil, nil
 })
 
@@ -108,7 +103,7 @@ func TestRegister_runnerResponses(t *testing.T) {
 		},
 		{
 			name: "a denial skips the later hooks", event: onRead, payload: readPayload,
-			hooks:  []hooks.Hook{readHook(event.DenyPermissionUserMessage("no"), nil), readHook(nil, errors.New("boom"))},
+			hooks:  []hooks.Hook{readHook(DenyPermissionUserMessage("no"), nil), readHook(nil, errors.New("boom"))},
 			stdout: `{"permission":"deny","user_message":"no"}`,
 		},
 		{
