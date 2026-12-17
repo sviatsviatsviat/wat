@@ -5,14 +5,13 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/event"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/runtime"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/tools"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	portabletools "github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 )
 
 func envelope(env event.Envelope, target common.Target) model.Envelope {
-	return model.NewEnvelope(runtime.Dialect, target.Event, env.SessionID, env.Cwd, env.TranscriptPath)
+	return model.NewEnvelope(event.Dialect, target.Event, env.SessionID, env.Cwd, env.TranscriptPath)
 }
 
 func toolCall(native string, in tools.Input) *model.ToolCall {

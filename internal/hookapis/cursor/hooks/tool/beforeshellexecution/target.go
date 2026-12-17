@@ -2,10 +2,10 @@ package beforeshellexecution
 
 import (
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/runtime"
+	"github.com/sviatsviatsviat/wat/internal/hookapis/cursor/event"
 )
 
 // Target is the target of the beforeShellExecution hook event.
 func Target() common.Target {
-	return common.Target{Agent: runtime.Dialect, Event: hookEventName}
+	return common.Target{Agent: event.Dialect, Event: hookEventName}
 }

@@ -1,4 +1,4 @@
-package runtime
+package event
 
 // Dialect is the name of the Claude Code agent in --agent flags, targets and
 // installed commands.
