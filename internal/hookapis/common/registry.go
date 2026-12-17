@@ -13,13 +13,13 @@ type Registry struct {
 	doctors    []Doctor
 	installers []agentInstaller
 	runners    map[string]Runner
-	adapters   []Adapter
+	adapters   []hooks.Adapter
 }
 
 // Register adds agent name (its --agent value) with its events' decoders and
 // responders. failClosedExit makes it deny when wat or a hook fails; settings is
 // its Doctor's, nil for none.
-func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis, decoders map[Target]Decoder, responders map[Target]Responder) {
+func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []Diagnosis, decoders map[hooks.Target]Decoder, responders map[hooks.Target]Responder) {
 	if r.runners == nil {
 		r.runners = map[string]Runner{}
 	}
@@ -29,13 +29,13 @@ func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit
 }
 
 // RegisterAdapter adds a, whatever agents are registered.
-func (r *Registry) RegisterAdapter(a Adapter) {
+func (r *Registry) RegisterAdapter(a hooks.Adapter) {
 	r.adapters = append(r.adapters, a)
 }
 
 // Adapters returns the adapters in the order registered. Each
 // call returns a new slice that the caller may modify.
-func (r *Registry) Adapters() []Adapter {
+func (r *Registry) Adapters() []hooks.Adapter {
 	return slices.Clone(r.adapters)
 }
 

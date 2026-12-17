@@ -1,8 +1,8 @@
 package main
 
 import (
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/modules"
 	"github.com/sviatsviatsviat/wat/internal/modules/agentcontext"
 	"github.com/sviatsviatsviat/wat/internal/modules/changelog"
@@ -14,7 +14,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
 )
 
-func initModules(cfg *settings.Config, adapters []common.Adapter) *modules.Registry {
+func initModules(cfg *settings.Config, adapters []hooks.Adapter) *modules.Registry {
 	r := modules.NewRegistry(cfg, adapters)
 	agentcontext.Register(r)
 	docs.Register(r)

@@ -1,10 +1,14 @@
 package common
 
-import "slices"
+import (
+	"slices"
 
-func hookEvents(hooks []Hook) []string {
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+)
+
+func hookEvents(hs []hooks.Hook) []string {
 	var events []string
-	for _, hook := range hooks {
+	for _, hook := range hs {
 		events = append(events, hook.Target.Event)
 	}
 	slices.Sort(events)

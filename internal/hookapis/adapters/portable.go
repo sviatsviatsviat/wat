@@ -1,7 +1,7 @@
 package adapters
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
@@ -11,18 +11,18 @@ import (
 // Portable turns portable hooks into one agent's native hooks. Each field builds
 // them for one portable event; a nil field leaves that event unsupported.
 type Portable struct {
-	PreTool      func(common.Hook) []common.Hook
-	SubagentStop func(common.Hook) []common.Hook
-	Stop         func(common.Hook) []common.Hook
+	PreTool      func(hooks.Hook) []hooks.Hook
+	SubagentStop func(hooks.Hook) []hooks.Hook
+	Stop         func(hooks.Hook) []hooks.Hook
 }
 
 // To returns the adapter from the portable model to agent.
-func (m Portable) To(agent string) common.Adapter {
-	return common.Adapter{From: model.Dialect, To: agent, Adapt: m.adapt}
+func (m Portable) To(agent string) hooks.Adapter {
+	return hooks.Adapter{From: model.Dialect, To: agent, Adapt: m.adapt}
 }
 
-func (m Portable) adapt(h common.Hook) []common.Hook {
-	var build func(common.Hook) []common.Hook
+func (m Portable) adapt(h hooks.Hook) []hooks.Hook {
+	var build func(hooks.Hook) []hooks.Hook
 	switch h.Target.Event {
 	case pretool.Target().Event:
 		build = m.PreTool

@@ -1,7 +1,7 @@
-package common
+package hooks
 
-// Target is one event a hook can receive. The agent that owns it registers its
-// Decoder and Responder under it.
+// Target is one event a hook can receive. The agent that owns it registers how
+// it decodes and responds to the event under it.
 type Target struct {
 	// Agent is the dialect of the event, for example "claude": the agent
 	// package's dialect constant, or the portable model's. It is never empty.

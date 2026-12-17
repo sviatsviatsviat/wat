@@ -6,7 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/agentstop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/hooks/agent/subagentstop"
@@ -72,7 +73,7 @@ func TestMapSubagentStop(t *testing.T) {
 
 func TestSubagentStop(t *testing.T) {
 	var got []string
-	for _, h := range subagentStop(common.Hook{}) {
+	for _, h := range subagentStop(hooks.Hook{}) {
 		got = append(got, fmt.Sprintf("%s/%s", h.Target.Agent, h.Target.Event))
 	}
 	if want := []string{"copilot/SubagentStop", targetStop}; !slices.Equal(got, want) {

@@ -4,6 +4,8 @@ import (
 	"io"
 	"os"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/core/cli"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
@@ -18,7 +20,7 @@ type Deps struct {
 	// ConfigPath is the path of the project configuration relative to Root.
 	ConfigPath string
 	// GetHooks returns the enabled hooks of an agent, in invocation order.
-	GetHooks func(agent string) []common.Hook
+	GetHooks func(agent string) []hooks.Hook
 	// LoadErr is why the project or its configuration could not be loaded. Run
 	// reports it.
 	LoadErr error

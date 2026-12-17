@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 func TestAgentInstaller_install(t *testing.T) {
@@ -89,14 +91,14 @@ func TestAgentInstaller_installLeavesMalformedConfigUntouched(t *testing.T) {
 	}
 }
 
-var testHook = Hook{Target: Target{Agent: testAgent, Event: testEvent}}
+var testHook = hooks.Hook{Target: hooks.Target{Agent: testAgent, Event: testEvent}}
 
-func hooksOfTestAgent(hooks ...Hook) func(string) []Hook {
-	return func(agent string) []Hook {
+func hooksOfTestAgent(hs ...hooks.Hook) func(string) []hooks.Hook {
+	return func(agent string) []hooks.Hook {
 		if agent != testAgent {
 			return nil
 		}
-		return hooks
+		return hs
 	}
 }
 

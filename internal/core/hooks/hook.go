@@ -1,4 +1,4 @@
-package common
+package hooks
 
 import (
 	"context"
@@ -42,16 +42,4 @@ func NewHook[E, O any](target Target, run func(ctx context.Context, env Env, e E
 		}
 		return out, nil
 	}}
-}
-
-// Adapter makes the hooks of agent To that run a hook of agent From.
-type Adapter struct {
-	// From is the Target.Agent of the hooks that Adapt takes; it is never
-	// called with another.
-	From string
-	// To is the Target.Agent of the hooks that Adapt returns.
-	To string
-	// Adapt returns the hooks of To that run h, none when To does not support
-	// it.
-	Adapt func(h Hook) []Hook
 }

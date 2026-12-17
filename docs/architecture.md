@@ -17,23 +17,22 @@ cmd/wat/internal/<command>cmd   (one package per command)
 
 cmd/wat/internal/hookcmd, cmd/wat/internal/installcmd, cmd/wat/internal/doctorcmd
   -> internal/hookapis/common     (never an agent package: what is agent-specific comes from the common.Registry)
-
-cmd/wat/internal/doctorcmd      (its tests)
-  -> internal/core/hooks          (the JSONObject of a Doctor's Settings)
+  -> internal/core/hooks          (the Hook of their deps, the JSONObject of a Doctor's Settings)
 
 internal/core/cli
   -> the standard library       (nothing else in the repository)
 
 internal/modules
   -> internal/core/checks
-  -> internal/hookapis/common
+  -> internal/core/hooks          (the Hook and Adapter of its Registry)
   -> internal/core/settings       (the Config that Registry.Module binds each module's settings from)
 
 internal/modules/<module>
   -> internal/modules             (the Registry and the Module its Register adds checks and hooks to)
   -> internal/core/checks
   -> internal/core/settings       (Switch, and the rules of its settings)
-  -> internal/hookapis/common, internal/hookapis/portable/<event>
+  -> internal/hookapis/portable/<event>
+  -> internal/core/hooks          (Hook, Env and Target, which its hooks are written with)
   -> internal/modules/internal/*  (what modules share: git and the guards' consent code)
 
 internal/core/checks
@@ -50,17 +49,20 @@ internal/hookapis/common
 
 internal/hookapis/portable      (and its event packages)
   -> internal/hookapis/common
+  -> internal/core/hooks
 
 internal/hookapis/{claude,copilot,cursor}
   -> internal/hookapis/common
-  -> internal/core/hooks        (the types of its hook config file)
+  -> internal/core/hooks        (the types of its hook config file, and its Target)
 
 internal/hookapis/adapters      (what the adapter packages share)
   -> internal/hookapis/common
+  -> internal/core/hooks
   -> internal/hookapis/portable
 
 internal/hookapis/adapters/portable<agent>
   -> internal/hookapis/common
+  -> internal/core/hooks
   -> internal/hookapis/adapters
   -> internal/hookapis/portable (the agent it adapts from)
   -> internal/hookapis/<agent>/...  (the agent it adapts to)
@@ -86,7 +88,7 @@ The [`e2e`](../e2e/) package owns public end-to-end coverage.
 
 ### `cmd/wat/internal/hookcmd`
 
-`hookcmd` is the process boundary of `wat hook`: it picks the `common.Runner` of the agent and hands it the event and the hooks of the enabled modules. The runner gets the agent's native hooks, selects those that target the event, in module and hook order, decodes the payload once, runs each hook with the repository's `common.Env`, folds the outputs and encodes once. `wat install` and `wat doctor` derive the events from the `common.Target` of the same hooks, so which events are installed is never maintained in a separate CLI table.
+`hookcmd` is the process boundary of `wat hook`: it picks the `common.Runner` of the agent and hands it the event and the hooks of the enabled modules. The runner gets the agent's native hooks, selects those that target the event, in module and hook order, decodes the payload once, runs each hook with the repository's `hooks.Env`, folds the outputs and encodes once. `wat install` and `wat doctor` derive the events from the `hooks.Target` of the same hooks, so which events are installed is never maintained in a separate CLI table.
 
 ### Per-agent packages
 
@@ -119,7 +121,7 @@ Portable APIs expose only behavior that all three agents can represent honestly.
 
 ### `internal/core/hooks`
 
-`internal/core/hooks` holds what wat reads and writes in an agent's hook config file: the format each agent supplies (`HookConfig`), its installed commands and the JSON object that keeps a file's key order.
+`internal/core/hooks` holds the hook contracts the packages that define and run hooks share, and what wat reads and writes in an agent's hook config file. The contracts are `Hook` and `NewHook`, `Env`, `Target` and `Adapter`. The config file's side is the format each agent supplies (`HookConfig`), its installed commands and the JSON object that keeps a file's key order.
 
 ### `internal/modules` and `internal/core/checks`
 
@@ -127,7 +129,7 @@ Each module merges its settings during registration and adds its individual chec
 
 ### `internal/hookapis/common`
 
-`common` is the protocol machinery the native agent packages share, and the contracts (`Hook`, `Env`, `Adapter`, and the `Registry` of agents) that modules, agents, portable and the CLI use. The config format that Copilot and Cursor share is there too. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
+`common` is the protocol machinery the native agent packages share, and the `Registry` that the agents register with and the CLI reads. The config format that Copilot and Cursor share is there too. Package roots of the agents should expose typed concepts, not general-purpose `common` helpers merely for convenience.
 
 ## Architectural invariants
 
@@ -143,5 +145,5 @@ Each module merges its settings during registration and adds its individual chec
 - Portable APIs expose only behavior all three agents can represent.
 - An exported name has a use in non-test code, and an exported func, const or var has one in another package, which `deadexport` in `scripts/check.sh` enforces.
 - Package initialization has no external side effects, and nothing registers itself: the composition root calls each agent's, adapter's and module's `Register`.
-- A check or hook gets its settings only as a typed value its module got from `Registry.Module`; `common.Env` carries no settings.
+- A check or hook gets its settings only as a typed value its module got from `Registry.Module`; `hooks.Env` carries no settings.
 - Merge helpers do not mutate caller-owned maps or slices.

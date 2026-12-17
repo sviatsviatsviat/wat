@@ -1,7 +1,7 @@
 package pretool
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 )
 
@@ -11,4 +11,4 @@ type Run = model.Run[Event, Result]
 
 // NewHook returns the portable PreTool hook that runs run. A nil run fails when
 // the hook is invoked.
-func NewHook(run Run) common.Hook { return common.NewHook(Target(), run) }
+func NewHook(run Run) hooks.Hook { return hooks.NewHook(Target(), run) }

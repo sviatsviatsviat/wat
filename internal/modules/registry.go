@@ -4,9 +4,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
 // Registry collects the modules' checks and hooks in the order added, which is
@@ -14,19 +15,19 @@ import (
 // registers itself.
 type Registry struct {
 	config   *settings.Config
-	adapters map[string][]common.Adapter
+	adapters map[string][]hooks.Adapter
 	checks   []checks.Check
-	hooks    map[string][]common.Hook
+	hooks    map[string][]hooks.Hook
 }
 
 // NewRegistry returns an empty Registry that binds the settings of modules from
 // config and adapts their hooks with adapters, each for the hooks of its From.
-func NewRegistry(config *settings.Config, adapters []common.Adapter) *Registry {
-	byFrom := map[string][]common.Adapter{}
+func NewRegistry(config *settings.Config, adapters []hooks.Adapter) *Registry {
+	byFrom := map[string][]hooks.Adapter{}
 	for _, a := range adapters {
 		byFrom[a.From] = append(byFrom[a.From], a)
 	}
-	return &Registry{config: config, adapters: byFrom, hooks: map[string][]common.Hook{}}
+	return &Registry{config: config, adapters: byFrom, hooks: map[string][]hooks.Hook{}}
 }
 
 // Module binds the object name of .wat.json over defaults and returns the merged
@@ -49,11 +50,11 @@ func (r *Registry) Checks() []checks.Check {
 
 // Hooks returns the hooks that target agent, ignoring case, in the order added.
 // Each call returns a new slice that the caller may modify.
-func (r *Registry) Hooks(agent string) []common.Hook {
+func (r *Registry) Hooks(agent string) []hooks.Hook {
 	return slices.Clone(r.hooks[strings.ToLower(agent)])
 }
 
-func (r *Registry) addHook(h common.Hook) {
+func (r *Registry) addHook(h hooks.Hook) {
 	agent := strings.ToLower(h.Target.Agent)
 	r.hooks[agent] = append(r.hooks[agent], h)
 }

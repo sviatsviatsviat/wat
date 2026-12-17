@@ -22,7 +22,7 @@ func TestRegistry_Installers(t *testing.T) {
 	}
 	var paths []string
 	call := InstallCall{
-		GetHooks: func(string) []Hook { return nil },
+		GetHooks: func(string) []hooks.Hook { return nil },
 		Stat: func(path string) (os.FileInfo, error) {
 			paths = append(paths, path)
 			return nil, os.ErrNotExist
@@ -51,8 +51,8 @@ func TestRegistry_Installers(t *testing.T) {
 
 func TestRegistry_Adapters(t *testing.T) {
 	var r Registry
-	r.RegisterAdapter(Adapter{From: "a", To: "b"})
-	r.RegisterAdapter(Adapter{From: "c", To: "d"})
+	r.RegisterAdapter(hooks.Adapter{From: "a", To: "b"})
+	r.RegisterAdapter(hooks.Adapter{From: "c", To: "d"})
 
 	got := r.Adapters()
 	if len(got) != 2 || got[0].To != "b" || got[1].To != "d" {

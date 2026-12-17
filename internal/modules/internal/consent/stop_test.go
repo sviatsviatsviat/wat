@@ -5,7 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 )
@@ -48,7 +49,7 @@ func TestStopRun(t *testing.T) {
 			var gotRoot string
 			run := StopRun(func(root string) Repo { gotRoot = root; return tt.repo }, tt.scan)
 
-			got, err := run(context.Background(), common.Env{Root: "/r"}, tt.event)
+			got, err := run(context.Background(), hooks.Env{Root: "/r"}, tt.event)
 			if !errors.Is(err, tt.wantErr) || (err == nil) != (tt.wantErr == nil) {
 				t.Fatalf("error = %v, want %v", err, tt.wantErr)
 			}

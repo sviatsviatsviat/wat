@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 	"io"
+
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 type agentRunner struct {
 	failClosedExit int
-	decoders       map[Target]Decoder
-	responders     map[Target]Responder
+	decoders       map[hooks.Target]Decoder
+	responders     map[hooks.Target]Responder
 }
 
 func (r agentRunner) run(ctx context.Context, call HookCall) int {
@@ -24,8 +26,8 @@ func (r agentRunner) run(ctx context.Context, call HookCall) int {
 const exitFailure = 1
 
 func (r agentRunner) dispatch(ctx context.Context, call HookCall) int {
-	hooks := r.selectHooks(call)
-	if len(hooks) == 0 {
+	selected := r.selectHooks(call)
+	if len(selected) == 0 {
 		// Drain stdin so the agent's write of the payload never meets a closed pipe.
 		_, _ = io.Copy(io.Discard, call.Stdin)
 		_, _ = fmt.Fprintf(call.Stderr, "wat hook: warning: no handlers for %q\n", call.Event)
@@ -41,7 +43,7 @@ func (r agentRunner) dispatch(ctx context.Context, call HookCall) int {
 		_, _ = fmt.Fprintln(call.Stderr, "wat hook: empty stdin")
 		return exitFailure
 	}
-	target := hooks[0].Target
+	target := selected[0].Target
 	decode, responder := r.decoders[target], r.responders[target]
 	if decode == nil || responder.Fold == nil {
 		_, _ = fmt.Fprintf(call.Stderr, "wat hook: no decoder or responder for %s %s\n", target.Agent, target.Event)
@@ -53,15 +55,15 @@ func (r agentRunner) dispatch(ctx context.Context, call HookCall) int {
 		return exitFailure
 	}
 
-	acc, code := r.invokeAll(ctx, call, hooks, responder.Fold, ev)
+	acc, code := r.invokeAll(ctx, call, selected, responder.Fold, ev)
 	if code != 0 {
 		return code
 	}
 	return r.write(call, responder.Encode, acc)
 }
 
-func (r agentRunner) selectHooks(call HookCall) []Hook {
-	var out []Hook
+func (r agentRunner) selectHooks(call HookCall) []hooks.Hook {
+	var out []hooks.Hook
 	for _, h := range call.Hooks {
 		if h.Target.Event == call.Event {
 			out = append(out, h)
@@ -70,10 +72,10 @@ func (r agentRunner) selectHooks(call HookCall) []Hook {
 	return out
 }
 
-func (r agentRunner) invokeAll(ctx context.Context, call HookCall, hooks []Hook, fold func(acc, out any) (any, bool, error), ev any) (any, int) {
-	env := Env{Root: call.Root}
+func (r agentRunner) invokeAll(ctx context.Context, call HookCall, selected []hooks.Hook, fold func(acc, out any) (any, bool, error), ev any) (any, int) {
+	env := hooks.Env{Root: call.Root}
 	var acc any
-	for _, h := range hooks {
+	for _, h := range selected {
 		out, err := h.Run(ctx, env, ev)
 		if err != nil {
 			_, _ = fmt.Fprintf(call.Stderr, "wat hook: %v\n", err)

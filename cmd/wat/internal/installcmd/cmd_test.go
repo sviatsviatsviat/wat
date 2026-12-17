@@ -8,6 +8,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 )
 
@@ -16,7 +18,7 @@ const betaAgent = "beta"
 func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	root := t.TempDir()
 	watPath := filepath.Join(root, "bin", "wat")
-	hooks := []common.Hook{{Target: common.Target{Event: "Stop"}}}
+	stopHooks := []hooks.Hook{{Target: hooks.Target{Event: "Stop"}}}
 	var operations []string
 	var calls int
 	deps := Deps{
@@ -26,7 +28,7 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 			}
 			return []common.Installer{func(call common.InstallCall) error {
 				calls++
-				if call.Root != root || call.WatPath != watPath || !reflect.DeepEqual(call.GetHooks(betaAgent), hooks) {
+				if call.Root != root || call.WatPath != watPath || !reflect.DeepEqual(call.GetHooks(betaAgent), stopHooks) {
 					t.Fatalf("installer received root %q, executable %q, hooks %v", call.Root, call.WatPath, call.GetHooks(betaAgent))
 				}
 				_, _ = call.Stat(root)
@@ -37,11 +39,11 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 			}}, true
 		},
 		Root: root,
-		GetHooks: func(agent string) []common.Hook {
+		GetHooks: func(agent string) []hooks.Hook {
 			if agent != betaAgent {
 				return nil
 			}
-			return hooks
+			return stopHooks
 		},
 		Stat: func(string) (os.FileInfo, error) {
 			operations = append(operations, "stat")

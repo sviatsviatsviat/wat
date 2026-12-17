@@ -4,17 +4,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/adapters"
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/pretool"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/stop"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/subagentstop"
 )
 
-func built(name string) func(common.Hook) []common.Hook {
-	return func(common.Hook) []common.Hook {
-		return []common.Hook{{Target: common.Target{Event: name}}}
+func built(name string) func(hooks.Hook) []hooks.Hook {
+	return func(hooks.Hook) []hooks.Hook {
+		return []hooks.Hook{{Target: hooks.Target{Event: name}}}
 	}
 }
 
@@ -29,13 +30,13 @@ func TestPortable_To(t *testing.T) {
 	}
 	tests := []struct {
 		name string
-		hook common.Hook
+		hook hooks.Hook
 		want string
 	}{
 		{name: "pretool", hook: pretool.NewHook(nil), want: "pretool"},
 		{name: "subagentstop", hook: subagentstop.NewHook(nil), want: "subagentstop"},
 		{name: "stop", hook: stop.NewHook(nil), want: "stop"},
-		{name: "unknown portable event", hook: common.Hook{Target: common.Target{Agent: model.Dialect, Event: "Other"}}},
+		{name: "unknown portable event", hook: hooks.Hook{Target: hooks.Target{Agent: model.Dialect, Event: "Other"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

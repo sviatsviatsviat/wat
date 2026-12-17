@@ -3,14 +3,15 @@ package portablecopilot
 import (
 	"encoding/json"
 
-	"github.com/sviatsviatsviat/wat/internal/hookapis/common"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
+
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/event"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/copilot/tools"
 	"github.com/sviatsviatsviat/wat/internal/hookapis/portable/model"
 	portabletools "github.com/sviatsviatsviat/wat/internal/hookapis/portable/tools"
 )
 
-func envelope(env event.Envelope, target common.Target) model.Envelope {
+func envelope(env event.Envelope, target hooks.Target) model.Envelope {
 	return model.NewEnvelope(event.Dialect, target.Event, env.SessionID, env.Cwd, env.TranscriptPath)
 }
 
