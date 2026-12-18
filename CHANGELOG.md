@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [v0.6.0] - 2026-12-18
+
 ### Added
 
 - `agentContext.skills.dirs` lists the directories whose skills the `skills` check validates, such as `.claude/skills` for a Claude-only repository or `plugin/skills` for a plugin. Each is relative and inside the repository, and a directory that does not exist is skipped. The default is `[".agents/skills"]`.
