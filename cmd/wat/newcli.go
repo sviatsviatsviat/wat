@@ -6,7 +6,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
@@ -47,7 +46,7 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 		ReadFile:         os.ReadFile,
 		MkdirAll:         os.MkdirAll,
 		WriteFile:        os.WriteFile,
-		LookPath:         exec.LookPath,
+		Executable:       os.Executable,
 		ParseHookCommand: parseHookCommand,
 	})
 	commands.Hook = hookcmd.New(hookcmd.Deps{
@@ -77,7 +76,7 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 		LookupEnv:        os.LookupEnv,
 		Stat:             os.Stat,
 		ReadFile:         os.ReadFile,
-		LookPath:         exec.LookPath,
+		Executable:       os.Executable,
 		IsTerminal:       isTerminal,
 		ParseHookCommand: parseHookCommand,
 	})

@@ -1,0 +1,17 @@
+{
+  "name": "wat",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Runs the wat release binary of this version, downloaded from its GitHub Release.",
+  "license": "Apache-2.0",
+  "repository": "github:sviatsviatsviat/wat",
+  "bin": {
+    "wat": "npm/wat.js"
+  },
+  "files": [
+    "npm/"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

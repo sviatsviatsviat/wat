@@ -72,7 +72,7 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	}
 }
 
-func TestRun_allInstallersUsePathAndRunInOrder(t *testing.T) {
+func TestRun_allInstallersUseRunningWatInOrder(t *testing.T) {
 	watPath := filepath.Join(t.TempDir(), "wat")
 	var ran []string
 	installer := func(agent string) install.Installer {
@@ -91,10 +91,7 @@ func TestRun_allInstallersUsePathAndRunInOrder(t *testing.T) {
 			}
 			return []install.Installer{installer(betaAgent), installer("alpha")}, true
 		},
-		LookPath: func(name string) (string, error) {
-			if name != "wat" {
-				t.Fatalf("LookPath(%q), want wat", name)
-			}
+		Executable: func() (string, error) {
 			return watPath, nil
 		},
 	})
@@ -138,7 +135,7 @@ func TestRun_failures(t *testing.T) {
 						},
 					}, true
 				},
-				LookPath: func(string) (string, error) {
+				Executable: func() (string, error) {
 					if !tt.known {
 						t.Fatal("resolved wat for an unknown agent")
 					}

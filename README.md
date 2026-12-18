@@ -24,6 +24,15 @@ go install github.com/sviatsviatsviat/wat/cmd/wat@v0.5.0
 
 From a repository checkout, `go install ./cmd/wat` also works (build with VCS stamping enabled).
 
+Releases from v0.6.0 on also run through `npx` or `pnpm dlx` from their Git tag, with Node 20 or newer and without Go or a package registry. The first run of a version downloads its release binary for your machine, checks it against `sha256sums.txt` and caches it in your user cache directory:
+
+```bash
+npx github:sviatsviatsviat/wat#vX.Y.Z check
+pnpm dlx github:sviatsviatsviat/wat#vX.Y.Z check
+```
+
+To pin the version in a repository, add it as a dev dependency with `pnpm add -D github:sviatsviatsviat/wat#vX.Y.Z` and run `pnpm exec wat`. `wat install` writes the path of the cached binary into the hooks, so hooks start without Node; run it again after changing the version.
+
 From the repository where you want hooks and checks:
 
 ```bash

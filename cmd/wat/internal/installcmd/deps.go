@@ -16,11 +16,13 @@ type Deps struct {
 	// Root is the absolute path of the directory wat runs in.
 	Root string
 	// GetHooks returns the enabled hooks of an agent, in invocation order.
-	GetHooks         func(agent string) []hooks.Hook
-	Stat             func(string) (os.FileInfo, error)
-	ReadFile         func(string) ([]byte, error)
-	MkdirAll         func(string, os.FileMode) error
-	WriteFile        func(string, []byte, os.FileMode) error
-	LookPath         func(string) (string, error)
+	GetHooks  func(agent string) []hooks.Hook
+	Stat      func(string) (os.FileInfo, error)
+	ReadFile  func(string) ([]byte, error)
+	MkdirAll  func(string, os.FileMode) error
+	WriteFile func(string, []byte, os.FileMode) error
+	// Executable returns the path of the running wat, which installed
+	// commands name unless --wat-path is given.
+	Executable       func() (string, error)
 	ParseHookCommand hooks.HookCommandParser
 }

@@ -48,8 +48,8 @@ const help = `Check that the configuration in .wat.json, or the defaults without
 installed hook entries match the events the enabled modules register (presence, stale entries,
 duplicates, and command validity).
 
-Missing install wiring, a disabled Claude Code hook setting and wat-on-PATH gaps are warnings (hooks
-simply will not run). Exits 0 when all checks pass (warnings are allowed). Exits 4 when any check
+Missing install wiring and a disabled Claude Code hook setting are warnings (hooks simply will not
+run). Exits 0 when all checks pass (warnings are allowed). Exits 4 when any check
 fails, printing a suggested fix where one is known, and 1 when the working directory cannot be read. Status labels are colored on a terminal;
 NO_COLOR disables and FORCE_COLOR forces color.`
 

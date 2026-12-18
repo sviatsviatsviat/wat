@@ -27,12 +27,14 @@ type Deps struct {
 	// Stdout receives the report.
 	Stdout io.Writer
 	// SetResult receives exit code 4 when any reported check failed.
-	SetResult        cli.SetResult
-	Getenv           func(string) string
-	LookupEnv        func(string) (string, bool)
-	Stat             func(string) (os.FileInfo, error)
-	ReadFile         func(string) ([]byte, error)
-	LookPath         func(string) (string, error)
+	SetResult cli.SetResult
+	Getenv    func(string) string
+	LookupEnv func(string) (string, bool)
+	Stat      func(string) (os.FileInfo, error)
+	ReadFile  func(string) ([]byte, error)
+	// Executable returns the path of the running wat, which wat install
+	// names by default.
+	Executable       func() (string, error)
 	IsTerminal       func(io.Writer) bool
 	ParseHookCommand hooks.HookCommandParser
 }
