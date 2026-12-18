@@ -29,6 +29,10 @@ type Repo struct {
 	// --merged HEAD"), sorted by name, empty when there are none. A HEAD with
 	// no commit is an error.
 	Tags func(ctx context.Context) ([]string, error)
+	// CommitMessage is the text of the file that git passes to its commit-msg
+	// hook, comment lines included. Only a check that NeedsCommitMessage may
+	// read it.
+	CommitMessage string
 
 	findings []string
 }

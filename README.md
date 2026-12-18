@@ -81,6 +81,7 @@ Hooks are named by the portable event they handle: PreTool before a tool call, S
 | [`decisions`](docs/modules/decisions.md) | `records` | PreTool, Stop, SubagentStop | Decision records follow MADR; an accepted one changes only with the user's consent |
 | [`changelog`](docs/modules/changelog.md) | `format` | | `CHANGELOG.md` follows Keep a Changelog |
 | [`ciPins`](docs/modules/ciPins.md) | `actions` | | GitHub Actions are pinned to exact versions |
+| [`commits`](docs/modules/commits.md) | `message` | | Commit messages are conventional commits; runs from a git `commit-msg` hook |
 | [`exemptions`](docs/modules/exemptions.md) | | PreTool, Stop, SubagentStop | Suppressing or weakening a check needs the user's consent |
 | [`dependencies`](docs/modules/dependencies.md) | | PreTool | Adding a dependency needs the user's consent |
 

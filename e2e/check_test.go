@@ -15,9 +15,10 @@ const (
 	moduleDecisions    = "decisions"
 	moduleExemptions   = "exemptions"
 	moduleDependencies = "dependencies"
+	checkCommitMessage = "commits.message"
 )
 
-var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "changelog", "ciPins", moduleExemptions, moduleDependencies}
+var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "changelog", "ciPins", "commits", moduleExemptions, moduleDependencies}
 
 func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
@@ -271,5 +272,41 @@ func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
 	gotLines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
 	if code != 1 || stderr != "" || !slices.Equal(gotLines, wantLines) {
 		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s\nwant stdout lines:\n%s", code, stdout, stderr, strings.Join(wantLines, "\n"))
+	}
+}
+
+func TestWatCheck_commitMessage(t *testing.T) {
+	binary := buildWat(t)
+	dir := moduleProject(t, map[string]string{
+		"commits": `{"message": {"scopes": ["hook", "ci"]}}`,
+	})
+	writeTree(t, dir, map[string]string{
+		"good.txt": "# comment\n\nfeat(hook): add a rule\n",
+		"bad.txt":  "feat(web): add a page.\n",
+	})
+
+	tests := []struct {
+		name                   string
+		args                   []string
+		wantCode               int
+		wantStdout, wantStderr string
+	}{
+		{name: "left out without the flag", args: []string{cmdCheck}},
+		{name: "named without the flag", args: []string{cmdCheck, checkCommitMessage}, wantCode: 1, wantStderr: "wat check: commits.message needs --commit-message\n"},
+		{name: "valid message", args: []string{cmdCheck, checkCommitMessage, "--commit-message", "good.txt"}},
+		{
+			name:       "invalid message",
+			args:       []string{cmdCheck, checkCommitMessage, "--commit-message", "bad.txt"},
+			wantCode:   1,
+			wantStdout: "commits.message: scope must be \"hook\" or \"ci\", not \"web\"\ncommits.message: subject must not end with a period\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stdout, stderr, code := runWat(t, binary, dir, tt.args...)
+			if code != tt.wantCode || stdout != tt.wantStdout || stderr != tt.wantStderr {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %d, %q and %q", code, stdout, stderr, tt.wantCode, tt.wantStdout, tt.wantStderr)
+			}
+		})
 	}
 }
