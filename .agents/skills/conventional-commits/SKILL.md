@@ -11,7 +11,7 @@ description: Use when committing, or when writing or reviewing a commit message 
 <optional body explaining why>
 ```
 
-No hook checks the message yet, so keep to these:
+The `commit-msg` git hook in `.githooks` checks the form of the subject, its type and the trailing period, once `git config core.hooksPath .githooks` has turned it on. Keep to these:
 
 - Types: `feat` (new user-visible behavior), `fix`, `refactor` (no behavior change), `test`, `docs`, `chore` (build, CI, tooling, dependencies, agent instructions).
 - Scope: the area touched, such as `wat`, `run`, `hook`, `claude`, `copilot`, `cursor` or `deps`; leave it out when the change spans several.

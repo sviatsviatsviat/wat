@@ -59,6 +59,18 @@ func TestRegistryModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 	}
 }
 
+func TestModuleAddCommitMessageCheck_marksTheCheckOnlyWhenOn(t *testing.T) {
+	r := NewRegistry(nil)
+
+	Module{registry: r, name: "gh", on: true}.AddCommitMessageCheck(true, "message", "", nil)
+	Module{registry: r, name: "gh", on: true}.AddCommitMessageCheck(false, "disabled", "", nil)
+	Module{registry: r, name: "off"}.AddCommitMessageCheck(true, "message", "", nil)
+
+	if got := r.Checks(); len(got) != 1 || got[0].Name != "gh.message" || !got[0].NeedsCommitMessage {
+		t.Fatalf("checks = %+v, want only gh.message, which needs a commit message", got)
+	}
+}
+
 func TestModuleAddHook_addsHooksInOrderOnlyWhenOn(t *testing.T) {
 	r := NewRegistry(nil)
 

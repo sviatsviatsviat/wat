@@ -14,8 +14,9 @@ import (
 // Cmd is the wat check command, whose arguments Kong parses into it. New builds
 // one.
 type Cmd struct {
-	Deps      `kong:"-"`
-	Selectors []string `arg:"" optional:"" name:"module.check | module.*" help:"what to run; every enabled check when absent"`
+	Deps          `kong:"-"`
+	Selectors     []string `arg:"" optional:"" name:"module.check | module.*" help:"what to run; every enabled check when absent"`
+	CommitMessage string   `placeholder:"FILE" help:"file with the commit message to check, which git passes to its commit-msg hook as $1"`
 }
 
 // New returns the command that runs checks of deps.
@@ -26,13 +27,20 @@ func New(deps Deps) Cmd {
 // Run executes the selected checks and reports findings. It returns an error
 // if the selection is invalid or any check could not run.
 func (c Cmd) Run() error {
-	selected, err := selectChecks(c.Checks, c.Selectors)
+	selected, err := selectChecks(c.Checks, c.Selectors, c.CommitMessage != "")
 	if err != nil {
 		return fmt.Errorf("wat check: %w", err)
+	}
+	var message []byte
+	if c.CommitMessage != "" {
+		if message, err = c.ReadFile(c.CommitMessage); err != nil {
+			return fmt.Errorf("wat check: read the commit message: %w", err)
+		}
 	}
 
 	ctx := context.Background()
 	repo := checks.NewRepo(c.Root)
+	repo.CommitMessage = string(message)
 	var printed int
 	var checkErrors []error
 	for _, check := range selected {
@@ -61,6 +69,10 @@ With no arguments every enabled check runs. "module.check" runs one check and "m
 enabled checks of one module; quote it if your shell expands "*". An argument that matches no
 enabled check is a usage error and nothing runs.
 
+A check of the commit message, such as commits.message, runs only with --commit-message. Without
+the flag wat leaves it out, and an argument that matches it is a usage error. In a git commit-msg
+hook: wat check commits.message --commit-message "$1"
+
 Each finding is printed to stdout as "module.check: where: message". A check that could not do
 its work prints "module.check: could not check: <error>" to stderr, and the remaining checks still
 run. A check runs when its module and the check are both enabled: a module's "enabled" key
@@ -75,21 +87,26 @@ not run.`
 // Help returns the long help of wat check, which Kong prints.
 func (Cmd) Help() string { return help }
 
-func selectChecks(available []checks.Check, args []string) ([]checks.Check, error) {
+func selectChecks(available []checks.Check, args []string, hasMessage bool) ([]checks.Check, error) {
 	for _, arg := range args {
 		if !slices.ContainsFunc(available, func(c checks.Check) bool { return matches(arg, c.Name) }) {
 			return nil, fmt.Errorf("no enabled check matches %q: want module.check or module.*", arg)
 		}
 	}
-	if len(args) == 0 {
-		return available, nil
-	}
 
 	var out []checks.Check
 	for _, c := range available {
-		if slices.ContainsFunc(args, func(arg string) bool { return matches(arg, c.Name) }) {
-			out = append(out, c)
+		named := slices.ContainsFunc(args, func(arg string) bool { return matches(arg, c.Name) })
+		if !named && len(args) > 0 {
+			continue
 		}
+		if c.NeedsCommitMessage && !hasMessage {
+			if named {
+				return nil, fmt.Errorf("%s needs --commit-message", c.Name)
+			}
+			continue
+		}
+		out = append(out, c)
 	}
 	return out, nil
 }

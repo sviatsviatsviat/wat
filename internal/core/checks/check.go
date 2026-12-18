@@ -14,6 +14,9 @@ type Check struct {
 	Name string
 	// Summary is a one-line description of what the check verifies.
 	Summary string
+	// NeedsCommitMessage is whether the check judges Repo.CommitMessage, and so
+	// runs only when wat check is given one.
+	NeedsCommitMessage bool
 
 	run func(ctx context.Context, repo *Repo) error
 }

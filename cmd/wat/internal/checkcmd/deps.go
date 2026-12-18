@@ -14,6 +14,8 @@ type Deps struct {
 	// Checks are the enabled checks of every module, in run order. Nil holds
 	// none.
 	Checks []checks.Check
+	// ReadFile reads the file that --commit-message names.
+	ReadFile func(string) ([]byte, error)
 	// Stdout receives findings, one per line.
 	Stdout io.Writer
 	// SetResult receives exit code 1 when the checks completed with findings.

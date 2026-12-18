@@ -23,6 +23,16 @@ func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx contex
 	}
 }
 
+// AddCommitMessageCheck is AddCheck for a check that judges the commit message
+// in Repo.CommitMessage.
+func (m Module) AddCommitMessageCheck(enabled bool, name, summary string, run func(ctx context.Context, repo *checks.Repo) error) {
+	if m.on && enabled {
+		check := checks.New(m.name, name, summary, run)
+		check.NeedsCommitMessage = true
+		m.registry.checks = append(m.registry.checks, check)
+	}
+}
+
 // AddHook adds hs in order, unless the module is off. Registry.Hooks adapts
 // them with the adapters registered by then.
 func (m Module) AddHook(hs ...hooks.Hook) {

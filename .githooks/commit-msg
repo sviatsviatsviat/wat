@@ -1,0 +1,2 @@
+#!/bin/sh
+exec go run ./cmd/wat check commits.message --commit-message "$1"
