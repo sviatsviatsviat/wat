@@ -155,6 +155,12 @@ func TestWatHookCommand_alwaysQuotesThePath(t *testing.T) {
 	}
 }
 
+func TestWatHookCommand_leavesABareNameUnquoted(t *testing.T) {
+	if got := watHookCommand("wat", "claude", "Stop"); got != "wat hook --agent claude --event Stop" {
+		t.Fatalf("watHookCommand = %q", got)
+	}
+}
+
 func TestWatHookCommand_escapesShellMetacharacters(t *testing.T) {
 	tests := []struct {
 		name   string

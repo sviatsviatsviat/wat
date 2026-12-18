@@ -39,17 +39,7 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 		Stat:         os.Stat,
 		WriteFile:    os.WriteFile,
 	})
-	commands.Install = installcmd.New(installcmd.Deps{
-		GetInstallers:    registry.Installers,
-		Root:             root,
-		GetHooks:         getHooks,
-		Stat:             os.Stat,
-		ReadFile:         os.ReadFile,
-		MkdirAll:         os.MkdirAll,
-		WriteFile:        os.WriteFile,
-		LookPath:         exec.LookPath,
-		ParseHookCommand: parseHookCommand,
-	})
+	commands.Install = newInstall(registry, root, getHooks)
 	commands.Hook = hookcmd.New(hookcmd.Deps{
 		GetRunner: registry.Runner,
 		SetResult: setResult,
@@ -83,6 +73,21 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 	})
 	commands.Version = versioncmd.New(versioncmd.Deps{Stdout: stdout})
 	return commands
+}
+
+func newInstall(registry *composition.Registry, root string, getHooks func(string) []hooks.Hook) installcmd.Cmd {
+	return installcmd.New(installcmd.Deps{
+		GetInstallers:    registry.Installers,
+		Root:             root,
+		GetHooks:         getHooks,
+		Stat:             os.Stat,
+		ReadFile:         os.ReadFile,
+		MkdirAll:         os.MkdirAll,
+		WriteFile:        os.WriteFile,
+		LookPath:         exec.LookPath,
+		Executable:       os.Executable,
+		ParseHookCommand: parseHookCommand,
+	})
 }
 
 func load(configPath string, getwd func() (string, error), readFile func(string) ([]byte, error), build func(*settings.Config) *composition.Registry) (root string, registry *composition.Registry, encode func() ([]byte, error), err error) {
