@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [v0.7.0] - 2026-12-18
+
 ### Added
 
 - The `commits` module: its hook for git's `commit-msg` rejects a commit whose subject is not a conventional commit with one of the types `feat`, `fix`, `refactor`, `test`, `docs` and `chore`, or that ends with a period. The `scopes` option of its `hooks` object lists the allowed scopes; empty, the default, allows any. A repository's `commit-msg` script runs it as `wat hook --agent git --event commit-msg <"$1"`, where `git` is a new value of `--agent`; `wat install` does not write that script.
