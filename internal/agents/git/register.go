@@ -12,7 +12,7 @@ import (
 // runner.
 func Register(r *composition.Registry) {
 	var events hooks.Events
-	events.Add(CommitMsg.Target(), decodeCommitMsg, common.ReasonResponder[CommitMsgEvent](encodeRejection))
+	events.Add(CommitMsg.Target(), decodeCommitMsg, common.ReasonResponder(encodeRejection))
 	r.RegisterRunner(dialect, rejectExit, events.Decoders, events.Responders)
 }
 

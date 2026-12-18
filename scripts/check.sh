@@ -25,6 +25,19 @@ check_deadcode() {
     fi
 }
 
+check_type_arguments() {
+    local list files hints findings
+    # A Go file deleted but not staged is still in the index, and gopls fails on it.
+    list=$(comm -23 <(git ls-files --cached --others --exclude-standard '*.go' | sort -u) <(git ls-files --deleted '*.go' | sort -u)) || return "$?"
+    mapfile -t files <<<"$list"
+    # Only gopls has this analyzer, and it exits successfully when it finds something.
+    hints=$(go run golang.org/x/tools/gopls@v0.25.0 check -severity=hint "${files[@]}") || return "$?"
+    if findings=$(grep 'unnecessary type arguments' <<<"$hints"); then
+        printf '%s\n' "$findings" >&2
+        return 1
+    fi
+}
+
 build_custom_gcl() {
     local want
     want=$(cksum <.custom-gcl.yml) || return "$?"
@@ -45,6 +58,7 @@ run_quietly go test ./...
 run_quietly build_custom_gcl
 run_quietly bin/custom-gcl run ./...
 run_quietly check_deadcode
+run_quietly check_type_arguments
 run_quietly go run "$opinionated_commands/deadexport@$opinionated_version" .
 run_quietly go run "$opinionated_commands/cohesion@$opinionated_version" -min-helpers 2 -min-lines 40 .
 run_quietly pnpm dlx jscpd@5.4.3 --config .jscpd.json .
