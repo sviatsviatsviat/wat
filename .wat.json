@@ -45,9 +45,12 @@
       "vPrefix": true
     }
   },
-  "ciPins": {
+  "versions": {
     "enabled": true,
     "actions": {
+      "enabled": true
+    },
+    "node": {
       "enabled": true
     }
   },

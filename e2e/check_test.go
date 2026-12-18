@@ -17,7 +17,7 @@ const (
 	moduleDependencies = "dependencies"
 )
 
-var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "changelog", "ciPins", "commits", moduleExemptions, moduleDependencies}
+var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "changelog", "versions", "commits", moduleExemptions, moduleDependencies}
 
 func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
@@ -232,12 +232,12 @@ func wantFindings(t *testing.T, dir, want string) {
 	}
 }
 
-func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
+func TestWatCheck_agentContextDecisionsAndVersionsModules(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{
 		"agentContext":  "{}",
 		moduleDecisions: "{}",
-		"ciPins":        "{}",
+		"versions":      "{}",
 	})
 	record := strings.Join([]string{
 		"# Use files", "", "## Context and Problem Statement", "", "Where?", "",
@@ -255,6 +255,7 @@ func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
 		"docs/decisions/0003-third.md":   record,
 		".github/workflows/ci.yml":       "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-go@v5.0.0\n      - uses: ./local\n",
 		".github/workflows/release.yaml": "steps:\n  - uses: a/b@main\n",
+		"package.json":                   `{"devDependencies":{"tool":"^1.2.3"}}`,
 	})
 	gitRepo(t, dir, "init", "--quiet")
 	gitRepo(t, dir, "add", ".")
@@ -264,8 +265,9 @@ func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
 		`agentContext.skills: .agents/skills/adr/SKILL.md: name "other" must equal directory "adr"`,
 		"decisions.records: docs/decisions: number 0002 is missing",
 		`decisions.records: docs/decisions/0003-third.md: missing "## Pros and Cons of the Options"`,
-		"ciPins.actions: .github/workflows/ci.yml:4: actions/checkout@v4 must pin an exact @vN.N.N tag",
-		"ciPins.actions: .github/workflows/release.yaml:2: a/b@main must pin an exact @vN.N.N tag",
+		"versions.actions: .github/workflows/ci.yml:4: actions/checkout@v4 must pin an exact @vN.N.N tag",
+		"versions.actions: .github/workflows/release.yaml:2: a/b@main must pin an exact @vN.N.N tag",
+		"versions.node: package.json: tool@^1.2.3 must be an exact N.N.N version or a GitHub vN.N.N tag",
 	}
 	stdout, stderr, code := runWat(t, binary, dir, "check")
 	gotLines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")

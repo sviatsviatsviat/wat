@@ -1,4 +1,4 @@
-package cipins
+package versions
 
 import (
 	"context"

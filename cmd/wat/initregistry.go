@@ -12,13 +12,13 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 	"github.com/sviatsviatsviat/wat/internal/modules/agentcontext"
 	"github.com/sviatsviatsviat/wat/internal/modules/changelog"
-	"github.com/sviatsviatsviat/wat/internal/modules/cipins"
 	"github.com/sviatsviatsviat/wat/internal/modules/commits"
 	"github.com/sviatsviatsviat/wat/internal/modules/decisions"
 	"github.com/sviatsviatsviat/wat/internal/modules/dependencies"
 	"github.com/sviatsviatsviat/wat/internal/modules/docs"
 	"github.com/sviatsviatsviat/wat/internal/modules/exemptions"
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
+	"github.com/sviatsviatsviat/wat/internal/modules/versions"
 )
 
 func initRegistry(cfg *settings.Config) *composition.Registry {
@@ -39,7 +39,7 @@ func initRegistry(cfg *settings.Config) *composition.Registry {
 	files.Register(r)
 	decisions.Register(r)
 	changelog.Register(r)
-	cipins.Register(r)
+	versions.Register(r)
 	commits.Register(r)
 	exemptions.Register(r)
 	dependencies.Register(r)

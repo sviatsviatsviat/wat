@@ -9,6 +9,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 ### Added
 
 - The `commits` module: its hook for git's `commit-msg` rejects a commit whose subject is not a conventional commit with one of the types `feat`, `fix`, `refactor`, `test`, `docs` and `chore`, or that ends with a period. The `scopes` option of its `hooks` object lists the allowed scopes; empty, the default, allows any. A repository's `commit-msg` script runs it as `wat hook --agent git --event commit-msg <"$1"`, where `git` is a new value of `--agent`; `wat install` does not write that script.
+- The `node` check of the `versions` module reports versions of a Node project that are not exact: each of the `dependencies` and `devDependencies` of the root `package.json` that is neither `N.N.N` nor a `github:<owner>/<repo>#vN.N.N` tag, a `packageManager` that is not `<name>@N.N.N` and a `.node-version` that is not `N.N.N`. It also reports an `@types/node` whose major version is not that of `.node-version`. A file or field that is missing is not reported. The check is on by default; set `versions.node.enabled` to `false` in a project that uses version ranges.
+
+### Changed
+
+- **Breaking:** the `ciPins` module is now `versions`, and its check `versions.actions`. Rename the `ciPins` key in `.wat.json`, and the check where a script names it in `wat check`.
 
 ## [v0.6.1] - 2026-12-18
 
