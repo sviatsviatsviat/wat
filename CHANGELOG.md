@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Fixed
+
+- `wat version` of a release binary prints its tag without `+dirty`, which releases up to v0.6.0 appended.
+
 ## [v0.6.0] - 2026-12-18
 
 ### Added

@@ -44,3 +44,7 @@ go.work.sum
 .cache/
 
 CLAUDE.local.md
+
+# Release workflow output: an untracked file here marks the release build as
+# modified, and its version as +dirty.
+/dist/
