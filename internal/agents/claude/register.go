@@ -10,9 +10,9 @@ import (
 // every agent from.
 func Register(r *composition.Registry) {
 	var events hooks.Events
-	events.Add(PreToolUse.Target(), hooks.NewDecoder(Dialect, (*PreToolUseEvent).BindToolInput), common.ReasonResponder[PreToolUseEvent](encodeAsk))
-	events.Add(Stop.Target(), hooks.NewDecoder[StopEvent](Dialect, nil), common.ReasonResponder[StopEvent](encodeFollowUp(Stop)))
-	events.Add(SubagentStop.Target(), hooks.NewDecoder[SubagentStopEvent](Dialect, nil), common.ReasonResponder[SubagentStopEvent](encodeFollowUp(SubagentStop)))
+	events.Add(PreToolUse.Target(), hooks.NewDecoder(Dialect, (*PreToolUseEvent).BindToolInput), common.ReasonResponder(encodeAsk))
+	events.Add(Stop.Target(), hooks.NewDecoder[StopEvent](Dialect, nil), common.ReasonResponder(encodeFollowUp(Stop)))
+	events.Add(SubagentStop.Target(), hooks.NewDecoder[SubagentStopEvent](Dialect, nil), common.ReasonResponder(encodeFollowUp(SubagentStop)))
 	// A runner failure exits 2, which makes Claude deny: exit 2 blocks and gives
 	// the model stderr, not stdout, while exit 1 proceeds. See
 	// https://code.claude.com/docs/en/hooks.md.
