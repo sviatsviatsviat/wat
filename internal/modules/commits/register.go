@@ -3,6 +3,7 @@ package commits
 import (
 	"context"
 	"fmt"
+	"io"
 	"regexp"
 	"strings"
 
@@ -25,10 +26,9 @@ type messageSettings struct {
 // the module, enabled by default.
 func Register(r *composition.Registry) {
 	s, m := r.Module(moduleName, defaultSettings(), nil)
-	messageSummary := "The subject of the commit message is a conventional commit with a known type and scope."
-	m.AddCommitMessageCheck(s.Message.Enabled, "message", messageSummary, func(_ context.Context, repo *checks.Repo) error {
-		checkMessage(repo, s.Message.Scopes)
-		return nil
+	messageSummary := "The subject of the commit message on stdin is a conventional commit with a known type and scope."
+	m.AddStdinCheck(s.Message.Enabled, "message", messageSummary, func(_ context.Context, repo *checks.Repo) error {
+		return checkMessage(repo, s.Message.Scopes)
 	})
 }
 
@@ -38,12 +38,16 @@ func defaultSettings() moduleSettings {
 	return moduleSettings{Enabled: true, Message: messageSettings{Enabled: true, Scopes: []string{}}}
 }
 
-func checkMessage(repo *checks.Repo, scopes []string) {
-	subject := subjectOf(repo.CommitMessage)
+func checkMessage(repo *checks.Repo, scopes []string) error {
+	message, err := io.ReadAll(repo.Stdin)
+	if err != nil {
+		return fmt.Errorf("read the commit message: %w", err)
+	}
+	subject := subjectOf(string(message))
 	m := subjectPattern.FindStringSubmatch(subject)
 	if m == nil {
 		repo.Fail("", fmt.Sprintf(`subject %q must be "<type>: <subject>" or "<type>(<scope>): <subject>"`, subject))
-		return
+		return nil
 	}
 	commitType, scope, text := m[1], m[2], m[3]
 	if err := settings.OneOf(commitType, "feat", "fix", "refactor", "test", "docs", "chore"); err != nil {
@@ -57,6 +61,7 @@ func checkMessage(repo *checks.Repo, scopes []string) {
 	if strings.HasSuffix(text, ".") {
 		repo.Fail("", "subject must not end with a period")
 	}
+	return nil
 }
 
 func subjectOf(message string) string {
