@@ -94,9 +94,14 @@ func writeConfig(path string, file hooks.JSONObject, in Call) error {
 	return nil
 }
 
-func watHookCommand(watAbs, agent, event string) string {
-	// The path is quoted so that host shells invoke the binary literally.
-	return fmt.Sprintf("%s %s --agent %s --event %s", quoteShellArg(watAbs), hooks.HookSubcommand, agent, event)
+func watHookCommand(watPath, agent, event string) string {
+	program := watPath
+	// A path is quoted so that host shells invoke the binary literally; a bare
+	// name stays as typed, for the shell to look up on PATH.
+	if strings.ContainsAny(watPath, `/\`) {
+		program = quoteShellArg(watPath)
+	}
+	return fmt.Sprintf("%s %s --agent %s --event %s", program, hooks.HookSubcommand, agent, event)
 }
 
 func quoteShellArg(s string) string {

@@ -51,7 +51,7 @@ func TestWatInstall_keepsForeignEntries(t *testing.T) {
 	}
 }
 
-func TestWatInstall_copilotEntriesRunInTheRepository(t *testing.T) {
+func TestWatInstall_copilotEntriesRunBareWatInTheRepository(t *testing.T) {
 	binary := buildWat(t)
 	dir := t.TempDir()
 
@@ -63,7 +63,10 @@ func TestWatInstall_copilotEntriesRunInTheRepository(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(got), `"cwd": "."`) {
-		t.Fatalf("wat.json after install:\n%s", got)
+	// runWat puts the built wat first on PATH, so the entries name it bare.
+	for _, want := range []string{`"cwd": "."`, `"command": "wat hook --agent copilot --event Stop"`} {
+		if !strings.Contains(string(got), want) {
+			t.Fatalf("wat.json after install misses %s:\n%s", want, got)
+		}
 	}
 }

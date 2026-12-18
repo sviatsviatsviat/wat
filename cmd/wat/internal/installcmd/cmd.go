@@ -2,6 +2,7 @@ package installcmd
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -13,7 +14,7 @@ import (
 type Cmd struct {
 	Deps    `kong:"-"`
 	Agent   string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
-	WatPath string `help:"path to wat executable (defaults to resolving wat from PATH)"`
+	WatPath string `help:"path to wat executable (defaults to wat on PATH when it is the running wat, else the running wat's path)"`
 }
 
 // New returns the command that installs the hooks of deps.
@@ -50,21 +51,22 @@ wat reads .wat.json only from its working directory, so a Claude Code command fi
 cd "$CLAUDE_PROJECT_DIR" and a Copilot entry sets "cwd" to "."; Cursor runs project hooks in the
 project root already.
 
-Each command names wat by absolute path, from --wat-path or resolved from PATH. A path with whitespace
-or shell metacharacters is double-quoted and escaped.`
+Each command names wat by the absolute path of --wat-path when it is given; otherwise as the bare
+name wat when the wat on PATH is the wat running this command, and otherwise by the running wat's
+absolute path. A path is double-quoted, with shell metacharacters escaped.`
 
 // Help returns the long help of wat install, which Kong prints.
 func (Cmd) Help() string { return help }
 
 func (c Cmd) install(installers []install.Installer) error {
-	watAbs, err := resolveWatPath(c.WatPath, c.Deps)
+	watPath, err := resolveWatPath(c.WatPath, c.Deps)
 	if err != nil {
 		return err
 	}
 
 	in := install.Call{
 		Root:             c.Root,
-		WatPath:          watAbs,
+		WatPath:          watPath,
 		GetHooks:         c.GetHooks,
 		ParseHookCommand: c.ParseHookCommand,
 		ReadFile:         c.ReadFile,
@@ -88,13 +90,22 @@ func resolveWatPath(flagValue string, deps Deps) (string, error) {
 		}
 		return flagValue, nil
 	}
-	p, err := deps.LookPath("wat")
+	p, err := deps.Executable()
 	if err != nil {
 		return "", fmt.Errorf("resolve wat executable: %w", err)
+	}
+	if onPath, err := deps.LookPath("wat"); err == nil && sameFile(deps.Stat, onPath, p) {
+		return "wat", nil
 	}
 	abs, err := filepath.Abs(p)
 	if err == nil {
 		return abs, nil
 	}
 	return p, nil
+}
+
+func sameFile(stat func(string) (os.FileInfo, error), a, b string) bool {
+	infoA, errA := stat(a)
+	infoB, errB := stat(b)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }

@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 - **Breaking:** the `agentContext` `skills` check no longer requires `.claude/skills` to be a symlink to `../.agents/skills`, and no longer reports it when `.agents/skills` is missing. List `.claude/skills` in `skills.dirs` to validate it.
 - The `agentContext` `skills` check now validates a skill that is a symlink to a directory, which it used to skip, and reports one that leads nowhere as `missing SKILL.md`.
+- `wat install` names wat in hook commands as the bare `wat` when the `wat` on `PATH` is the one running the install, so the configs carry no machine-specific path and can be committed. Otherwise it writes the absolute path of the running wat, and no longer fails when `wat` is not on `PATH`; `--wat-path` still writes the path it is given. Run `wat install` again to rewrite existing entries. When `wat` is not on `PATH`, `wat doctor` now suggests putting it there or running `wat install` again to name wat by its path.
 
 ## [v0.5.0] - 2026-12-17
 
