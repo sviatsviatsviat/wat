@@ -3,6 +3,8 @@ package settings
 import (
 	"errors"
 	"fmt"
+	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -19,6 +21,24 @@ func AtLeast(v, min int64) error {
 func NotEmpty(v string) error {
 	if v == "" {
 		return errors.New("must not be empty")
+	}
+	return nil
+}
+
+// RepoDir rejects a v that is not a subdirectory of the repository: empty,
+// absolute, outside the repository or the root itself. Its message completes
+// "<key>: ".
+func RepoDir(v string) error {
+	slash := filepath.ToSlash(v)
+	switch clean := path.Clean(slash); {
+	case v == "":
+		return errors.New("must not be empty")
+	case path.IsAbs(slash) || filepath.IsAbs(v) || filepath.VolumeName(v) != "":
+		return errors.New("must be relative to the repository root")
+	case clean == ".." || strings.HasPrefix(clean, "../"):
+		return errors.New("must stay inside the repository")
+	case clean == ".":
+		return errors.New("must be a subdirectory of the repository")
 	}
 	return nil
 }

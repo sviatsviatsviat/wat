@@ -1,12 +1,10 @@
 package agentcontext
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"path"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -14,52 +12,33 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
-func checkSkills(_ context.Context, repo *checks.Repo) error {
-	entries, err := fs.ReadDir(repo.FS, skillsDir)
-	if errors.Is(err, fs.ErrNotExist) {
-		return checkNoStrayLink(repo)
-	}
-	if err != nil {
-		return err
-	}
-	for _, entry := range entries {
-		// Files directly in the directory are not skills.
-		if !entry.IsDir() {
-			continue
-		}
-		if err := checkSkill(repo, entry.Name()); err != nil {
-			return err
-		}
-	}
-	return checkLink(repo)
-}
-
-const skillsDir = ".agents/skills"
-
-const claudeSkillsDir = ".claude/skills"
-
-const skillFile = "SKILL.md"
-
-const maxDescription = 1024
-
-const claudeDir = ".claude"
-
-const linkWant = "../.agents/skills"
-
-func checkNoStrayLink(repo *checks.Repo) error {
-	_, err := fs.Lstat(repo.FS, claudeSkillsDir)
+func checkSkillsDir(repo *checks.Repo, dir string) error {
+	entries, err := fs.ReadDir(repo.FS, dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	repo.Fail(claudeSkillsDir, "must not exist without "+skillsDir)
+	for _, entry := range entries {
+		// Files directly in the directory are not skills. A symlink counts when
+		// it leads to a directory, or to nothing: a skill that cannot be loaded.
+		info, err := fs.Stat(repo.FS, path.Join(dir, entry.Name()))
+		if err == nil && !info.IsDir() {
+			continue
+		}
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if err := checkSkill(repo, dir, entry.Name()); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
-func checkSkill(repo *checks.Repo, dir string) error {
-	where := path.Join(skillsDir, dir, skillFile)
+func checkSkill(repo *checks.Repo, parent, dir string) error {
+	where := path.Join(parent, dir, skillFile)
 	data, err := fs.ReadFile(repo.FS, where)
 	if errors.Is(err, fs.ErrNotExist) {
 		repo.Fail(where, "missing "+skillFile)
@@ -89,6 +68,10 @@ func checkSkill(repo *checks.Repo, dir string) error {
 	return nil
 }
 
+const skillFile = "SKILL.md"
+
+const maxDescription = 1024
+
 var frontmatter = regexp.MustCompile(`(?s)^---\n(.*?)\n---\n`)
 
 var nameLine = regexp.MustCompile(`(?m)^name:\s*(.+)$`)
@@ -102,23 +85,4 @@ func valueOf(re *regexp.Regexp, text string) string {
 		return strings.TrimSpace(m[1])
 	}
 	return ""
-}
-
-func checkLink(repo *checks.Repo) error {
-	info, err := fs.Lstat(repo.FS, claudeSkillsDir)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	if err != nil || info.Mode()&fs.ModeSymlink == 0 {
-		repo.Fail(claudeSkillsDir, "must be a symlink to "+linkWant)
-		return nil
-	}
-	target, err := fs.ReadLink(repo.FS, claudeSkillsDir)
-	if err != nil {
-		return err
-	}
-	if path.Join(claudeDir, filepath.ToSlash(target)) != skillsDir {
-		repo.Fail(claudeSkillsDir, fmt.Sprintf("points to %s, expected %s", target, linkWant))
-	}
-	return nil
 }

@@ -2,26 +2,29 @@ package agentcontext
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"io/fs"
 	"reflect"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
 
 const (
+	claudeDir     = ".claude/skills"
 	noDescription = "missing one-line description"
 	adrSkill      = ".agents/skills/adr/SKILL.md"
-	linkSkill     = ".claude/skills"
 )
 
 func skillText(lines ...string) *fstest.MapFile {
 	return &fstest.MapFile{Data: []byte(fmt.Sprintf("---\n%s\n---\nBody.\n", strings.Join(lines, "\n")))}
 }
 
-func symlink(target string) *fstest.MapFile {
-	return &fstest.MapFile{Data: []byte(target), Mode: fs.ModeSymlink}
+func checkDir(dir string) func(context.Context, *checks.Repo) error {
+	return func(_ context.Context, repo *checks.Repo) error { return checkSkillsDir(repo, dir) }
 }
 
 func skillFinding(where, message string) string {
@@ -91,87 +94,57 @@ var skillFileCases = []struct {
 	},
 }
 
-func TestCheckSkills_skillFile(t *testing.T) {
+func TestCheckSkillsDir_skillFile(t *testing.T) {
 	for _, tt := range skillFileCases {
 		t.Run(tt.name, func(t *testing.T) {
-			tree := fstest.MapFS{linkSkill: symlink(linkWant)}
+			tree := fstest.MapFS{}
 			for name, file := range tt.files {
 				tree[name] = file
 			}
 			dir := cmp.Or(tt.dir, "adr")
 			var want []string
 			for _, msg := range tt.want {
-				want = append(want, skillFinding(fmt.Sprintf("%s/%s/SKILL.md", skillsDir, dir), msg))
+				want = append(want, skillFinding(fmt.Sprintf("%s/%s/SKILL.md", defaultSkillsDir, dir), msg))
 			}
-			if got := runCheck(t, checkSkills, tree); !reflect.DeepEqual(got, want) {
+			if got := runCheck(t, checkDir(defaultSkillsDir), tree); !reflect.DeepEqual(got, want) {
 				t.Fatalf("findings = %v, want %v", got, want)
 			}
 		})
 	}
 }
 
-func TestCheckSkills_link(t *testing.T) {
-	skills := fstest.MapFile{Data: []byte("---\nname: adr\ndescription: x\n---\n")}
+func symlink(target string) *fstest.MapFile {
+	return &fstest.MapFile{Data: []byte(target), Mode: fs.ModeSymlink}
+}
+
+func TestCheckSkillsDir_entries(t *testing.T) {
+	bad := skillText("name: other", "description: x")
+	badFinding := skillFinding(claudeDir+"/adr/SKILL.md", `name "other" must equal directory "adr"`)
 	tests := []struct {
 		name string
 		tree fstest.MapFS
 		want []string
 	}{
-		{name: "a project without skills", tree: fstest.MapFS{"CLAUDE.md": {Data: []byte("x")}}},
-		{name: "skills that .claude/skills links to", tree: fstest.MapFS{adrSkill: &skills, linkSkill: symlink("../.agents/skills")}},
-		{name: "a target that cleans to the skills", tree: fstest.MapFS{adrSkill: &skills, linkSkill: symlink("../.agents/./skills/")}},
+		{name: "a missing directory", tree: fstest.MapFS{"CLAUDE.md": {Data: []byte("x")}}},
+		{name: "files directly in the directory are not skills", tree: fstest.MapFS{claudeDir + "/README.md": {Data: []byte("x")}}},
+		{name: "a directory that is a symlink is read", tree: fstest.MapFS{adrSkill: bad, claudeDir: symlink("../.agents/skills")}, want: []string{badFinding}},
 		{
-			name: "files directly in the skills directory are not skills",
-			tree: fstest.MapFS{adrSkill: &skills, ".agents/skills/README.md": {Data: []byte("x")}, linkSkill: symlink("../.agents/skills")},
+			name: "a skill that is a symlink to a directory is read",
+			tree: fstest.MapFS{adrSkill: bad, claudeDir + "/adr": symlink("../../.agents/skills/adr")},
+			want: []string{badFinding},
 		},
 		{
-			name: "no link once the project has skills",
-			tree: fstest.MapFS{adrSkill: &skills},
-			want: []string{skillFinding(linkSkill, "must be a symlink to ../.agents/skills")},
+			name: "a dangling symlink is a skill without SKILL.md",
+			tree: fstest.MapFS{claudeDir + "/adr": symlink("../../gone")},
+			want: []string{skillFinding(claudeDir+"/adr/SKILL.md", "missing SKILL.md")},
 		},
-		{
-			name: "a directory in place of the link",
-			tree: fstest.MapFS{adrSkill: &skills, ".claude/skills/adr/SKILL.md": &skills},
-			want: []string{skillFinding(linkSkill, "must be a symlink to ../.agents/skills")},
-		},
-		{
-			name: "a link to another directory",
-			tree: fstest.MapFS{adrSkill: &skills, linkSkill: symlink("../other")},
-			want: []string{skillFinding(linkSkill, "points to ../other, expected ../.agents/skills")},
-		},
-		{
-			name: "a target resolved against the repository root, not .claude",
-			tree: fstest.MapFS{adrSkill: &skills, linkSkill: symlink(".agents/skills")},
-			want: []string{skillFinding(linkSkill, "points to .agents/skills, expected ../.agents/skills")},
-		},
-		{
-			name: "a link left behind without project skills",
-			tree: fstest.MapFS{linkSkill: symlink("../.agents/skills")},
-			want: []string{skillFinding(linkSkill, "must not exist without .agents/skills")},
-		},
-		{
-			name: "a directory left behind without project skills",
-			tree: fstest.MapFS{".claude/skills/x/SKILL.md": &skills},
-			want: []string{skillFinding(linkSkill, "must not exist without .agents/skills")},
-		},
+		{name: "a symlink to a file is not a skill", tree: fstest.MapFS{claudeDir + "/notes.md": symlink("../../README.md"), "README.md": {Data: []byte("x")}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := runCheck(t, checkSkills, tt.tree); !reflect.DeepEqual(got, tt.want) {
+			if got := runCheck(t, checkDir(claudeDir), tt.tree); !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("findings = %v, want %v", got, tt.want)
 			}
 		})
-	}
-}
-
-func TestCheckSkills_skillsAreJudgedWithTheLink(t *testing.T) {
-	tree := fstest.MapFS{
-		".agents/skills/other/SKILL.md": skillText("name: adr", "description: Record a decision."),
-		".agents/skills/b/SKILL.md":     skillText("name: b", "description: x"),
-		linkSkill:                       symlink("../.agents/skills"),
-	}
-	want := []string{skillFinding(".agents/skills/other/SKILL.md", `name "adr" must equal directory "other"`)}
-	if got := runCheck(t, checkSkills, tree); !reflect.DeepEqual(got, want) {
-		t.Fatalf("findings = %v, want %v", got, want)
 	}
 }

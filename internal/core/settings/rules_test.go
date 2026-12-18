@@ -92,3 +92,35 @@ func TestElems(t *testing.T) {
 		t.Fatalf("Elems = %v, want %q", err, want)
 	}
 }
+
+const notSub = "must be a subdirectory of the repository"
+
+func TestRepoDir(t *testing.T) {
+	tests := []struct {
+		name, dir, want string
+	}{
+		{"plain", "docs/decisions", ""},
+		{"trailing slash", "docs/decisions/", ""},
+		{"parent inside", "a/../b", ""},
+		{"dots in a name", "..a/b", ""},
+		{"trailing dot", "docs/decisions/.", ""},
+		{"empty", "", "must not be empty"},
+		{"absolute", "/abs/decisions", "must be relative to the repository root"},
+		{"parent", "..", "must stay inside the repository"},
+		{"outside", "docs/../../x", "must stay inside the repository"},
+		{"root", ".", notSub},
+		{"root by parent", "docs/..", notSub},
+		{"root with slash", "./", notSub},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := ""
+			if err := RepoDir(tt.dir); err != nil {
+				got = err.Error()
+			}
+			if got != tt.want {
+				t.Fatalf("RepoDir(%q) = %q, want %q", tt.dir, got, tt.want)
+			}
+		})
+	}
+}
