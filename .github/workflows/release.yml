@@ -28,6 +28,17 @@ jobs:
             exit 1
           fi
 
+      # npm/wat.js downloads the release of the version package.json names.
+      - name: Require package.json version to match tag
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          version="$(jq -r .version package.json)"
+          if [[ "v${version}" != "$tag" ]]; then
+            echo "refusing to release ${tag}: package.json version is ${version}" >&2
+            exit 1
+          fi
+
       - name: Setup Go
         uses: actions/setup-go@v7.1.0
         with:
@@ -44,8 +55,9 @@ jobs:
             exit 1
           fi
 
-      # install.sh depends on the archive names, the wat entry at the archive
-      # root and the sha256sums.txt format built here; change them together.
+      # install.sh and npm/wat.js depend on the archive names, the wat entry at
+      # the archive root and the sha256sums.txt format built here; change them
+      # together.
       - name: Build release binaries
         run: |
           set -euo pipefail
@@ -103,4 +115,25 @@ jobs:
               --title "$tag" \
               --notes-file dist/notes.md \
               "${prerelease_args[@]}"
+          fi
+
+  npx:
+    needs: release
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Run the release through npx
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          got="$(npx --yes "github:${GITHUB_REPOSITORY}#${tag}" version)"
+          printf 'wat version: %s\n' "$got"
+          if [[ "$got" != "$tag"* ]]; then
+            echo "npx ran wat ${got}, want ${tag}" >&2
+            exit 1
           fi

@@ -32,7 +32,7 @@ No entry for internal refactors, tests, CI, lint configuration, documentation-on
 
 Only when the user asks for a release. Releases are git tags; the Go module and the CLI version come from the tag, and `proxy.golang.org` serves the module once it is pushed.
 
-1. In one pull request: rename `## [Unreleased]` to `## [vX.Y.Z] - YYYY-MM-DD` (with the `v`; a pre-release such as `v0.5.0-alpha` is fine), add a new empty `## [Unreleased]` above it, and move the install pins and version examples to the new tag (`rg` the previous tag).
+1. In one pull request: rename `## [Unreleased]` to `## [vX.Y.Z] - YYYY-MM-DD` (with the `v`; a pre-release such as `v0.5.0-alpha` is fine), add a new empty `## [Unreleased]` above it, set `version` in `package.json` to the tag without the `v`, and move the install pins and version examples to the new tag (`rg` the previous tag).
 2. After it is merged, the user tags that commit of `main`: `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`.
-3. The release workflow refuses a tag whose commit is not on `main`, publishes the GitHub Release with that section as its notes and attaches the binaries and `sha256sums.txt`; a `vX.Y.Z-…` tag is a prerelease. Do not write the notes by hand. `bash .github/scripts/changelog-section.sh vX.Y.Z` shows them locally.
+3. The release workflow refuses a tag whose commit is not on `main` or whose `package.json` has another version, publishes the GitHub Release with that section as its notes and attaches the binaries and `sha256sums.txt`; a `vX.Y.Z-…` tag is a prerelease. It then runs the tag through `npx` on Linux, macOS and Windows. Do not write the notes by hand. `bash .github/scripts/changelog-section.sh vX.Y.Z` shows them locally.
 4. Check the release: `go list -m github.com/sviatsviatsviat/wat@vX.Y.Z`.

@@ -25,8 +25,8 @@ func runChecks(deps Deps) []doctor.Diagnosis {
 			Fix:     fmt.Sprintf("fix %s and re-run wat doctor", deps.ConfigPath),
 		}}
 	}
-	watPath, onPath := checkWatOnPath(deps)
-	results := []doctor.Diagnosis{config, onPath}
+	watPath, running := checkWat(deps)
+	results := []doctor.Diagnosis{config, running}
 	for _, agent := range deps.Doctors {
 		installation := doctor.Installation{Root: deps.Root, WatPath: watPath, Hooks: deps.GetHooks(agent.Agent), ReadFile: deps.ReadFile, ParseHookCommand: deps.ParseHookCommand}
 		results = append(results, agent.Diagnose(installation)...)
@@ -53,19 +53,19 @@ func checkConfig(deps Deps) doctor.Diagnosis {
 	return doctor.Diagnosis{Subject: subjectConfig, Level: doctor.Pass, Message: message}
 }
 
-func checkWatOnPath(deps Deps) (string, doctor.Diagnosis) {
-	watAbs, err := deps.LookPath("wat")
+func checkWat(deps Deps) (string, doctor.Diagnosis) {
+	watAbs, err := deps.Executable()
 	if err != nil {
 		// The bare name still recognizes the entries installed for it.
 		return "wat", doctor.Diagnosis{
 			Subject: subjectInstall,
 			Level:   doctor.Warn,
-			Message: "wat not found on PATH",
-			Fix:     "install wat and ensure it is on PATH (or use wat install --wat-path)",
+			Message: fmt.Sprintf("cannot resolve the running wat: %v", err),
+			Fix:     "run wat install --wat-path <path to wat>",
 		}
 	}
 	if abs, err := filepath.Abs(watAbs); err == nil {
 		watAbs = abs
 	}
-	return watAbs, doctor.Diagnosis{Subject: subjectInstall, Level: doctor.Pass, Message: "wat on PATH at " + watAbs}
+	return watAbs, doctor.Diagnosis{Subject: subjectInstall, Level: doctor.Pass, Message: "wat at " + watAbs}
 }

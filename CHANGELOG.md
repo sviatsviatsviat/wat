@@ -9,11 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 ### Added
 
 - `agentContext.skills.dirs` lists the directories whose skills the `skills` check validates, such as `.claude/skills` for a Claude-only repository or `plugin/skills` for a plugin. Each is relative and inside the repository, and a directory that does not exist is skipped. The default is `[".agents/skills"]`.
+- Releases run through `npx` or `pnpm dlx` from their Git tag, as in `npx github:sviatsviatsviat/wat#vX.Y.Z check`, or as a pinned dev dependency, with Node 20 or newer instead of Go. The first run of a version downloads its release binary for the machine, verifies it against the release's `sha256sums.txt` and caches it per user.
 
 ### Changed
 
 - **Breaking:** the `agentContext` `skills` check no longer requires `.claude/skills` to be a symlink to `../.agents/skills`, and no longer reports it when `.agents/skills` is missing. List `.claude/skills` in `skills.dirs` to validate it.
 - The `agentContext` `skills` check now validates a skill that is a symlink to a directory, which it used to skip, and reports one that leads nowhere as `missing SKILL.md`.
+- `wat install` without `--wat-path` writes the path of the wat that runs it into the hooks, instead of the `wat` found on `PATH`, and no longer fails when `wat` is not on `PATH`.
+- `wat doctor` reports the wat that runs it, as `wat at <path>`, instead of looking for `wat` on `PATH`, and no longer warns when `wat` is not on `PATH`.
 
 ## [v0.5.0] - 2026-12-17
 

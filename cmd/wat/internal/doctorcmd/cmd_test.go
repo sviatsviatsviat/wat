@@ -29,10 +29,7 @@ func reportDeps(t *testing.T, root string, statErr, pathErr error) Deps {
 			}
 			return nil, statErr
 		},
-		LookPath: func(name string) (string, error) {
-			if name != "wat" {
-				t.Fatalf("LookPath(%q), want wat", name)
-			}
+		Executable: func() (string, error) {
 			if pathErr != nil {
 				return "", pathErr
 			}
@@ -52,9 +49,9 @@ func runDoctor(deps Deps) (string, int, error) {
 	return stdout.String(), code, err
 }
 
-func TestRun_configAndPath(t *testing.T) {
+func TestRun_configAndRunningWat(t *testing.T) {
 	root := t.TempDir()
-	onPath := fmt.Sprintf("PASS  install    wat on PATH at %s\n", filepath.Join(root, "bin", "wat"))
+	running := fmt.Sprintf("PASS  install    wat at %s\n", filepath.Join(root, "bin", "wat"))
 	const valid = "PASS  config     project-settings.json configuration is valid\n"
 	const noProblems = "PASS  install    no install problems\n"
 	tests := []struct {
@@ -66,17 +63,17 @@ func TestRun_configAndPath(t *testing.T) {
 		{
 			name:    "missing config uses defaults",
 			statErr: os.ErrNotExist,
-			want:    fmt.Sprintf("PASS  config     no project-settings.json in %s; the defaults apply\n%s%s", root, onPath, noProblems),
+			want:    fmt.Sprintf("PASS  config     no project-settings.json in %s; the defaults apply\n%s%s", root, running, noProblems),
 		},
 		{
 			name: "a report without a failure ends with a passing row",
-			want: fmt.Sprint(valid, onPath, noProblems),
+			want: fmt.Sprint(valid, running, noProblems),
 		},
 		{
-			name:    "wat missing from PATH only warns",
+			name:    "an unresolved wat only warns",
 			pathErr: os.ErrNotExist,
-			want: fmt.Sprint(valid, `WARN  install    wat not found on PATH
-      fix: install wat and ensure it is on PATH (or use wat install --wat-path)
+			want: fmt.Sprint(valid, `WARN  install    cannot resolve the running wat: file does not exist
+      fix: run wat install --wat-path <path to wat>
 `, noProblems),
 		},
 	}
@@ -102,7 +99,7 @@ func TestRun_warningsEndWithThePassingRow(t *testing.T) {
 	stdout, code, err := runDoctor(deps)
 
 	want := fmt.Sprintf(`PASS  config     project-settings.json configuration is valid
-PASS  install    wat on PATH at %s
+PASS  install    wat at %s
 WARN  alpha      hook config file missing: alpha.json
       fix: run wat install --agent alpha
 PASS  install    no install problems
@@ -176,7 +173,7 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 		t.Errorf("ReadFile calls = %q, want %q", reads, want)
 	}
 	want := fmt.Sprintf(`PASS  config     project-settings.json configuration is valid
-PASS  install    wat on PATH at %s
+PASS  install    wat at %s
 WARN  beta       missing hook entry for Stop
       fix: run wat install --agent beta
 FAIL  beta       broken entry

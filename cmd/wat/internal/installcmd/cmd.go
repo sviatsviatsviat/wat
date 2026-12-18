@@ -13,7 +13,7 @@ import (
 type Cmd struct {
 	Deps    `kong:"-"`
 	Agent   string `default:"all" help:"agent dialect to install for (claude, copilot, cursor, all)"`
-	WatPath string `help:"path to wat executable (defaults to resolving wat from PATH)"`
+	WatPath string `help:"path to wat executable (defaults to the running wat)"`
 }
 
 // New returns the command that installs the hooks of deps.
@@ -50,8 +50,9 @@ wat reads .wat.json only from its working directory, so a Claude Code command fi
 cd "$CLAUDE_PROJECT_DIR" and a Copilot entry sets "cwd" to "."; Cursor runs project hooks in the
 project root already.
 
-Each command names wat by absolute path, from --wat-path or resolved from PATH. A path with whitespace
-or shell metacharacters is double-quoted and escaped.`
+Each command names wat by absolute path: --wat-path, or else the wat that runs this command, so a
+wat started through a launcher such as npx installs the binary itself. A path with whitespace or
+shell metacharacters is double-quoted and escaped.`
 
 // Help returns the long help of wat install, which Kong prints.
 func (Cmd) Help() string { return help }
@@ -88,7 +89,7 @@ func resolveWatPath(flagValue string, deps Deps) (string, error) {
 		}
 		return flagValue, nil
 	}
-	p, err := deps.LookPath("wat")
+	p, err := deps.Executable()
 	if err != nil {
 		return "", fmt.Errorf("resolve wat executable: %w", err)
 	}
