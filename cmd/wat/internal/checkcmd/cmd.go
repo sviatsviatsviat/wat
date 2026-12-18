@@ -15,7 +15,7 @@ import (
 // one.
 type Cmd struct {
 	Deps      `kong:"-"`
-	Selectors []string `arg:"" optional:"" name:"module.check | module.*" help:"what to run; when absent, every enabled check that does not read standard input"`
+	Selectors []string `arg:"" optional:"" name:"module.check | module.*" help:"what to run; every enabled check when absent"`
 }
 
 // New returns the command that runs checks of deps.
@@ -33,7 +33,6 @@ func (c Cmd) Run() error {
 
 	ctx := context.Background()
 	repo := checks.NewRepo(c.Root)
-	repo.Stdin = c.Stdin
 	var printed int
 	var checkErrors []error
 	for _, check := range selected {
@@ -58,10 +57,9 @@ func (c Cmd) Run() error {
 
 const help = `Run the checks that the repository's .wat.json enables, the same way in CI and locally.
 
-With no arguments every enabled check runs, except those that read standard input, which run only
-when an argument selects them. "module.check" runs one check and "module.*" runs the enabled
-checks of one module; quote it if your shell expands "*". An argument that matches no enabled
-check is a usage error and nothing runs.
+With no arguments every enabled check runs. "module.check" runs one check and "module.*" runs the
+enabled checks of one module; quote it if your shell expands "*". An argument that matches no
+enabled check is a usage error and nothing runs.
 
 Each finding is printed to stdout as "module.check: where: message". A check that could not do
 its work prints "module.check: could not check: <error>" to stderr, and the remaining checks still
@@ -83,10 +81,13 @@ func selectChecks(available []checks.Check, args []string) ([]checks.Check, erro
 			return nil, fmt.Errorf("no enabled check matches %q: want module.check or module.*", arg)
 		}
 	}
+	if len(args) == 0 {
+		return available, nil
+	}
 
 	var out []checks.Check
 	for _, c := range available {
-		if len(args) == 0 && !c.ReadsStdin || slices.ContainsFunc(args, func(arg string) bool { return matches(arg, c.Name) }) {
+		if slices.ContainsFunc(args, func(arg string) bool { return matches(arg, c.Name) }) {
 			out = append(out, c)
 		}
 	}

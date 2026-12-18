@@ -1,2 +1,2 @@
 #!/bin/sh
-exec go run ./cmd/wat check commits.message <"$1"
+exec go run ./cmd/wat hook --agent git --event commit-msg <"$1"

@@ -23,15 +23,6 @@ func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx contex
 	}
 }
 
-// AddStdinCheck is AddCheck for a check that judges what Repo.Stdin holds.
-func (m Module) AddStdinCheck(enabled bool, name, summary string, run func(ctx context.Context, repo *checks.Repo) error) {
-	if m.on && enabled {
-		check := checks.New(m.name, name, summary, run)
-		check.ReadsStdin = true
-		m.registry.checks = append(m.registry.checks, check)
-	}
-}
-
 // AddHook adds hs in order, unless the module is off. Registry.Hooks adapts
 // them with the adapters registered by then.
 func (m Module) AddHook(hs ...hooks.Hook) {

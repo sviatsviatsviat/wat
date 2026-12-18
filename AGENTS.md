@@ -4,7 +4,7 @@ wat is a Go 1.27.5 module (`github.com/sviatsviatsviat/wat`) and CLI that ships 
 
 Read these committed references before changing behavior:
 
-- The `depguard` rules in [.golangci.yml](.golangci.yml): which package may import which. Modules write hooks for `portable`, the abstract agent, and the adapter packages in `internal/adapters` make them the native hooks of Claude Code, Copilot and Cursor.
+- The `depguard` rules in [.golangci.yml](.golangci.yml): which package may import which. Modules prefer to write hooks for `portable`, the abstract agent, which the adapter packages in `internal/adapters` make the native hooks of Claude Code, Copilot and Cursor.
 - The code of the package you touch: its godoc and comments describe its behavior and contracts. Packages have no separate specifications; do not add one.
 - The public contract is the CLI: `wat --help` and `wat <command> --help`. The Go packages are internal; their godoc (`go doc ./internal/agents/portable`) is the contract between wat's own packages.
 - [CHANGELOG](CHANGELOG.md): what each release changed for users.

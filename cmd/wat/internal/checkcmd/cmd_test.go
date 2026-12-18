@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"io"
 	"strings"
 	"testing"
 
@@ -17,7 +16,6 @@ const (
 
 	alphaAll  = "alpha.*"
 	alphaFail = "alpha.fail"
-	betaAll   = "beta.*"
 
 	betaFailed = "beta.fail: a.md:1: bad\nbeta.fail: worse\n"
 )
@@ -114,7 +112,7 @@ var runCases = []runCase{
 	{
 		name:     "module.* runs only that module's checks",
 		checks:   []checks.Check{failing("alpha"), passing("beta"), failing("beta")},
-		args:     []string{betaAll},
+		args:     []string{"beta.*"},
 		wantCode: cli.ExitFailure,
 		wantOut:  betaFailed,
 	},
@@ -128,7 +126,7 @@ var runCases = []runCase{
 	{
 		name:     "a check selected more than once runs once",
 		checks:   []checks.Check{passing("beta"), failing("beta")},
-		args:     []string{betaAll, "beta.fail", "beta.fail"},
+		args:     []string{"beta.*", "beta.fail", "beta.fail"},
 		wantCode: cli.ExitFailure,
 		wantOut:  betaFailed,
 	},
@@ -173,38 +171,6 @@ var runCases = []runCase{
 		args:    []string{"*"},
 		wantErr: []string{`no enabled check matches "*"`},
 	},
-}
-
-func TestCmd_Run_stdinCheckRunsOnlyWhenSelected(t *testing.T) {
-	tests := []struct {
-		name    string
-		args    []string
-		wantOut string
-	}{
-		{name: "no arguments", wantOut: betaFailed},
-		{name: "another check", args: []string{betaAll}, wantOut: betaFailed},
-		{name: "by name", args: []string{"alpha.input"}, wantOut: "alpha.input: typed\n"},
-		{name: "by module", args: []string{alphaAll}, wantOut: "alpha.input: typed\n"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			input := checks.New("alpha", "input", "", func(_ context.Context, repo *checks.Repo) error {
-				data, err := io.ReadAll(repo.Stdin)
-				repo.Fail("", string(data))
-				return err
-			})
-			input.ReadsStdin = true
-			deps, out := setup(t, input, failing("beta"))
-			deps.Stdin = strings.NewReader("typed")
-			deps.SetResult = func(int) {}
-			cmd := New(deps)
-			cmd.Selectors = tt.args
-
-			if err := cmd.Run(); err != nil || out.String() != tt.wantOut {
-				t.Fatalf("Run = %v, stdout = %q, want %q", err, out, tt.wantOut)
-			}
-		})
-	}
 }
 
 func TestCmd_Run_passesRootToChecks(t *testing.T) {

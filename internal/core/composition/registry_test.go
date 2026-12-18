@@ -75,6 +75,18 @@ func TestRegistry_Runner_ignoresCase(t *testing.T) {
 	}
 }
 
+func TestRegistry_RegisterRunner_addsNoInstallerOrDoctor(t *testing.T) {
+	var r Registry
+	r.RegisterRunner("Alpha", 0, nil, nil)
+
+	_, runs := r.Runner("alpha")
+	_, installs := r.Installers("alpha")
+
+	if all, _ := r.Installers(""); !runs || installs || len(all) != 0 || len(r.Doctors()) != 0 {
+		t.Fatalf("runner = %t, installer = %t, %d installers, %d doctors, want only the runner", runs, installs, len(all), len(r.Doctors()))
+	}
+}
+
 func TestRegistry_Hooks_adaptsWithAnAdapterRegisteredAfterTheHook(t *testing.T) {
 	cfg, err := settings.Parse([]byte(`{}`))
 	if err != nil {

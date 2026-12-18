@@ -52,7 +52,6 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 	commands.Check = checkcmd.New(checkcmd.Deps{
 		Root:      root,
 		Checks:    checks,
-		Stdin:     os.Stdin,
 		Stdout:    stdout,
 		SetResult: setResult,
 	})
