@@ -273,36 +273,3 @@ func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
 		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s\nwant stdout lines:\n%s", code, stdout, stderr, strings.Join(wantLines, "\n"))
 	}
 }
-
-func TestWatCheck_commitMessage(t *testing.T) {
-	binary := buildWat(t)
-	dir := moduleProject(t, map[string]string{
-		"commits": `{"message": {"scopes": ["hook", "ci"]}}`,
-	})
-	const badMessage = "feat(web): add a page.\n"
-
-	tests := []struct {
-		name, message string
-		args          []string
-		wantCode      int
-		wantStdout    string
-	}{
-		{name: "left out unless selected", message: badMessage, args: []string{cmdCheck}},
-		{name: "valid message", message: "# comment\n\nfeat(hook): add a rule\n", args: []string{cmdCheck, "commits.message"}},
-		{
-			name:       "invalid message",
-			message:    badMessage,
-			args:       []string{cmdCheck, "commits.message"},
-			wantCode:   1,
-			wantStdout: "commits.message: scope must be \"hook\" or \"ci\", not \"web\"\ncommits.message: subject must not end with a period\n",
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(tt.message), tt.args...)
-			if code != tt.wantCode || stdout != tt.wantStdout || stderr != "" {
-				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %d, %q and no stderr", code, stdout, stderr, tt.wantCode, tt.wantStdout)
-			}
-		})
-	}
-}

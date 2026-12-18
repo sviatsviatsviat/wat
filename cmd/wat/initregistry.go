@@ -7,6 +7,7 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/agents/claude"
 	"github.com/sviatsviatsviat/wat/internal/agents/copilot"
 	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
+	"github.com/sviatsviatsviat/wat/internal/agents/git"
 	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 	"github.com/sviatsviatsviat/wat/internal/modules/agentcontext"
@@ -25,6 +26,7 @@ func initRegistry(cfg *settings.Config) *composition.Registry {
 	claude.Register(r)
 	copilot.Register(r)
 	cursor.Register(r)
+	git.Register(r)
 	portableclaude.Register(r)
 	portablecopilot.Register(r)
 	portablecursor.Register(r)

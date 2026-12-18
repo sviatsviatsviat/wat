@@ -14,8 +14,6 @@ type Deps struct {
 	// Checks are the enabled checks of every module, in run order. Nil holds
 	// none.
 	Checks []checks.Check
-	// Stdin is what a check that ReadsStdin judges.
-	Stdin io.Reader
 	// Stdout receives findings, one per line.
 	Stdout io.Writer
 	// SetResult receives exit code 1 when the checks completed with findings.

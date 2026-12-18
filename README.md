@@ -67,11 +67,11 @@ Run commands in the repository root: wat reads `.wat.json` from the current dire
 
 ## Commands
 
-`wat init`, `wat install`, `wat hook`, `wat check`, `wat doctor` and `wat version`. Agents invoke `wat hook`; you run the others. `wat --help` lists them and describes where it looks for `.wat.json` and the exit codes; `wat <command> --help` gives a command's behavior and flags.
+`wat init`, `wat install`, `wat hook`, `wat check`, `wat doctor` and `wat version`. Agents and git hook scripts invoke `wat hook`; you run the others. `wat --help` lists them and describes where it looks for `.wat.json` and the exit codes; `wat <command> --help` gives a command's behavior and flags.
 
 ## Modules
 
-Hooks are named by the portable event they handle: PreTool before a tool call, Stop when the agent finishes and SubagentStop when a subagent does.
+Hooks are named by the portable event they handle: PreTool before a tool call, Stop when the agent finishes and SubagentStop when a subagent does. The exception is commit-msg, the git hook, which a script in the repository runs.
 
 | Module | Checks | Hooks | What it guards |
 |---|---|---|---|
@@ -81,7 +81,7 @@ Hooks are named by the portable event they handle: PreTool before a tool call, S
 | [`decisions`](docs/modules/decisions.md) | `records` | PreTool, Stop, SubagentStop | Decision records follow MADR; an accepted one changes only with the user's consent |
 | [`changelog`](docs/modules/changelog.md) | `format` | | `CHANGELOG.md` follows Keep a Changelog |
 | [`ciPins`](docs/modules/ciPins.md) | `actions` | | GitHub Actions are pinned to exact versions |
-| [`commits`](docs/modules/commits.md) | `message` | | Commit messages are conventional commits; runs from a git `commit-msg` hook |
+| [`commits`](docs/modules/commits.md) | | commit-msg | Commit messages are conventional commits |
 | [`exemptions`](docs/modules/exemptions.md) | | PreTool, Stop, SubagentStop | Suppressing or weakening a check needs the user's consent |
 | [`dependencies`](docs/modules/dependencies.md) | | PreTool | Adding a dependency needs the user's consent |
 

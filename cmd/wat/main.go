@@ -27,7 +27,8 @@ Commands read .wat.json in the current directory, which configures the checks an
 Exit codes:
 
 	0  success
-	1  invalid usage, a command error, or a wat check with findings
+	1  invalid usage, a command error, a wat check with findings,
+	   or a commit that wat hook rejects
 	2  a wat hook --fail-closed failure for Claude Code or Cursor,
 	   or a host denial that uses exit 2
 	4  at least one wat doctor check failed`

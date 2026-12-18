@@ -12,7 +12,7 @@ import (
 // Cmd is the wat hook command, whose flags Kong parses into it. New builds one.
 type Cmd struct {
 	Deps       `kong:"-"`
-	Agent      string `help:"agent that reported the event (claude, copilot, cursor); required"`
+	Agent      string `help:"agent that reported the event (claude, copilot, cursor, git); required"`
 	Event      string `help:"native event name the agent reported, for example PreToolUse; required"`
 	FailClosed bool   `help:"when wat or a hook fails after .wat.json loaded, exit with the agent's deny code (2 for Claude Code and Cursor; Copilot already blocks on 1) instead of 1"`
 }
@@ -55,6 +55,10 @@ no response, warns on stderr and exits 0.
 
 A hook, decode, merge or encode error exits 1. With --fail-closed these failures exit with the
 agent runner's deny code (2 for Claude Code and Cursor, 1 for Copilot).
+
+git counts as an agent whose events are its own hooks. wat install does not install them: a
+repository's hook script runs wat itself. For commit-msg the payload is the message, and an
+exit of 1 aborts the commit: wat hook --agent git --event commit-msg <"$1"
 
 An invalid configuration exits 1 before any hook runs, with or without --fail-closed.
 Without .wat.json every module runs with its defaults.`

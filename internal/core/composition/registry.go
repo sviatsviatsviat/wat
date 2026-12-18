@@ -35,14 +35,21 @@ func NewRegistry(config *settings.Config) *Registry {
 // responders. failClosedExit makes it deny when wat or a hook fails; settings is
 // its Doctor's, nil for none.
 func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []doctor.Diagnosis, decoders map[hooks.Target]hooks.Decoder, responders map[hooks.Target]hooks.Responder) {
-	if r.runners == nil {
-		r.runners = map[string]runner.Runner{}
+	r.RegisterRunner(name, failClosedExit, decoders, responders)
+	if r.installers == nil {
 		r.installers = map[string]install.Installer{}
 	}
-	key := strings.ToLower(name)
-	r.runners[key] = runner.New(failClosedExit, decoders, responders)
-	r.installers[key] = install.New(name, config)
+	r.installers[strings.ToLower(name)] = install.New(name, config)
 	r.doctors = append(r.doctors, doctor.Doctor{Agent: name, Config: config, Settings: settings})
+}
+
+// RegisterRunner is Register for an agent whose hooks wat runs but does not
+// install: it has no Installer and no Doctor.
+func (r *Registry) RegisterRunner(name string, failClosedExit int, decoders map[hooks.Target]hooks.Decoder, responders map[hooks.Target]hooks.Responder) {
+	if r.runners == nil {
+		r.runners = map[string]runner.Runner{}
+	}
+	r.runners[strings.ToLower(name)] = runner.New(failClosedExit, decoders, responders)
 }
 
 // RegisterAdapter adds a, whatever agents are registered.

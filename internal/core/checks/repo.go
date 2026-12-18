@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -30,9 +29,6 @@ type Repo struct {
 	// --merged HEAD"), sorted by name, empty when there are none. A HEAD with
 	// no commit is an error.
 	Tags func(ctx context.Context) ([]string, error)
-	// Stdin is the standard input of wat check, nil from NewRepo. Only a check
-	// that ReadsStdin may read it.
-	Stdin io.Reader
 
 	findings []string
 }
