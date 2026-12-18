@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Added
+
+- `agentContext.skills.dirs` lists the directories whose skills the `skills` check validates, such as `.claude/skills` for a Claude-only repository or `plugin/skills` for a plugin. Each is relative and inside the repository, and a directory that does not exist is skipped. The default is `[".agents/skills"]`.
+
+### Changed
+
+- **Breaking:** the `agentContext` `skills` check no longer requires `.claude/skills` to be a symlink to `../.agents/skills`, and no longer reports it when `.agents/skills` is missing. List `.claude/skills` in `skills.dirs` to validate it.
+- The `agentContext` `skills` check now validates a skill that is a symlink to a directory, which it used to skip, and reports one that leads nowhere as `missing SKILL.md`.
+
 ## [v0.5.0] - 2026-12-17
 
 ### Added

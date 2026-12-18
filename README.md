@@ -75,7 +75,7 @@ Hooks are named by the portable event they handle: PreTool before a tool call, S
 
 | Module | Checks | Hooks | What it guards |
 |---|---|---|---|
-| [`agentContext`](docs/modules/agentContext.md) | `agentsImport`, `skills` | | `CLAUDE.md` imports `@AGENTS.md`; `.claude/skills` links to `.agents/skills` |
+| [`agentContext`](docs/modules/agentContext.md) | `agentsImport`, `skills` | | `CLAUDE.md` imports `@AGENTS.md`; skills in the configured directories are valid |
 | [`docs`](docs/modules/docs.md) | `links` | | Relative Markdown links point to files of the repository |
 | [`files`](docs/modules/files.md) | `size` | | Tracked files stay under a size limit |
 | [`decisions`](docs/modules/decisions.md) | `records` | PreTool, Stop, SubagentStop | Decision records follow MADR; an accepted one changes only with the user's consent |

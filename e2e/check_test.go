@@ -262,7 +262,6 @@ func TestWatCheck_agentContextDecisionsAndCIPinsModules(t *testing.T) {
 	wantLines := []string{
 		"agentContext.agentsImport: CLAUDE.md: must import @AGENTS.md",
 		`agentContext.skills: .agents/skills/adr/SKILL.md: name "other" must equal directory "adr"`,
-		"agentContext.skills: .claude/skills: must be a symlink to ../.agents/skills",
 		"decisions.records: docs/decisions: number 0002 is missing",
 		`decisions.records: docs/decisions/0003-third.md: missing "## Pros and Cons of the Options"`,
 		"ciPins.actions: .github/workflows/ci.yml:4: actions/checkout@v4 must pin an exact @vN.N.N tag",
