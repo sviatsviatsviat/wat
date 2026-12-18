@@ -1,8 +1,11 @@
 package commits
 
 import (
+	"errors"
 	"slices"
+	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
 )
@@ -42,13 +45,25 @@ func TestCheckMessage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := checks.NewRepo("/r")
-			repo.CommitMessage = tt.message
+			repo.Stdin = strings.NewReader(tt.message)
 
-			checkMessage(repo, tt.scopes)
+			if err := checkMessage(repo, tt.scopes); err != nil {
+				t.Fatal(err)
+			}
 
 			if got := repo.Findings(); !slices.Equal(got, tt.want) {
 				t.Errorf("findings = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestCheckMessage_unreadableStdin(t *testing.T) {
+	boom := errors.New("boom")
+	repo := checks.NewRepo("/r")
+	repo.Stdin = iotest.ErrReader(boom)
+
+	if err := checkMessage(repo, nil); !errors.Is(err, boom) {
+		t.Fatalf("err = %v, want %v", err, boom)
 	}
 }

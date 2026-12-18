@@ -15,7 +15,6 @@ const (
 	moduleDecisions    = "decisions"
 	moduleExemptions   = "exemptions"
 	moduleDependencies = "dependencies"
-	checkCommitMessage = "commits.message"
 )
 
 var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "changelog", "ciPins", "commits", moduleExemptions, moduleDependencies}
@@ -280,32 +279,29 @@ func TestWatCheck_commitMessage(t *testing.T) {
 	dir := moduleProject(t, map[string]string{
 		"commits": `{"message": {"scopes": ["hook", "ci"]}}`,
 	})
-	writeTree(t, dir, map[string]string{
-		"good.txt": "# comment\n\nfeat(hook): add a rule\n",
-		"bad.txt":  "feat(web): add a page.\n",
-	})
+	const badMessage = "feat(web): add a page.\n"
 
 	tests := []struct {
-		name                   string
-		args                   []string
-		wantCode               int
-		wantStdout, wantStderr string
+		name, message string
+		args          []string
+		wantCode      int
+		wantStdout    string
 	}{
-		{name: "left out without the flag", args: []string{cmdCheck}},
-		{name: "named without the flag", args: []string{cmdCheck, checkCommitMessage}, wantCode: 1, wantStderr: "wat check: commits.message needs --commit-message\n"},
-		{name: "valid message", args: []string{cmdCheck, checkCommitMessage, "--commit-message", "good.txt"}},
+		{name: "left out unless selected", message: badMessage, args: []string{cmdCheck}},
+		{name: "valid message", message: "# comment\n\nfeat(hook): add a rule\n", args: []string{cmdCheck, "commits.message"}},
 		{
 			name:       "invalid message",
-			args:       []string{cmdCheck, checkCommitMessage, "--commit-message", "bad.txt"},
+			message:    badMessage,
+			args:       []string{cmdCheck, "commits.message"},
 			wantCode:   1,
 			wantStdout: "commits.message: scope must be \"hook\" or \"ci\", not \"web\"\ncommits.message: subject must not end with a period\n",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stdout, stderr, code := runWat(t, binary, dir, tt.args...)
-			if code != tt.wantCode || stdout != tt.wantStdout || stderr != tt.wantStderr {
-				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %d, %q and %q", code, stdout, stderr, tt.wantCode, tt.wantStdout, tt.wantStderr)
+			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(tt.message), tt.args...)
+			if code != tt.wantCode || stdout != tt.wantStdout || stderr != "" {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %d, %q and no stderr", code, stdout, stderr, tt.wantCode, tt.wantStdout)
 			}
 		})
 	}

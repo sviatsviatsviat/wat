@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
-- The `commits` module: its `message` check reports a commit message whose subject is not a conventional commit with one of the types `feat`, `fix`, `refactor`, `test`, `docs` and `chore`, or that ends with a period. The `scopes` option lists the allowed scopes; empty, the default, allows any. It runs from a git `commit-msg` hook as `wat check commits.message --commit-message "$1"`. Without the new `--commit-message` flag `wat check` leaves it out, and an argument that matches it is an error.
+- The `commits` module: its `message` check reports a commit message whose subject is not a conventional commit with one of the types `feat`, `fix`, `refactor`, `test`, `docs` and `chore`, or that ends with a period. The `scopes` option lists the allowed scopes; empty, the default, allows any. It reads the message from standard input and runs only when an argument selects it, so a git `commit-msg` hook runs it as `wat check commits.message <"$1"`, and a plain `wat check` leaves it out.
 
 ## [v0.6.1] - 2026-12-18
 

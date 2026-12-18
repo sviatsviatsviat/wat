@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -16,7 +17,7 @@ const (
 
 	alphaAll  = "alpha.*"
 	alphaFail = "alpha.fail"
-	betaFail  = "beta.fail"
+	betaAll   = "beta.*"
 
 	betaFailed = "beta.fail: a.md:1: bad\nbeta.fail: worse\n"
 )
@@ -113,7 +114,7 @@ var runCases = []runCase{
 	{
 		name:     "module.* runs only that module's checks",
 		checks:   []checks.Check{failing("alpha"), passing("beta"), failing("beta")},
-		args:     []string{"beta.*"},
+		args:     []string{betaAll},
 		wantCode: cli.ExitFailure,
 		wantOut:  betaFailed,
 	},
@@ -127,7 +128,7 @@ var runCases = []runCase{
 	{
 		name:     "a check selected more than once runs once",
 		checks:   []checks.Check{passing("beta"), failing("beta")},
-		args:     []string{"beta.*", betaFail, betaFail},
+		args:     []string{betaAll, "beta.fail", "beta.fail"},
 		wantCode: cli.ExitFailure,
 		wantOut:  betaFailed,
 	},
@@ -174,50 +175,33 @@ var runCases = []runCase{
 	},
 }
 
-func TestCmd_Run_commitMessage(t *testing.T) {
-	const messageFile = "MSG"
-	boom := errors.New("boom")
+func TestCmd_Run_stdinCheckRunsOnlyWhenSelected(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    []string
-		file    string
-		readErr error
 		wantOut string
-		wantErr string
 	}{
-		{name: "left out without a message", wantOut: betaFailed},
-		{name: "selected without a message", args: []string{"alpha.message"}, wantErr: "alpha.message needs --commit-message"},
-		{name: "its module selected without a message", args: []string{alphaAll}, wantErr: "alpha.message needs --commit-message"},
-		{name: "another check selected without a message", args: []string{betaFail}, wantOut: betaFailed},
-		{name: "selected with a message", args: []string{"alpha.message"}, file: messageFile, wantOut: "alpha.message: feat: x\n"},
-		{name: "every check with a message", file: messageFile, wantOut: "alpha.message: feat: x\nbeta.fail: a.md:1: bad\nbeta.fail: worse\n"},
-		{name: "an unreadable message runs nothing", file: messageFile, readErr: boom, wantErr: "read the commit message: boom"},
+		{name: "no arguments", wantOut: betaFailed},
+		{name: "another check", args: []string{betaAll}, wantOut: betaFailed},
+		{name: "by name", args: []string{"alpha.input"}, wantOut: "alpha.input: typed\n"},
+		{name: "by module", args: []string{alphaAll}, wantOut: "alpha.input: typed\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			message := checks.New("alpha", "message", "", func(_ context.Context, repo *checks.Repo) error {
-				repo.Fail("", repo.CommitMessage)
-				return nil
+			input := checks.New("alpha", "input", "", func(_ context.Context, repo *checks.Repo) error {
+				data, err := io.ReadAll(repo.Stdin)
+				repo.Fail("", string(data))
+				return err
 			})
-			message.NeedsCommitMessage = true
-			deps, out := setup(t, message, failing("beta"))
+			input.ReadsStdin = true
+			deps, out := setup(t, input, failing("beta"))
+			deps.Stdin = strings.NewReader("typed")
 			deps.SetResult = func(int) {}
-			deps.ReadFile = func(path string) ([]byte, error) {
-				if path != messageFile {
-					t.Errorf("ReadFile(%q), want %q", path, messageFile)
-				}
-				return []byte("feat: x"), tt.readErr
-			}
 			cmd := New(deps)
-			cmd.Selectors, cmd.CommitMessage = tt.args, tt.file
+			cmd.Selectors = tt.args
 
-			err := cmd.Run()
-
-			if out.String() != tt.wantOut {
-				t.Errorf("stdout = %q, want %q", out, tt.wantOut)
-			}
-			if (err != nil) != (tt.wantErr != "") || err != nil && !strings.Contains(err.Error(), tt.wantErr) {
-				t.Errorf("error = %v, want %q", err, tt.wantErr)
+			if err := cmd.Run(); err != nil || out.String() != tt.wantOut {
+				t.Fatalf("Run = %v, stdout = %q, want %q", err, out, tt.wantOut)
 			}
 		})
 	}

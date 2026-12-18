@@ -59,15 +59,15 @@ func TestRegistryModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 	}
 }
 
-func TestModuleAddCommitMessageCheck_marksTheCheckOnlyWhenOn(t *testing.T) {
+func TestModuleAddStdinCheck_marksTheCheckOnlyWhenOn(t *testing.T) {
 	r := NewRegistry(nil)
 
-	Module{registry: r, name: "gh", on: true}.AddCommitMessageCheck(true, "message", "", nil)
-	Module{registry: r, name: "gh", on: true}.AddCommitMessageCheck(false, "disabled", "", nil)
-	Module{registry: r, name: "off"}.AddCommitMessageCheck(true, "message", "", nil)
+	Module{registry: r, name: "gh", on: true}.AddStdinCheck(true, "input", "", nil)
+	Module{registry: r, name: "gh", on: true}.AddStdinCheck(false, "disabled", "", nil)
+	Module{registry: r, name: "off"}.AddStdinCheck(true, "input", "", nil)
 
-	if got := r.Checks(); len(got) != 1 || got[0].Name != "gh.message" || !got[0].NeedsCommitMessage {
-		t.Fatalf("checks = %+v, want only gh.message, which needs a commit message", got)
+	if got := r.Checks(); len(got) != 1 || got[0].Name != "gh.input" || !got[0].ReadsStdin {
+		t.Fatalf("checks = %+v, want only gh.input, which reads stdin", got)
 	}
 }
 
