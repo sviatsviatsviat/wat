@@ -33,19 +33,21 @@ func (s *guardSettings) isRecord(path string) bool {
 
 func (s *guardSettings) scan() *consent.Scan {
 	return &consent.Scan{
-		Module:   moduleName,
+		Record:   moduleName,
 		Header:   fmt.Sprintf("Decision check: since %s, this branch changed accepted decision records:", s.Base),
 		Base:     s.Base,
+		NoBase:   fmt.Sprintf("the %s guard compares with the branch %q, which does not exist; set hooks.base of the %s module in .wat.json", moduleName, s.Base, moduleName),
 		Cite:     s.Cite,
 		Findings: s.findings,
 	}
 }
 
-func (s *guardSettings) findings(changes []branch.Change) []string {
-	var out []string
+func (s *guardSettings) findings(changes []branch.Change) []consent.Finding {
+	var out []consent.Finding
 	for _, c := range changes {
 		if c.OldExists && s.isRecord(c.Path) {
-			out = append(out, "a change to the accepted decision record "+c.Path)
+			text := "a change to the accepted decision record " + c.Path
+			out = append(out, consent.Finding{Text: text, Key: text})
 		}
 	}
 	return out

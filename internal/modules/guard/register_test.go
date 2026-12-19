@@ -248,3 +248,14 @@ func TestPostToolRun_failuresAreErrors(t *testing.T) {
 		t.Error("a pattern that does not compile: error = nil")
 	}
 }
+
+func TestScanOf_missingHeadIsAnError(t *testing.T) {
+	scan, err := scanOf(newSettings(), moduleName)
+	if err != nil || scan == nil {
+		t.Fatalf("scanOf = %+v, %v, want a scan", scan, err)
+	}
+	got, err := scan.FollowUp(context.Background(), &consenttest.Repo{Err: branch.ErrNoBase})
+	if got != "" || !errors.Is(err, branch.ErrNoBase) || !strings.Contains(err.Error(), "the guard module compares with HEAD, but the repository has no commit") {
+		t.Fatalf("FollowUp = %q, %v, want the missing HEAD error", got, err)
+	}
+}

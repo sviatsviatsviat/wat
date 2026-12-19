@@ -71,13 +71,13 @@ func (r *rule) configSuppression(c configRule, path, removed, added string) stri
 	return ""
 }
 
-func (r *rule) findings(changes []branch.Change) []finding {
+func (r *rule) findings(changes []branch.Change) []consent.Finding {
 	// The key holds a hash of the file's text, so that a different change to
 	// the same file is reported again.
-	var out []finding
+	var out []consent.Finding
 	for _, c := range changes {
 		if why := r.suppression(c.Path, c.Old, c.New); why != "" {
-			out = append(out, finding{text: why, key: fmt.Sprintf("%s %x", c.Path, sha256.Sum256([]byte(c.New)))})
+			out = append(out, consent.Finding{Text: why, Key: fmt.Sprintf("%s %x", c.Path, sha256.Sum256([]byte(c.New)))})
 		}
 	}
 	return out

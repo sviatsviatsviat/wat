@@ -95,19 +95,10 @@ func defaultSettings() moduleSettings {
 }
 
 func stopRun(s *hookSettings, newRepo func(root string) consent.Repo) portable.StopRun {
-	return func(ctx context.Context, env hooks.Env, e portable.StopEvent) (*portable.StopResult, error) {
-		if consent.Continuing(e) {
-			return nil, nil
-		}
-		text, err := report(ctx, newRepo(env.Root), s, moduleName)
-		if err != nil || text == "" {
-			return nil, err
-		}
-		return portable.FollowUp(text), nil
-	}
+	return consent.StopRun(newRepo, func() (*consent.Scan, error) { return scanOf(s, moduleName) })
 }
 
-const postToolState = moduleName + "-posttool"
+const postToolRecord = moduleName + "-posttool"
 
 func postToolRun(s *hookSettings, newRepo func(root string) consent.Repo) portable.PostToolRun {
 	return func(ctx context.Context, env hooks.Env, e portable.PostToolEvent) (*portable.PostToolResult, error) {
@@ -117,10 +108,29 @@ func postToolRun(s *hookSettings, newRepo func(root string) consent.Repo) portab
 			return nil, nil
 		}
 		// PostTool only informs, so it keeps its own record and Stop still blocks.
-		text, err := report(ctx, newRepo(env.Root), s, postToolState)
+		scan, err := scanOf(s, postToolRecord)
+		if err != nil || scan == nil {
+			return nil, err
+		}
+		text, err := scan.FollowUp(ctx, newRepo(env.Root))
 		if err != nil || text == "" {
 			return nil, err
 		}
 		return portable.Inform(text), nil
 	}
+}
+
+func scanOf(s *hookSettings, record string) (*consent.Scan, error) {
+	r, err := newRule(s)
+	if err != nil || r.empty() {
+		return nil, err
+	}
+	return &consent.Scan{
+		Record:   record,
+		Header:   "Guard check: the work tree has uncommitted changes that need the user's consent:",
+		Base:     headRev,
+		NoBase:   "the guard module compares with HEAD, but the repository has no commit",
+		Cite:     s.Cite,
+		Findings: r.findings,
+	}, nil
 }

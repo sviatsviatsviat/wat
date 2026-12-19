@@ -28,12 +28,12 @@ func TestStopRun(t *testing.T) {
 		{
 			name: "a finding blocks the stop", event: portable.StopEvent{Turn: &portable.TurnEnd{}},
 			scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")},
-			want: headerX + "\n- changed a\n" + FollowUpTail, wantGit: true,
+			want: headerX + "\n- changed a\n" + followUpTail, wantGit: true,
 		},
 		{
 			name: "a subagent stop blocks the same way", event: portable.StopEvent{Subagent: &portable.Subagent{}},
 			scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")},
-			want: headerX + "\n- changed a\n" + FollowUpTail, wantGit: true,
+			want: headerX + "\n- changed a\n" + followUpTail, wantGit: true,
 		},
 		{name: "a stop that a hook already continued", event: portable.StopEvent{Turn: &portable.TurnEnd{StopHookActive: true}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},
 		{name: "a Cursor stop in a loop", event: portable.StopEvent{Turn: &portable.TurnEnd{LoopCount: 1}}, scan: scanOf(&active, nil), repo: &fakeRepo{changes: changed("a")}},

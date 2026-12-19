@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
+	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
 const (
@@ -188,9 +189,9 @@ func TestRule_findings(t *testing.T) {
 		{Path: "README.md", New: plainText, NewExists: true},
 		{Path: watConfig, Old: enabledTrue, OldExists: true},
 	})
-	want := []finding{
-		{text: "an inline check exemption in src/a.ts", key: "src/a.ts b5fcde128e55a869af408ef3545360b9d87fde233c26819405ceb98d10f0cfdd"},
-		{text: `the change removes "\"enabled\": true," from .wat.json`, key: ".wat.json e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+	want := []consent.Finding{
+		{Text: "an inline check exemption in src/a.ts", Key: "src/a.ts b5fcde128e55a869af408ef3545360b9d87fde233c26819405ceb98d10f0cfdd"},
+		{Text: `the change removes "\"enabled\": true," from .wat.json`, Key: ".wat.json e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("findings = %q, want %q", got, want)
@@ -204,7 +205,7 @@ func TestRule_findings_aDifferentChangeToTheSameFileHasAnotherKey(t *testing.T) 
 		if len(got) != 1 {
 			t.Fatalf("findings of %q = %q, want one", text, got)
 		}
-		return got[0].key
+		return got[0].Key
 	}
 	if a, b := key(enabledFalse), key(enabledFalse+"x\n"); a == b {
 		t.Fatalf("keys of two changes are both %q, want them to differ", a)
