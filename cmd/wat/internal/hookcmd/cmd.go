@@ -34,6 +34,7 @@ func (c Cmd) Run() error {
 	}
 	code := run(context.Background(), runner.Call{
 		Root:       c.Root,
+		WorkTree:   c.WorkTree,
 		Hooks:      c.GetHooks(agent),
 		Event:      event,
 		FailClosed: c.FailClosed,
@@ -52,6 +53,10 @@ Installed commands pass --agent and --event, and both are required. wat reads th
 runs every hook that handles the event in module order, merges their responses, writes one
 response to stdout and exits with the agent's code. An event that no hook of an enabled module handles writes
 no response, warns on stderr and exits 0.
+
+The hooks work on the git work tree that holds the "cwd" of the payload, so that an agent in a
+linked worktree is checked there. Without a "cwd", or when it is outside the repository of the
+current directory, they work on the current directory. .wat.json is still read from the current directory.
 
 A hook, decode, merge or encode error exits 1. With --fail-closed these failures exit with the
 agent runner's deny code (2 for Claude Code and Cursor, 1 for Copilot).

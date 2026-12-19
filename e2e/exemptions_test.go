@@ -14,6 +14,7 @@ const (
 	filesSizeOn   = "{\n\"size\": {\n\"enabled\": true\n}\n}"
 	filesSizeOff  = "{\n\"size\": {\n\"enabled\": false\n}\n}"
 	watConfigFile = ".wat.json"
+	srcB          = "src/b.ts"
 	hookStop      = "Stop"
 	toolEdit      = "Edit"
 	filePathKey   = "file_path"
@@ -130,7 +131,7 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 	binary := buildWat(t)
 	dir := exemptionsRepo(t, jsExemptions)
 	writeTree(t, dir, map[string]string{
-		"src/b.ts":    eslintLine,
+		srcB:          eslintLine,
 		watConfigFile: watConfig(t, map[string]string{moduleExemptions: jsExemptions, moduleFiles: filesSizeOff}),
 	})
 	stop := func(active bool) (string, string, int) {
@@ -142,7 +143,7 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 	wantLines := []string{
 		"Exemption check: since main, this branch has changes that need the user's consent:",
 		`- a weakening value in .wat.json: "enabled": false`,
-		"- an inline check exemption in src/b.ts",
+		"- an inline check exemption in " + srcB,
 	}
 	if decision != decisionBlock || !strings.HasPrefix(reason, strings.Join(wantLines, "\n")+"\n") || !strings.HasSuffix(reason, `(AGENTS.md "Exemptions")`) {
 		t.Fatalf("decision = %q, reason = %q, want a block listing %q", decision, reason, wantLines)
@@ -182,7 +183,7 @@ func TestWatHook_exemptionsBlockASubagentStop(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := exemptionsRepo(t, jsExemptions)
-			writeTree(t, dir, map[string]string{"src/b.ts": eslintLine})
+			writeTree(t, dir, map[string]string{srcB: eslintLine})
 
 			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(tt.payload), cmdHook, flagAgent, tt.agent, flagEvent, tt.event)
 
@@ -201,5 +202,23 @@ func TestWatHook_exemptionsStopNeedsTheBase(t *testing.T) {
 	stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(payload), cmdHook, flagAgent, agentClaude, flagEvent, hookStop)
 	if code != 1 || stdout != "" || !strings.Contains(stderr, `the branch "nosuch", which does not exist`) {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 1 naming the missing base", code, stdout, stderr)
+	}
+}
+
+func TestWatHook_stopScansTheWorktreeOfTheCwd(t *testing.T) {
+	binary := buildWat(t)
+	dir := exemptionsRepo(t, jsExemptions)
+	worktree := filepath.Join(t.TempDir(), "linked")
+	gitRepo(t, dir, "worktree", "add", "--quiet", "-b", "other", worktree)
+	writeTree(t, worktree, map[string]string{srcB: eslintLine})
+
+	// The installed command starts wat in the main checkout, as a worktree's
+	// CLAUDE_PROJECT_DIR does, while the payload's cwd is the worktree.
+	payload := claudePayload(t, filepath.Join(worktree, "src"), map[string]any{eventKey: hookStop})
+	stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(payload), cmdHook, flagAgent, agentClaude, flagEvent, hookStop)
+
+	decision, reason := blockOf(t, stdout, stderr, code)
+	if decision != decisionBlock || !strings.Contains(reason, "- an inline check exemption in "+srcB) {
+		t.Fatalf("decision = %q, reason = %q, want a block for src/b.ts of the worktree", decision, reason)
 	}
 }

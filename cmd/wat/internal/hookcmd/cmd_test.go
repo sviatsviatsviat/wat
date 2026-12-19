@@ -81,3 +81,26 @@ func TestRun(t *testing.T) {
 		})
 	}
 }
+
+func TestRun_passesTheWorkTreeLookup(t *testing.T) {
+	const agent, event = "alpha", "Stop"
+	var got func(context.Context, string) (string, error)
+	deps := Deps{
+		GetRunner: func(string) (runner.Runner, bool) {
+			return func(_ context.Context, call runner.Call) int { got = call.WorkTree; return 0 }, true
+		},
+		SetResult: func(int) {},
+		WorkTree:  func(context.Context, string) (string, error) { return "/work", nil },
+		GetHooks:  hooksOf(agent, event),
+		Stdin:     strings.NewReader(""),
+	}
+	cmd := New(deps)
+	cmd.Agent, cmd.Event = agent, event
+
+	if err := cmd.Run(); err != nil || got == nil {
+		t.Fatalf("error = %v, runner got a work tree lookup = %t", err, got != nil)
+	}
+	if top, err := got(context.Background(), "/x"); err != nil || top != "/work" {
+		t.Fatalf("lookup = %q, %v, want /work", top, err)
+	}
+}
