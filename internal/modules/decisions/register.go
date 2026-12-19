@@ -42,13 +42,13 @@ func preToolRun(s *guardSettings, exists existsFunc, present onDiskFunc) portabl
 		if len(s.Records) == 0 {
 			return nil, nil
 		}
-		call, err := consent.CallOf(noRead, env.Root, e)
+		call, err := consent.CallOf(ctx, noRead, env, e)
 		if err != nil || call == nil || call.Tool == portable.ToolBash || !s.isRecord(call.Path) {
 			return nil, err
 		}
-		accepted, err := exists(ctx, env.Root, s.Base, call.Path)
+		accepted, err := exists(ctx, call.Root, s.Base, call.Path)
 		if errors.Is(err, branch.ErrNoBase) {
-			accepted, err = present(env.Root, call.Path), nil
+			accepted, err = present(call.Root, call.Path), nil
 		}
 		if err != nil || !accepted {
 			return nil, err

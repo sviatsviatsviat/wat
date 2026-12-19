@@ -88,7 +88,7 @@ func (r agentRunner) selectHooks(call Call) []hooks.Hook {
 func envOf(ctx context.Context, call Call, raw []byte) (hooks.Env, error) {
 	// An agent in a linked worktree reports it as the "cwd", while wat starts in
 	// the main checkout.
-	env := hooks.Env{Root: call.Root}
+	env := hooks.Env{Root: call.Root, WorkTree: call.WorkTree}
 	if call.WorkTree == nil {
 		return env, nil
 	}

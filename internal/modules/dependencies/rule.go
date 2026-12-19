@@ -1,11 +1,13 @@
 package dependencies
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/agents/portable"
+	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
@@ -45,21 +47,21 @@ func (r *rule) manifestFor(path string) (manifest, bool) {
 	return manifest{}, false
 }
 
-func (r *rule) addition(read consent.ReadFunc, root string, e portable.PreToolEvent) (string, error) {
+func (r *rule) addition(ctx context.Context, read consent.ReadFunc, env hooks.Env, e portable.PreToolEvent) (string, error) {
 	if r.empty() {
 		return "", nil
 	}
-	call, err := consent.CallOf(read, root, e)
+	call, err := consent.CallOf(ctx, read, env, e)
 	switch {
 	case err != nil || call == nil:
 		return "", err
 	case call.Tool == portable.ToolBash:
 		return r.command(call.Command), nil
 	}
-	return r.manifestGain(read, root, call)
+	return r.manifestGain(read, call)
 }
 
-func (r *rule) manifestGain(read consent.ReadFunc, root string, call *consent.Call) (string, error) {
+func (r *rule) manifestGain(read consent.ReadFunc, call *consent.Call) (string, error) {
 	m, ok := r.manifestFor(call.Path)
 	if !ok {
 		return "", nil
@@ -68,7 +70,7 @@ func (r *rule) manifestGain(read consent.ReadFunc, root string, call *consent.Ca
 	next := call.Added
 	if call.Tool == portable.ToolEdit {
 		var err error
-		if current, err = read(root, call.Path); err != nil {
+		if current, err = read(call.Root, call.Path); err != nil {
 			return "", fmt.Errorf("read %s: %w", call.Path, err)
 		}
 		// An edit that carries the content of the whole file has the current
