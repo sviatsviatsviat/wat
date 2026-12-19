@@ -3,10 +3,10 @@ package portablecopilot
 import (
 	"encoding/json"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable"
-
+	adaptercommon "github.com/sviatsviatsviat/wat/internal/adapters/common"
 	"github.com/sviatsviatsviat/wat/internal/agents/common"
 	"github.com/sviatsviatsviat/wat/internal/agents/copilot"
+	"github.com/sviatsviatsviat/wat/internal/agents/portable"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
@@ -30,4 +30,8 @@ func toolCall(native string, in common.Input) *portable.ToolCall {
 	call.Name = portable.ToolEdit
 	call.Input = portable.NewToolInput(portable.ToolEdit, raw)
 	return call
+}
+
+func toolEvent[E adaptercommon.ToolEventType](env copilot.Envelope, target hooks.Target, f copilot.ToolFields) *E {
+	return adaptercommon.ToolEvent[E](envelope(env, target), toolCall(f.NativeToolName(), f.Input()))
 }

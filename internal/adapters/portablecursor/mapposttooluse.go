@@ -6,8 +6,5 @@ import (
 )
 
 func mapPostToolUse(e cursor.PostToolUseEvent) *portable.PostToolEvent {
-	return &portable.PostToolEvent{
-		Envelope: envelope(e.Envelope, cursor.PostToolUse.Target()),
-		Tool:     portable.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
-	}
+	return toolEvent[portable.PostToolEvent](e.Envelope, cursor.PostToolUse.Target(), e.ToolFields)
 }

@@ -6,8 +6,5 @@ import (
 )
 
 func mapPostToolUse(e copilot.PostToolUseEvent) *portable.PostToolEvent {
-	return &portable.PostToolEvent{
-		Envelope: envelope(e.Envelope, copilot.PostToolUse.Target()),
-		Tool:     toolCall(e.NativeToolName(), e.Input()),
-	}
+	return toolEvent[portable.PostToolEvent](e.Envelope, copilot.PostToolUse.Target(), e.ToolFields)
 }
