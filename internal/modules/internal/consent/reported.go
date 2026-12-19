@@ -10,19 +10,20 @@ import (
 
 const stateSubdir = "wat"
 
-func reportedFile(module string) string {
-	return filepath.Join(stateSubdir, module+"-reported")
+func reportedFile(record string) string {
+	return filepath.Join(stateSubdir, record+"-reported")
 }
 
-// ReadReported returns the keys that WriteReported recorded for module in the
-// state directory of repo; none yet is an empty set.
-func ReadReported(ctx context.Context, repo Repo, module string) (map[string]bool, error) {
+// ReadReported returns the keys that WriteReported recorded under record in the
+// state directory of repo; none yet is an empty set. A module may keep several
+// records.
+func ReadReported(ctx context.Context, repo Repo, record string) (map[string]bool, error) {
 	state, err := openState(ctx, repo)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = state.Close() }()
-	data, err := state.ReadFile(reportedFile(module))
+	data, err := state.ReadFile(reportedFile(record))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
@@ -38,9 +39,9 @@ func ReadReported(ctx context.Context, repo Repo, module string) (map[string]boo
 	return reported, nil
 }
 
-// WriteReported replaces the keys recorded for module with keys, one per
+// WriteReported replaces the keys recorded under record with keys, one per
 // line, so a key must hold no newline.
-func WriteReported(ctx context.Context, repo Repo, module string, keys []string) error {
+func WriteReported(ctx context.Context, repo Repo, record string, keys []string) error {
 	state, err := openState(ctx, repo)
 	if err != nil {
 		return err
@@ -49,7 +50,7 @@ func WriteReported(ctx context.Context, repo Repo, module string, keys []string)
 	if err := state.MkdirAll(stateSubdir, 0o750); err != nil {
 		return err
 	}
-	return state.WriteFile(reportedFile(module), []byte(strings.Join(keys, "\n")+"\n"), 0o600)
+	return state.WriteFile(reportedFile(record), []byte(strings.Join(keys, "\n")+"\n"), 0o600)
 }
 
 func openState(ctx context.Context, repo Repo) (*os.Root, error) {
