@@ -222,3 +222,24 @@ func TestWatHook_stopScansTheWorktreeOfTheCwd(t *testing.T) {
 		t.Fatalf("decision = %q, reason = %q, want a block for src/b.ts of the worktree", decision, reason)
 	}
 }
+
+func TestWatHook_preToolJudgesAFileAgainstTheWorkTreeThatHoldsIt(t *testing.T) {
+	binary := buildWat(t)
+	dir := exemptionsRepo(t, `{"hooks": {"protectedFiles": [".gitignore"]}}`)
+	writeTree(t, dir, map[string]string{".gitignore": "bin\n"})
+	worktree := filepath.Join(t.TempDir(), "linked")
+	gitRepo(t, dir, "worktree", "add", "--quiet", "-b", "other", worktree)
+
+	// The agent works in the worktree and edits a file of the main checkout.
+	payload := claudePayload(t, worktree, map[string]any{
+		eventKey:     hookPreTool,
+		toolNameKey:  toolEdit,
+		toolInputKey: map[string]any{filePathKey: filepath.Join(dir, ".gitignore"), oldStringKey: "bin", newStringKey: "obj"},
+	})
+	stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(payload), cmdHook, flagAgent, agentClaude, flagEvent, hookPreTool)
+
+	decision, reason := permissionOf(t, stdout, stderr, code)
+	if decision != decisionAsk || !strings.Contains(reason, "a change to .gitignore, a protected file") {
+		t.Fatalf("decision = %q, reason = %q, want an ask for .gitignore of the main checkout", decision, reason)
+	}
+}

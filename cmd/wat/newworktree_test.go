@@ -71,3 +71,29 @@ func TestNewWorkTree(t *testing.T) {
 		})
 	}
 }
+
+func TestNewWorkTree_directoryOfAFileToCreateOrInsideGit(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	repo := t.TempDir()
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(repo))
+	if out, err := exec.CommandContext(context.Background(), "git", "init", "--quiet", repo).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v: %s", err, out)
+	}
+	tests := []struct {
+		name string
+		dir  string
+		want string
+	}{
+		{name: "a directory that does not exist yet", dir: filepath.Join(repo, "new", "deeper"), want: repo},
+		{name: "a directory inside .git", dir: filepath.Join(repo, ".git", "hooks"), want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := newWorkTree(repo)(context.Background(), tt.dir)
+			if err != nil || got != tt.want {
+				t.Fatalf("lookup of %q = %q, %v, want %q", tt.dir, got, err, tt.want)
+			}
+		})
+	}
+}
