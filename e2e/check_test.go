@@ -13,11 +13,11 @@ import (
 const (
 	moduleFiles        = "files"
 	moduleDecisions    = "decisions"
-	moduleExemptions   = "exemptions"
+	moduleGuard        = "guard"
 	moduleDependencies = "dependencies"
 )
 
-var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "changelog", "versions", "commits", moduleExemptions, moduleDependencies}
+var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "changelog", "versions", "commits", moduleGuard, moduleDependencies}
 
 func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
@@ -83,7 +83,7 @@ func TestWatCheck_invalidSettings(t *testing.T) {
   "changelog": {"format": {"versionSource": "npm"}},
   "decisions": {"hooks": {"base": ""}},
   "dependencies": {"hooks": {"commands": ["("]}},
-  "exemptions": {"hooks": {"base": ""}},
+  "guard": {"hooks": {"inline": ["("]}},
   "files": {"size": {"maxKib": 0}}
 }`)
 
@@ -95,7 +95,7 @@ func TestWatCheck_invalidSettings(t *testing.T) {
 		"changelog.format.versionSource: must be",
 		"decisions.hooks.base: must not be empty",
 		`dependencies.hooks.commands: bad pattern "("`,
-		"exemptions.hooks.base: must not be empty",
+		`guard.hooks.inline: bad pattern "("`,
 		"files.size.maxKib: must be at least 1",
 	} {
 		if !strings.Contains(stderr, want) {

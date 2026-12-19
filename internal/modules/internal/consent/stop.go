@@ -14,7 +14,7 @@ func StopRun(newRepo func(root string) Repo, scan func() (*Scan, error)) portabl
 	// Shell writes and generated files never show in a command line, so only
 	// this scan of the branch catches them.
 	return func(ctx context.Context, env hooks.Env, e portable.StopEvent) (*portable.StopResult, error) {
-		if continuing(e) {
+		if Continuing(e) {
 			return nil, nil
 		}
 		s, err := scan()
@@ -29,7 +29,9 @@ func StopRun(newRepo func(root string) Repo, scan func() (*Scan, error)) portabl
 	}
 }
 
-func continuing(e portable.StopEvent) bool {
+// Continuing reports whether e follows a stop hook that forced the agent to
+// continue, when a guard stays quiet to avoid loops.
+func Continuing(e portable.StopEvent) bool {
 	if e.Turn != nil && (e.Turn.StopHookActive || e.Turn.LoopCount > 0) {
 		return true
 	}

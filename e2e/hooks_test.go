@@ -184,7 +184,7 @@ func TestWatHook_withoutConfigFileRunsTheDefaultHooks(t *testing.T) {
 
 	decision, reason := permissionOf(t, stdout, stderr, code)
 
-	if decision != "ask" || !strings.Contains(reason, "Exemption guard") {
+	if decision != "ask" || !strings.Contains(reason, "Guard") {
 		t.Fatalf("decision = %q, reason = %q, want the default exemption guard to ask", decision, reason)
 	}
 }

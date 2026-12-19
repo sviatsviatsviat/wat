@@ -41,7 +41,7 @@ func TestScan_FollowUp_reportsEachFindingOnce(t *testing.T) {
 	ctx := context.Background()
 
 	got, err := newScan("(rule)").FollowUp(ctx, repo)
-	want := headerX + "\n- changed a\n- changed b\n" + followUpTail + " (rule)"
+	want := headerX + "\n- changed a\n- changed b\n" + FollowUpTail + " (rule)"
 	if err != nil || got != want {
 		t.Fatalf("first FollowUp = %q, %v, want %q", got, err, want)
 	}
@@ -56,7 +56,7 @@ func TestScan_FollowUp_reportsEachFindingOnce(t *testing.T) {
 
 	repo.changes = changed("a", "c")
 	got, err = newScan("").FollowUp(ctx, repo)
-	want = headerX + "\n- changed c\n" + followUpTail
+	want = headerX + "\n- changed c\n" + FollowUpTail
 	if err != nil || got != want {
 		t.Fatalf("third FollowUp = %q, %v, want %q", got, err, want)
 	}

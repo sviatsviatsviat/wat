@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	jsExemptions  = `{"hooks": {"cite": "(AGENTS.md \"Exemptions\")", "code": ["*.ts"], "inline": ["(//|/\\*)\\s*eslint-disable"]}}`
+	jsGuard       = `{"hooks": {"cite": "(AGENTS.md \"Exemptions\")", "code": ["*.ts"], "inline": ["(//|/\\*)\\s*eslint-disable"]}}`
 	eslintLine    = "// eslint-disable-next-line\nrun();\n"
 	filesSizeOn   = "{\n\"size\": {\n\"enabled\": true\n}\n}"
 	filesSizeOff  = "{\n\"size\": {\n\"enabled\": false\n}\n}"
@@ -28,11 +28,14 @@ const (
 	decisionAsk   = "ask"
 	stopActiveKey = "stop_hook_active"
 	decisionBlock = "block"
+	toolBash      = "Bash"
+	commandKey    = "command"
+	gitignoreFile = ".gitignore"
 )
 
-func exemptionsRepo(t *testing.T, settings string) string {
+func guardRepo(t *testing.T, settings string) string {
 	t.Helper()
-	return branchRepo(t, map[string]string{moduleExemptions: settings, moduleFiles: filesSizeOn}, map[string]string{"src/a.ts": "run();\n"})
+	return branchRepo(t, map[string]string{moduleGuard: settings, moduleFiles: filesSizeOn}, map[string]string{"src/a.ts": "run();\n"})
 }
 
 func branchRepo(t *testing.T, modules, files map[string]string) string {
@@ -105,9 +108,9 @@ func silent(t *testing.T, what, stdout, stderr string, code int) {
 	}
 }
 
-func TestWatHook_exemptionsAsksBeforeAnInlineExemption(t *testing.T) {
+func TestWatHook_guardAsksBeforeAnInlineExemption(t *testing.T) {
 	binary := buildWat(t)
-	dir := exemptionsRepo(t, jsExemptions)
+	dir := guardRepo(t, jsGuard)
 
 	stdout, stderr, code := claudeHook(t, binary, dir, hookPreTool, map[string]any{
 		toolNameKey:   toolEdit,
@@ -115,7 +118,7 @@ func TestWatHook_exemptionsAsksBeforeAnInlineExemption(t *testing.T) {
 		"tool_use_id": "t1",
 	})
 	decision, reason := permissionOf(t, stdout, stderr, code)
-	want := "Exemption guard: an inline check exemption in src/a.ts. Suppressing or weakening a check needs the user's consent. (AGENTS.md \"Exemptions\")"
+	want := "Guard: an inline check exemption in src/a.ts. Suppressing or weakening a check needs the user's consent. (AGENTS.md \"Exemptions\")"
 	if decision != decisionAsk || reason != want {
 		t.Fatalf("decision = %q, reason = %q, want an ask with %q", decision, reason, want)
 	}
@@ -127,12 +130,12 @@ func TestWatHook_exemptionsAsksBeforeAnInlineExemption(t *testing.T) {
 	silent(t, "a harmless edit", stdout, stderr, code)
 }
 
-func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
+func TestWatHook_guardStopBlocksOnce(t *testing.T) {
 	binary := buildWat(t)
-	dir := exemptionsRepo(t, jsExemptions)
+	dir := guardRepo(t, jsGuard)
 	writeTree(t, dir, map[string]string{
 		srcB:          eslintLine,
-		watConfigFile: watConfig(t, map[string]string{moduleExemptions: jsExemptions, moduleFiles: filesSizeOff}),
+		watConfigFile: watConfig(t, map[string]string{moduleGuard: jsGuard, moduleFiles: filesSizeOff}),
 	})
 	stop := func(active bool) (string, string, int) {
 		return claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: active})
@@ -141,7 +144,7 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 	stdout, stderr, code := stop(false)
 	decision, reason := blockOf(t, stdout, stderr, code)
 	wantLines := []string{
-		"Exemption check: since main, this branch has changes that need the user's consent:",
+		"Guard check: the work tree has uncommitted changes that need the user's consent:",
 		`- a weakening value in .wat.json: "enabled": false`,
 		"- an inline check exemption in " + srcB,
 	}
@@ -157,7 +160,7 @@ func TestWatHook_exemptionsStopBlocksOnce(t *testing.T) {
 	silent(t, "stop with stop_hook_active", stdout, stderr, code)
 }
 
-func TestWatHook_exemptionsBlockASubagentStop(t *testing.T) {
+func TestWatHook_guardBlockASubagentStop(t *testing.T) {
 	const blocked = `"decision":"block"`
 	binary := buildWat(t)
 	tests := []struct {
@@ -182,7 +185,7 @@ func TestWatHook_exemptionsBlockASubagentStop(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := exemptionsRepo(t, jsExemptions)
+			dir := guardRepo(t, jsGuard)
 			writeTree(t, dir, map[string]string{srcB: eslintLine})
 
 			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(tt.payload), cmdHook, flagAgent, tt.agent, flagEvent, tt.event)
@@ -194,20 +197,66 @@ func TestWatHook_exemptionsBlockASubagentStop(t *testing.T) {
 	}
 }
 
-func TestWatHook_exemptionsStopNeedsTheBase(t *testing.T) {
+func TestWatHook_guardStopJudgesTheWorkTreeAgainstHead(t *testing.T) {
 	binary := buildWat(t)
-	dir := exemptionsRepo(t, `{"hooks": {"base": "nosuch"}}`)
-	payload := claudePayload(t, dir, map[string]any{eventKey: hookStop})
+	dir := guardRepo(t, jsGuard)
+	writeTree(t, dir, map[string]string{srcB: eslintLine})
+	gitRepo(t, dir, "add", ".")
+	gitRepo(t, dir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "-m", "exemption")
 
-	stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(payload), cmdHook, flagAgent, agentClaude, flagEvent, hookStop)
-	if code != 1 || stdout != "" || !strings.Contains(stderr, `the branch "nosuch", which does not exist`) {
-		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want exit 1 naming the missing base", code, stdout, stderr)
+	stdout, stderr, code := claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: false})
+	silent(t, "stop after the commit", stdout, stderr, code)
+}
+
+func TestWatHook_guardStopReportsAChangedProtectedFileAgain(t *testing.T) {
+	binary := buildWat(t)
+	dir := guardRepo(t, `{"hooks": {"protectedFiles": ["`+gitignoreFile+`"]}}`)
+	stop := func() (string, string, int) {
+		return claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: false})
 	}
+	const want = "- a change to .gitignore, a protected file"
+
+	writeTree(t, dir, map[string]string{gitignoreFile: "bin\n"})
+	stdout, stderr, code := stop()
+	if _, reason := blockOf(t, stdout, stderr, code); !strings.Contains(reason, want) {
+		t.Fatalf("reason = %q, want it to contain %q", reason, want)
+	}
+	stdout, stderr, code = stop()
+	silent(t, "stop of the same content", stdout, stderr, code)
+
+	writeTree(t, dir, map[string]string{gitignoreFile: "bin\nobj\n"})
+	stdout, stderr, code = stop()
+	if _, reason := blockOf(t, stdout, stderr, code); !strings.Contains(reason, want) {
+		t.Fatalf("reason = %q, want it to contain %q again for the new content", reason, want)
+	}
+}
+
+func TestWatHook_guardAsksBeforeACommit(t *testing.T) {
+	binary := buildWat(t)
+	dir := guardRepo(t, jsGuard)
+	bash := func(command string) (string, string, int) {
+		return claudeHook(t, binary, dir, hookPreTool, map[string]any{toolNameKey: toolBash, toolInputKey: map[string]any{commandKey: command}})
+	}
+
+	stdout, stderr, code := bash("git commit -m x")
+	silent(t, "a commit of a clean tree", stdout, stderr, code)
+
+	writeTree(t, dir, map[string]string{srcB: eslintLine})
+	want := "Guard: committing changes that need the user's consent: an inline check exemption in src/b.ts. (AGENTS.md \"Exemptions\")"
+	for _, attempt := range []string{"first", "retried"} {
+		stdout, stderr, code = bash("git add . && git commit -m x")
+		if decision, reason := permissionOf(t, stdout, stderr, code); decision != decisionAsk || reason != want {
+			t.Fatalf("%s commit: decision = %q, reason = %q, want an ask with %q", attempt, decision, reason, want)
+		}
+	}
+
+	stdout, stderr, code = bash("git status")
+	silent(t, "another command", stdout, stderr, code)
 }
 
 func TestWatHook_stopScansTheWorktreeOfTheCwd(t *testing.T) {
 	binary := buildWat(t)
-	dir := exemptionsRepo(t, jsExemptions)
+	dir := guardRepo(t, jsGuard)
 	worktree := filepath.Join(t.TempDir(), "linked")
 	gitRepo(t, dir, "worktree", "add", "--quiet", "-b", "other", worktree)
 	writeTree(t, worktree, map[string]string{srcB: eslintLine})
@@ -225,8 +274,8 @@ func TestWatHook_stopScansTheWorktreeOfTheCwd(t *testing.T) {
 
 func TestWatHook_preToolJudgesAFileAgainstTheWorkTreeThatHoldsIt(t *testing.T) {
 	binary := buildWat(t)
-	dir := exemptionsRepo(t, `{"hooks": {"protectedFiles": [".gitignore"]}}`)
-	writeTree(t, dir, map[string]string{".gitignore": "bin\n"})
+	dir := guardRepo(t, `{"hooks": {"protectedFiles": ["`+gitignoreFile+`"]}}`)
+	writeTree(t, dir, map[string]string{gitignoreFile: "bin\n"})
 	worktree := filepath.Join(t.TempDir(), "linked")
 	gitRepo(t, dir, "worktree", "add", "--quiet", "-b", "other", worktree)
 
@@ -234,7 +283,7 @@ func TestWatHook_preToolJudgesAFileAgainstTheWorkTreeThatHoldsIt(t *testing.T) {
 	payload := claudePayload(t, worktree, map[string]any{
 		eventKey:     hookPreTool,
 		toolNameKey:  toolEdit,
-		toolInputKey: map[string]any{filePathKey: filepath.Join(dir, ".gitignore"), oldStringKey: "bin", newStringKey: "obj"},
+		toolInputKey: map[string]any{filePathKey: filepath.Join(dir, gitignoreFile), oldStringKey: "bin", newStringKey: "obj"},
 	})
 	stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(payload), cmdHook, flagAgent, agentClaude, flagEvent, hookPreTool)
 

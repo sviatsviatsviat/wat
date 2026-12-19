@@ -92,7 +92,7 @@ func TestGit_Changes_headAtBase(t *testing.T) {
 	root := newRepo(t)
 	commitFiles(t, root, map[string]string{keepFile: keepText, editFile: oneText})
 	writeFile(t, root, editFile, "two\n")
-	writeFile(t, root, "untracked.txt", "u\n")
+	writeFile(t, root, untrackedFile, "u\n")
 
 	got, err := Git{Root: root}.Changes(context.Background(), mainBranch)
 	if err != nil {
@@ -100,16 +100,29 @@ func TestGit_Changes_headAtBase(t *testing.T) {
 	}
 	want := []Change{
 		{Path: editFile, Old: oneText, New: "two\n", OldExists: true, NewExists: true},
-		{Path: "untracked.txt", New: "u\n", NewExists: true},
+		{Path: untrackedFile, New: "u\n", NewExists: true},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("Changes = %+v, want %+v", got, want)
 	}
 }
 
+func TestGit_Changes_headIgnoresCommittedChanges(t *testing.T) {
+	root := newRepo(t)
+	commitFiles(t, root, map[string]string{keepFile: keepText})
+	newBranch(t, root)
+	commitFiles(t, root, map[string]string{branchFile: bText})
+
+	got, err := Git{Root: root}.Changes(context.Background(), "HEAD")
+	if err != nil || len(got) != 0 {
+		t.Errorf("Changes = %+v, %v, want none", got, err)
+	}
+}
+
 const (
-	branchFile = "branch.txt"
-	mainFile   = "main.txt"
+	untrackedFile = "untracked.txt"
+	branchFile    = "branch.txt"
+	mainFile      = "main.txt"
 )
 
 func leftBehind(t *testing.T, root string) {
@@ -181,14 +194,14 @@ func TestGit_ExistsOnBase(t *testing.T) {
 	commitFiles(t, root, map[string]string{dirInFile: xText, spaceFile: xText})
 	newBranch(t, root)
 	commitFiles(t, root, map[string]string{branchOnlyFile: xText})
-	writeFile(t, root, "untracked.txt", xText)
+	writeFile(t, root, untrackedFile, xText)
 
 	tests := []existsCase{
 		{dirInFile, true},
 		{spaceFile, true},
 		{"dir", true},
 		{branchOnlyFile, false},
-		{"untracked.txt", false},
+		{untrackedFile, false},
 		{"dir/missing.txt", false},
 	}
 	assertExistsOnBase(t, Git{Root: root}, tests)

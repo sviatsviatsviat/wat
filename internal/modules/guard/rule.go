@@ -1,6 +1,7 @@
-package exemptions
+package guard
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"regexp"
 	"slices"
@@ -70,11 +71,13 @@ func (r *rule) configSuppression(c configRule, path, removed, added string) stri
 	return ""
 }
 
-func (r *rule) findings(changes []branch.Change) []string {
-	var out []string
+func (r *rule) findings(changes []branch.Change) []finding {
+	// The key holds a hash of the file's text, so that a different change to
+	// the same file is reported again.
+	var out []finding
 	for _, c := range changes {
 		if why := r.suppression(c.Path, c.Old, c.New); why != "" {
-			out = append(out, why)
+			out = append(out, finding{text: why, key: fmt.Sprintf("%s %x", c.Path, sha256.Sum256([]byte(c.New)))})
 		}
 	}
 	return out

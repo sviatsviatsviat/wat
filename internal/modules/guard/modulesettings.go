@@ -1,4 +1,4 @@
-package exemptions
+package guard
 
 import "github.com/sviatsviatsviat/wat/internal/core/settings"
 

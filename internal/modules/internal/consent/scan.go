@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -18,9 +16,9 @@ func Git(root string) Repo {
 	return branch.Git{Root: root}
 }
 
-const stateSubdir = "wat"
-
-const followUpTail = "Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report."
+// FollowUpTail is the instruction that ends the follow-up of every guard: report
+// each finding to the user.
+const FollowUpTail = "Before finishing, list each one in your reply to the user and say whether the user already consented to it; if not, ask. If you are a subagent, put them in your final report."
 
 // Scan is one guard's check, before an agent finishes, of what its branch
 // changed. The zero value is not usable.
@@ -54,17 +52,7 @@ func (s Scan) FollowUp(ctx context.Context, repo Repo) (string, error) {
 	if len(findings) == 0 {
 		return "", nil
 	}
-	dir, err := repo.StateDir(ctx)
-	if err != nil {
-		return "", err
-	}
-	state, err := os.OpenRoot(dir)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = state.Close() }()
-	file := filepath.Join(stateSubdir, s.Module+"-reported")
-	reported, err := readReported(state, file)
+	reported, err := ReadReported(ctx, repo, s.Module)
 	if err != nil {
 		return "", err
 	}
@@ -72,17 +60,14 @@ func (s Scan) FollowUp(ctx context.Context, repo Repo) (string, error) {
 	if len(fresh) == 0 {
 		return "", nil
 	}
-	if err := state.MkdirAll(stateSubdir, 0o750); err != nil {
-		return "", err
-	}
-	if err := state.WriteFile(file, []byte(strings.Join(findings, "\n")+"\n"), 0o600); err != nil {
+	if err := WriteReported(ctx, repo, s.Module, findings); err != nil {
 		return "", err
 	}
 	lines := []string{s.Header}
 	for _, f := range fresh {
 		lines = append(lines, "- "+f)
 	}
-	lines = append(lines, Reason(followUpTail, s.Cite))
+	lines = append(lines, Reason(FollowUpTail, s.Cite))
 	return strings.Join(lines, "\n"), nil
 }
 
@@ -96,21 +81,4 @@ func unique(in []string) []string {
 		}
 	}
 	return out
-}
-
-func readReported(state *os.Root, file string) (map[string]bool, error) {
-	data, err := state.ReadFile(file)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	reported := make(map[string]bool)
-	for line := range strings.SplitSeq(string(data), "\n") {
-		if line != "" {
-			reported[line] = true
-		}
-	}
-	return reported, nil
 }

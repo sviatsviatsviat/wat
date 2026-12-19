@@ -6,9 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Added
+
+- The PreTool hook of the `guard` module asks before a Bash `git commit` while the work tree holds a change the module objects to (a protected file, an inline exemption, a weakening or removed config value), judged against `HEAD`: staged, unstaged and untracked files alike. It keeps no record, so a denied commit asks again.
+
+### Changed
+
+- **Breaking:** the `exemptions` module is now `guard`, and its `hooks.base` option is gone. Rename the `exemptions` key in `.wat.json` to `guard` and delete `base` from its `hooks` object; its page is `docs/modules/guard.md`. The Stop and SubagentStop scan of the module no longer compares the branch with `base`: it judges the uncommitted changes against `HEAD`, and a change that is already committed is not reported there; the commit gate judges the work tree before a Bash `git commit` runs, so a change committed any other way is reported by neither. The decisions module keeps its `base`.
+
 ### Fixed
 
-- The PreTool guards of the `exemptions` and `decisions` modules and the `dependencies` hook judge an edited file against the git work tree that holds the file. An agent in a linked git worktree that edits a file of the main checkout, or the reverse, was not asked about it, though v0.7.0 asked.
+- The Stop scan of the `guard` module reports a file again when it changes further after it was reported, where it reported a finding once however the file changed. A finding is now reported once for the same content of its file.
+- The PreTool guards of the `guard` and `decisions` modules and the `dependencies` hook judge an edited file against the git work tree that holds the file. An agent in a linked git worktree that edits a file of the main checkout, or the reverse, was not asked about it, though v0.7.0 asked.
 
 ## [v0.8.0] - 2026-12-19
 
