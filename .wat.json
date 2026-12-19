@@ -54,10 +54,9 @@
       "enabled": true
     }
   },
-  "exemptions": {
+  "guard": {
     "enabled": true,
     "hooks": {
-      "base": "main",
       "cite": "(AGENTS.md \"Exemptions need the user's consent\")",
       "code": [
         "*.go"

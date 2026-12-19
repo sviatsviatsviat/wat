@@ -1,4 +1,4 @@
-package exemptions
+package guard
 
 import (
 	"errors"
@@ -13,7 +13,6 @@ const (
 )
 
 type hookSettings struct {
-	Base      string        `json:"base"`
 	Cite      string        `json:"cite"`
 	Code      []string      `json:"code"`
 	Inline    []string      `json:"inline"`
@@ -25,7 +24,6 @@ type hookSettings struct {
 
 func (s *hookSettings) Validate() error {
 	return errors.Join(
-		settings.Field("base", settings.NotEmpty(s.Base)),
 		settings.Field("code", settings.Each(s.Code, consent.GlobCheck)),
 		settings.Field("inline", settings.Each(s.Inline, consent.PatternCheck)),
 		settings.Field("protectedFiles", settings.Each(s.Protected, consent.GlobCheck)),

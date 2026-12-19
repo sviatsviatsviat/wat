@@ -16,8 +16,8 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/decisions"
 	"github.com/sviatsviatsviat/wat/internal/modules/dependencies"
 	"github.com/sviatsviatsviat/wat/internal/modules/docs"
-	"github.com/sviatsviatsviat/wat/internal/modules/exemptions"
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
+	"github.com/sviatsviatsviat/wat/internal/modules/guard"
 	"github.com/sviatsviatsviat/wat/internal/modules/versions"
 )
 
@@ -41,7 +41,7 @@ func initRegistry(cfg *settings.Config) *composition.Registry {
 	changelog.Register(r)
 	versions.Register(r)
 	commits.Register(r)
-	exemptions.Register(r)
+	guard.Register(r)
 	dependencies.Register(r)
 	return r
 }

@@ -26,8 +26,8 @@ func TestWatHook_dependenciesAsks(t *testing.T) {
 		want  string
 	}{
 		{
-			name: "a command that adds a package", tool: "Bash",
-			input: map[string]any{"command": "pnpm add lodash 2>&1"},
+			name: "a command that adds a package", tool: toolBash,
+			input: map[string]any{commandKey: "pnpm add lodash 2>&1"},
 			want:  "Dependency guard: the command may add a dependency: pnpm add lodash 2>&1. A new dependency needs the user's approval.",
 		},
 		{
@@ -36,8 +36,8 @@ func TestWatHook_dependenciesAsks(t *testing.T) {
 			want:  "Dependency guard: go.mod gains github.com/google/uuid. A new dependency needs the user's approval.",
 		},
 		{
-			name: "a command that only redirects", tool: "Bash",
-			input: map[string]any{"command": "pnpm install 2>&1"},
+			name: "a command that only redirects", tool: toolBash,
+			input: map[string]any{commandKey: "pnpm install 2>&1"},
 		},
 		{
 			name: "an edit that adds no requirement", tool: toolEdit,

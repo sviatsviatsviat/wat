@@ -58,17 +58,17 @@ func TestWatHook_decisionsStopBlocksOnce(t *testing.T) {
 	silent(t, "second stop", stdout, stderr, code)
 }
 
-func TestWatHook_decisionsAndExemptionsStopJoinTheirReasonsInOneBlock(t *testing.T) {
+func TestWatHook_decisionsAndGuardStopJoinTheirReasonsInOneBlock(t *testing.T) {
 	binary := buildWat(t)
-	dir := branchRepo(t, map[string]string{moduleDecisions: "{}", moduleExemptions: jsExemptions, moduleFiles: filesSizeOn}, map[string]string{record: recordText})
-	writeTree(t, dir, map[string]string{record: "# Y\n", watConfigFile: watConfig(t, map[string]string{moduleDecisions: "{}", moduleExemptions: jsExemptions, moduleFiles: filesSizeOff})})
+	dir := branchRepo(t, map[string]string{moduleDecisions: "{}", moduleGuard: jsGuard, moduleFiles: filesSizeOn}, map[string]string{record: recordText})
+	writeTree(t, dir, map[string]string{record: "# Y\n", watConfigFile: watConfig(t, map[string]string{moduleDecisions: "{}", moduleGuard: jsGuard, moduleFiles: filesSizeOff})})
 
 	stdout, stderr, code := claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: false})
 	decision, reason := blockOf(t, stdout, stderr, code)
 	decisionsAt := strings.Index(reason, "Decision check: since main")
-	exemptionsAt := strings.Index(reason, "Exemption check: since main")
-	if decision != decisionBlock || decisionsAt != 0 || exemptionsAt < 0 || !strings.Contains(reason, "\n\nExemption check:") {
-		t.Fatalf("decision = %q, reason = %q, want one block with the decisions message, a blank line, then the exemptions message", decision, reason)
+	guardAt := strings.Index(reason, "Guard check:")
+	if decision != decisionBlock || decisionsAt != 0 || guardAt < 0 || !strings.Contains(reason, "\n\nGuard check:") {
+		t.Fatalf("decision = %q, reason = %q, want one block with the decisions message, a blank line, then the guard message", decision, reason)
 	}
 	if !strings.Contains(reason, record) || !strings.Contains(reason, "a weakening value in .wat.json") {
 		t.Fatalf("reason = %q, want both findings", reason)

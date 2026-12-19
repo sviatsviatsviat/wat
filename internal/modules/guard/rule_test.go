@@ -1,6 +1,7 @@
-package exemptions
+package guard
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -8,7 +9,6 @@ import (
 )
 
 const (
-	mainBranch      = "main"
 	enabledTrue     = "\"enabled\": true,\n"
 	enabledFalse    = "\"enabled\": false,\n"
 	eslintConfig    = "eslint.config.js"
@@ -91,7 +91,7 @@ func TestRule_suppression(t *testing.T) {
 		{name: "an exemption that was already there", path: srcFile, removed: eslintDisable, added: "// eslint-disable-next-line\nrun(1);"},
 		{name: "a second exemption next to one that was already there", path: srcFile, removed: eslintDisable, added: eslintDisable + "\n" + eslintDisable, want: inlineReason + " in src/a.ts"},
 		{name: "an exemption moved within the text", path: srcFile, removed: eslintDisable + "\nrun();", added: "run();\n" + eslintDisable},
-		{name: "an exemption in a file that is not code", path: "README.md", added: "// eslint-disable-next-line"},
+		{name: "an exemption in a file that is not code", path: readme, added: "// eslint-disable-next-line"},
 		{name: "code without an exemption", path: srcFile, removed: "a();", added: "b();"},
 
 		// Protected files.
@@ -157,7 +157,7 @@ func TestRule_suppression_protectedBeforeConfig(t *testing.T) {
 
 func TestRule_empty(t *testing.T) {
 	none := func(s *hookSettings) *hookSettings {
-		s.Base, s.Weakening, s.Config = mainBranch, nil, nil
+		s.Weakening, s.Config = nil, nil
 		return s
 	}
 	tests := []struct {
@@ -185,12 +185,32 @@ func TestRule_findings(t *testing.T) {
 	r := mustRule(t, jsSettings())
 	got := r.findings([]branch.Change{
 		{Path: srcFile, New: eslintDisable, NewExists: true},
-		{Path: "README.md", New: "text", NewExists: true},
+		{Path: "README.md", New: plainText, NewExists: true},
 		{Path: watConfig, Old: enabledTrue, OldExists: true},
 	})
-	want := []string{"an inline check exemption in src/a.ts", `the change removes "\"enabled\": true," from .wat.json`}
-	if strings.Join(got, "|") != strings.Join(want, "|") {
+	want := []finding{
+		{text: "an inline check exemption in src/a.ts", key: "src/a.ts b5fcde128e55a869af408ef3545360b9d87fde233c26819405ceb98d10f0cfdd"},
+		{text: `the change removes "\"enabled\": true," from .wat.json`, key: ".wat.json e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+	}
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("findings = %q, want %q", got, want)
+	}
+}
+
+func TestRule_findings_aDifferentChangeToTheSameFileHasAnotherKey(t *testing.T) {
+	r := mustRule(t, newSettings())
+	key := func(text string) string {
+		got := r.findings([]branch.Change{{Path: watConfig, Old: enabledTrue, New: text, OldExists: true, NewExists: true}})
+		if len(got) != 1 {
+			t.Fatalf("findings of %q = %q, want one", text, got)
+		}
+		return got[0].key
+	}
+	if a, b := key(enabledFalse), key(enabledFalse+"x\n"); a == b {
+		t.Fatalf("keys of two changes are both %q, want them to differ", a)
+	}
+	if a, b := key(enabledFalse), key(enabledFalse); a != b {
+		t.Fatalf("keys of one change are %q and %q, want them equal", a, b)
 	}
 }
 

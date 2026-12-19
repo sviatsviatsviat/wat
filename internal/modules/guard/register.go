@@ -1,4 +1,4 @@
-package exemptions
+package guard
 
 import (
 	"context"
@@ -17,44 +17,34 @@ import (
 // the module, enabled by default.
 func Register(r *composition.Registry) {
 	s, m := r.Module(moduleName, defaultSettings(), (*moduleSettings).Validate)
-	m.AddHook(consent.GuardHooks(preToolRun(&s.Hooks, consent.ReadFile), stopRun(&s.Hooks, consent.Git))...)
+	m.AddHook(consent.GuardHooks(preToolRun(&s.Hooks, consent.ReadFile, consent.Git), stopRun(&s.Hooks, consent.Git))...)
 }
 
-func preToolRun(s *hookSettings, read consent.ReadFunc) portable.PreToolRun {
+func preToolRun(s *hookSettings, read consent.ReadFunc, newRepo func(root string) consent.Repo) portable.PreToolRun {
 	return func(ctx context.Context, env hooks.Env, e portable.PreToolEvent) (*portable.PreToolResult, error) {
 		r, err := newRule(s)
 		if err != nil || r.empty() {
 			return nil, err
 		}
 		call, err := consent.CallOf(ctx, read, env, e)
-		if err != nil || call == nil || call.Tool == portable.ToolBash {
+		if err != nil || call == nil {
 			return nil, err
+		}
+		if call.Tool == portable.ToolBash {
+			return commitGate(ctx, env, r, s.Cite, newRepo, call.Command)
 		}
 		why := r.suppression(call.Path, call.Removed, call.Added)
 		if why == "" {
 			return nil, nil
 		}
-		return portable.Ask(consent.Reason(fmt.Sprintf("Exemption guard: %s. Suppressing or weakening a check needs the user's consent.", why), s.Cite)), nil
+		return portable.Ask(consent.Reason(fmt.Sprintf("Guard: %s. Suppressing or weakening a check needs the user's consent.", why), s.Cite)), nil
 	}
 }
 
-func stopRun(s *hookSettings, newRepo func(root string) consent.Repo) portable.StopRun {
-	return consent.StopRun(newRepo, func() (*consent.Scan, error) {
-		r, err := newRule(s)
-		if err != nil || r.empty() {
-			return nil, err
-		}
-		return &consent.Scan{
-			Module:   moduleName,
-			Header:   fmt.Sprintf("Exemption check: since %s, this branch has changes that need the user's consent:", s.Base),
-			Base:     s.Base,
-			Cite:     s.Cite,
-			Findings: r.findings,
-		}, nil
-	})
-}
-
-const moduleName = "exemptions"
+const (
+	moduleName = "guard"
+	headRev    = "HEAD"
+)
 
 func newRule(s *hookSettings) (*rule, error) {
 	r := &rule{code: s.Code, protected: s.Protected}
@@ -83,7 +73,6 @@ func defaultHookSettings() hookSettings {
 	// wat ships no language patterns; the defaults protect only its own
 	// configuration and hook entries.
 	return hookSettings{
-		Base:      "main",
 		Code:      []string{},
 		Inline:    []string{},
 		Protected: []string{},
