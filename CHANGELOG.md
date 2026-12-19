@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- The Stop scan and the PreTool hook of the `exemptions` module report an inline exemption added next to one that was already there; they reported it only when the file, or the text an Edit replaces, held none.
 - The `node` check of the `versions` module reports `.node-version: is missing` when the `devDependencies` of `package.json` list `@types/node`, which it passed without a word before. A project without `@types/node` still passes.
 
 ## [v0.7.0] - 2026-12-18

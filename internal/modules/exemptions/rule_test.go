@@ -89,6 +89,8 @@ func TestRule_suppression(t *testing.T) {
 		{name: "a skipped test", path: "a.test.js", added: `it.skip("x", f)`, want: inlineReason},
 		{name: "a disabled suite", path: "a.test.js", added: `xdescribe("x", f)`, want: inlineReason},
 		{name: "an exemption that was already there", path: srcFile, removed: eslintDisable, added: "// eslint-disable-next-line\nrun(1);"},
+		{name: "a second exemption next to one that was already there", path: srcFile, removed: eslintDisable, added: eslintDisable + "\n" + eslintDisable, want: inlineReason + " in src/a.ts"},
+		{name: "an exemption moved within the text", path: srcFile, removed: eslintDisable + "\nrun();", added: "run();\n" + eslintDisable},
 		{name: "an exemption in a file that is not code", path: "README.md", added: "// eslint-disable-next-line"},
 		{name: "code without an exemption", path: srcFile, removed: "a();", added: "b();"},
 

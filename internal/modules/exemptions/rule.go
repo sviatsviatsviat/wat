@@ -27,7 +27,7 @@ func (r *rule) empty() bool {
 }
 
 func (r *rule) suppression(path, removed, added string) string {
-	if matchesGlob(r.code, path) && matchesAny(r.inline, added) && !matchesAny(r.inline, removed) {
+	if matchesGlob(r.code, path) && countMatches(r.inline, added) > countMatches(r.inline, removed) {
 		return "an inline check exemption in " + path
 	}
 	if matchesGlob(r.protected, path) && removed != added {
@@ -86,6 +86,14 @@ func matchesGlob(globs []string, path string) bool {
 
 func matchesAny(patterns []*regexp.Regexp, text string) bool {
 	return slices.ContainsFunc(patterns, func(p *regexp.Regexp) bool { return p.MatchString(text) })
+}
+
+func countMatches(patterns []*regexp.Regexp, text string) int {
+	n := 0
+	for _, p := range patterns {
+		n += len(p.FindAllStringIndex(text, -1))
+	}
+	return n
 }
 
 func holdsSkipList(patterns []*regexp.Regexp, text string) bool {
