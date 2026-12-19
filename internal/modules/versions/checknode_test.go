@@ -79,7 +79,19 @@ var nodeCases = []struct {
 		nodeVersion: exactNode,
 		want:        []string{"package.json: @types/node@^25.0.0 must be an exact N.N.N version or a GitHub vN.N.N tag"},
 	},
-	{name: "types without a Node version file", manifest: `{"devDependencies":{"@types/node":"26.6.7"}}`},
+	{
+		name:     "types without a Node version file",
+		manifest: `{"devDependencies":{"@types/node":"26.6.7"}}`,
+		want:     []string{".node-version: is missing"},
+	},
+	{
+		name:     "types that are not exact, without a Node version file",
+		manifest: `{"devDependencies":{"@types/node":"^25.0.0"}}`,
+		want: []string{
+			"package.json: @types/node@^25.0.0 must be an exact N.N.N version or a GitHub vN.N.N tag",
+			".node-version: is missing",
+		},
+	},
 }
 
 func nodeFindings(t *testing.T, manifest, nodeVersion string) []string {

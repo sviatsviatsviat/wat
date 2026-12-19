@@ -72,6 +72,9 @@ func checkDependencies(repo *checks.Repo, dependencies map[string]string) {
 func checkNodeVersion(repo *checks.Repo, typesVersion string) error {
 	data, err := fs.ReadFile(repo.FS, nodeVersionFile)
 	if errors.Is(err, fs.ErrNotExist) {
+		if typesVersion != "" {
+			repo.Fail(nodeVersionFile, "is missing")
+		}
 		return nil
 	}
 	if err != nil {
