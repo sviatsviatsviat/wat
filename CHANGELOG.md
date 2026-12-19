@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [v0.9.0] - 2026-12-19
+
 ### Added
 
 - The `guard` module has a PostTool hook: after a Bash command, it judges the work tree against `HEAD` as the Stop scan does and gives the model each new finding as a message next to the command's result, so a protected file that a shell command changed is reported at once. The message blocks nothing, and the Stop scan still blocks once for the same finding. wat installs the hook as `PostToolUse` for Claude Code and Copilot and as `postToolUse` for Cursor; run `wat install` again to add it.
