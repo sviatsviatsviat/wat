@@ -14,29 +14,24 @@ import (
 const maxDropped = 3
 
 type rule struct {
-	code        []string
-	inline      []*regexp.Regexp
-	ignoreFiles []string
-	weakening   []*regexp.Regexp
-	skipLists   []*regexp.Regexp
-	config      []configRule
+	code      []string
+	inline    []*regexp.Regexp
+	protected []string
+	weakening []*regexp.Regexp
+	skipLists []*regexp.Regexp
+	config    []configRule
 }
 
 func (r *rule) empty() bool {
-	return (len(r.code) == 0 || len(r.inline) == 0) && len(r.ignoreFiles) == 0 && len(r.config) == 0
+	return (len(r.code) == 0 || len(r.inline) == 0) && len(r.protected) == 0 && len(r.config) == 0
 }
 
 func (r *rule) suppression(path, removed, added string) string {
 	if matchesGlob(r.code, path) && matchesAny(r.inline, added) && !matchesAny(r.inline, removed) {
 		return "an inline check exemption in " + path
 	}
-	if matchesGlob(r.ignoreFiles, path) {
-		before := lineSet(removed)
-		for _, line := range trimmedLines(added) {
-			if line != "" && !strings.HasPrefix(line, "#") && !before[line] {
-				return fmt.Sprintf("adding %q to %s skips more files", line, path)
-			}
-		}
+	if matchesGlob(r.protected, path) && removed != added {
+		return fmt.Sprintf("a change to %s, a protected file", path)
 	}
 	for _, c := range r.config {
 		if consent.GlobMatch(c.glob, path) {

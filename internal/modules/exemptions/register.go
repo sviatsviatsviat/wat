@@ -57,7 +57,7 @@ func stopRun(s *hookSettings, newRepo func(root string) consent.Repo) portable.S
 const moduleName = "exemptions"
 
 func newRule(s *hookSettings) (*rule, error) {
-	r := &rule{code: s.Code, ignoreFiles: s.IgnoreFiles}
+	r := &rule{code: s.Code, protected: s.Protected}
 	var err error
 	for _, set := range []struct {
 		patterns []string
@@ -83,12 +83,12 @@ func defaultHookSettings() hookSettings {
 	// wat ships no language patterns; the defaults protect only its own
 	// configuration and hook entries.
 	return hookSettings{
-		Base:        "main",
-		Code:        []string{},
-		Inline:      []string{},
-		IgnoreFiles: []string{},
-		Weakening:   []string{`"enabled"\s*:\s*false`},
-		SkipLists:   []string{},
+		Base:      "main",
+		Code:      []string{},
+		Inline:    []string{},
+		Protected: []string{},
+		Weakening: []string{`"enabled"\s*:\s*false`},
+		SkipLists: []string{},
 		Config: []configEntry{
 			{Glob: ".wat.json", Compare: compareLines},
 			{Glob: ".claude/settings.json", Protect: protectWat},
