@@ -2,24 +2,12 @@ package common_test
 
 import (
 	"context"
-	"reflect"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/adapters/common"
 	"github.com/sviatsviatsviat/wat/internal/agents/portable"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
-
-func TestPostToolEvent(t *testing.T) {
-	env := portable.Envelope{Agent: "omega", Name: "after", Session: "s1"}
-	call := &portable.ToolCall{Name: portable.ToolBash}
-
-	got := common.PostToolEvent(env, call)
-
-	if want := (&portable.PostToolEvent{Envelope: env, Tool: call}); !reflect.DeepEqual(got, want) {
-		t.Fatalf("PostToolEvent = %+v, want %+v", got, want)
-	}
-}
 
 func TestNativePostTool(t *testing.T) {
 	target := hooks.Target{Agent: "omega", Event: "after"}

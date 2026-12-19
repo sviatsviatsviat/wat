@@ -6,12 +6,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-// PostToolEvent returns the portable event of an agent's PostTool event, from
-// its envelope and tool call.
-func PostToolEvent(env portable.Envelope, tool *portable.ToolCall) *portable.PostToolEvent {
-	return &portable.PostToolEvent{Envelope: env, Tool: tool}
-}
-
 // NativePostTool binds the event mapping and the agent's native message
 // builder for the native hook of target, which decodes into N. An empty message
 // has no opinion: it builds nothing.
