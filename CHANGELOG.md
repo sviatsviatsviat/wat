@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [v0.8.0] - 2026-12-19
+
 ### Changed
 
 - **Breaking:** the `ignoreFiles` option of the `hooks` object of the `exemptions` module is now `protectedFiles`, and any change to a file it matches asks the user, a removed line or a comment as much as an added line, where `ignoreFiles` asked only for an added line other than a comment. Rename the key in `.wat.json`; a `config` entry for such a file is no longer needed.
