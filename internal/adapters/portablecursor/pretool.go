@@ -9,14 +9,7 @@ import (
 )
 
 func mapPreToolUse(e cursor.PreToolUseEvent) *portable.PreToolEvent {
-	ev := &portable.PreToolEvent{
-		Envelope: envelope(e.Envelope, cursor.PreToolUseTarget()),
-		Tool:     portable.NewToolCall(e.ToolName, e.ToolInput.Raw(), e.ToolUseID),
-	}
-	if shell := e.ShellCommand(); shell != "" {
-		ev.Tool.Shell = shell
-	}
-	return ev
+	return toolEvent[portable.PreToolEvent](e.Envelope, cursor.PreToolUseTarget(), e.ToolFields)
 }
 
 func mapBeforeShellExecution(e cursor.BeforeShellExecutionEvent) *portable.PreToolEvent {

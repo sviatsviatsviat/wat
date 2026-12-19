@@ -25,7 +25,7 @@ func TestMapPreToolUse(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.native, func(t *testing.T) {
-			path := "/t.jsonl"
+			path := transcript
 			in := cursor.PreToolUseEvent{
 				Envelope:   cursor.Envelope{ConversationID: "c1", Cwd: "/w", TranscriptPath: &path},
 				ToolFields: cursor.ToolFields{ToolName: tt.native, ToolUseID: "t1"},
