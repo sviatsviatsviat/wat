@@ -11,6 +11,10 @@ type Env struct {
 	// Root is the absolute path of the work tree of this repository that holds
 	// the agent's working directory, else of the directory wat runs in.
 	Root string
+	// WorkTree returns the top level of the work tree that holds dir when it
+	// belongs to the repository of Root, else "". Nil means Root is the only
+	// work tree.
+	WorkTree func(ctx context.Context, dir string) (string, error)
 }
 
 // Hook handles one event, an agent's or a portable one. NewHook builds it.

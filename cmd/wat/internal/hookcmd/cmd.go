@@ -57,6 +57,8 @@ no response, warns on stderr and exits 0.
 The hooks work on the git work tree that holds the "cwd" of the payload, so that an agent in a
 linked worktree is checked there. Without a "cwd", or when it is outside the repository of the
 current directory, they work on the current directory. .wat.json is still read from the current directory.
+A hook that judges an edited file, such as a PreTool guard, uses the work tree that holds that file,
+which for a file of the main checkout is not the one of the "cwd".
 
 A hook, decode, merge or encode error exits 1. With --fail-closed these failures exit with the
 agent runner's deny code (2 for Claude Code and Cursor, 1 for Copilot).

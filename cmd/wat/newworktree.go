@@ -13,6 +13,7 @@ import (
 
 func newWorkTree(root string) func(ctx context.Context, dir string) (string, error) {
 	return func(ctx context.Context, dir string) (string, error) {
+		dir = existing(dir)
 		cdup, common, found, err := inspect(ctx, dir)
 		if err != nil || !found {
 			return "", err
@@ -48,8 +49,26 @@ func inspect(ctx context.Context, dir string) (cdup, common string, found bool, 
 		return "", "", false, fmt.Errorf("git rev-parse in %s: %w: %s", dir, err, strings.TrimSpace(stderr.String()))
 	}
 	lines := strings.Split(strings.TrimSuffix(string(out), "\n"), "\n")
+	if len(lines) == 1 {
+		// Inside a .git directory git prints the common directory only: there is no work tree.
+		return "", "", false, nil
+	}
 	if len(lines) != 2 {
 		return "", "", false, fmt.Errorf("git rev-parse in %s: unexpected output %q", dir, out)
 	}
 	return lines[0], lines[1], true, nil
+}
+
+func existing(dir string) string {
+	// A file an agent creates may sit in a directory that does not exist yet.
+	for {
+		if _, err := os.Stat(dir); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return dir
+		}
+		dir = parent
+	}
 }

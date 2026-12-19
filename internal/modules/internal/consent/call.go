@@ -12,8 +12,11 @@ import (
 type Call struct {
 	// Tool is portable.ToolEdit, portable.ToolWrite or portable.ToolBash.
 	Tool string
-	// Path is the slash-separated path, relative to the repository root, of the
-	// file an Edit or Write changes. It is empty for a Bash call.
+	// Root is the absolute path of the work tree that holds the file an Edit or
+	// Write changes. It is empty for a Bash call.
+	Root string
+	// Path is the slash-separated path, relative to Root, of the file an Edit or
+	// Write changes. It is empty for a Bash call.
 	Path string
 	// Removed is the text the call replaces: an Edit's old string or the
 	// replaced file; empty for Bash.

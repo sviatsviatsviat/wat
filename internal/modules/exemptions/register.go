@@ -21,12 +21,12 @@ func Register(r *composition.Registry) {
 }
 
 func preToolRun(s *hookSettings, read consent.ReadFunc) portable.PreToolRun {
-	return func(_ context.Context, env hooks.Env, e portable.PreToolEvent) (*portable.PreToolResult, error) {
+	return func(ctx context.Context, env hooks.Env, e portable.PreToolEvent) (*portable.PreToolResult, error) {
 		r, err := newRule(s)
 		if err != nil || r.empty() {
 			return nil, err
 		}
-		call, err := consent.CallOf(read, env.Root, e)
+		call, err := consent.CallOf(ctx, read, env, e)
 		if err != nil || call == nil || call.Tool == portable.ToolBash {
 			return nil, err
 		}

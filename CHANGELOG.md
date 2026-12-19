@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Fixed
+
+- The PreTool guards of the `exemptions` and `decisions` modules and the `dependencies` hook judge an edited file against the git work tree that holds the file. An agent in a linked git worktree that edits a file of the main checkout, or the reverse, was not asked about it, though v0.7.0 asked.
+
 ## [v0.8.0] - 2026-12-19
 
 ### Changed

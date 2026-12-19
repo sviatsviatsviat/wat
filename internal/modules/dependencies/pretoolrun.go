@@ -13,8 +13,8 @@ import (
 )
 
 func preToolRun(s *hookSettings, read consent.ReadFunc) portable.PreToolRun {
-	return func(_ context.Context, env hooks.Env, e portable.PreToolEvent) (*portable.PreToolResult, error) {
-		return ask(s, func(r *rule) (string, error) { return r.addition(read, env.Root, e) })
+	return func(ctx context.Context, env hooks.Env, e portable.PreToolEvent) (*portable.PreToolResult, error) {
+		return ask(s, func(r *rule) (string, error) { return r.addition(ctx, read, env, e) })
 	}
 }
 

@@ -77,3 +77,27 @@ func TestAgentRunner_Run_rootsHooksAtTheWorkTreeOfTheCwd(t *testing.T) {
 		})
 	}
 }
+
+func TestAgentRunner_Run_givesHooksTheWorkTreeLookup(t *testing.T) {
+	target := hooks.Target{Agent: "demo", Event: pingEvent}
+	run := New(2,
+		map[hooks.Target]hooks.Decoder{target: func([]byte) (any, error) { return "ev", nil }},
+		map[hooks.Target]hooks.Responder{target: {Fold: func(acc, _ any) (any, bool, error) { return acc, false, nil }}},
+	)
+	var got string
+	hook := hooks.Hook{Target: target, Run: func(ctx context.Context, env hooks.Env, _ any) (any, error) {
+		var err error
+		got, err = env.WorkTree(ctx, "/some/dir")
+		return nil, err
+	}}
+	workTree := func(_ context.Context, dir string) (string, error) { return dir + "-top", nil }
+
+	code := run(context.Background(), Call{
+		Root: launchRoot, WorkTree: workTree, Hooks: []hooks.Hook{hook}, Event: pingEvent,
+		Stdin: strings.NewReader(`{}`), Stdout: io.Discard, Stderr: io.Discard,
+	})
+
+	if code != 0 || got != "/some/dir-top" {
+		t.Fatalf("exit = %d, lookup = %q, want 0 and /some/dir-top", code, got)
+	}
+}
