@@ -52,7 +52,7 @@ func TestSettings_Validate(t *testing.T) {
 		{name: "a backreference is not RE2", settings: hookSettings{Base: mainBranch, Weakening: []string{`(a)\1`}}, wantErr: []string{"weakening: bad pattern"}},
 		{name: "a bad skip list pattern", settings: hookSettings{Base: mainBranch, SkipLists: []string{"("}}, wantErr: []string{"skipLists: bad pattern"}},
 		{name: "a bad code glob", settings: hookSettings{Base: mainBranch, Code: []string{"a/[b"}}, wantErr: []string{`code: bad glob "a/[b"`}},
-		{name: "a bad ignore glob", settings: hookSettings{Base: mainBranch, IgnoreFiles: []string{"["}}, wantErr: []string{`ignoreFiles: bad glob "["`}},
+		{name: "a bad protected glob", settings: hookSettings{Base: mainBranch, Protected: []string{"["}}, wantErr: []string{`protectedFiles: bad glob "["`}},
 		{name: "a config entry without a glob", settings: config(configEntry{}), wantErr: []string{"config[1].glob: must not be empty"}},
 		{name: "a bad config glob", settings: config(configEntry{Glob: "["}), wantErr: []string{`config[1].glob: bad glob "["`}},
 		{name: "an unknown compare", settings: config(configEntry{Glob: "a", Compare: "words"}), wantErr: []string{`config[1].compare: must be "quoted" or "lines", not "words"`}},

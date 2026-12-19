@@ -70,7 +70,7 @@
         "\\btesting\\.Short\\(\\)",
         "//go:build"
       ],
-      "ignoreFiles": [],
+      "protectedFiles": [],
       "weakening": [
         "\"enabled\"\\s*:\\s*false",
         "-short\\b"
