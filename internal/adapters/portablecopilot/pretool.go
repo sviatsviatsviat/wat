@@ -6,10 +6,7 @@ import (
 )
 
 func mapPreToolUse(e copilot.PreToolUseEvent) *portable.PreToolEvent {
-	return &portable.PreToolEvent{
-		Envelope: envelope(e.Envelope, copilot.PreToolUse.Target()),
-		Tool:     toolCall(e.NativeToolName(), e.Input()),
-	}
+	return toolEvent[portable.PreToolEvent](e.Envelope, copilot.PreToolUse.Target(), e.ToolFields)
 }
 
 func preToolUseOutput(r *portable.PreToolResult) (*copilot.PreToolUseOutput, error) {
