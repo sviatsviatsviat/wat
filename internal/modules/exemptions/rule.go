@@ -11,7 +11,10 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
 
-const maxDropped = 3
+const (
+	maxDropped = 3
+	maxChanged = 5
+)
 
 type rule struct {
 	code      []string
@@ -31,7 +34,7 @@ func (r *rule) suppression(path, removed, added string) string {
 		return "an inline check exemption in " + path
 	}
 	if matchesGlob(r.protected, path) && removed != added {
-		return fmt.Sprintf("a change to %s, a protected file", path)
+		return fmt.Sprintf("a change to %s, a protected file%s", path, changedLines(removed, added))
 	}
 	for _, c := range r.config {
 		if consent.GlobMatch(c.glob, path) {
@@ -78,6 +81,31 @@ func (r *rule) findings(changes []branch.Change) []string {
 		}
 	}
 	return out
+}
+
+func changedLines(removed, added string) string {
+	// A finding with the same text counts as reported, so the lines make a
+	// different change a new finding; the cap keeps a large change short.
+	var parts []string
+	for _, side := range []struct{ sign, from, without string }{{"+", added, removed}, {"-", removed, added}} {
+		without := lineSet(side.without)
+		var lines []string
+		for _, l := range trimmedLines(side.from) {
+			if l != "" && !without[l] && !slices.Contains(lines, l) {
+				lines = append(lines, l)
+			}
+		}
+		for _, l := range lines[:min(len(lines), maxChanged)] {
+			parts = append(parts, side.sign+strconv.Quote(l))
+		}
+		if len(lines) > maxChanged {
+			parts = append(parts, fmt.Sprintf("%s%d more", side.sign, len(lines)-maxChanged))
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return ": " + strings.Join(parts, ", ")
 }
 
 func matchesGlob(globs []string, path string) bool {
