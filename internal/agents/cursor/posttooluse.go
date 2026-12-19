@@ -15,10 +15,6 @@ type PostToolUseEvent struct {
 // result. afterShellExecution and afterFileEdit have no output.
 var PostToolUse = common.NewReasonEvent[PostToolUseEvent](Dialect, "postToolUse")
 
-// PostToolUseOutput is the response of a postToolUse hook, built by
-// PostToolUse.Output.
-type PostToolUseOutput = common.ReasonOutput[PostToolUseEvent]
-
-func encodeAdditionalContext(o *PostToolUseOutput) ([]byte, int, error) {
+func encodeAdditionalContext(o *common.ReasonOutput[PostToolUseEvent]) ([]byte, int, error) {
 	return common.EncodeStringField("additional_context", o.Reason())
 }

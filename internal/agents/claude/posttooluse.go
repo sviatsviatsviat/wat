@@ -14,11 +14,7 @@ type PostToolUseEvent struct {
 // reads additionalContext of hookSpecificOutput next to the tool result.
 var PostToolUse = common.NewReasonEvent[PostToolUseEvent](Dialect, "PostToolUse")
 
-// PostToolUseOutput is the response of a PostToolUse hook, built by
-// PostToolUse.Output.
-type PostToolUseOutput = common.ReasonOutput[PostToolUseEvent]
-
-func encodeAdditionalContext(o *PostToolUseOutput) ([]byte, int, error) {
+func encodeAdditionalContext(o *common.ReasonOutput[PostToolUseEvent]) ([]byte, int, error) {
 	return marshalHookOutput(PostToolUse.Target().Event, func(_, hso map[string]any) {
 		if o.Reason() != "" {
 			hso["additionalContext"] = o.Reason()

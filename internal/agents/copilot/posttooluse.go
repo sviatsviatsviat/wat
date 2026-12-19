@@ -15,10 +15,6 @@ type PostToolUseEvent struct {
 // It has no block decision.
 var PostToolUse = common.NewReasonEvent[PostToolUseEvent](Dialect, "PostToolUse")
 
-// PostToolUseOutput is the response of a PostToolUse hook, built by
-// PostToolUse.Output.
-type PostToolUseOutput = common.ReasonOutput[PostToolUseEvent]
-
-func encodeAdditionalContext(o *PostToolUseOutput) ([]byte, int, error) {
+func encodeAdditionalContext(o *common.ReasonOutput[PostToolUseEvent]) ([]byte, int, error) {
 	return common.EncodeStringField("additionalContext", o.Reason())
 }

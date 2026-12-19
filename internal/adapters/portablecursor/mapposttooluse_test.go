@@ -32,11 +32,3 @@ func TestMapPostToolUse(t *testing.T) {
 		t.Fatalf("tool = %+v", got.Tool)
 	}
 }
-
-func TestPostToolUseOutput(t *testing.T) {
-	got, err := postToolUseOutput(portable.Inform(message))
-
-	if err != nil || got.Reason() != message {
-		t.Fatalf("postToolUseOutput = %+v, %v, want the reason %q", got, err, message)
-	}
-}
