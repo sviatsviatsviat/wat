@@ -40,8 +40,8 @@ type Scan struct {
 	Findings func(changes []branch.Change) []string
 }
 
-// FollowUp returns the instruction to report new findings, recording them so
-// the user is asked once, or "" for none. Failures return errors.
+// FollowUp returns the instruction to report new findings, or "" for none. A
+// finding is reported once until a scan finds nothing. Failures return errors.
 func (s Scan) FollowUp(ctx context.Context, repo Repo) (string, error) {
 	changes, err := repo.Changes(ctx, s.Base)
 	if errors.Is(err, branch.ErrNoBase) {
@@ -51,9 +51,6 @@ func (s Scan) FollowUp(ctx context.Context, repo Repo) (string, error) {
 		return "", err
 	}
 	findings := unique(s.Findings(changes))
-	if len(findings) == 0 {
-		return "", nil
-	}
 	dir, err := repo.StateDir(ctx)
 	if err != nil {
 		return "", err
@@ -64,6 +61,12 @@ func (s Scan) FollowUp(ctx context.Context, repo Repo) (string, error) {
 	}
 	defer func() { _ = state.Close() }()
 	file := filepath.Join(stateSubdir, s.Module+"-reported")
+	if len(findings) == 0 {
+		if err := state.Remove(file); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+		return "", nil
+	}
 	reported, err := readReported(state, file)
 	if err != nil {
 		return "", err

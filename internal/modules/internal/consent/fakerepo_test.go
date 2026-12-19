@@ -11,7 +11,6 @@ type fakeRepo struct {
 	changesErr error
 	state      string
 	stateErr   error
-	stateCalls int
 }
 
 func (r *fakeRepo) Changes(context.Context, string) ([]branch.Change, error) {
@@ -19,6 +18,5 @@ func (r *fakeRepo) Changes(context.Context, string) ([]branch.Change, error) {
 }
 
 func (r *fakeRepo) StateDir(context.Context) (string, error) {
-	r.stateCalls++
 	return r.state, r.stateErr
 }

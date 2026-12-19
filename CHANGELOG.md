@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Fixed
+
+- A Stop scan of the `exemptions` and `decisions` modules reports a finding again when a later scan found nothing in between, such as a change to a `protectedFiles` file that was restored and made again; it took the later change for one it had reported already. Two changes to the same file that no scan without findings separates are still one report.
+
 ## [v0.8.0] - 2026-12-19
 
 ### Changed

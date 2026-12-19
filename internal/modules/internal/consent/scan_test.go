@@ -66,13 +66,28 @@ func TestScan_FollowUp_reportsEachFindingOnce(t *testing.T) {
 	}
 }
 
-func TestScan_FollowUp_withoutFindingsRunsNoMoreGit(t *testing.T) {
+func TestScan_FollowUp_reportsAgainAfterAScanWithoutFindings(t *testing.T) {
+	repo := &fakeRepo{state: t.TempDir(), changes: changed("a")}
+	ctx := context.Background()
+	want := headerX + "\n- changed a\n" + followUpTail
+
+	if got, err := newScan("").FollowUp(ctx, repo); err != nil || got != want {
+		t.Fatalf("first FollowUp = %q, %v, want %q", got, err, want)
+	}
+	repo.changes = nil
+	if got, err := newScan("").FollowUp(ctx, repo); err != nil || got != "" {
+		t.Fatalf("clean FollowUp = %q, %v, want nothing", got, err)
+	}
+	repo.changes = changed("a")
+	if got, err := newScan("").FollowUp(ctx, repo); err != nil || got != want {
+		t.Fatalf("FollowUp after a clean scan = %q, %v, want %q", got, err, want)
+	}
+}
+
+func TestScan_FollowUp_withoutFindingsWritesNothing(t *testing.T) {
 	repo := &fakeRepo{state: t.TempDir()}
 	if got, err := newScan("").FollowUp(context.Background(), repo); err != nil || got != "" {
 		t.Fatalf("FollowUp = %q, %v, want nothing", got, err)
-	}
-	if repo.stateCalls != 0 {
-		t.Fatalf("StateDir was called %d times, want 0", repo.stateCalls)
 	}
 	if _, err := os.Stat(filepath.Join(repo.state, "wat")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("a state directory was written: %v", err)
