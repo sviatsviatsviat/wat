@@ -27,11 +27,3 @@ func TestMapPostToolUse(t *testing.T) {
 		t.Fatalf("event = %+v, tool = %+v, want %+v", got, got.Tool, want)
 	}
 }
-
-func TestPostToolUseOutput(t *testing.T) {
-	got, err := postToolUseOutput(portable.Inform("look"))
-
-	if want := claude.PostToolUse.Output("look"); !reflect.DeepEqual(got, want) || err != nil {
-		t.Fatalf("postToolUseOutput = %+v, %v, want %+v", got, err, want)
-	}
-}

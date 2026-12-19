@@ -7,8 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/agents/portable"
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
 )
@@ -56,17 +54,4 @@ func report(ctx context.Context, repo consent.Repo, s *hookSettings, state strin
 		return "", err
 	}
 	return followUp(ctx, repo, r, s.Cite, state)
-}
-
-func stopRun(s *hookSettings, newRepo func(root string) consent.Repo) portable.StopRun {
-	return func(ctx context.Context, env hooks.Env, e portable.StopEvent) (*portable.StopResult, error) {
-		if consent.Continuing(e) {
-			return nil, nil
-		}
-		text, err := report(ctx, newRepo(env.Root), s, moduleName)
-		if err != nil || text == "" {
-			return nil, err
-		}
-		return portable.FollowUp(text), nil
-	}
 }
