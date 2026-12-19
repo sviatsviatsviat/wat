@@ -22,6 +22,7 @@ const (
 	protectedReason = "a change to .prettierignore, a protected file"
 	distDir         = "dist"
 	distOut         = "dist\nout"
+	distLine        = "dist\n"
 	enabledPlugin   = `{ "enabledPlugins": { "lint@tools": true } }`
 )
 
@@ -95,7 +96,7 @@ func TestRule_suppression(t *testing.T) {
 		{name: "code without an exemption", path: srcFile, removed: "a();", added: "b();"},
 
 		// Protected files.
-		{name: "an added line in a protected file", path: prettierIgnore, removed: "dist\n", added: "dist\nbuild\n", want: protectedReason},
+		{name: "an added line in a protected file", path: prettierIgnore, removed: distLine, added: "dist\nbuild\n", want: protectedReason},
 		{name: "a removed line in a protected file", path: prettierIgnore, removed: distOut, added: distDir, want: protectedReason},
 		{name: "a comment in a protected file", path: prettierIgnore, removed: distDir, added: "dist\n# why\n", want: protectedReason},
 		{name: "a protected file in a directory", path: "sub/.eslintignore", added: "vendor", want: "a change to sub/.eslintignore, a protected file"},
@@ -144,6 +145,30 @@ func TestRule_suppression_defaults(t *testing.T) {
 		{name: "a file that is not configuration", path: "docs/a.md", removed: enabledTrue, added: enabledFalse},
 	}
 	checkSuppression(t, r, tests)
+}
+
+func TestRule_suppression_protectedLines(t *testing.T) {
+	r := mustRule(t, jsSettings())
+	const prefix = "a change to .prettierignore, a protected file"
+	tests := []struct {
+		name, removed, added, want string
+	}{
+		{name: "an added line", removed: distLine, added: "dist\nbuild\n", want: prefix + `: +"build"`},
+		{name: "a removed line", removed: "dist\nout\n", added: distLine, want: prefix + `: -"out"`},
+		{name: "a different removed line", removed: "dist\nout\n", added: "out\n", want: prefix + `: -"dist"`},
+		{name: "a replaced line", removed: distLine, added: "build\n", want: prefix + `: +"build", -"dist"`},
+		{name: "a line named once", removed: "a\n", added: "a\nb\nb\n", want: prefix + `: +"b"`},
+		{name: "at most five lines of each kind", removed: "r1\nr2\nr3\nr4\nr5\nr6\nr7\n", added: "a1\na2\na3\na4\na5\na6\n", want: prefix + `: +"a1", +"a2", +"a3", +"a4", +"a5", +1 more, -"r1", -"r2", -"r3", -"r4", -"r5", -2 more`},
+		{name: "lines reordered", removed: "a\nb\n", added: "b\na\n", want: prefix},
+		{name: "blank space only", removed: "a\n", added: "a\n\n", want: prefix},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := r.suppression(prettierIgnore, tt.removed, tt.added); got != tt.want {
+				t.Fatalf("suppression = %q, want %q", got, tt.want)
+			}
+		})
+	}
 }
 
 func TestRule_suppression_protectedBeforeConfig(t *testing.T) {

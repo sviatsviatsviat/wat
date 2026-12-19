@@ -10,6 +10,7 @@ None.
 
 - PreTool: before an Edit or Write, asks when the change adds an `inline` exemption to a `code` file, changes a `protectedFiles` file in any way, adds a `weakening` value to a `config` file, or removes a value from one.
 - Stop, SubagentStop: scan what the branch changed since `base`, committed, uncommitted and untracked, and block once for each new finding, asking the agent to report it to the user. A missing `base` branch is an error.
+- The finding for a `protectedFiles` file names the lines the change added and removed, as `a change to .gitignore, a protected file: +"build", -"out"`: at most five of each, then `+N more` or `-N more`. A different change to the file is a new finding, unless it differs only past those lines or in their order.
 - On Cursor, which does not enforce an ask, the PreTool hook only informs; the Stop scan still reports the change.
 
 ## Settings

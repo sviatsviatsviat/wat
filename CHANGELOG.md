@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Fixed
+
+- The finding of the `exemptions` module for a change to a `protectedFiles` file names the lines that the change added and removed, as `a change to .gitignore, a protected file: +"build", -"out"`, at most five of each. Its text was the same for every change to the file, so the Stop scan reported only the first change and took each later one, on another branch too, for one it had reported already.
+
 ## [v0.8.0] - 2026-12-19
 
 ### Changed
