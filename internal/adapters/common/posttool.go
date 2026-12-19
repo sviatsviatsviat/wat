@@ -15,7 +15,7 @@ func PostToolEvent(env portable.Envelope, tool *portable.ToolCall) *portable.Pos
 // NativePostTool binds the event mapping and the agent's native message
 // builder for the native hook of target, which decodes into N. An empty message
 // has no opinion: it builds nothing.
-func NativePostTool[N, E any, O any](target hooks.Target, toEvent func(N) *E, build func(string) O) func(hooks.Hook) []hooks.Hook {
+func NativePostTool[N, O any](target hooks.Target, toEvent func(N) *portable.PostToolEvent, build func(string) O) func(hooks.Hook) []hooks.Hook {
 	return adapters.Emitting(target, toEvent, func(r *portable.PostToolResult) (O, error) {
 		var zero O
 		if r.Message == "" {
