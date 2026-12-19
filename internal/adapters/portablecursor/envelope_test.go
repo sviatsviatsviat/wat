@@ -10,7 +10,7 @@ import (
 )
 
 func TestEnvelope(t *testing.T) {
-	path := "/t.jsonl"
+	path := transcript
 	tests := []struct {
 		name string
 		in   cursor.Envelope

@@ -1,7 +1,6 @@
 package cursor
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/agents/common"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
@@ -9,14 +8,6 @@ import (
 type PreToolUseEvent struct {
 	Envelope
 	ToolFields
-}
-
-// ShellCommand extracts the shell command when the tool is Shell.
-func (e PreToolUseEvent) ShellCommand() string {
-	if e.ToolName != "Shell" && e.ToolName != "shell" {
-		return ""
-	}
-	return common.ExtractShellCommand(e.ToolInput.Raw())
 }
 
 const preToolUseEventName = "preToolUse"

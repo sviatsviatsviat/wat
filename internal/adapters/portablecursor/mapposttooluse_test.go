@@ -8,13 +8,12 @@ import (
 )
 
 const (
-	shellTool      = "Shell"
-	postTranscript = "/t.jsonl"
-	message        = "look"
+	shellTool  = "Shell"
+	transcript = "/t.jsonl"
 )
 
 func TestMapPostToolUse(t *testing.T) {
-	path := postTranscript
+	path := transcript
 	in := cursor.PostToolUseEvent{
 		Envelope:   cursor.Envelope{ConversationID: "c1", Cwd: "/w", TranscriptPath: &path},
 		ToolFields: cursor.ToolFields{ToolName: shellTool, ToolUseID: "t1"},
