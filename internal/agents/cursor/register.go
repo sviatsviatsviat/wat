@@ -17,6 +17,7 @@ func Register(r *composition.Registry) {
 	events.Add(BeforeShellExecutionTarget(), hooks.NewDecoder[BeforeShellExecutionEvent](Dialect, nil), permissionResponder())
 	events.Add(BeforeMCPExecutionTarget(), hooks.NewDecoder(Dialect, (*BeforeMCPExecutionEvent).BindToolInput), permissionResponder())
 	events.Add(BeforeReadFileTarget(), hooks.NewDecoder[BeforeReadFileEvent](Dialect, nil), permissionResponder())
+	events.Add(PostToolUse.Target(), hooks.NewDecoder(Dialect, (*PostToolUseEvent).BindToolInput), common.ReasonResponder(encodeAdditionalContext))
 	events.Add(Stop.Target(), hooks.NewDecoder[StopEvent](Dialect, nil), common.ReasonResponder[StopEvent](encodeFollowUpMessage))
 	events.Add(SubagentStop.Target(), hooks.NewDecoder[SubagentStopEvent](Dialect, nil), common.ReasonResponder[SubagentStopEvent](encodeFollowUpMessage))
 	// A runner failure exits 2, which makes Cursor deny: exit 2 blocks

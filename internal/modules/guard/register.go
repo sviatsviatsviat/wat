@@ -18,6 +18,7 @@ import (
 func Register(r *composition.Registry) {
 	s, m := r.Module(moduleName, defaultSettings(), (*moduleSettings).Validate)
 	m.AddHook(consent.GuardHooks(preToolRun(&s.Hooks, consent.ReadFile, consent.Git), stopRun(&s.Hooks, consent.Git))...)
+	m.AddHook(portable.NewPostToolHook(postToolRun(&s.Hooks, consent.Git)))
 }
 
 func preToolRun(s *hookSettings, read consent.ReadFunc, newRepo func(root string) consent.Repo) portable.PreToolRun {

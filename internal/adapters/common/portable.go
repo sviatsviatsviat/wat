@@ -10,6 +10,7 @@ import (
 // them for one portable event; a nil field leaves that event unsupported.
 type Portable struct {
 	PreTool      func(hooks.Hook) []hooks.Hook
+	PostTool     func(hooks.Hook) []hooks.Hook
 	SubagentStop func(hooks.Hook) []hooks.Hook
 	Stop         func(hooks.Hook) []hooks.Hook
 }
@@ -24,6 +25,8 @@ func (m Portable) adapt(h hooks.Hook) []hooks.Hook {
 	switch h.Target.Event {
 	case portable.PreToolTarget().Event:
 		build = m.PreTool
+	case portable.PostToolTarget().Event:
+		build = m.PostTool
 	case portable.SubagentStopTarget().Event:
 		build = m.SubagentStop
 	case portable.StopTarget().Event:

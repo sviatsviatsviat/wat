@@ -11,6 +11,7 @@ import (
 func Register(r *composition.Registry) {
 	r.RegisterAdapter(common.Portable{
 		PreTool:      adapters.Emitting(claude.PreToolUse.Target(), mapPreToolUse, preToolUseOutput),
+		PostTool:     adapters.Emitting(claude.PostToolUse.Target(), mapPostToolUse, postToolUseOutput),
 		SubagentStop: common.NativeHook(claude.SubagentStop.Target(), mapSubagentStop, claude.SubagentStop.Output),
 		Stop:         common.NativeHook(claude.Stop.Target(), mapStop, claude.Stop.Output),
 	}.To(claude.Dialect))

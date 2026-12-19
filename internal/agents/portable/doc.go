@@ -8,6 +8,7 @@
 //
 //   - PreTool: PreToolUse; PreToolUse; preToolUse, beforeShellExecution,
 //     beforeMCPExecution and beforeReadFile. Ask.
+//   - PostTool: PostToolUse; PostToolUse; postToolUse. Inform.
 //   - SubagentStop: SubagentStop; SubagentStop and a Stop scoped to a
 //     subagent; subagentStop. FollowUp.
 //   - Stop: Stop; a Stop of the main agent; stop. FollowUp.

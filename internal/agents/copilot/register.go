@@ -15,6 +15,7 @@ func Register(r *composition.Registry) {
 	config := common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."}.HookConfig()
 	var events hooks.Events
 	events.Add(PreToolUse.Target(), hooks.NewDecoder(Dialect, (*PreToolUseEvent).BindToolInput), common.ReasonResponder(encodeToolPermission))
+	events.Add(PostToolUse.Target(), hooks.NewDecoder(Dialect, (*PostToolUseEvent).BindToolInput), common.ReasonResponder(encodeAdditionalContext))
 	events.Add(AgentStop.Target(), hooks.NewDecoder[AgentStopEvent](Dialect, nil), common.ReasonResponder[AgentStopEvent](encodeAgentStop))
 	events.Add(SubagentStop.Target(), hooks.NewDecoder[SubagentStopEvent](Dialect, nil), common.ReasonResponder[SubagentStopEvent](encodeAgentStop))
 	// A runner failure exits 1, which makes Copilot deny: it blocks on non-zero

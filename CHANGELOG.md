@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- The `guard` module has a PostTool hook: after a Bash command, it judges the work tree against `HEAD` as the Stop scan does and gives the model each new finding as a message next to the command's result, so a protected file that a shell command changed is reported at once. The message blocks nothing, and the Stop scan still blocks once for the same finding. wat installs the hook as `PostToolUse` for Claude Code and Copilot and as `postToolUse` for Cursor; run `wat install` again to add it.
 - The PreTool hook of the `guard` module asks before a Bash `git commit` while the work tree holds a change the module objects to (a protected file, an inline exemption, a weakening or removed config value), judged against `HEAD`: staged, unstaged and untracked files alike. It keeps no record, so a denied commit asks again.
 
 ### Changed

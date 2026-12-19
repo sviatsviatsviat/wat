@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -68,5 +69,31 @@ func TestWatInstall_copilotEntriesRunBareWatInTheRepository(t *testing.T) {
 		if !strings.Contains(string(got), want) {
 			t.Fatalf("wat.json after install misses %s:\n%s", want, got)
 		}
+	}
+}
+
+func TestWatInstall_writesThePostToolEntry(t *testing.T) {
+	binary := buildWat(t)
+	tests := []struct{ agent, file, event string }{
+		{agent: agentClaude, file: filepath.Join(".claude", "settings.json"), event: "PostToolUse"},
+		{agent: agentCopilot, file: filepath.Join(".github", "hooks", "wat.json"), event: "PostToolUse"},
+		{agent: agentCursor, file: filepath.Join(".cursor", "hooks.json"), event: "postToolUse"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.agent, func(t *testing.T) {
+			dir := t.TempDir()
+
+			stdout, stderr, code := runWat(t, binary, dir, "install", flagAgent, tt.agent)
+			if code != 0 {
+				t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
+			}
+			got, err := os.ReadFile(filepath.Join(dir, tt.file))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := fmt.Sprintf("wat hook --agent %s --event %s", tt.agent, tt.event); !strings.Contains(string(got), want) {
+				t.Fatalf("%s after install misses %q:\n%s", tt.file, want, got)
+			}
+		})
 	}
 }
