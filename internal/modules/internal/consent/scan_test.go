@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -14,18 +15,20 @@ import (
 const (
 	moduleX = "guardx"
 	headerX = "Check: since main:"
+	noBase  = "the guardx guard has no main"
 )
 
-func findingsOf(changes []branch.Change) []string {
-	var out []string
+func findingsOf(changes []branch.Change) []Finding {
+	var out []Finding
 	for _, c := range changes {
-		out = append(out, "changed "+c.Path)
+		text := "changed " + c.Path
+		out = append(out, Finding{Text: text, Key: text})
 	}
 	return out
 }
 
 func newScan(cite string) Scan {
-	return Scan{Module: moduleX, Header: headerX, Base: "main", Cite: cite, Findings: findingsOf}
+	return Scan{Record: moduleX, Header: headerX, Base: "main", NoBase: noBase, Cite: cite, Findings: findingsOf}
 }
 
 func changed(paths ...string) []branch.Change {
@@ -41,7 +44,7 @@ func TestScan_FollowUp_reportsEachFindingOnce(t *testing.T) {
 	ctx := context.Background()
 
 	got, err := newScan("(rule)").FollowUp(ctx, repo)
-	want := headerX + "\n- changed a\n- changed b\n" + FollowUpTail + " (rule)"
+	want := headerX + "\n- changed a\n- changed b\n" + followUpTail + " (rule)"
 	if err != nil || got != want {
 		t.Fatalf("first FollowUp = %q, %v, want %q", got, err, want)
 	}
@@ -56,7 +59,7 @@ func TestScan_FollowUp_reportsEachFindingOnce(t *testing.T) {
 
 	repo.changes = changed("a", "c")
 	got, err = newScan("").FollowUp(ctx, repo)
-	want = headerX + "\n- changed c\n" + FollowUpTail
+	want = headerX + "\n- changed c\n" + followUpTail
 	if err != nil || got != want {
 		t.Fatalf("third FollowUp = %q, %v, want %q", got, err, want)
 	}
@@ -95,7 +98,7 @@ func TestScan_FollowUp_errors(t *testing.T) {
 		{
 			name:    "the base is missing",
 			repo:    &fakeRepo{changesErr: branch.ErrNoBase},
-			wantErr: `compares with the branch "main", which does not exist; set hooks.base of the guardx module in .wat.json`,
+			wantErr: noBase + ": ",
 			wantIs:  branch.ErrNoBase,
 		},
 		{name: "the state directory is unknown", repo: &fakeRepo{changes: changed("a"), stateErr: boom}, wantIs: boom},
@@ -114,5 +117,71 @@ func TestScan_FollowUp_errors(t *testing.T) {
 				t.Errorf("error = %v, want it to wrap %v", err, tt.wantIs)
 			}
 		})
+	}
+}
+
+func TestScan_FollowUp_reportsAKeyAndNotItsText(t *testing.T) {
+	repo := &fakeRepo{state: t.TempDir(), changes: changed("a")}
+	ctx := context.Background()
+	scan := newScan("")
+	// The text is the same for every version of the change; only the key differs.
+	version := "1"
+	scan.Findings = func([]branch.Change) []Finding {
+		return []Finding{{Text: "changed a", Key: "a " + version}}
+	}
+
+	want := headerX + "\n- changed a\n" + followUpTail
+	if got, err := scan.FollowUp(ctx, repo); err != nil || got != want {
+		t.Fatalf("first FollowUp = %q, %v, want %q", got, err, want)
+	}
+	if got, err := scan.FollowUp(ctx, repo); err != nil || got != "" {
+		t.Fatalf("FollowUp of the same key = %q, %v, want nothing", got, err)
+	}
+	version = "2"
+	if got, err := scan.FollowUp(ctx, repo); err != nil || got != want {
+		t.Fatalf("FollowUp of a new key = %q, %v, want %q", got, err, want)
+	}
+	state, err := os.ReadFile(filepath.Join(repo.state, "wat", moduleX+"-reported"))
+	if err != nil || string(state) != "a 2\n" {
+		t.Fatalf("state file = %q, %v, want the keys, not the texts", state, err)
+	}
+}
+
+func TestReported(t *testing.T) {
+	repo := &fakeRepo{state: t.TempDir()}
+	ctx := context.Background()
+
+	got, err := readReported(ctx, repo, moduleX)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("readReported before a write = %v, %v, want none", got, err)
+	}
+	if err := writeReported(ctx, repo, moduleX, []string{"a 1", "b"}); err != nil {
+		t.Fatal(err)
+	}
+	state, err := os.ReadFile(filepath.Join(repo.state, "wat", moduleX+"-reported"))
+	if err != nil || string(state) != "a 1\nb\n" {
+		t.Fatalf("state file = %q, %v, want one key per line", state, err)
+	}
+	got, err = readReported(ctx, repo, moduleX)
+	if want := map[string]bool{"a 1": true, "b": true}; err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("readReported = %v, %v, want %v", got, err, want)
+	}
+	if err := writeReported(ctx, repo, moduleX, []string{"c"}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = readReported(ctx, repo, moduleX)
+	if want := map[string]bool{"c": true}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("readReported after a second write = %v, want %v", got, want)
+	}
+}
+
+func TestReported_errors(t *testing.T) {
+	boom := errors.New("boom")
+	ctx := context.Background()
+	if _, err := readReported(ctx, &fakeRepo{stateErr: boom}, moduleX); !errors.Is(err, boom) {
+		t.Errorf("readReported with an unknown state directory: error = %v, want %v", err, boom)
+	}
+	if err := writeReported(ctx, &fakeRepo{stateErr: boom}, moduleX, nil); !errors.Is(err, boom) {
+		t.Errorf("writeReported with an unknown state directory: error = %v, want %v", err, boom)
 	}
 }

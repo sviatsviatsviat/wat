@@ -26,7 +26,7 @@ func commitGate(ctx context.Context, env hooks.Env, r *rule, cite string, newRep
 	}
 	texts := make([]string, len(found))
 	for i, f := range found {
-		texts[i] = f.text
+		texts[i] = f.Text
 	}
 	return portable.Ask(consent.Reason(fmt.Sprintf("Guard: committing changes that need the user's consent: %s.", strings.Join(texts, "; ")), cite)), nil
 }

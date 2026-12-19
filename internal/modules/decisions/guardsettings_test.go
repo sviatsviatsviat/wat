@@ -1,9 +1,13 @@
 package decisions
 
 import (
+	"context"
+	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/internal/modules/internal/branch"
 	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent/consenttest"
 )
 
@@ -36,5 +40,13 @@ func TestGuardSettings_Validate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		consenttest.AssertValidate(t, tt.name, tt.settings.Validate(), tt.wantErr)
+	}
+}
+
+func TestGuardSettings_scan_missingBaseIsAnError(t *testing.T) {
+	got, err := newGuardSettings().scan().FollowUp(context.Background(), &consenttest.Repo{Err: branch.ErrNoBase})
+	want := `the decisions guard compares with the branch "main", which does not exist; set hooks.base of the decisions module in .wat.json`
+	if got != "" || !errors.Is(err, branch.ErrNoBase) || !strings.Contains(err.Error(), want) {
+		t.Fatalf("FollowUp = %q, %v, want an error with %q", got, err, want)
 	}
 }
