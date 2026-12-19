@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Fixed
+
+- The `node` check of the `versions` module reports `.node-version: is missing` when the `devDependencies` of `package.json` list `@types/node`, which it passed without a word before. A project without `@types/node` still passes.
+
 ## [v0.7.0] - 2026-12-18
 
 ### Added
