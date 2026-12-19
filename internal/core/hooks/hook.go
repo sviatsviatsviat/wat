@@ -8,7 +8,8 @@ import (
 // Env is what a running hook gets: the repository it guards. Settings are not
 // part of it; the module binds them when building the hook.
 type Env struct {
-	// Root is the absolute path of the directory wat runs in.
+	// Root is the absolute path of the work tree of this repository that holds
+	// the agent's working directory, else of the directory wat runs in.
 	Root string
 }
 

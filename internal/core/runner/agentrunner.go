@@ -2,6 +2,7 @@ package runner
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 
@@ -62,7 +63,12 @@ func (r agentRunner) dispatch(ctx context.Context, call Call) int {
 		return exitFailure
 	}
 
-	acc, code := r.invokeAll(ctx, call, selected, responder.Fold, ev)
+	env, err := envOf(ctx, call, raw)
+	if err != nil {
+		_, _ = fmt.Fprintf(call.Stderr, "wat hook: work tree: %v\n", err)
+		return exitFailure
+	}
+	acc, code := r.invokeAll(ctx, call, env, selected, responder.Fold, ev)
 	if code != 0 {
 		return code
 	}
@@ -79,8 +85,32 @@ func (r agentRunner) selectHooks(call Call) []hooks.Hook {
 	return out
 }
 
-func (r agentRunner) invokeAll(ctx context.Context, call Call, selected []hooks.Hook, fold func(acc, out any) (any, bool, error), ev any) (any, int) {
+func envOf(ctx context.Context, call Call, raw []byte) (hooks.Env, error) {
+	// An agent in a linked worktree reports it as the "cwd", while wat starts in
+	// the main checkout.
 	env := hooks.Env{Root: call.Root}
+	if call.WorkTree == nil {
+		return env, nil
+	}
+	// All three agents name it "cwd". The git agent's payload is a commit
+	// message, which names none; each decoder reports its own malformed payload.
+	var payload struct {
+		Cwd string `json:"cwd"`
+	}
+	if json.Unmarshal(raw, &payload) != nil || payload.Cwd == "" {
+		return env, nil
+	}
+	top, err := call.WorkTree(ctx, payload.Cwd)
+	if err != nil {
+		return env, err
+	}
+	if top != "" {
+		env.Root = top
+	}
+	return env, nil
+}
+
+func (r agentRunner) invokeAll(ctx context.Context, call Call, env hooks.Env, selected []hooks.Hook, fold func(acc, out any) (any, bool, error), ev any) (any, int) {
 	var acc any
 	for _, h := range selected {
 		out, err := h.Run(ctx, env, ev)

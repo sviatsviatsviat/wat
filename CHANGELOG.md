@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `wat hook` runs the hooks of every module on the git work tree that holds the `cwd` of the event payload, not on the directory wat started in. In a linked git worktree, the Stop scan and the PreTool guards of the `exemptions` and `decisions` modules, and the `dependencies` hook, looked at the main checkout and missed the changes of the worktree. A `cwd` outside any work tree, or in another git repository such as a submodule, keeps the directory wat started in. wat still reads `.wat.json` from that directory.
 - The Stop scan and the PreTool hook of the `exemptions` module report an inline exemption added next to one that was already there; they reported it only when the file, or the text an Edit replaces, held none.
 - The `node` check of the `versions` module reports `.node-version: is missing` when the `devDependencies` of `package.json` list `@types/node`, which it passed without a word before. A project without `@types/node` still passes.
 

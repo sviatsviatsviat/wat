@@ -44,6 +44,7 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 		GetRunner: registry.Runner,
 		SetResult: setResult,
 		Root:      root,
+		WorkTree:  newWorkTree(root),
 		GetHooks:  getHooks,
 		Stdin:     os.Stdin,
 		Stdout:    stdout,
