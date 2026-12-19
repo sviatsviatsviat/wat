@@ -11,6 +11,7 @@ import (
 func Register(r *composition.Registry) {
 	r.RegisterAdapter(common.Portable{
 		PreTool:      adapters.Emitting(copilot.PreToolUse.Target(), mapPreToolUse, preToolUseOutput),
+		PostTool:     adapters.Emitting(copilot.PostToolUse.Target(), mapPostToolUse, postToolUseOutput),
 		SubagentStop: subagentStop,
 		Stop:         common.NativeHook(copilot.AgentStop.Target(), mapAgentStop, copilot.AgentStop.Output),
 	}.To(copilot.Dialect))

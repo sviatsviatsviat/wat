@@ -20,6 +20,7 @@ func built(name string) func(hooks.Hook) []hooks.Hook {
 func TestPortable_To(t *testing.T) {
 	adapter := common.Portable{
 		PreTool:      built("pretool"),
+		PostTool:     built("posttool"),
 		SubagentStop: built("subagentstop"),
 		Stop:         built("stop"),
 	}.To("alpha")
@@ -32,6 +33,7 @@ func TestPortable_To(t *testing.T) {
 		want string
 	}{
 		{name: "pretool", hook: portable.NewPreToolHook(nil), want: "pretool"},
+		{name: "posttool", hook: portable.NewPostToolHook(nil), want: "posttool"},
 		{name: "subagentstop", hook: portable.NewSubagentStopHook(nil), want: "subagentstop"},
 		{name: "stop", hook: portable.NewStopHook(nil), want: "stop"},
 		{name: "unknown portable event", hook: hooks.Hook{Target: hooks.Target{Agent: portable.Dialect, Event: "Other"}}},

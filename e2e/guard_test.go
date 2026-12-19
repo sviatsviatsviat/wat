@@ -25,12 +25,14 @@ const (
 	toolInputKey  = "tool_input"
 	eventKey      = "hook_event_name"
 	hookPreTool   = "PreToolUse"
+	hookPostTool  = "PostToolUse"
 	decisionAsk   = "ask"
 	stopActiveKey = "stop_hook_active"
 	decisionBlock = "block"
 	toolBash      = "Bash"
 	commandKey    = "command"
 	gitignoreFile = ".gitignore"
+	binLine       = "bin\n"
 )
 
 func guardRepo(t *testing.T, settings string) string {
@@ -290,5 +292,73 @@ func TestWatHook_preToolJudgesAFileAgainstTheWorkTreeThatHoldsIt(t *testing.T) {
 	decision, reason := permissionOf(t, stdout, stderr, code)
 	if decision != decisionAsk || !strings.Contains(reason, "a change to .gitignore, a protected file") {
 		t.Fatalf("decision = %q, reason = %q, want an ask for .gitignore of the main checkout", decision, reason)
+	}
+}
+
+func TestWatHook_guardReportsAfterABashCommandThatChangedAProtectedFile(t *testing.T) {
+	binary := buildWat(t)
+	dir := guardRepo(t, `{"hooks": {"protectedFiles": ["`+gitignoreFile+`"]}}`)
+	postTool := func(tool string) (string, string, int) {
+		return claudeHook(t, binary, dir, hookPostTool, map[string]any{toolNameKey: tool, toolInputKey: map[string]any{commandKey: "echo bin >> .gitignore"}})
+	}
+	const listed = "- a change to .gitignore, a protected file\n"
+
+	stdout, stderr, code := postTool(toolBash)
+	silent(t, "a command that changed nothing", stdout, stderr, code)
+
+	writeTree(t, dir, map[string]string{gitignoreFile: binLine})
+	stdout, stderr, code = postTool("Read")
+	silent(t, "a tool that is not a shell", stdout, stderr, code)
+
+	stdout, stderr, code = postTool(toolBash)
+	var out struct {
+		Output struct {
+			Name    string `json:"hookEventName"`
+			Context string `json:"additionalContext"`
+		} `json:"hookSpecificOutput"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &out); err != nil || code != 0 || stderr != "" {
+		t.Fatalf("exit = %d, stderr = %q, stdout = %q: %v", code, stderr, stdout, err)
+	}
+	if out.Output.Name != hookPostTool || !strings.Contains(out.Output.Context, listed) {
+		t.Fatalf("output = %+v, want a message that lists .gitignore", out.Output)
+	}
+
+	stdout, stderr, code = postTool(toolBash)
+	silent(t, "the same content again", stdout, stderr, code)
+
+	// The PostTool message blocks nothing, so Stop still asks for the report.
+	stdout, stderr, code = claudeHook(t, binary, dir, hookStop, map[string]any{stopActiveKey: false})
+	if _, reason := blockOf(t, stdout, stderr, code); !strings.Contains(reason, listed) {
+		t.Fatalf("stop reason = %q, want it to list .gitignore", reason)
+	}
+}
+
+func TestWatHook_guardPostToolAnswersEveryAgent(t *testing.T) {
+	binary := buildWat(t)
+	tests := []struct {
+		name, agent, event, payload, field string
+	}{
+		{
+			name: agentCopilot, agent: agentCopilot, event: hookPostTool, field: "additionalContext",
+			payload: `{"hook_event_name":"PostToolUse","session_id":"s1","timestamp":"2026-01-01T00:00:00Z","tool_name":"bash","tool_input":{"command":"ls"}}`,
+		},
+		{
+			name: agentCursor, agent: agentCursor, event: "postToolUse", field: "additional_context",
+			payload: `{"hook_event_name":"postToolUse","conversation_id":"c1","tool_name":"Shell","tool_input":{"command":"ls"},"tool_use_id":"t1"}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := guardRepo(t, `{"hooks": {"protectedFiles": ["`+gitignoreFile+`"]}}`)
+			writeTree(t, dir, map[string]string{gitignoreFile: binLine})
+
+			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(tt.payload), cmdHook, flagAgent, tt.agent, flagEvent, tt.event)
+
+			var out map[string]string
+			if err := json.Unmarshal([]byte(stdout), &out); err != nil || code != 0 || stderr != "" || !strings.Contains(out[tt.field], "a change to .gitignore, a protected file") {
+				t.Fatalf("exit = %d, stderr = %q, stdout = %q, want %s listing .gitignore: %v", code, stderr, stdout, tt.field, err)
+			}
+		})
 	}
 }

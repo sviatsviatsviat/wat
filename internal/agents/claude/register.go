@@ -11,6 +11,7 @@ import (
 func Register(r *composition.Registry) {
 	var events hooks.Events
 	events.Add(PreToolUse.Target(), hooks.NewDecoder(Dialect, (*PreToolUseEvent).BindToolInput), common.ReasonResponder(encodeAsk))
+	events.Add(PostToolUse.Target(), hooks.NewDecoder(Dialect, (*PostToolUseEvent).BindToolInput), common.ReasonResponder(encodeAdditionalContext))
 	events.Add(Stop.Target(), hooks.NewDecoder[StopEvent](Dialect, nil), common.ReasonResponder(encodeFollowUp(Stop)))
 	events.Add(SubagentStop.Target(), hooks.NewDecoder[SubagentStopEvent](Dialect, nil), common.ReasonResponder(encodeFollowUp(SubagentStop)))
 	// A runner failure exits 2, which makes Claude deny: exit 2 blocks and gives
