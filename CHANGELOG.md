@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [v0.10.0] - 2026-12-24
+
 ### Removed
 
 - **Breaking:** the `changelog` module and its `format` check are gone. Delete the `changelog` key from `.wat.json`, which is now an error, and `changelog.format` where a script names it in `wat check`. To keep checking `CHANGELOG.md`, run `changelog check` of the [changelog tool](https://github.com/sviatsviatsviat/opinionated/tree/main/changelog) instead: it takes the `v` prefix from the oldest release rather than from `vPrefix`, and has no counterpart of `versionSource`, so it compares releases with neither `package.json` nor git tags.
