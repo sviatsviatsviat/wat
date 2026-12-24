@@ -64,5 +64,6 @@ run_quietly go run "$opinionated_commands/cohesion@$opinionated_version" -min-he
 run_quietly pnpm dlx jscpd@5.4.3 --config .jscpd.json .
 run_quietly ./scripts/build.sh
 run_quietly ./wat check
+run_quietly go run github.com/sviatsviatsviat/opinionated/changelog@v0.1.0 check
 # Keep commentchurn warnings visible on success.
 go run "$opinionated_commands/commentchurn@$opinionated_version" .

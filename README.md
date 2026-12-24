@@ -79,7 +79,6 @@ Hooks are named by the portable event they handle: PreTool before a tool call, P
 | [`docs`](docs/modules/docs.md) | `links` | | Relative Markdown links point to files of the repository |
 | [`files`](docs/modules/files.md) | `size` | | Tracked files stay under a size limit |
 | [`decisions`](docs/modules/decisions.md) | `records` | PreTool, Stop, SubagentStop | Decision records follow MADR; an accepted one changes only with the user's consent |
-| [`changelog`](docs/modules/changelog.md) | `format` | | `CHANGELOG.md` follows Keep a Changelog |
 | [`versions`](docs/modules/versions.md) | `actions`, `node` | | GitHub Actions, and the dependencies and tools of a Node project, are pinned to exact versions |
 | [`commits`](docs/modules/commits.md) | | commit-msg | Commit messages are conventional commits |
 | [`guard`](docs/modules/guard.md) | | PreTool, PostTool, Stop, SubagentStop | Suppressing or weakening a check needs the user's consent |
