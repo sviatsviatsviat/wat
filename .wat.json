@@ -37,14 +37,6 @@
       "cite": "(AGENTS.md \"Decision records need the user's consent to change\")"
     }
   },
-  "changelog": {
-    "enabled": true,
-    "format": {
-      "enabled": true,
-      "versionSource": "none",
-      "vPrefix": true
-    }
-  },
   "versions": {
     "enabled": true,
     "actions": {

@@ -25,10 +25,6 @@ type Repo struct {
 	// does not ignore ("git ls-files -z --cached --others
 	// --exclude-standard").
 	UnignoredFiles func(ctx context.Context) ([]string, error)
-	// Tags returns the names of the tags reachable from HEAD ("git tag
-	// --merged HEAD"), sorted by name, empty when there are none. A HEAD with
-	// no commit is an error.
-	Tags func(ctx context.Context) ([]string, error)
 
 	findings []string
 }
@@ -41,22 +37,17 @@ func NewRepo(root string) *Repo {
 		TrackedFiles: func(ctx context.Context) ([]string, error) {
 			cmd := exec.CommandContext(ctx, "git", "ls-files", "-z")
 			cmd.Dir = root
-			return listLines(cmd, "\x00")
+			return listFiles(cmd)
 		},
 		UnignoredFiles: func(ctx context.Context) ([]string, error) {
 			cmd := exec.CommandContext(ctx, "git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
 			cmd.Dir = root
-			return listLines(cmd, "\x00")
-		},
-		Tags: func(ctx context.Context) ([]string, error) {
-			cmd := exec.CommandContext(ctx, "git", "tag", "--merged", "HEAD")
-			cmd.Dir = root
-			return listLines(cmd, "\n")
+			return listFiles(cmd)
 		},
 	}
 }
 
-func listLines(cmd *exec.Cmd, sep string) ([]string, error) {
+func listFiles(cmd *exec.Cmd) ([]string, error) {
 	// Git separates paths with NUL because a path may hold a newline.
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -64,13 +55,13 @@ func listLines(cmd *exec.Cmd, sep string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w: %s", strings.Join(cmd.Args, " "), err, strings.TrimSpace(stderr.String()))
 	}
-	var items []string
-	for item := range strings.SplitSeq(string(out), sep) {
-		if item != "" {
-			items = append(items, item)
+	var paths []string
+	for p := range strings.SplitSeq(string(out), "\x00") {
+		if p != "" {
+			paths = append(paths, p)
 		}
 	}
-	return items, nil
+	return paths, nil
 }
 
 // Fail records a violation. where is usually a repository-relative path with an

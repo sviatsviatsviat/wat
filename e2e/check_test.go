@@ -17,7 +17,7 @@ const (
 	moduleDependencies = "dependencies"
 )
 
-var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "changelog", "versions", "commits", moduleGuard, moduleDependencies}
+var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "versions", "commits", moduleGuard, moduleDependencies}
 
 func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
@@ -80,7 +80,6 @@ func TestWatCheck_unknownModuleConfig(t *testing.T) {
 func TestWatCheck_invalidSettings(t *testing.T) {
 	binary := buildWat(t)
 	dir := writeProject(t, `{
-  "changelog": {"format": {"versionSource": "npm"}},
   "decisions": {"hooks": {"base": ""}},
   "dependencies": {"hooks": {"commands": ["("]}},
   "guard": {"hooks": {"inline": ["("]}},
@@ -92,7 +91,6 @@ func TestWatCheck_invalidSettings(t *testing.T) {
 		t.Fatalf("exit = %d, stdout = %q, want 1 and empty\nstderr:\n%s", code, stdout, stderr)
 	}
 	for _, want := range []string{
-		"changelog.format.versionSource: must be",
 		"decisions.hooks.base: must not be empty",
 		`dependencies.hooks.commands: bad pattern "("`,
 		`guard.hooks.inline: bad pattern "("`,
@@ -201,32 +199,6 @@ func TestWatCheck_docsAndFilesModules(t *testing.T) {
 docs.links: untracked-new.md:1: broken link gone.md
 files.size: fixture.bin: 513 KiB is over the 512 KiB limit
 `
-	if stdout != want || stderr != "" {
-		t.Fatalf("stdout = %q, stderr = %q, want stdout %q", stdout, stderr, want)
-	}
-}
-
-func TestWatCheck_changelogFormatOptions(t *testing.T) {
-	dir := moduleProject(t, map[string]string{
-		"changelog": `{"format": {"vPrefix": true}}`,
-	})
-	writeTree(t, dir, map[string]string{
-		"CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n## [v1.0.0] - 2026-01-02\n\n## [0.9.0] - 2026-01-01\n\n### Added\n\n- A thing.\n",
-	})
-	gitRepo(t, dir, "init", "--quiet")
-	gitRepo(t, dir, "add", ".")
-
-	wantFindings(t, dir, `changelog.format: CHANGELOG.md:5: release 1.0.0 has no entries
-changelog.format: CHANGELOG.md:7: "## [0.9.0] - 2026-01-01" must be "## [vX.Y.Z] - YYYY-MM-DD"
-`)
-}
-
-func wantFindings(t *testing.T, dir, want string) {
-	t.Helper()
-	stdout, stderr, code := runWat(t, buildWat(t), dir, "check")
-	if code != 1 {
-		t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
-	}
 	if stdout != want || stderr != "" {
 		t.Fatalf("stdout = %q, stderr = %q, want stdout %q", stdout, stderr, want)
 	}
