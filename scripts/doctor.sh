@@ -97,6 +97,7 @@ check_command serena 'serves code lookups to the reviewer subagent'
 check_command git 'branches and commits'
 check_command gh 'opens pull requests'
 check_command rg 'audits the CI pins'
+check_command changelog 'edits CHANGELOG.md'
 
 if [[ -f go.mod ]] && command -v go >/dev/null 2>&1; then
     # GOPROXY=off makes a module missing from the cache fail instead of being
