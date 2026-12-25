@@ -78,7 +78,7 @@ defaults to the module's own default, and a check's to true. A check's object al
 options the check declares, and an unknown key or an invalid value is a configuration error.
 Without .wat.json every module runs with its defaults.
 
-guard.exemptions, dependencies.added and decisions.accepted judge what the branch changed since it
+guard.exemptions and dependencies.added judge what the branch changed since it
 left its base, uncommitted and untracked files included. The base is --base, or else the "base" of
 .wat.json, "main" by default. In CI pass the base of the pull request, such as origin/main, and
 fetch the history up to it: often only the remote branch exists there, and a branch can change its

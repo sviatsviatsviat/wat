@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** the `decisions` module and its checks `decisions.records` and `decisions.accepted` are gone. Delete the `decisions` key from `.wat.json`, which is now an error (`no module named "decisions"`), and `decisions.records` and `decisions.accepted` where a script names them in `wat check`.
+- To keep checking decision records, run `adr check git <base>` of the [adr tool](https://github.com/sviatsviatsviat/opinionated/tree/main/adr) instead, such as `adr check git origin/main`. It reports the format problems `decisions.records` did, except records outside the directory, and warns of a changed accepted record, as `decisions.accepted` did. In CI, fetch the history up to the base.
+- `decisions.accepted` also watched files that were not records, such as `AGENTS.md`. To be warned when a branch changes such a file, list it in `guard.exemptions.protectedFiles`.
+
 ## [v0.11.0] - 2026-12-25
 
 ### Added

@@ -9,7 +9,6 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 	"github.com/sviatsviatsviat/wat/internal/modules/agentcontext"
 	"github.com/sviatsviatsviat/wat/internal/modules/commits"
-	"github.com/sviatsviatsviat/wat/internal/modules/decisions"
 	"github.com/sviatsviatsviat/wat/internal/modules/dependencies"
 	"github.com/sviatsviatsviat/wat/internal/modules/docs"
 	"github.com/sviatsviatsviat/wat/internal/modules/files"
@@ -30,7 +29,6 @@ func initRegistry(cfg *settings.Config) *composition.Registry {
 	agentcontext.Register(r)
 	docs.Register(r)
 	files.Register(r)
-	decisions.Register(r)
 	versions.Register(r)
 	commits.Register(r)
 	guard.Register(r)

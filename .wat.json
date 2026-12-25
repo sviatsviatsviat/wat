@@ -23,21 +23,6 @@
       "exempt": []
     }
   },
-  "decisions": {
-    "enabled": true,
-    "records": {
-      "enabled": true,
-      "dir": "docs/decisions"
-    },
-    "accepted": {
-      "enabled": true,
-      "records": [
-        "docs/decisions/*.md",
-        "AGENTS.md"
-      ],
-      "cite": "(AGENTS.md \"Decision records need the user's consent to change\")"
-    }
-  },
   "versions": {
     "enabled": true,
     "actions": {
@@ -63,7 +48,9 @@
         "\\btesting\\.Short\\(\\)",
         "//go:build"
       ],
-      "protectedFiles": [],
+      "protectedFiles": [
+        "AGENTS.md"
+      ],
       "weakening": [
         "\"enabled\"\\s*:\\s*false",
         "-short\\b"
