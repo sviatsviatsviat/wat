@@ -155,10 +155,7 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 	}
 	deps := reportDeps(t, root, nil, nil)
 	deps.GetHooks = func(agent string) []hooks.Hook {
-		if agent != "beta" {
-			return nil
-		}
-		return []hooks.Hook{{Target: hooks.Target{Agent: "beta", Event: "Stop"}}}
+		return []hooks.Hook{{Target: hooks.Target{Agent: agent, Event: "Stop"}}}
 	}
 	deps.Doctors = []doctor.Doctor{
 		agentDoctor("beta", doctor.Diagnosis{Level: doctor.Fail, Message: "broken entry", Fix: "repair the entry"}),
@@ -181,6 +178,8 @@ WARN  beta       missing hook entry for Stop
       fix: run wat install --agent beta
 FAIL  beta       broken entry
       fix: repair the entry
+WARN  alpha      missing hook entry for Stop
+      fix: run wat install --agent alpha
 WARN  alpha      hooks are off
 
 wat doctor: 1 check(s) failed

@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Record an architectural decision for wat as a numbered ADR in docs/decisions/. Use when choosing between real alternatives (a dependency edge, package ownership, a CLI contract, a portable mapping that downgrades an agent), when adding a third-party dependency, or when a change contradicts an earlier ADR.
+description: Record an architectural decision for wat as a numbered ADR in docs/decisions/. Use when choosing between real alternatives (a dependency edge, package ownership, a CLI contract), when adding a third-party dependency, or when a change contradicts an earlier ADR.
 ---
 
 # Architecture decision records
@@ -14,7 +14,6 @@ To write one, copy [template.md](template.md) to the next free number and fill i
 - Adding a third-party module to `go.mod`, or an external tool the CLI runs.
 - Changing which package may import which (the `depguard` rules in `.golangci.yml`), or moving a responsibility between packages.
 - Choosing or breaking a public contract: a CLI command's flags, output or exit codes, the native config `wat install` writes, or the `.wat/` project layout.
-- A portable mapping that drops or approximates one agent's behavior.
 - Deviating from an earlier ADR.
 
 Routine implementation choices inside one package do not need an ADR.

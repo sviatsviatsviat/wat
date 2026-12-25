@@ -9,12 +9,11 @@ import (
 )
 
 const (
-	agentClaude = "claude"
-)
+	agentClaude  = "claude"
+	agentCopilot = "copilot"
+	agentCursor  = "cursor"
 
-const (
-	flagEvent      = "--event"
-	flagFailClosed = "--fail-closed"
+	flagEvent = "--event"
 )
 
 func TestWatInit_writesOneConfigFile(t *testing.T) {
@@ -116,75 +115,30 @@ func TestWatHook_withoutEnabledHooksWritesNoResponse(t *testing.T) {
 	}
 }
 
-func TestWatHook_projectErrorsIgnoreFailClosed(t *testing.T) {
+func TestWatHook_projectErrorsExit1(t *testing.T) {
 	binary := buildWat(t)
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, ".wat.json"), []byte(`{"nosuch": {}}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	dir := writeProject(t, `{"nosuch": {}}`)
 
-	for _, tt := range []struct {
-		name  string
-		agent string
-		extra []string
-	}{
-		{name: "open", agent: agentClaude},
-		{name: "closed claude", agent: agentClaude, extra: []string{flagFailClosed}},
-		{name: "closed cursor", agent: "cursor", extra: []string{flagFailClosed}},
-		{name: "closed copilot", agent: "copilot", extra: []string{flagFailClosed}},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			args := append([]string{cmdHook, flagAgent, tt.agent, flagEvent, stopEvent}, tt.extra...)
-			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(`{}`), args...)
-			if code != 1 {
-				t.Fatalf("exit = %d, want 1\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
-			}
-			if stdout != "" || !strings.Contains(stderr, `no module named "nosuch"`) {
-				t.Fatalf("stdout = %q, stderr = %q", stdout, stderr)
-			}
-		})
+	stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(`{}`), cmdHook, flagAgent, agentClaude, flagEvent, stopEvent)
+
+	if code != 1 || stdout != "" || !strings.Contains(stderr, `no module named "nosuch"`) {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want 1 and the unknown module", code, stdout, stderr)
 	}
 }
 
-func TestWatHook_failuresExitByAgent(t *testing.T) {
+func TestWatHook_noModuleHandlesAnAgentEvent(t *testing.T) {
 	binary := buildWat(t)
 	dir := t.TempDir()
-
-	for _, tt := range []struct {
-		name, agent, event string
-		extra              []string
-		want               int
-	}{
-		{name: "open", agent: agentClaude, event: hookPreTool, want: 1},
-		{name: "closed claude", agent: agentClaude, event: hookPreTool, extra: []string{flagFailClosed}, want: 2},
-		{name: "closed cursor", agent: "cursor", event: "preToolUse", extra: []string{flagFailClosed}, want: 2},
-		{name: "closed copilot", agent: "copilot", event: hookPreTool, extra: []string{flagFailClosed}, want: 1},
+	for _, tt := range []struct{ agent, event string }{
+		{agent: agentClaude, event: "PreToolUse"},
+		{agent: agentClaude, event: "PostToolUse"},
+		{agent: agentClaude, event: stopEvent},
+		{agent: agentCopilot, event: stopEvent},
+		{agent: agentCursor, event: "stop"},
 	} {
-		t.Run(tt.name, func(t *testing.T) {
-			args := append([]string{cmdHook, flagAgent, tt.agent, flagEvent, tt.event}, tt.extra...)
-			stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(`not json`), args...)
-			if code != tt.want || stdout != "" || !strings.Contains(stderr, "decode") {
-				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %d and a decode error", code, stdout, stderr, tt.want)
-			}
-		})
-	}
-}
-
-func TestWatHook_withoutConfigFileRunsTheDefaultHooks(t *testing.T) {
-	binary := buildWat(t)
-	dir := t.TempDir()
-
-	stdout, stderr, code := claudeHook(t, binary, dir, hookPreTool, map[string]any{
-		toolNameKey: "Write",
-		toolInputKey: map[string]any{
-			filePathKey: filepath.Join(dir, ".wat.json"),
-			contentKey:  `{"docs": {"enabled": false}}`,
-		},
-	})
-
-	decision, reason := permissionOf(t, stdout, stderr, code)
-
-	if decision != "ask" || !strings.Contains(reason, "Guard") {
-		t.Fatalf("decision = %q, reason = %q, want the default exemption guard to ask", decision, reason)
+		stdout, stderr, code := runWatWithStdin(t, binary, dir, strings.NewReader(`{}`), cmdHook, flagAgent, tt.agent, flagEvent, tt.event)
+		if code != 0 || stdout != "" || !strings.Contains(stderr, "no handlers for") {
+			t.Errorf("%s %s: exit = %d, stdout = %q, stderr = %q, want 0 and only the no-handlers warning", tt.agent, tt.event, code, stdout, stderr)
+		}
 	}
 }

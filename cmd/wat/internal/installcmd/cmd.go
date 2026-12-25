@@ -43,7 +43,8 @@ const help = `Reconcile hook configuration entries for Claude Code (.claude/sett
 repository's .wat.json enables. Without .wat.json every module runs with its defaults.
 
 Only native events that an enabled module handles are installed, one "wat hook --agent A --event E"
-command per event however many hooks handle it. Stale wat-managed entries are removed or
+command per event however many hooks handle it. No module of this release handles an event of these
+agents, so the command removes the entries that releases up to v0.10.0 wrote. Stale wat-managed entries are removed or
 replaced; other entries and fields are preserved. Re-run
 after enabling or disabling a module or upgrading wat to a version that handles more events.
 

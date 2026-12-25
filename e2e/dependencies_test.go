@@ -1,64 +1,53 @@
 package e2e_test
 
 import (
-	"path/filepath"
+	"strings"
 	"testing"
 )
 
 const (
-	pnpmAndGoDependencies = `{"hooks": {
-  "commands": ["\\bp?npm\\s+(install|i|add|in)\\b[^&|;]*\\s[^-\\s&|;][^\\s&|;]*"],
-  "manifest": [{"glob": "go.mod", "line": "^\\s*(?:require\\s+)?([\\w.~-]+(?:/[\\w.~-]+)+)\\s+v\\S+"}]
-}}`
-	goMod = "module example.com/app\n\ngo 1.24\n"
+	npmAndGoDependencies = `{"added": {"manifest": [
+  {"glob": "package.json", "jsonKeys": ["dependencies"]},
+  {"glob": "go.mod", "line": "^\\s*(?:require\\s+)?([\\w.~-]+(?:/[\\w.~-]+)+)\\s+v\\S+"}
+]}}`
+	goModFile       = "go.mod"
+	packageJSONFile = "package.json"
 )
 
-func TestWatHook_dependenciesAsks(t *testing.T) {
-	binary := buildWat(t)
-	dir := moduleProject(t, map[string]string{moduleDependencies: pnpmAndGoDependencies})
-	writeTree(t, dir, map[string]string{"go.mod": goMod})
-	goModPath := filepath.Join(dir, "go.mod")
+func dependenciesRepo(t *testing.T) string {
+	t.Helper()
+	return branchRepo(t, map[string]string{moduleDependencies: npmAndGoDependencies}, map[string]string{
+		goModFile:       "module example.com/app\n\ngo 1.24\n\nrequire github.com/a/b v1.0.0\n",
+		packageJSONFile: "{\"dependencies\": {\"a\": \"1\"}}\n",
+	})
+}
 
-	tests := []struct {
-		name  string
-		tool  string
-		input map[string]any
-		want  string
-	}{
-		{
-			name: "a command that adds a package", tool: toolBash,
-			input: map[string]any{commandKey: "pnpm add lodash 2>&1"},
-			want:  "Dependency guard: the command may add a dependency: pnpm add lodash 2>&1. A new dependency needs the user's approval.",
-		},
-		{
-			name: "an edit that adds a requirement", tool: toolEdit,
-			input: map[string]any{filePathKey: goModPath, oldStringKey: "go 1.24\n", newStringKey: "go 1.24\n\nrequire github.com/google/uuid v1.6.0\n"},
-			want:  "Dependency guard: go.mod gains github.com/google/uuid. A new dependency needs the user's approval.",
-		},
-		{
-			name: "a command that only redirects", tool: toolBash,
-			input: map[string]any{commandKey: "pnpm install 2>&1"},
-		},
-		{
-			name: "an edit that adds no requirement", tool: toolEdit,
-			input: map[string]any{filePathKey: goModPath, oldStringKey: "go 1.24", newStringKey: "go 1.25"},
-		},
+func TestWatCheck_dependenciesWarnOfAddedNames(t *testing.T) {
+	binary := buildWat(t)
+	dir := dependenciesRepo(t)
+	writeTree(t, dir, map[string]string{
+		goModFile:       "module example.com/app\n\ngo 1.25\n\nrequire github.com/a/b v1.1.0\nrequire github.com/google/uuid v1.6.0\n",
+		packageJSONFile: "{\"dependencies\": {\n  \"a\": \"2\",\n  \"lodash\": \"4\"\n}}\n",
+	})
+
+	want := strings.Join([]string{
+		`dependencies.added: warning: go.mod:6: adds the dependency "github.com/google/uuid", which the project may not need`,
+		`dependencies.added: warning: package.json:3: adds the dependency "lodash", which the project may not need`,
+		"",
+	}, "\n")
+	if got := checkOutput(t, binary, dir); got != want {
+		t.Fatalf("stdout = %q, want %q", got, want)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			stdout, stderr, code := claudeHook(t, binary, dir, hookPreTool, map[string]any{
-				toolNameKey:   tt.tool,
-				toolInputKey:  tt.input,
-				"tool_use_id": "t1",
-			})
-			if tt.want == "" {
-				silent(t, tt.name, stdout, stderr, code)
-				return
-			}
-			decision, reason := permissionOf(t, stdout, stderr, code)
-			if decision != decisionAsk || reason != tt.want {
-				t.Fatalf("decision = %q, reason = %q, want an ask with %q", decision, reason, tt.want)
-			}
-		})
+}
+
+func TestWatCheck_aManifestThatDoesNotParseIsNotSilent(t *testing.T) {
+	binary := buildWat(t)
+	dir := dependenciesRepo(t)
+	writeTree(t, dir, map[string]string{packageJSONFile: "{"})
+
+	stdout, stderr, code := runWat(t, binary, dir, cmdCheck)
+
+	if code != 1 || stdout != "" || !strings.HasPrefix(stderr, `dependencies.added: could not check: "package.json": `) {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want 1 and the manifest on stderr", code, stdout, stderr)
 	}
 }

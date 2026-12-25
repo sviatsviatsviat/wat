@@ -1,12 +1,20 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
+	"os/exec"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
+	"github.com/sviatsviatsviat/wat/internal/core/branch"
+	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
@@ -71,7 +79,7 @@ func TestLoad_appliesConfiguration(t *testing.T) {
 				t.Errorf("demo enabled = %t, want %t", settingsUsed.Enabled, tt.enabled)
 			}
 			got, err := encode()
-			want := fmt.Sprintf("{\n  \"demo\": {\n    \"enabled\": %t\n  }\n}\n", tt.enabled)
+			want := fmt.Sprintf("{\n  \"demo\": {\n    \"enabled\": %t\n  },\n  \"base\": \"main\"\n}\n", tt.enabled)
 			if err != nil || string(got) != want {
 				t.Fatalf("encode = %q, %v, want %q", got, err, want)
 			}
@@ -117,6 +125,89 @@ func TestLoad_returnsNoModulesOnConfigError(t *testing.T) {
 			}
 			if tt.readErr != nil && !errors.Is(err, tt.readErr) {
 				t.Errorf("load error = %v, want wrapped %v", err, tt.readErr)
+			}
+		})
+	}
+}
+
+func baseRepo(t *testing.T, config string) string {
+	t.Helper()
+	root := t.TempDir()
+	if config != "" {
+		writeConfig(t, root, config)
+	}
+	for _, args := range [][]string{
+		{"init", "--quiet", "--initial-branch=main"},
+		{"add", "--all"},
+		{"-c", "user.name=wat", "-c", "user.email=wat@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "--message=base"},
+	} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = root
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	return root
+}
+
+func writeConfig(t *testing.T, root, config string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(root, testConfigPath), []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func buildDemo(cfg *settings.Config) *composition.Registry {
+	r := composition.NewRegistry(cfg)
+	_, module := r.Module("demo", settings.Switch{Enabled: true}, nil)
+	module.AddCheck(true, "size", "", func(context.Context, *checks.Repo) error { return nil })
+	return r
+}
+
+func TestNewBaseChecks(t *testing.T) {
+	const demoOff = `{"demo": {"enabled": false}}`
+	tests := []struct {
+		name, base, branch string
+		want               []string
+	}{
+		{name: "the branch switched the module off", base: "{}", branch: demoOff, want: []string{"demo.size"}},
+		{name: "the base has it off", base: demoOff, branch: "{}"},
+		{name: "a base without the file uses the defaults", branch: demoOff, want: []string{"demo.size"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := baseRepo(t, tt.base)
+			writeConfig(t, root, tt.branch)
+
+			found, err := newBaseChecks(root, testConfigPath, buildDemo)(t.Context(), "main")
+
+			var got []string
+			for _, check := range found {
+				got = append(got, check.Name)
+			}
+			if err != nil || !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("checks = %q, %v, want %q", got, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestNewBaseChecks_failures(t *testing.T) {
+	tests := []struct {
+		name, config, base string
+		wantIs             error
+		want               string
+	}{
+		{name: "invalid JSON", config: "{", base: "main", wantIs: checkcmd.ErrInvalidRules, want: "project-settings.json: jsontext: "},
+		{name: "a module this wat does not know", config: unknownModuleFile, base: "main", wantIs: checkcmd.ErrInvalidRules, want: `project-settings.json: no module named "nope"`},
+		{name: "a base that names no commit", config: "{}", base: "gone", wantIs: branch.ErrNoBase, want: "gone"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := baseRepo(t, tt.config)
+			found, err := newBaseChecks(root, testConfigPath, buildDemo)(t.Context(), tt.base)
+			if found != nil || !errors.Is(err, tt.wantIs) || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("checks = %v, %v, want %v with %q", found, err, tt.wantIs, tt.want)
 			}
 		})
 	}

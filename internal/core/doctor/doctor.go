@@ -19,8 +19,8 @@ type Doctor struct {
 	Agent string
 	// Config reads the agent's hook config file.
 	Config hooks.HookConfig
-	// Settings reports the settings of the file that keep hooks from running. Nil
-	// reports none.
+	// Settings reports the settings of the file that keep hooks from running. It
+	// is asked only when a hook targets the agent. Nil reports none.
 	Settings func(file hooks.JSONObject) []Diagnosis
 }
 
@@ -51,7 +51,7 @@ func (d Doctor) checkHookFile(in Installation, events []string) []Diagnosis {
 		return []Diagnosis{d.unreadable(err)}
 	}
 	diagnoses := d.checkHookEntries(file, events, in)
-	if d.Settings != nil {
+	if d.Settings != nil && len(events) > 0 {
 		diagnoses = append(diagnoses, d.Settings(file)...)
 	}
 	return diagnoses

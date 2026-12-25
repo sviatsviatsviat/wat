@@ -14,6 +14,9 @@ type Check struct {
 	Name string
 	// Summary is a one-line description of what the check verifies.
 	Summary string
+	// Branch is whether the check judges what the branch changed since
+	// Repo.Base. Its rules are then those that the base holds, not the branch.
+	Branch bool
 
 	run func(ctx context.Context, repo *Repo) error
 }
@@ -23,13 +26,17 @@ func New(module, name, summary string, run func(ctx context.Context, repo *Repo)
 	return Check{Name: fmt.Sprintf("%s.%s", module, name), Summary: summary, run: run}
 }
 
-// Run verifies the repository, reporting violations with Repo.Fail, and puts
-// "Name: " before each. An error means the check could not be performed.
+// Run verifies the repository, reporting with Repo.Fail and Repo.Warn, and
+// names the check in each report. An error means the check could not be
+// performed.
 func (c Check) Run(ctx context.Context, repo *Repo) error {
-	first := len(repo.findings)
+	first, firstWarning := len(repo.findings), len(repo.warnings)
 	err := c.run(ctx, repo)
 	for i, finding := range repo.findings[first:] {
 		repo.findings[first+i] = fmt.Sprintf("%s: %s", c.Name, finding)
+	}
+	for i := range repo.warnings[firstWarning:] {
+		repo.warnings[firstWarning+i].Check = c.Name
 	}
 	return err
 }

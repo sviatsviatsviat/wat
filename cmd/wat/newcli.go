@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -17,6 +18,7 @@ import (
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
+	"github.com/sviatsviatsviat/wat/internal/core/branch"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/core/composition"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
@@ -43,18 +45,20 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 	commands.Hook = hookcmd.New(hookcmd.Deps{
 		GetRunner: registry.Runner,
 		SetResult: setResult,
-		Root:      root,
-		WorkTree:  newWorkTree(root),
 		GetHooks:  getHooks,
 		Stdin:     os.Stdin,
 		Stdout:    stdout,
 		Stderr:    stderr,
 	})
 	commands.Check = checkcmd.New(checkcmd.Deps{
-		Root:      root,
-		Checks:    checks,
-		Stdout:    stdout,
-		SetResult: setResult,
+		Root:        root,
+		ConfigPath:  configPath,
+		Checks:      checks,
+		DefaultBase: registry.Base(),
+		BaseChecks:  newBaseChecks(root, configPath, build),
+		Getenv:      os.Getenv,
+		Stdout:      stdout,
+		SetResult:   setResult,
 	})
 	commands.Doctor = doctorcmd.New(doctorcmd.Deps{
 		Doctors:          registry.Doctors(),
@@ -108,13 +112,15 @@ func load(configPath string, getwd func() (string, error), readFile func(string)
 	return root, registry, cfg.Encode, nil
 }
 
+const noConfig = "{}"
+
 func readConfig(root, configPath string, readFile func(string) ([]byte, error)) (*settings.Config, error) {
 	// A missing file is an empty object: every module runs with its defaults.
 	path := filepath.Join(root, configPath)
 	data, err := readFile(filepath.Clean(path))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		data = []byte("{}")
+		data = []byte(noConfig)
 	case err != nil:
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
@@ -123,4 +129,25 @@ func readConfig(root, configPath string, readFile func(string) ([]byte, error)) 
 		return nil, fmt.Errorf("%s: %w", configPath, err)
 	}
 	return cfg, nil
+}
+
+func newBaseChecks(root, configPath string, build func(*settings.Config) *composition.Registry) func(context.Context, string) ([]checks.Check, error) {
+	return func(ctx context.Context, base string) ([]checks.Check, error) {
+		text, exists, err := branch.Git{Root: root}.ReadFile(ctx, base, configPath)
+		if err != nil {
+			return nil, err
+		}
+		if !exists {
+			text = noConfig
+		}
+		cfg, err := settings.Parse([]byte(text))
+		if err != nil {
+			return nil, fmt.Errorf("%w: %s: %w", checkcmd.ErrInvalidRules, configPath, err)
+		}
+		registry := build(cfg)
+		if err := cfg.Validate(configPath); err != nil {
+			return nil, fmt.Errorf("%w: %w", checkcmd.ErrInvalidRules, err)
+		}
+		return registry.Checks(), nil
+	}
 }

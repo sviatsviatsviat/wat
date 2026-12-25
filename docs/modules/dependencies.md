@@ -1,16 +1,14 @@
 # `dependencies`
 
-Asks the user before an agent adds a dependency. wat ships no ecosystem patterns: the hook does nothing until a repository names its commands and manifests.
+Warns when a branch adds a dependency. wat ships no ecosystem patterns: the check reports nothing until a repository names its manifests.
 
 ## Checks
 
-None.
+- `added`: warns of each dependency name that a `manifest` file holds and did not hold at the [base](../../README.md#the-base-of-a-branch) of the branch, read as the keys of the file's `jsonKeys` objects or as the first group of its `line` pattern. A changed version is not reported. A manifest that does not parse as JSON fails the check; when only the one at the base does not, every name counts as added.
 
 ## Hooks
 
-- PreTool, before a Bash call: asks when the command, with the redirections that create no file removed, matches a pattern of `commands`.
-- PreTool, before an Edit or Write of a `manifest` file: asks when the change adds a dependency name, read as the keys of the file's `jsonKeys` objects or as the first group of its `line` pattern. A manifest that does not parse gets no opinion.
-- On Cursor, which does not enforce an ask, the hook only informs, and there is no Stop scan to report the change.
+None.
 
 ## Settings
 
@@ -18,6 +16,5 @@ Patterns are Go regular expressions.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `hooks.commands` | `[]` | Patterns of a shell command that adds a dependency, such as `^pnpm add `. |
-| `hooks.manifest` | `[]` | Manifest files, each with a `glob` and either `jsonKeys` (the objects whose keys are dependency names, such as `dependencies` in `package.json`) or `line` (a pattern whose first group is a dependency name). |
-| `hooks.cite` | `""` | Text appended to each hook reason, such as the rule it enforces. |
+| `added.manifest` | `[]` | Manifest files, each with a `glob` and either `jsonKeys` (the objects whose keys are dependency names, such as `dependencies` in `package.json`) or `line` (a pattern whose first group is a dependency name). |
+| `added.cite` | `""` | Text appended to each warning, such as the rule it rests on. |

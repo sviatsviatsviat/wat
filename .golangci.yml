@@ -84,105 +84,32 @@ linters:
     # "$test" is every _test.go file; never add an exclusion.
     depguard:
       rules:
-        # An agent package is reached by its own tree, by its adapter package and
-        # by cmd/wat, which calls their Register. Tests included.
+        # An agent package is reached by its own tree and by cmd/wat, which calls
+        # their Register. Tests included.
         claude-only-in-wiring:
           files:
             - "$all"
             - "!**/cmd/wat/*.go"
             - "!**/internal/agents/claude/**"
-            - "!**/internal/adapters/portableclaude/**"
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/agents/claude
-              desc: only cmd/wat, to call its Register, and the agent's adapter packages import an agent; take what it supplies from the composition.Registry
+              desc: only cmd/wat imports an agent, to call its Register; take what it supplies from the composition.Registry
         copilot-only-in-wiring:
           files:
             - "$all"
             - "!**/cmd/wat/*.go"
             - "!**/internal/agents/copilot/**"
-            - "!**/internal/adapters/portablecopilot/**"
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/agents/copilot
-              desc: only cmd/wat, to call its Register, and the agent's adapter packages import an agent; take what it supplies from the composition.Registry
+              desc: only cmd/wat imports an agent, to call its Register; take what it supplies from the composition.Registry
         cursor-only-in-wiring:
           files:
             - "$all"
             - "!**/cmd/wat/*.go"
             - "!**/internal/agents/cursor/**"
-            - "!**/internal/adapters/portablecursor/**"
           deny:
             - pkg: github.com/sviatsviatsviat/wat/internal/agents/cursor
-              desc: only cmd/wat, to call its Register, and the agent's adapter packages import an agent; take what it supplies from the composition.Registry
-        # No agent imports an adapter: an adapter reaches the agents it adapts.
-        agents-import-no-adapters:
-          files:
-            - "**/internal/agents/claude/**"
-            - "**/internal/agents/copilot/**"
-            - "**/internal/agents/cursor/**"
-            - "**/internal/agents/portable/**"
-          deny:
-            - pkg: github.com/sviatsviatsviat/wat/internal/adapters
-              desc: an agent package does not import its adapter packages
-        # The portable agent is reached by its own tree, by the adapters from it
-        # and by the modules that write hooks for it. Tests included.
-        portable-only-in-adapters-and-modules:
-          files:
-            - "$all"
-            - "!**/internal/agents/portable/**"
-            - "!**/internal/adapters/**"
-            - "!**/internal/modules/**"
-          deny:
-            - pkg: github.com/sviatsviatsviat/wat/internal/agents/portable
-              desc: only the adapters and the modules import the portable agent
-        # An adapter package imports the agents' common base, the hook and adapter
-        # contracts of core, the Registry, what the adapters share, the portable
-        # agent and its own agent, never another adapter. Another agent is denied
-        # by its own rule above.
-        adapter-claude-imports-no-other-adapter:
-          files:
-            - "**/internal/adapters/portableclaude/**"
-          list-mode: strict
-          allow:
-            - $gostd
-            - github.com/sviatsviatsviat/wat/internal/core/hooks
-            - github.com/sviatsviatsviat/wat/internal/core/adapters
-            - github.com/sviatsviatsviat/wat/internal/core/composition
-            - github.com/sviatsviatsviat/wat/internal/agents/common
-            - github.com/sviatsviatsviat/wat/internal/adapters/common
-            - github.com/sviatsviatsviat/wat/internal/agents/portable
-            - github.com/sviatsviatsviat/wat/internal/agents/claude
-        adapter-copilot-imports-no-other-adapter:
-          files:
-            - "**/internal/adapters/portablecopilot/**"
-          list-mode: strict
-          allow:
-            - $gostd
-            - github.com/sviatsviatsviat/wat/internal/core/hooks
-            - github.com/sviatsviatsviat/wat/internal/core/adapters
-            - github.com/sviatsviatsviat/wat/internal/core/composition
-            - github.com/sviatsviatsviat/wat/internal/agents/common
-            - github.com/sviatsviatsviat/wat/internal/adapters/common
-            - github.com/sviatsviatsviat/wat/internal/agents/portable
-            - github.com/sviatsviatsviat/wat/internal/agents/copilot
-        adapter-cursor-imports-no-other-adapter:
-          files:
-            - "**/internal/adapters/portablecursor/**"
-          list-mode: strict
-          allow:
-            - $gostd
-            - github.com/sviatsviatsviat/wat/internal/core/hooks
-            - github.com/sviatsviatsviat/wat/internal/core/adapters
-            - github.com/sviatsviatsviat/wat/internal/core/composition
-            - github.com/sviatsviatsviat/wat/internal/agents/common
-            - github.com/sviatsviatsviat/wat/internal/adapters/common
-            - github.com/sviatsviatsviat/wat/internal/agents/portable
-            - github.com/sviatsviatsviat/wat/internal/agents/cursor
-        common-imports-no-other-agent:
-          files:
-            - "**/internal/agents/common/**"
-          deny:
-            - pkg: github.com/sviatsviatsviat/wat/internal/agents/portable
-              desc: common is the base of the agents and imports no agent package
+              desc: only cmd/wat imports an agent, to call its Register; take what it supplies from the composition.Registry
         internal-imports-no-cmd:
           files:
             - "**/internal/**"
@@ -191,12 +118,11 @@ linters:
             - pkg: github.com/sviatsviatsviat/wat/cmd
               desc: internal is below the CLI
         # Core imports only the standard library and core: hooks is at the
-        # bottom, adapters, runner, install and doctor build on it, and
-        # composition wires them.
+        # bottom, runner, install and doctor build on it, and composition wires
+        # them.
         core-imports-only-gostd:
           files:
             - "**/internal/core/**"
-            - "!**/internal/core/adapters/**"
             - "!**/internal/core/runner/**"
             - "!**/internal/core/install/**"
             - "!**/internal/core/doctor/**"
@@ -206,7 +132,6 @@ linters:
             - $gostd
         core-machinery-imports-only-core-hooks:
           files:
-            - "**/internal/core/adapters/**"
             - "**/internal/core/runner/**"
             - "**/internal/core/install/**"
             - "**/internal/core/doctor/**"
@@ -258,8 +183,6 @@ linters:
               desc: cmd/wat imports agents/copilot alone, whose exports are its contract with the CLI
             - pkg: github.com/sviatsviatsviat/wat/internal/agents/cursor/
               desc: cmd/wat imports agents/cursor alone, whose exports are its contract with the CLI
-            - pkg: github.com/sviatsviatsviat/wat/internal/agents/portable/
-              desc: cmd/wat imports agents/portable alone, whose exports are its contract with the CLI
         kong-only-in-command:
           files:
             - "$all"

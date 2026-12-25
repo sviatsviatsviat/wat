@@ -15,6 +15,9 @@ import (
 type Repo struct {
 	// Root is the absolute path of the directory wat runs in.
 	Root string
+	// Base is the revision that the checks of a branch compare it with, such as
+	// "main". NewRepo leaves it empty.
+	Base string
 	// FS reads files under Root by slash-separated relative paths. NewRepo
 	// sets os.DirFS(Root), so fs.Lstat does not follow symlinks.
 	FS fs.FS
@@ -27,6 +30,7 @@ type Repo struct {
 	UnignoredFiles func(ctx context.Context) ([]string, error)
 
 	findings []string
+	warnings []Warning
 }
 
 // NewRepo returns the Repo for the repository at root, using the git on PATH.
@@ -79,4 +83,16 @@ func (r *Repo) Fail(where, message string) {
 // none.
 func (r *Repo) Findings() []string {
 	return append([]string(nil), r.findings...)
+}
+
+// Warn records a warning about file, a repository-relative path. line is
+// 1-based, or 0 when no line of the file shows what was found.
+func (r *Repo) Warn(file string, line int, message string) {
+	r.warnings = append(r.warnings, Warning{File: file, Line: line, Message: message})
+}
+
+// Warnings returns a copy of the warnings in Warn order. It is nil when there
+// are none.
+func (r *Repo) Warnings() []Warning {
+	return append([]Warning(nil), r.warnings...)
 }

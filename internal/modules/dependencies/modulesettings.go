@@ -4,9 +4,9 @@ import "github.com/sviatsviatsviat/wat/internal/core/settings"
 
 type moduleSettings struct {
 	settings.Switch
-	Hooks hookSettings `json:"hooks"`
+	Added addedSettings `json:"added"`
 }
 
 func (s *moduleSettings) Validate() error {
-	return settings.Field("hooks", s.Hooks.Validate())
+	return settings.Field("added", s.Added.Validate())
 }

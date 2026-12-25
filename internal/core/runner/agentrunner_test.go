@@ -4,100 +4,78 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"io"
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-const (
-	launchRoot = "/launch"
-	pingEvent  = "Ping"
-)
+const pingEvent = "Ping"
 
-func TestAgentRunner_Run_skipsAHookOfAnotherEvent(t *testing.T) {
-	runner := New(2, nil, nil)
-	var stdout, stderr bytes.Buffer
+var ping = hooks.Target{Agent: "demo", Event: pingEvent}
 
-	code := runner(context.Background(), Call{
-		Hooks: []hooks.Hook{{Target: hooks.Target{Event: "Other"}}}, Event: pingEvent,
-		Stdin: strings.NewReader("{}"), Stdout: &stdout, Stderr: &stderr,
-	})
-
-	if code != 0 || stdout.Len() != 0 || stderr.String() != "wat hook: warning: no handlers for \"Ping\"\n" {
-		t.Fatalf("exit = %d, stdout = %q, stderr = %q", code, stdout.String(), stderr.String())
-	}
+func say(out string) hooks.Hook {
+	return hooks.NewHook(ping, func(context.Context, string) (*string, error) { return &out, nil })
 }
 
-func TestAgentRunner_Run_rootsHooksAtTheWorkTreeOfTheCwd(t *testing.T) {
-	boom := errors.New("boom")
+var silent = hooks.NewHook(ping, func(context.Context, string) (*string, error) { return nil, nil })
+
+var broken = hooks.NewHook(ping, func(context.Context, string) (*string, error) { return nil, errors.New("boom") })
+
+var wrongType = hooks.NewHook(ping, func(context.Context, string) (any, error) { return 1, nil })
+
+func demoRunner() Runner {
+	decode := func(raw []byte) (any, error) {
+		if string(raw) == "bad" {
+			return nil, errors.New("demo: bad payload")
+		}
+		return string(raw), nil
+	}
+	join := func(acc, out *string) *string {
+		joined := fmt.Sprintf("%s+%s", *acc, *out)
+		return &joined
+	}
+	encode := func(out *string) ([]byte, int, error) { return []byte(*out), 3, nil }
+	return New(map[hooks.Target]hooks.Decoder{ping: decode}, map[hooks.Target]hooks.Responder{ping: hooks.NewResponder(join, encode)})
+}
+
+func TestAgentRunner_Run(t *testing.T) {
+	const payload = "{}"
+	other := hooks.Hook{Target: hooks.Target{Agent: "demo", Event: "Other"}}
 	tests := []struct {
-		name     string
-		payload  string
-		workTree func(context.Context, string) (string, error)
-		wantRoot string
-		wantExit int
-		wantErr  string
+		name, event, payload string
+		hooks                []hooks.Hook
+		code                 int
+		stdout, stderr       string
 	}{
-		{name: "a cwd in a work tree", payload: `{"cwd":"/w/sub"}`, workTree: func(_ context.Context, dir string) (string, error) {
-			if dir != "/w/sub" {
-				t.Errorf("work tree asked about %q, want /w/sub", dir)
-			}
-			return "/w", nil
-		}, wantRoot: "/w"},
-		{name: "a cwd in no work tree", payload: `{"cwd":"/x"}`, workTree: func(context.Context, string) (string, error) { return "", nil }, wantRoot: launchRoot},
-		{name: "no cwd", payload: `{}`, workTree: func(context.Context, string) (string, error) { return "", boom }, wantRoot: launchRoot},
-		{name: "a payload that is no JSON", payload: "fix: a message\n", workTree: func(context.Context, string) (string, error) { return "", boom }, wantRoot: launchRoot},
-		{name: "no work tree lookup", payload: `{"cwd":"/w"}`, wantRoot: launchRoot},
-		{name: "a lookup that fails", payload: `{"cwd":"/w"}`, workTree: func(context.Context, string) (string, error) { return "", boom }, wantExit: 1, wantErr: "wat hook: work tree: boom\n"},
+		{name: "responses are merged in hook order", payload: payload, hooks: []hooks.Hook{say("a"), silent, say("b")}, code: 3, stdout: "a+b"},
+		{name: "only the hooks of the event run", payload: payload, hooks: []hooks.Hook{other, say("a")}, code: 3, stdout: "a"},
+		{name: "a nil response writes nothing", payload: payload, hooks: []hooks.Hook{silent}},
+		{name: "no hooks for the event", payload: payload, hooks: []hooks.Hook{other}, stderr: "wat hook: warning: no handlers for \"Ping\"\n"},
+		{name: "a hook of an event with no decoder", event: "Other", payload: payload, hooks: []hooks.Hook{other}, code: 1, stderr: "wat hook: no decoder or responder for demo Other\n"},
+		{name: "a failed hook stops the rest", payload: payload, hooks: []hooks.Hook{broken, say("a")}, code: 1, stderr: "wat hook: boom\n"},
+		{name: "a response of another type", payload: payload, hooks: []hooks.Hook{say("a"), wrongType}, code: 1, stderr: "wat hook: merge: merge type mismatch: want *string, got int\n"},
+		{name: "an undecodable payload", payload: "bad", hooks: []hooks.Hook{say("a")}, code: 1, stderr: "wat hook: decode: demo: bad payload\n"},
+		{name: "an empty payload", hooks: []hooks.Hook{say("a")}, code: 1, stderr: "wat hook: empty stdin\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			target := hooks.Target{Agent: "demo", Event: pingEvent}
-			var gotRoot string
-			run := New(2,
-				map[hooks.Target]hooks.Decoder{target: func([]byte) (any, error) { return "ev", nil }},
-				map[hooks.Target]hooks.Responder{target: {Fold: func(acc, _ any) (any, bool, error) { return acc, false, nil }}},
-			)
-			hook := hooks.Hook{Target: target, Run: func(_ context.Context, env hooks.Env, _ any) (any, error) {
-				gotRoot = env.Root
-				return nil, nil
-			}}
-			var stderr bytes.Buffer
+			event := tt.event
+			if event == "" {
+				event = pingEvent
+			}
+			var stdout, stderr bytes.Buffer
+			stdin := strings.NewReader(tt.payload)
 
-			code := run(context.Background(), Call{
-				Root: launchRoot, WorkTree: tt.workTree, Hooks: []hooks.Hook{hook}, Event: pingEvent,
-				Stdin: strings.NewReader(tt.payload), Stdout: io.Discard, Stderr: &stderr,
-			})
+			code := demoRunner()(context.Background(), Call{Hooks: tt.hooks, Event: event, Stdin: stdin, Stdout: &stdout, Stderr: &stderr})
 
-			if code != tt.wantExit || gotRoot != tt.wantRoot || stderr.String() != tt.wantErr {
-				t.Fatalf("exit = %d, root = %q, stderr = %q, want %d, %q, %q", code, gotRoot, stderr.String(), tt.wantExit, tt.wantRoot, tt.wantErr)
+			if code != tt.code || stdout.String() != tt.stdout || stderr.String() != tt.stderr {
+				t.Fatalf("exit = %d, stdout = %q, stderr = %q, want %d, %q, %q", code, stdout.String(), stderr.String(), tt.code, tt.stdout, tt.stderr)
+			}
+			if stdin.Len() != 0 {
+				t.Fatalf("stdin left %d bytes unread", stdin.Len())
 			}
 		})
-	}
-}
-
-func TestAgentRunner_Run_givesHooksTheWorkTreeLookup(t *testing.T) {
-	target := hooks.Target{Agent: "demo", Event: pingEvent}
-	run := New(2,
-		map[hooks.Target]hooks.Decoder{target: func([]byte) (any, error) { return "ev", nil }},
-		map[hooks.Target]hooks.Responder{target: {Fold: func(acc, _ any) (any, bool, error) { return acc, false, nil }}},
-	)
-	var got string
-	hook := hooks.Hook{Target: target, Run: func(ctx context.Context, env hooks.Env, _ any) (any, error) {
-		var err error
-		got, err = env.WorkTree(ctx, "/some/dir")
-		return nil, err
-	}}
-	workTree := func(_ context.Context, dir string) (string, error) { return dir + "-top", nil }
-
-	code := run(context.Background(), Call{
-		Root: launchRoot, WorkTree: workTree, Hooks: []hooks.Hook{hook}, Event: pingEvent,
-		Stdin: strings.NewReader(`{}`), Stdout: io.Discard, Stderr: io.Discard,
-	})
-
-	if code != 0 || got != "/some/dir-top" {
-		t.Fatalf("exit = %d, lookup = %q, want 0 and /some/dir-top", code, got)
 	}
 }

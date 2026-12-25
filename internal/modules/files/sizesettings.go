@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
-	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
+	"github.com/sviatsviatsviat/wat/internal/modules/internal/rules"
 )
 
 type sizeSettings struct {
@@ -17,10 +17,10 @@ type sizeSettings struct {
 func (s sizeSettings) Validate() error {
 	return errors.Join(
 		settings.Field("maxKib", settings.AtLeast(s.MaxKiB, 1)),
-		settings.Field("exempt", settings.Each(s.Exempt, consent.GlobCheck)),
+		settings.Field("exempt", settings.Each(s.Exempt, rules.GlobCheck)),
 	)
 }
 
 func (s sizeSettings) exempts(name string) bool {
-	return slices.ContainsFunc(s.Exempt, func(p string) bool { return consent.GlobMatch(p, name) })
+	return slices.ContainsFunc(s.Exempt, func(p string) bool { return rules.GlobMatch(p, name) })
 }

@@ -3,6 +3,7 @@ package composition
 import (
 	"context"
 
+	"github.com/sviatsviatsviat/wat/internal/core/branch"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
@@ -23,8 +24,24 @@ func (m Module) AddCheck(enabled bool, name, summary string, run func(ctx contex
 	}
 }
 
-// AddHook adds hs in order, unless the module is off. Registry.Hooks adapts
-// them with the adapters registered by then.
+// AddBranchCheck is AddCheck for a check of what the branch changed since
+// Repo.Base: judge gets the changes that branch.Git.Changes returns.
+func (m Module) AddBranchCheck(enabled bool, name, summary string, judge func(repo *checks.Repo, changes []branch.Change) error) {
+	if !m.on || !enabled {
+		return
+	}
+	check := checks.New(m.name, name, summary, func(ctx context.Context, repo *checks.Repo) error {
+		changes, err := branch.Git{Root: repo.Root}.Changes(ctx, repo.Base)
+		if err != nil {
+			return err
+		}
+		return judge(repo, changes)
+	})
+	check.Branch = true
+	m.registry.checks = append(m.registry.checks, check)
+}
+
+// AddHook adds hs in order, unless the module is off.
 func (m Module) AddHook(hs ...hooks.Hook) {
 	if m.on {
 		m.registry.hooks = append(m.registry.hooks, hs...)

@@ -19,15 +19,14 @@ import (
 )
 
 const (
-	cmdCheck       = "check"
-	cmdDoctor      = "doctor"
-	cmdHook        = "hook"
-	cmdInit        = "init"
-	flagAgent      = "--agent"
-	flagEvent      = "--event"
-	flagFailClosed = "--fail-closed"
-	demoAgent      = "demo"
-	demoEvent      = "Event"
+	cmdCheck  = "check"
+	cmdDoctor = "doctor"
+	cmdHook   = "hook"
+	cmdInit   = "init"
+	flagAgent = "--agent"
+	flagEvent = "--event"
+	demoAgent = "demo"
+	demoEvent = "Event"
 )
 
 func TestRun_invalidUsage(t *testing.T) {
@@ -58,7 +57,7 @@ func TestRun_invalidUsage(t *testing.T) {
 }
 
 func TestRunCheck_exitCodes(t *testing.T) {
-	checks := []checks.Check{
+	all := []checks.Check{
 		checks.New("demo", "clean", "", func(context.Context, *checks.Repo) error { return nil }),
 		checks.New("demo", "dirty", "", func(_ context.Context, repo *checks.Repo) error {
 			repo.Fail("x.md:2", "broken")
@@ -85,7 +84,12 @@ func TestRunCheck_exitCodes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			commands := &cli{result: 2}
-			commands.Check = checkcmd.New(checkcmd.Deps{Checks: checks, Stdout: &stdout, SetResult: func(code int) { commands.result = code }})
+			commands.Check = checkcmd.New(checkcmd.Deps{
+				Checks:     all,
+				BaseChecks: func(context.Context, string) ([]checks.Check, error) { return all, nil },
+				Stdout:     &stdout,
+				SetResult:  func(code int) { commands.result = code },
+			})
 
 			code := run([]string{cmdCheck, tt.selector}, commands, &stdout, &stderr)
 
@@ -108,8 +112,8 @@ func TestRunHook_passesFlagsAndExitStatus(t *testing.T) {
 			}
 			return func(_ context.Context, call runner.Call) int {
 				calls++
-				if call.Event != demoEvent || !call.FailClosed {
-					t.Fatalf("runner got event %q, fail-closed = %t", call.Event, call.FailClosed)
+				if call.Event != demoEvent {
+					t.Fatalf("runner got event %q, want %q", call.Event, demoEvent)
 				}
 				return 2
 			}, true
@@ -120,7 +124,7 @@ func TestRunHook_passesFlagsAndExitStatus(t *testing.T) {
 		SetResult: func(code int) { commands.result = code },
 	})
 
-	code := run([]string{cmdHook, flagAgent, demoAgent, flagEvent, demoEvent, flagFailClosed}, commands, &stdout, &stderr)
+	code := run([]string{cmdHook, flagAgent, demoAgent, flagEvent, demoEvent}, commands, &stdout, &stderr)
 
 	if code != 2 || stdout.Len() != 0 || stderr.Len() != 0 || calls != 1 {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q, runner calls = %d, want exit 2 and one call", code, &stdout, &stderr, calls)
@@ -138,7 +142,6 @@ func TestRun_aFailedLoadStopsProjectCommands(t *testing.T) {
 		{name: cmdInit, args: []string{cmdInit}},
 		{name: "install", args: []string{"install"}},
 		{name: cmdHook, args: hookArgs},
-		{name: "hook fail closed", args: append(hookArgs, flagFailClosed)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

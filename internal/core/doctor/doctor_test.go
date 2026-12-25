@@ -93,6 +93,23 @@ func TestDoctorDiagnose(t *testing.T) {
 	}
 }
 
+func TestDoctorDiagnose_settingsMatterOnlyToHooks(t *testing.T) {
+	disabled := Diagnosis{Level: Warn, Message: "disabled"}
+	doctor := Doctor{
+		Agent:    testAgent,
+		Config:   hooks.HookConfig{Commands: func(hooks.JSONObject) ([]hooks.InstalledCommand, error) { return nil, nil }},
+		Settings: func(hooks.JSONObject) []Diagnosis { return []Diagnosis{disabled} },
+	}
+	in := Installation{ReadFile: func(string) ([]byte, error) { return []byte(`{}`), nil }}
+	if got := doctor.Diagnose(in); len(got) != 0 {
+		t.Errorf("diagnoses without a hook = %#v, want none", got)
+	}
+	in.Hooks = []hooks.Hook{{Target: hooks.Target{Agent: testAgent, Event: testEvent}}}
+	if got := doctor.Diagnose(in); len(got) != 2 || got[1].Message != disabled.Message {
+		t.Errorf("diagnoses with a hook = %#v, want the missing entry and the setting", got)
+	}
+}
+
 func TestDoctorDiagnose_missingFile(t *testing.T) {
 	got := diagnose(func(string) ([]byte, error) { return nil, os.ErrNotExist })
 	if len(got) != 1 || got[0].Level != Warn {

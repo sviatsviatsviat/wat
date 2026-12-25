@@ -1,3 +1,3 @@
-// Package guard provides the hooks of the guard module, which asks the user
-// before an agent suppresses or weakens a check.
+// Package guard provides the check of the guard module, which reports where a
+// branch suppresses or weakens a check.
 package guard

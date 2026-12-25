@@ -25,10 +25,12 @@ func TestCheck_Run_namesItsOwnFindings(t *testing.T) {
 	repo := NewRepo("/r")
 	first := New("m", "first", "", func(_ context.Context, repo *Repo) error {
 		repo.Fail("a.md:1", "bad")
+		repo.Warn("a.md", 2, "odd")
 		return nil
 	})
 	second := New("m", "second", "", func(_ context.Context, repo *Repo) error {
 		repo.Fail("", "worse")
+		repo.Warn("b.md", 0, "odder")
 		return boom
 	})
 
@@ -42,5 +44,9 @@ func TestCheck_Run_namesItsOwnFindings(t *testing.T) {
 	want := []string{"m.first: a.md:1: bad", "m.second: worse"}
 	if got := repo.Findings(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("Findings = %q, want %q", got, want)
+	}
+	wantWarnings := []Warning{{Check: "m.first", File: "a.md", Line: 2, Message: "odd"}, {Check: "m.second", File: "b.md", Message: "odder"}}
+	if got := repo.Warnings(); !reflect.DeepEqual(got, wantWarnings) {
+		t.Fatalf("Warnings = %v, want %v", got, wantWarnings)
 	}
 }

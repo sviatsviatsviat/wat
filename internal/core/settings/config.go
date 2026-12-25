@@ -20,7 +20,8 @@ type Config struct {
 	errs  []error
 }
 
-// Parse reads data, a JSON object with one member for each module.
+// Parse reads data, a JSON object with one member for each module and for each
+// setting of the whole repository.
 func Parse(data []byte) (*Config, error) {
 	var c Config
 	if err := json.Unmarshal(data, &c.raw); err != nil {
@@ -29,9 +30,9 @@ func Parse(data []byte) (*Config, error) {
 	return &c, nil
 }
 
-// BindSettings merges the object name over s, a pointer to the module's
-// defaults, then calls a non-nil validate. Arrays replace, null zeroes.
-// Validate reports the problems.
+// BindSettings merges the member name over s, a pointer to its defaults, then
+// calls a non-nil validate. Arrays replace, null zeroes. Validate reports the
+// problems.
 func (c *Config) BindSettings(name string, s any, validate func() error) {
 	c.names = append(c.names, name)
 	c.bound = append(c.bound, s)

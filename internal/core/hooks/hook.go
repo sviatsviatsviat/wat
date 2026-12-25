@@ -5,31 +5,19 @@ import (
 	"fmt"
 )
 
-// Env is what a running hook gets: the repository it guards. Settings are not
-// part of it; the module binds them when building the hook.
-type Env struct {
-	// Root is the absolute path of the work tree of this repository that holds
-	// the agent's working directory, else of the directory wat runs in.
-	Root string
-	// WorkTree returns the top level of the work tree that holds dir when it
-	// belongs to the repository of Root, else "". Nil means Root is the only
-	// work tree.
-	WorkTree func(ctx context.Context, dir string) (string, error)
-}
-
-// Hook handles one event, an agent's or a portable one. NewHook builds it.
+// Hook handles one event of an agent. NewHook builds it.
 type Hook struct {
 	// Target is the event the hook handles.
 	Target Target
 	// Run handles ev, an event of Target. A nil response means no opinion; on
 	// error, including a wrong event type, the response is nil.
-	Run func(ctx context.Context, env Env, ev any) (any, error)
+	Run func(ctx context.Context, ev any) (any, error)
 }
 
 // NewHook returns the hook of target for events E and responses O. A nil O is
 // no opinion, and a nil run fails. O must be an interface or pointer.
-func NewHook[E, O any](target Target, run func(ctx context.Context, env Env, e E) (O, error)) Hook {
-	return Hook{Target: target, Run: func(ctx context.Context, env Env, ev any) (any, error) {
+func NewHook[E, O any](target Target, run func(ctx context.Context, e E) (O, error)) Hook {
+	return Hook{Target: target, Run: func(ctx context.Context, ev any) (any, error) {
 		e, ok := ev.(E)
 		if !ok {
 			return nil, fmt.Errorf("%s %s hook: got event %T, want %T", target.Agent, target.Event, ev, e)
@@ -37,7 +25,7 @@ func NewHook[E, O any](target Target, run func(ctx context.Context, env Env, e E
 		if run == nil {
 			return nil, fmt.Errorf("%s %s hook: Run is nil", target.Agent, target.Event)
 		}
-		out, err := run(ctx, env, e)
+		out, err := run(ctx, e)
 		if err != nil {
 			return nil, err
 		}
