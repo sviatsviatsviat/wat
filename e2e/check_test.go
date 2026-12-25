@@ -16,7 +16,7 @@ const (
 	moduleDependencies = "dependencies"
 )
 
-var moduleNames = []string{"agentContext", "docs", moduleFiles, "versions", "commits", moduleGuard, moduleDependencies}
+var moduleNames = []string{"agentContext", "docs", moduleFiles, "versions", moduleGuard, moduleDependencies}
 
 func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
@@ -82,6 +82,17 @@ func TestWatCheck_removedDecisionsModule(t *testing.T) {
 
 	stdout, stderr, code := runWat(t, binary, dir, "check")
 	if code != 1 || stdout != "" || !strings.Contains(stderr, `no module named "decisions"`) {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want 1, empty and the unknown module", code, stdout, stderr)
+	}
+}
+
+func TestWatCheck_removedCommitsModule(t *testing.T) {
+	binary := buildWat(t)
+	dir := writeProject(t, `{"commits": {"enabled": true}}`)
+
+	stdout, stderr, code := runWat(t, binary, dir, "check")
+
+	if code != 1 || stdout != "" || !strings.Contains(stderr, `no module named "commits"`) {
 		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want 1, empty and the unknown module", code, stdout, stderr)
 	}
 }

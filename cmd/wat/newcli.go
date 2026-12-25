@@ -10,11 +10,8 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctorcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
@@ -24,13 +21,12 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
 
-func newCLI(getwd func() (string, error), build func(*settings.Config) *composition.Registry, stdout, stderr io.Writer) *cli {
+func newCLI(getwd func() (string, error), build func(*settings.Config) *composition.Registry, stdout io.Writer) *cli {
 	const configPath = ".wat.json"
 	root, registry, encode, loadErr := load(configPath, getwd, os.ReadFile, build)
 	var checks []checks.Check
-	getHooks := func(string) []hooks.Hook { return nil }
 	if loadErr == nil {
-		checks, getHooks = registry.Checks(), registry.Hooks
+		checks = registry.Checks()
 	}
 	commands := &cli{loadErr: loadErr}
 	setResult := func(code int) { commands.result = code }
@@ -42,14 +38,6 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 		WriteFile:    os.WriteFile,
 	})
 	commands.Install = newInstall(registry, root)
-	commands.Hook = hookcmd.New(hookcmd.Deps{
-		GetRunner: registry.Runner,
-		SetResult: setResult,
-		GetHooks:  getHooks,
-		Stdin:     os.Stdin,
-		Stdout:    stdout,
-		Stderr:    stderr,
-	})
 	commands.Check = checkcmd.New(checkcmd.Deps{
 		Root:        root,
 		ConfigPath:  configPath,

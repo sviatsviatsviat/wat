@@ -17,17 +17,15 @@ func isWat(command string) bool { return strings.HasPrefix(command, "wat ") }
 func TestFlatHookConfig_Reconcile(t *testing.T) {
 	tests := []struct {
 		name    string
-		cwd     string
 		file    string
 		want    string
 		wantErr bool
 	}{
-		{name: "empty file", file: `{}`, want: `{"version":1,"hooks":{"stop":[{"type":"command","command":"wat new && x"}]}}`},
+		{name: "empty file", file: `{}`, want: `{"version":1,"hooks":{}}`},
 		{
-			name: "cwd, version and other keys and handlers",
-			cwd:  ".",
+			name: "version and other keys and handlers",
 			file: `{"version":2,"x":true,"hooks":{"old":[{"command":"wat a"}],"stop":[{"command":"echo"},{"type":"command","command":"wat b"},{"type":"prompt","command":"wat c"},null]}}`,
-			want: `{"version":2,"x":true,"hooks":{"stop":[{"command":"echo"},{"type":"prompt","command":"wat c"},null,{"type":"command","command":"wat new && x","cwd":"."}]}}`,
+			want: `{"version":2,"x":true,"hooks":{"stop":[{"command":"echo"},{"type":"prompt","command":"wat c"},null]}}`,
 		},
 		{name: "hooks that are not an object", file: `{"hooks":[]}`, wantErr: true},
 	}
@@ -37,7 +35,7 @@ func TestFlatHookConfig_Reconcile(t *testing.T) {
 			if err := file.UnmarshalJSON([]byte(tt.file)); err != nil {
 				t.Fatal(err)
 			}
-			err := common.FlatHookConfig{Cwd: tt.cwd}.Reconcile(&file, isWat, map[string]string{flatStop: "wat new && x"})
+			err := common.FlatHookConfig{}.Reconcile(&file, isWat)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("Reconcile = %v, want an error: %t", err, tt.wantErr)
 			}

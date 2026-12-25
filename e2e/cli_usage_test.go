@@ -9,12 +9,7 @@ import (
 )
 
 const (
-	stopEvent = "Stop"
-)
-
-const (
 	flagHelp   = "--help"
-	cmdHook    = "hook"
 	cmdCheck   = "check"
 	cmdDoctor  = "doctor"
 	cmdInit    = "init"
@@ -41,11 +36,10 @@ func TestWat_help(t *testing.T) {
 		args []string
 		want []string
 	}{
-		{name: "root --help", args: []string{flagHelp}, want: []string{"Commands:", cmdInit, cmdInstall, cmdHook, cmdCheck, cmdDoctor, cmdVersion, "Exit codes:", "current directory"}},
+		{name: "root --help", args: []string{flagHelp}, want: []string{"Commands:", cmdInit, cmdInstall, cmdCheck, cmdDoctor, cmdVersion, "Exit codes:", "current directory"}},
 		{name: "root -h", args: []string{"-h"}, want: []string{"Commands:", cmdVersion}},
 		{name: cmdInit, args: []string{cmdInit, "-h"}, want: []string{"Usage: wat init", ".wat.json"}},
 		{name: cmdInstall, args: []string{cmdInstall, "-h"}, want: []string{"Usage: wat install"}},
-		{name: cmdHook, args: []string{cmdHook, "-h"}, want: []string{"Usage: wat hook", flagAgent, flagEvent, "both are required"}},
 		{name: cmdCheck, args: []string{cmdCheck, "-h"}, want: []string{"Usage: wat check [<module.check | module.*> ...]", "--base", "Exit codes"}},
 		{name: cmdDoctor, args: []string{cmdDoctor, "-h"}, want: []string{"Usage: wat doctor"}},
 		{name: cmdVersion, args: []string{cmdVersion, "-h"}, want: []string{"Usage: wat version", "module version"}},
@@ -96,24 +90,24 @@ var usageCases = []usageCase{
 	},
 	{
 		name:       "help_command_is_gone",
-		args:       []string{"help", cmdHook},
+		args:       []string{"help", cmdCheck},
 		wantErr:    true,
 		wantCode:   1,
 		wantOutput: "unexpected argument help",
 	},
 	{
 		name:       "single_dash_long_flag",
-		args:       []string{cmdHook, "-agent", agentClaude},
+		args:       []string{cmdCheck, "-base", "main"},
 		wantErr:    true,
 		wantCode:   1,
 		wantOutput: "unknown flag",
 	},
 	{
-		name:       "fail_closed_is_gone",
-		args:       []string{cmdHook, flagAgent, agentClaude, flagEvent, stopEvent, "--fail-closed"},
+		name:       "hook_is_gone",
+		args:       []string{"hook", "--agent", agentClaude, "--event", "Stop"},
 		wantErr:    true,
 		wantCode:   1,
-		wantOutput: "unknown flag --fail-closed",
+		wantOutput: "unexpected argument hook",
 	},
 	{
 		name:       "test_is_gone",
@@ -121,13 +115,6 @@ var usageCases = []usageCase{
 		wantErr:    true,
 		wantCode:   1,
 		wantOutput: "unexpected argument",
-	},
-	{
-		name:       "invalid_agent",
-		args:       []string{cmdHook, flagAgent, "nosuch", flagEvent, stopEvent},
-		wantErr:    true,
-		wantCode:   1,
-		wantOutput: "unknown agent dialect",
 	},
 }
 
