@@ -13,8 +13,8 @@ type Cmd struct {
 	Deps `kong:"-"`
 }
 
-// New returns the command that checks the project of deps and the hook configs of
-// its agents.
+// New returns the command that checks the project of deps and reports the old
+// hook entries in the configs of its agents.
 func New(deps Deps) Cmd {
 	return Cmd{Deps: deps}
 }
@@ -44,14 +44,14 @@ func (c Cmd) Run() error {
 	return nil
 }
 
-const help = `Check that the configuration in .wat.json, or the defaults without it, is valid, and that the
-installed hook entries match the events the enabled modules register (presence, stale entries,
-duplicates, and command validity).
+const help = `Check that the configuration in .wat.json, or the defaults without it, is valid, and report the
+wat hook entries that remain in the configuration of Claude Code, GitHub Copilot and Cursor. wat installs
+no hook of its own, so every entry it manages is a leftover of a release up to v0.10.0, as is an entry
+whose command is invalid or names another agent.
 
-Missing install wiring, a disabled Claude Code hook setting and wat-on-PATH gaps are warnings (hooks
-simply will not run). Exits 0 when all checks pass (warnings are allowed). Exits 4 when any check
-fails, printing a suggested fix where one is known, and 1 when the working directory cannot be read. Status labels are colored on a terminal;
-NO_COLOR disables and FORCE_COLOR forces color.`
+wat not found on PATH is a warning. Exits 0 when all checks pass (warnings are allowed). Exits 4 when any
+check fails, printing a suggested fix where one is known, and 1 when the working directory cannot be read.
+Status labels are colored on a terminal; NO_COLOR disables and FORCE_COLOR forces color.`
 
 // Help returns the long help of wat doctor, which Kong prints.
 func (Cmd) Help() string { return help }

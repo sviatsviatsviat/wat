@@ -12,15 +12,13 @@ import (
 
 // Deps holds injectable dependencies of Cmd.
 type Deps struct {
-	// Doctors check the hook config of one agent each, in report order.
+	// Doctors report the old hook entries in the config of one agent each, in report order.
 	Doctors []doctor.Doctor
 	// Root is the absolute path of the directory wat runs in, empty when it could
 	// not be determined.
 	Root string
 	// ConfigPath is the path of the project configuration relative to Root.
 	ConfigPath string
-	// GetHooks returns the enabled hooks of an agent, in invocation order.
-	GetHooks func(agent string) []hooks.Hook
 	// LoadErr is why the project or its configuration could not be loaded. Run
 	// reports it.
 	LoadErr error

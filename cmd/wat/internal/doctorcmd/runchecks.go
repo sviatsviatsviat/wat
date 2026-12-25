@@ -16,7 +16,7 @@ const (
 
 func runChecks(deps Deps) []doctor.Diagnosis {
 	config := checkConfig(deps)
-	// The installed hooks can only be compared with a project that loaded.
+	// The old hook entries can only be looked for in a project that loaded.
 	if deps.LoadErr != nil {
 		return []doctor.Diagnosis{config, {
 			Subject: subjectInstall,
@@ -28,7 +28,7 @@ func runChecks(deps Deps) []doctor.Diagnosis {
 	watPath, onPath := checkWatOnPath(deps)
 	results := []doctor.Diagnosis{config, onPath}
 	for _, agent := range deps.Doctors {
-		installation := doctor.Installation{Root: deps.Root, WatPath: watPath, Hooks: deps.GetHooks(agent.Agent), ReadFile: deps.ReadFile, ParseHookCommand: deps.ParseHookCommand}
+		installation := doctor.Installation{Root: deps.Root, WatPath: watPath, ReadFile: deps.ReadFile, ParseHookCommand: deps.ParseHookCommand}
 		results = append(results, agent.Diagnose(installation)...)
 	}
 	if failCount(results) == 0 {

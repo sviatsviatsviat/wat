@@ -1,3 +1,3 @@
 // Package doctorcmd implements wat doctor, which checks the configuration and
-// the installed hook entries.
+// the old hook entries that remain.
 package doctorcmd

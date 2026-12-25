@@ -22,7 +22,6 @@ func reportDeps(t *testing.T, root string, statErr, pathErr error) Deps {
 	return Deps{
 		Root:       root,
 		ConfigPath: testConfigPath,
-		GetHooks:   func(string) []hooks.Hook { return nil },
 		Stat: func(path string) (os.FileInfo, error) {
 			if want := filepath.Join(root, testConfigPath); path != want {
 				t.Fatalf("Stat(%q), want %q", path, want)
@@ -90,28 +89,6 @@ func TestRun_configAndPath(t *testing.T) {
 	}
 }
 
-func TestRun_warningsEndWithThePassingRow(t *testing.T) {
-	root := t.TempDir()
-	deps := reportDeps(t, root, nil, nil)
-	deps.GetHooks = func(string) []hooks.Hook {
-		return []hooks.Hook{{Target: hooks.Target{Event: "Stop"}}}
-	}
-	deps.Doctors = []doctor.Doctor{{Agent: "alpha", Config: hooks.HookConfig{Path: "alpha.json"}}}
-	deps.ReadFile = func(string) ([]byte, error) { return nil, os.ErrNotExist }
-
-	stdout, code, err := runDoctor(deps)
-
-	want := fmt.Sprintf(`PASS  config     project-settings.json configuration is valid
-PASS  install    wat on PATH at %s
-WARN  alpha      hook config file missing: alpha.json
-      fix: run wat install --agent alpha
-PASS  install    no install problems
-`, filepath.Join(root, "bin", "wat"))
-	if code != 0 || err != nil || stdout != want {
-		t.Fatalf("Run = %d, %v, stdout = %q, want success and %q", code, err, stdout, want)
-	}
-}
-
 func TestRun_invalidConfig(t *testing.T) {
 	deps := Deps{
 		Root:       t.TempDir(),
@@ -146,21 +123,19 @@ func TestRun_noWorkingDirectory(t *testing.T) {
 
 func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 	root := t.TempDir()
-	agentDoctor := func(agent string, diagnosis doctor.Diagnosis) doctor.Doctor {
+	agentDoctor := func(agent string) doctor.Doctor {
 		return doctor.Doctor{
-			Agent:    agent,
-			Config:   hooks.HookConfig{Path: fmt.Sprintf("%s.json", agent), Commands: noCommands},
-			Settings: func(hooks.JSONObject) []doctor.Diagnosis { return []doctor.Diagnosis{diagnosis} },
+			Agent:  agent,
+			Config: hooks.HookConfig{Path: fmt.Sprintf("%s.json", agent), Commands: oldEntry(agent)},
 		}
 	}
 	deps := reportDeps(t, root, nil, nil)
-	deps.GetHooks = func(agent string) []hooks.Hook {
-		return []hooks.Hook{{Target: hooks.Target{Agent: agent, Event: "Stop"}}}
+	deps.ParseHookCommand = func(command string) (hooks.HookCommand, bool) {
+		_, flags, _ := strings.Cut(command, "hook --agent ")
+		agent, _, _ := strings.Cut(flags, " ")
+		return hooks.HookCommand{Program: "wat", Agent: agent, Event: "Stop"}, true
 	}
-	deps.Doctors = []doctor.Doctor{
-		agentDoctor("beta", doctor.Diagnosis{Level: doctor.Fail, Message: "broken entry", Fix: "repair the entry"}),
-		agentDoctor("alpha", doctor.Diagnosis{Level: doctor.Warn, Message: "hooks are off"}),
-	}
+	deps.Doctors = []doctor.Doctor{agentDoctor("beta"), agentDoctor("alpha")}
 	var reads []string
 	deps.ReadFile = func(path string) ([]byte, error) {
 		reads = append(reads, path)
@@ -174,23 +149,22 @@ func TestRun_reportsEveryDoctorInOrder(t *testing.T) {
 	}
 	want := fmt.Sprintf(`PASS  config     project-settings.json configuration is valid
 PASS  install    wat on PATH at %s
-WARN  beta       missing hook entry for Stop
+FAIL  beta       unregistered --event "Stop" is still installed
       fix: run wat install --agent beta
-FAIL  beta       broken entry
-      fix: repair the entry
-WARN  alpha      missing hook entry for Stop
+FAIL  alpha      unregistered --event "Stop" is still installed
       fix: run wat install --agent alpha
-WARN  alpha      hooks are off
 
-wat doctor: 1 check(s) failed
+wat doctor: 2 check(s) failed
 `, filepath.Join(root, "bin", "wat"))
 	if code != 4 || err != nil || stdout != want {
 		t.Fatalf("Run = %d, %v, stdout = %q, want exit 4 and %q", code, err, stdout, want)
 	}
 }
 
-func noCommands(hooks.JSONObject) ([]hooks.InstalledCommand, error) {
-	return nil, nil
+func oldEntry(agent string) func(hooks.JSONObject) ([]hooks.InstalledCommand, error) {
+	return func(hooks.JSONObject) ([]hooks.InstalledCommand, error) {
+		return []hooks.InstalledCommand{{Event: "Stop", Command: fmt.Sprintf("wat hook --agent %s --event Stop", agent)}}, nil
+	}
 }
 
 const sampleSubject = "demo"

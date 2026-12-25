@@ -42,14 +42,14 @@ func (r *Registry) Base() string {
 }
 
 // Register adds agent name (its --agent value), without an event that a hook
-// can handle. settings is its Doctor's, nil for none.
-func (r *Registry) Register(name string, config hooks.HookConfig, settings func(file hooks.JSONObject) []doctor.Diagnosis) {
+// can handle.
+func (r *Registry) Register(name string, config hooks.HookConfig) {
 	r.RegisterRunner(name, nil, nil)
 	if r.installers == nil {
 		r.installers = map[string]install.Installer{}
 	}
 	r.installers[strings.ToLower(name)] = install.New(name, config)
-	r.doctors = append(r.doctors, doctor.Doctor{Agent: name, Config: config, Settings: settings})
+	r.doctors = append(r.doctors, doctor.Doctor{Agent: name, Config: config})
 }
 
 // RegisterRunner adds agent name with its events' decoders and responders. wat

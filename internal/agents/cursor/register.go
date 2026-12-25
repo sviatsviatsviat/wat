@@ -13,5 +13,5 @@ func Register(r *composition.Registry) {
 	// Cursor runs project hooks from the project root:
 	// https://cursor.com/docs/hooks
 	config := common.FlatHookConfig{File: ".cursor/hooks.json"}.HookConfig()
-	r.Register(dialect, config, nil)
+	r.Register(dialect, config)
 }

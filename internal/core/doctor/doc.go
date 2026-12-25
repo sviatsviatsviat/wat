@@ -1,2 +1,3 @@
-// Package doctor diagnoses an agent's installed wat hook commands for wat doctor.
+// Package doctor reports the wat hook commands that remain in an agent's hook
+// config file, for wat doctor.
 package doctor

@@ -10,7 +10,7 @@ const dialect = "claude"
 // Register adds Claude Code to r, the Registry that the composition root takes
 // every agent from.
 func Register(r *composition.Registry) {
-	r.Register(dialect, hookConfig(), disabledHooks)
+	r.Register(dialect, hookConfig())
 }
 
 func hookConfig() hooks.HookConfig {
