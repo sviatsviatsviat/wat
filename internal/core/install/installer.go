@@ -10,8 +10,8 @@ import (
 // an agent's config and keeps the rest. It never creates a config.
 type Installer func(Call) error
 
-// Call holds the desired installation and the file operations used to
-// apply it.
+// Call holds the file operations an Installer uses and the program that decides
+// which entries are managed.
 type Call struct {
 	// Root is the absolute path of the directory wat runs in.
 	Root string

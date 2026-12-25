@@ -79,9 +79,6 @@ func TestRun_allInstallersUseRunningWatInOrder(t *testing.T) {
 		Executable: func() (string, error) {
 			return watPath, nil
 		},
-		LookPath: func(string) (string, error) {
-			return "", errors.New("not found")
-		},
 	})
 	cmd.Agent = " ALL "
 	if err := cmd.Run(); err != nil {
@@ -129,9 +126,6 @@ func TestRun_failures(t *testing.T) {
 					}
 					return filepath.Join(t.TempDir(), "wat"), tt.pathErr
 				},
-				LookPath: func(string) (string, error) {
-					return "", errors.New("not found")
-				},
 			})
 			cmd.Agent = betaAgent
 			if err := cmd.Run(); err == nil || err.Error() != tt.want || ran != tt.wantInstaller {
@@ -141,24 +135,16 @@ func TestRun_failures(t *testing.T) {
 	}
 }
 
-func TestRun_namesWatBareOnlyWhenPathFindsTheRunningWat(t *testing.T) {
-	dir := t.TempDir()
-	running := filepath.Join(dir, "wat")
-	other := filepath.Join(dir, "other-wat")
-	for _, path := range []string{running, other} {
-		if err := os.WriteFile(path, nil, 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
+func TestRun_watPath(t *testing.T) {
+	running := filepath.Join(t.TempDir(), "wat-dev")
+	flagged := filepath.Join(t.TempDir(), "wat")
 	tests := []struct {
-		name    string
-		onPath  string
-		pathErr error
-		want    string
+		name string
+		flag string
+		want string
 	}{
-		{name: "PATH finds the running wat", onPath: running, want: "wat"},
-		{name: "PATH finds another wat", onPath: other, want: running},
-		{name: "no wat on PATH", pathErr: errors.New("not found"), want: running},
+		{name: "defaults to the running wat", want: running},
+		{name: "the flag wins", flag: flagged, want: flagged},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -170,10 +156,9 @@ func TestRun_namesWatBareOnlyWhenPathFindsTheRunningWat(t *testing.T) {
 						return nil
 					}}, true
 				},
-				Stat:       os.Stat,
 				Executable: func() (string, error) { return running, nil },
-				LookPath:   func(string) (string, error) { return tt.onPath, tt.pathErr },
 			})
+			cmd.WatPath = tt.flag
 			if err := cmd.Run(); err != nil || got != tt.want {
 				t.Fatalf("Run = %v, WatPath = %q, want %q", err, got, tt.want)
 			}

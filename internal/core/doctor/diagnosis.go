@@ -13,7 +13,8 @@ type Diagnosis struct {
 // Level says how bad a Diagnosis is.
 type Level int
 
-// The levels: a Warn keeps hooks from running, a Fail is a broken install.
+// The levels: a Warn does not change the exit code of wat doctor, a Fail makes
+// it exit 4.
 const (
 	Pass Level = iota
 	Warn

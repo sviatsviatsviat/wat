@@ -46,12 +46,10 @@ Failures this codebase is prone to, which vet, lint and the tests do not catch:
 
 - Comment churn. For each comment reworded where the code it describes did not change, ask what became false or misleading in the old wording. For new prose, ask what a caller or maintainer could get wrong without it. No answer is a **scope** finding.
 - The same explanation repeated across packages, instead of once on the declaration that owns the behavior.
-- Wire details copied from another agent: field casing, event names, which stream carries output, exit code 2 versus a JSON decision.
-- `nil` and empty confused: a `nil` output means no opinion; an empty one may still encode and change what the agent does.
 - A merge or combine that mutates the caller's maps or slices, or depends on map iteration order.
 - `wat install` touching native config entries it does not manage, or leaving stale managed ones.
 - Registration or package initialization with side effects (I/O, environment, global state outside the registry).
-- Windows: path separators, quoting of the installed command, the `.exe` suffix, shell assumptions in tests.
+- Windows: path separators, the `.exe` suffix, shell assumptions in tests.
 
 ## Gaming a check by reshaping code
 

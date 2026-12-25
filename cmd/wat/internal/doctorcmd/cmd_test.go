@@ -75,7 +75,7 @@ func TestRun_configAndPath(t *testing.T) {
 			name:    "wat missing from PATH only warns",
 			pathErr: os.ErrNotExist,
 			want: fmt.Sprint(valid, `WARN  install    wat not found on PATH
-      fix: put wat on PATH, or run wat install again to name this wat by its path
+      fix: put wat on PATH
 `, noProblems),
 		},
 	}
