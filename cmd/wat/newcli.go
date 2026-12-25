@@ -74,7 +74,6 @@ func newInstall(registry *composition.Registry, root string) installcmd.Cmd {
 		Stat:             os.Stat,
 		ReadFile:         os.ReadFile,
 		WriteFile:        os.WriteFile,
-		LookPath:         exec.LookPath,
 		Executable:       os.Executable,
 		ParseHookCommand: parseHookCommand,
 	})

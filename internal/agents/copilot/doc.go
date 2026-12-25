@@ -1,5 +1,5 @@
-// Package copilot is the GitHub Copilot wire package. Under Copilot cloud
-// agent, command-hook timeouts fail open.
+// Package copilot holds the format of the GitHub Copilot hook config, which wat
+// reads to remove its old entries.
 //
 // Host behavior: https://docs.github.com/en/copilot/reference/hooks-reference.
 package copilot

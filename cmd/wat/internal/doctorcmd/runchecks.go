@@ -61,7 +61,7 @@ func checkWatOnPath(deps Deps) (string, doctor.Diagnosis) {
 			Subject: subjectInstall,
 			Level:   doctor.Warn,
 			Message: "wat not found on PATH",
-			Fix:     "put wat on PATH, or run wat install again to name this wat by its path",
+			Fix:     "put wat on PATH",
 		}
 	}
 	if abs, err := filepath.Abs(watAbs); err == nil {

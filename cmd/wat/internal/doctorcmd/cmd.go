@@ -46,8 +46,9 @@ func (c Cmd) Run() error {
 
 const help = `Check that the configuration in .wat.json, or the defaults without it, is valid, and report the
 wat hook entries that remain in the configuration of Claude Code, GitHub Copilot and Cursor. wat installs
-no hook of its own, so every entry it manages is a leftover of a release up to v0.10.0, as is an entry
-whose command is invalid or names another agent.
+no hook of its own, so every entry it manages is a leftover of a release up to v0.10.0. An entry whose
+command contains "hook --agent " but does not parse, or names another agent, also fails the check: wat
+install keeps it, so fix it by hand.
 
 wat not found on PATH is a warning. Exits 0 when all checks pass (warnings are allowed). Exits 4 when any
 check fails, printing a suggested fix where one is known, and 1 when the working directory cannot be read.

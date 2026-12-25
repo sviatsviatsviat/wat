@@ -17,7 +17,6 @@ type Deps struct {
 	Stat      func(string) (os.FileInfo, error)
 	ReadFile  func(string) ([]byte, error)
 	WriteFile func(string, []byte, os.FileMode) error
-	LookPath  func(string) (string, error)
 	// Executable returns the path of the running wat.
 	Executable       func() (string, error)
 	ParseHookCommand hooks.HookCommandParser

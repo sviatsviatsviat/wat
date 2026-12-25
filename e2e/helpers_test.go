@@ -2,7 +2,6 @@ package e2e_test
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -86,18 +85,12 @@ func moduleRoot(t *testing.T) string {
 
 func runWat(t *testing.T, binary, dir string, args ...string) (stdout, stderr string, exitCode int) {
 	t.Helper()
-	return runWatWithStdin(t, binary, dir, nil, args...)
-}
-
-func runWatWithStdin(t *testing.T, binary, dir string, stdin io.Reader, args ...string) (stdout, stderr string, exitCode int) {
-	t.Helper()
 
 	cmd := exec.Command(binary, args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(),
 		fmt.Sprintf("PATH=%s%s%s", filepath.Dir(binary), string(os.PathListSeparator), os.Getenv("PATH")),
 	)
-	cmd.Stdin = stdin
 
 	var outBuf, errBuf strings.Builder
 	cmd.Stdout = &outBuf
