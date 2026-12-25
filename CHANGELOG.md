@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [v0.12.0] - 2026-12-25
+
 ### Removed
 
 - **Breaking:** the `decisions` module and its checks `decisions.records` and `decisions.accepted` are gone. Delete the `decisions` key from `.wat.json`, which is now an error (`no module named "decisions"`), and `decisions.records` and `decisions.accepted` where a script names them in `wat check`.
