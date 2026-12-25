@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+## [v0.11.0] - 2026-12-25
+
 ### Added
 
 - A check can report a warning beside its findings. `wat check` prints it as `module.check: warning: where: message`, and a run with only warnings exits 0. In GitHub Actions each warning is also printed as a `::warning` workflow command, which shows it on the pull request without a token.
