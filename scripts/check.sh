@@ -65,6 +65,8 @@ run_quietly pnpm dlx jscpd@5.4.3 --config .jscpd.json .
 run_quietly ./scripts/build.sh
 # Keep the warnings of wat visible on success.
 ./wat check --base origin/main
-run_quietly go run github.com/sviatsviatsviat/opinionated/changelog@v0.1.0 check
+run_quietly go run github.com/sviatsviatsviat/opinionated/changelog@v0.4.0 check
+# Keep the warnings of adr visible on success.
+go run github.com/sviatsviatsviat/opinionated/adr@v0.1.0 check git origin/main
 # Keep commentchurn warnings visible on success.
 go run "$opinionated_commands/commentchurn@$opinionated_version" .

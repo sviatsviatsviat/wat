@@ -12,12 +12,11 @@ import (
 
 const (
 	moduleFiles        = "files"
-	moduleDecisions    = "decisions"
 	moduleGuard        = "guard"
 	moduleDependencies = "dependencies"
 )
 
-var moduleNames = []string{"agentContext", "docs", moduleFiles, moduleDecisions, "versions", "commits", moduleGuard, moduleDependencies}
+var moduleNames = []string{"agentContext", "docs", moduleFiles, "versions", "commits", moduleGuard, moduleDependencies}
 
 func moduleProject(t *testing.T, modules map[string]string) string {
 	t.Helper()
@@ -77,11 +76,20 @@ func TestWatCheck_unknownModuleConfig(t *testing.T) {
 	}
 }
 
+func TestWatCheck_removedDecisionsModule(t *testing.T) {
+	binary := buildWat(t)
+	dir := writeProject(t, `{"decisions": {"enabled": true}}`)
+
+	stdout, stderr, code := runWat(t, binary, dir, "check")
+	if code != 1 || stdout != "" || !strings.Contains(stderr, `no module named "decisions"`) {
+		t.Fatalf("exit = %d, stdout = %q, stderr = %q, want 1, empty and the unknown module", code, stdout, stderr)
+	}
+}
+
 func TestWatCheck_invalidSettings(t *testing.T) {
 	binary := buildWat(t)
 	dir := writeProject(t, `{
   "base": "",
-  "decisions": {"accepted": {"records": ["["]}},
   "dependencies": {"added": {"manifest": [{"glob": "go.mod", "line": "("}]}},
   "guard": {"exemptions": {"inline": ["("]}},
   "files": {"size": {"maxKib": 0}}
@@ -93,7 +101,6 @@ func TestWatCheck_invalidSettings(t *testing.T) {
 	}
 	for _, want := range []string{
 		"base: must not be empty",
-		`decisions.accepted.records: bad glob "["`,
 		`dependencies.added.manifest[1].line: bad pattern "("`,
 		`guard.exemptions.inline: bad pattern "("`,
 		"files.size.maxKib: must be at least 1",
@@ -129,7 +136,7 @@ func TestWatCheck_withoutConfigFile(t *testing.T) {
 	if !strings.Contains(stdout, "agentContext.agentsImport: ") {
 		t.Fatalf("stdout = %q, want the findings of the default checks", stdout)
 	}
-	for _, check := range []string{"decisions.accepted", "guard.exemptions", "dependencies.added"} {
+	for _, check := range []string{"guard.exemptions", "dependencies.added"} {
 		if want := fmt.Sprintf("%s: could not check: ", check); !strings.Contains(stderr, want) {
 			t.Errorf("stderr of a repository without commits = %q, want %q", stderr, want)
 		}
@@ -211,27 +218,15 @@ files.size: fixture.bin: 513 KiB is over the 512 KiB limit
 	}
 }
 
-func TestWatCheck_agentContextDecisionsAndVersionsModules(t *testing.T) {
+func TestWatCheck_agentContextAndVersionsModules(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{
-		"agentContext":  "{}",
-		moduleDecisions: `{"accepted": {"enabled": false}}`,
-		"versions":      "{}",
+		"agentContext": "{}",
+		"versions":     "{}",
 	})
-	record := strings.Join([]string{
-		"# Use files", "", "## Context and Problem Statement", "", "Where?", "",
-		"## Considered Options", "", "- Files", "- Database", "",
-		"## Decision Outcome", "", `Chosen option: "Files", because it is simple.`, "", "",
-	}, "\n")
-	argued := strings.Join([]string{
-		"## Pros and Cons of the Options", "", "### Files", "", "- Good, because it is simple", "- Bad, because it is slow", "",
-		"### Database", "", "- Good, because it is fast", "- Bad, because it is heavy", "",
-	}, "\n")
 	writeTree(t, dir, map[string]string{
 		"CLAUDE.md":                      "# Notes\n",
 		".agents/skills/adr/SKILL.md":    "---\nname: other\ndescription: Records a decision.\n---\n",
-		"docs/decisions/0001-first.md":   record + argued,
-		"docs/decisions/0003-third.md":   record,
 		".github/workflows/ci.yml":       "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-go@v5.0.0\n      - uses: ./local\n",
 		".github/workflows/release.yaml": "steps:\n  - uses: a/b@main\n",
 		"package.json":                   `{"devDependencies":{"tool":"^1.2.3"}}`,
@@ -242,8 +237,6 @@ func TestWatCheck_agentContextDecisionsAndVersionsModules(t *testing.T) {
 	wantLines := []string{
 		"agentContext.agentsImport: CLAUDE.md: must import @AGENTS.md",
 		`agentContext.skills: .agents/skills/adr/SKILL.md: name "other" must equal directory "adr"`,
-		"decisions.records: docs/decisions: number 0002 is missing",
-		`decisions.records: docs/decisions/0003-third.md: missing "## Pros and Cons of the Options"`,
 		"versions.actions: .github/workflows/ci.yml:4: actions/checkout@v4 must pin an exact @vN.N.N tag",
 		"versions.actions: .github/workflows/release.yaml:2: a/b@main must pin an exact @vN.N.N tag",
 		"versions.node: package.json: tool@^1.2.3 must be an exact N.N.N version or a GitHub vN.N.N tag",

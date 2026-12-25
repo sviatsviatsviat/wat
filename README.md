@@ -64,7 +64,7 @@ wat check
 
 ### The base of a branch
 
-`guard.exemptions`, `dependencies.added` and `decisions.accepted` judge what the branch changed since it left its base, uncommitted and untracked files included, and only warn. The base is `--base <ref>`, or without it the `base` of `.wat.json`, `main` by default. These checks fail when it names no commit, so in CI fetch the history and pass the base of the pull request:
+`guard.exemptions` and `dependencies.added` judge what the branch changed since it left its base, uncommitted and untracked files included, and only warn. The base is `--base <ref>`, or without it the `base` of `.wat.json`, `main` by default. These checks fail when it names no commit, so in CI fetch the history and pass the base of the pull request:
 
 ```yaml
 - uses: actions/checkout@v7.0.1
@@ -90,7 +90,6 @@ The one hook is git's commit-msg, which a script in the repository runs. The che
 | [`agentContext`](docs/modules/agentContext.md) | `agentsImport`, `skills` | | `CLAUDE.md` imports `@AGENTS.md`; skills in the configured directories are valid |
 | [`docs`](docs/modules/docs.md) | `links` | | Relative Markdown links point to files of the repository |
 | [`files`](docs/modules/files.md) | `size` | | Tracked files stay under a size limit |
-| [`decisions`](docs/modules/decisions.md) | `records`, `accepted`* | | Decision records follow MADR; a change to an accepted one is reported |
 | [`versions`](docs/modules/versions.md) | `actions`, `node` | | GitHub Actions, and the dependencies and tools of a Node project, are pinned to exact versions |
 | [`commits`](docs/modules/commits.md) | | commit-msg | Commit messages are conventional commits |
 | [`guard`](docs/modules/guard.md) | `exemptions`* | | Suppressing or weakening a check is reported |
