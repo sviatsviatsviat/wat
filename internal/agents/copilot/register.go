@@ -14,5 +14,5 @@ func Register(r *composition.Registry) {
 	// where a command without one runs:
 	// https://docs.github.com/en/copilot/reference/hooks-configuration
 	config := common.FlatHookConfig{File: ".github/hooks/wat.json", Cwd: "."}.HookConfig()
-	r.Register(dialect, config, nil)
+	r.Register(dialect, config)
 }

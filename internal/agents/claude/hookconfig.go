@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/core/doctor"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
@@ -36,18 +35,6 @@ func installedCommands(file hooks.JSONObject) ([]hooks.InstalledCommand, error) 
 		}
 	}
 	return out, nil
-}
-
-func disabledHooks(file hooks.JSONObject) []doctor.Diagnosis {
-	var disabled bool
-	if err := file.Get("disableAllHooks", &disabled); err != nil || !disabled {
-		return nil
-	}
-	return []doctor.Diagnosis{{
-		Level:   doctor.Warn,
-		Message: "disableAllHooks is true",
-		Fix:     "set disableAllHooks to false in .claude/settings.json",
-	}}
 }
 
 func fromRoot(command string) string {

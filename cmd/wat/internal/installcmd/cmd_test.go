@@ -4,11 +4,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"testing"
-
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 
 	"github.com/sviatsviatsviat/wat/internal/core/install"
 )
@@ -18,7 +15,6 @@ const betaAgent = "beta"
 func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	root := t.TempDir()
 	watPath := filepath.Join(root, "bin", "wat")
-	stopHooks := []hooks.Hook{{Target: hooks.Target{Event: "Stop"}}}
 	var operations []string
 	var calls int
 	deps := Deps{
@@ -28,23 +24,16 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 			}
 			return []install.Installer{func(call install.Call) error {
 				calls++
-				if call.Root != root || call.WatPath != watPath || !reflect.DeepEqual(call.GetHooks(betaAgent), stopHooks) {
-					t.Fatalf("installer received root %q, executable %q, hooks %v", call.Root, call.WatPath, call.GetHooks(betaAgent))
+				if call.Root != root || call.WatPath != watPath {
+					t.Fatalf("installer received root %q, executable %q", call.Root, call.WatPath)
 				}
 				_, _ = call.Stat(root)
 				_, _ = call.ReadFile(root)
-				_ = call.MkdirAll(root, 0o755)
 				_ = call.WriteFile(root, nil, 0o644)
 				return nil
 			}}, true
 		},
 		Root: root,
-		GetHooks: func(agent string) []hooks.Hook {
-			if agent != betaAgent {
-				return nil
-			}
-			return stopHooks
-		},
 		Stat: func(string) (os.FileInfo, error) {
 			operations = append(operations, "stat")
 			return nil, nil
@@ -52,10 +41,6 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 		ReadFile: func(string) ([]byte, error) {
 			operations = append(operations, "read")
 			return nil, nil
-		},
-		MkdirAll: func(string, os.FileMode) error {
-			operations = append(operations, "mkdir")
-			return nil
 		},
 		WriteFile: func(string, []byte, os.FileMode) error {
 			operations = append(operations, "write")
@@ -67,7 +52,7 @@ func TestRun_namedInstallerReceivesDependencies(t *testing.T) {
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("Run = %v", err)
 	}
-	if calls != 1 || !slices.Equal(operations, []string{"stat", "read", "mkdir", "write"}) {
+	if calls != 1 || !slices.Equal(operations, []string{"stat", "read", "write"}) {
 		t.Fatalf("installer ran %d times, file operations = %v", calls, operations)
 	}
 }

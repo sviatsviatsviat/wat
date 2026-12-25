@@ -41,7 +41,7 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 		Stat:         os.Stat,
 		WriteFile:    os.WriteFile,
 	})
-	commands.Install = newInstall(registry, root, getHooks)
+	commands.Install = newInstall(registry, root)
 	commands.Hook = hookcmd.New(hookcmd.Deps{
 		GetRunner: registry.Runner,
 		SetResult: setResult,
@@ -64,7 +64,6 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 		Doctors:          registry.Doctors(),
 		Root:             root,
 		ConfigPath:       configPath,
-		GetHooks:         getHooks,
 		LoadErr:          loadErr,
 		Stdout:           stdout,
 		SetResult:        setResult,
@@ -80,14 +79,12 @@ func newCLI(getwd func() (string, error), build func(*settings.Config) *composit
 	return commands
 }
 
-func newInstall(registry *composition.Registry, root string, getHooks func(string) []hooks.Hook) installcmd.Cmd {
+func newInstall(registry *composition.Registry, root string) installcmd.Cmd {
 	return installcmd.New(installcmd.Deps{
 		GetInstallers:    registry.Installers,
 		Root:             root,
-		GetHooks:         getHooks,
 		Stat:             os.Stat,
 		ReadFile:         os.ReadFile,
-		MkdirAll:         os.MkdirAll,
 		WriteFile:        os.WriteFile,
 		LookPath:         exec.LookPath,
 		Executable:       os.Executable,

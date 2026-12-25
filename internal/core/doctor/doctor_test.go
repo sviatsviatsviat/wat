@@ -13,7 +13,6 @@ import (
 const (
 	testWat   = "/usr/bin/wat"
 	testAgent = "alpha"
-	testEvent = "preToolUse"
 )
 
 func parseTestCommand(command string) (hooks.HookCommand, bool) {
@@ -45,12 +44,13 @@ func diagnose(read func(string) ([]byte, error)) []Diagnosis {
 	return doctor.Diagnose(Installation{
 		Root:     "/project",
 		WatPath:  testWat,
-		Hooks:    []hooks.Hook{{Target: hooks.Target{Agent: testAgent, Event: testEvent}}},
 		ReadFile: read,
 
 		ParseHookCommand: parseTestCommand,
 	})
 }
+
+const unregisteredPreToolUse = `unregistered --event "preToolUse"`
 
 func TestDoctorDiagnose(t *testing.T) {
 	entry := func(event, flags string) string {
@@ -60,23 +60,25 @@ func TestDoctorDiagnose(t *testing.T) {
 	hooks := func(handlers ...string) string {
 		return fmt.Sprintf(`{"hooks":{"preToolUse":[%s]}}`, strings.Join(handlers, ","))
 	}
-	missing := Diagnosis{Level: Warn, Message: "missing hook entry for preToolUse"}
 	tests := []struct {
 		name string
 		file string
 		want []Diagnosis
 	}{
-		{"installed", hooks(good, `{"command":"echo other"}`), []Diagnosis{{Level: Pass, Message: "1 hook entries present"}}},
-		{"no entries", `{"hooks":{}}`, []Diagnosis{missing}},
-		{"duplicate", hooks(good, good), []Diagnosis{{Level: Fail, Message: "duplicate wat-managed entries for preToolUse"}}},
-		{"no event flag", entry(testEvent, "--agent alpha"), []Diagnosis{{Level: Fail, Message: "invalid wat hook command"}, missing}},
-		{"other agent", entry(testEvent, "--agent beta --event preToolUse"), []Diagnosis{{Level: Fail, Message: `has --agent "beta"`}, missing}},
-		{"other slot", entry("sessionStart", "--agent alpha --event preToolUse"), []Diagnosis{{Level: Warn, Message: `hooks["sessionStart"] has --event "preToolUse"`}}},
-		{"stale", entry(testEvent, "--agent alpha --event gone"), []Diagnosis{
-			{Level: Warn, Message: `has --event "gone"`},
-			{Level: Fail, Message: `unregistered --event "gone"`},
-			missing,
+		{"no wat entries", hooks(`{"command":"echo other"}`), nil},
+		{"no entries", `{"hooks":{}}`, nil},
+		{"leftover", hooks(good, `{"command":"echo other"}`), []Diagnosis{{Level: Fail, Message: unregisteredPreToolUse}}},
+		{"duplicate", hooks(good, good), []Diagnosis{
+			{Level: Fail, Message: unregisteredPreToolUse},
+			{Level: Fail, Message: unregisteredPreToolUse},
 		}},
+		{"no event flag", entry("preToolUse", "--agent alpha"), []Diagnosis{{Level: Fail, Message: "invalid wat hook command"}}},
+		{"other agent", entry("preToolUse", "--agent beta --event preToolUse"), []Diagnosis{{Level: Fail, Message: `has --agent "beta"`}}},
+		{"other slot", entry("sessionStart", "--agent alpha --event preToolUse"), []Diagnosis{
+			{Level: Warn, Message: `hooks["sessionStart"] has --event "preToolUse"`},
+			{Level: Fail, Message: unregisteredPreToolUse},
+		}},
+		{"other program", `{"hooks":{"preToolUse":[{"command":"/opt/other hook --agent alpha --event preToolUse"}]}}`, nil},
 		{"not JSON", `{`, []Diagnosis{{Level: Fail, Message: "cannot read alpha/hooks.json"}}},
 		{"wrong shape", `{"hooks":[]}`, []Diagnosis{{Level: Fail, Message: "cannot read alpha/hooks.json"}}},
 	}
@@ -93,27 +95,9 @@ func TestDoctorDiagnose(t *testing.T) {
 	}
 }
 
-func TestDoctorDiagnose_settingsMatterOnlyToHooks(t *testing.T) {
-	disabled := Diagnosis{Level: Warn, Message: "disabled"}
-	doctor := Doctor{
-		Agent:    testAgent,
-		Config:   hooks.HookConfig{Commands: func(hooks.JSONObject) ([]hooks.InstalledCommand, error) { return nil, nil }},
-		Settings: func(hooks.JSONObject) []Diagnosis { return []Diagnosis{disabled} },
-	}
-	in := Installation{ReadFile: func(string) ([]byte, error) { return []byte(`{}`), nil }}
-	if got := doctor.Diagnose(in); len(got) != 0 {
-		t.Errorf("diagnoses without a hook = %#v, want none", got)
-	}
-	in.Hooks = []hooks.Hook{{Target: hooks.Target{Agent: testAgent, Event: testEvent}}}
-	if got := doctor.Diagnose(in); len(got) != 2 || got[1].Message != disabled.Message {
-		t.Errorf("diagnoses with a hook = %#v, want the missing entry and the setting", got)
-	}
-}
-
 func TestDoctorDiagnose_missingFile(t *testing.T) {
-	got := diagnose(func(string) ([]byte, error) { return nil, os.ErrNotExist })
-	if len(got) != 1 || got[0].Level != Warn {
-		t.Fatalf("diagnoses = %#v, want one warning", got)
+	if got := diagnose(func(string) ([]byte, error) { return nil, os.ErrNotExist }); len(got) != 0 {
+		t.Fatalf("diagnoses = %#v, want none", got)
 	}
 }
 

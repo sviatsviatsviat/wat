@@ -33,10 +33,10 @@ Exit codes:
 
 type cli struct {
 	Init    initcmd.Cmd    `cmd:"" help:"create or update .wat.json with every module's effective settings"`
-	Install installcmd.Cmd `cmd:"" help:"install the enabled modules' hooks into agent configs"`
+	Install installcmd.Cmd `cmd:"" help:"remove the old wat hook entries from agent configs"`
 	Hook    hookcmd.Cmd    `cmd:"" help:"run the enabled modules' hooks for one agent event"`
 	Check   checkcmd.Cmd   `cmd:"" help:"run the checks enabled in .wat.json"`
-	Doctor  doctorcmd.Cmd  `cmd:"" noproject:"" help:"verify the .wat.json project and the installed hook entries"`
+	Doctor  doctorcmd.Cmd  `cmd:"" noproject:"" help:"verify the .wat.json project and report old wat hook entries in agent configs"`
 	Version versioncmd.Cmd `cmd:"" noproject:"" help:"print the wat module / CLI version"`
 	loadErr error
 	result  int
