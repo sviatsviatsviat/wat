@@ -9,19 +9,16 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/doctor"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/core/install"
-	"github.com/sviatsviatsviat/wat/internal/core/runner"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
 
-// Registry holds the agents and the modules' checks and hooks.
+// Registry holds the agents and the modules' checks.
 type Registry struct {
 	config     *settings.Config
 	base       string
 	doctors    []doctor.Doctor
 	installers map[string]install.Installer
-	runners    map[string]runner.Runner
 	checks     []checks.Check
-	hooks      []hooks.Hook
 }
 
 // NewRegistry returns an empty Registry whose Module binds the settings of
@@ -41,24 +38,14 @@ func (r *Registry) Base() string {
 	return r.base
 }
 
-// Register adds agent name (its --agent value), without an event that a hook
-// can handle.
+// Register adds agent name (its --agent value) with the format of its hook
+// config file.
 func (r *Registry) Register(name string, config hooks.HookConfig) {
-	r.RegisterRunner(name, nil, nil)
 	if r.installers == nil {
 		r.installers = map[string]install.Installer{}
 	}
 	r.installers[strings.ToLower(name)] = install.New(name, config)
 	r.doctors = append(r.doctors, doctor.Doctor{Agent: name, Config: config})
-}
-
-// RegisterRunner adds agent name with its events' decoders and responders. wat
-// runs its hooks but does not install them: it has no Installer and no Doctor.
-func (r *Registry) RegisterRunner(name string, decoders map[hooks.Target]hooks.Decoder, responders map[hooks.Target]hooks.Responder) {
-	if r.runners == nil {
-		r.runners = map[string]runner.Runner{}
-	}
-	r.runners[strings.ToLower(name)] = runner.New(decoders, responders)
 }
 
 // Module binds object name of .wat.json over defaults and returns the merged
@@ -96,27 +83,8 @@ func (r *Registry) Installers(name string) ([]install.Installer, bool) {
 	return []install.Installer{installer}, true
 }
 
-// Runner returns the Runner of the agent name, ignoring case, and whether one is
-// registered.
-func (r *Registry) Runner(name string) (runner.Runner, bool) {
-	run, ok := r.runners[strings.ToLower(name)]
-	return run, ok
-}
-
 // Checks returns the enabled checks, in the order added. Each call returns a new
 // slice that the caller may modify.
 func (r *Registry) Checks() []checks.Check {
 	return slices.Clone(r.checks)
-}
-
-// Hooks returns the hooks that target agent, ignoring case, in the order added,
-// in a new slice.
-func (r *Registry) Hooks(agent string) []hooks.Hook {
-	var out []hooks.Hook
-	for _, h := range r.hooks {
-		if strings.EqualFold(h.Target.Agent, agent) {
-			out = append(out, h)
-		}
-	}
-	return out
 }

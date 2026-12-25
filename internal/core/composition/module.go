@@ -5,10 +5,9 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/branch"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
-// Module adds the checks and hooks of one module, under its name and subject to
+// Module adds the checks of one module, under its name and subject to
 // its switch. Registry.Module makes it.
 type Module struct {
 	registry *Registry
@@ -39,11 +38,4 @@ func (m Module) AddBranchCheck(enabled bool, name, summary string, judge func(re
 	})
 	check.Branch = true
 	m.registry.checks = append(m.registry.checks, check)
-}
-
-// AddHook adds hs in order, unless the module is off.
-func (m Module) AddHook(hs ...hooks.Hook) {
-	if m.on {
-		m.registry.hooks = append(m.registry.hooks, hs...)
-	}
 }

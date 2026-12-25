@@ -8,14 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
-
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctorcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
-	"github.com/sviatsviatsviat/wat/internal/core/runner"
 )
 
 const (
@@ -23,10 +19,6 @@ const (
 	cmdDoctor = "doctor"
 	cmdHook   = "hook"
 	cmdInit   = "init"
-	flagAgent = "--agent"
-	flagEvent = "--event"
-	demoAgent = "demo"
-	demoEvent = "Event"
 )
 
 func TestRun_invalidUsage(t *testing.T) {
@@ -40,9 +32,8 @@ func TestRun_invalidUsage(t *testing.T) {
 		{name: "help command", args: []string{"help"}, want: "wat: error: unexpected argument help"},
 		{name: "root version flag", args: []string{"--version"}, want: "wat: error: unknown flag --version"},
 		{name: "unknown check flag", args: []string{cmdCheck, "--nosuch"}, want: "wat: error: unknown flag --nosuch"},
-		{name: "unknown hook flag", args: []string{cmdHook, "-x"}, want: "wat: error: unknown flag -x"},
+		{name: "removed hook command", args: []string{cmdHook, "--agent", "claude", "--event", "Stop"}, want: "wat: error: unexpected argument hook"},
 		{name: "extra init argument", args: []string{cmdInit, "a"}, want: "wat: error: unexpected argument a"},
-		{name: "extra hook argument", args: []string{cmdHook, flagAgent, demoAgent, flagEvent, demoEvent, "extra"}, want: "wat: error: unexpected argument extra"},
 		{name: "extra doctor argument", args: []string{cmdDoctor, "x"}, want: "wat: error: unexpected argument x"},
 	}
 	for _, tt := range tests {
@@ -101,39 +92,8 @@ func TestRunCheck_exitCodes(t *testing.T) {
 	}
 }
 
-func TestRunHook_passesFlagsAndExitStatus(t *testing.T) {
-	var stdout, stderr bytes.Buffer
-	calls := 0
-	commands := new(cli)
-	commands.Hook = hookcmd.New(hookcmd.Deps{
-		GetRunner: func(agent string) (runner.Runner, bool) {
-			if agent != demoAgent {
-				t.Fatalf("runner lookup = %q, want %q", agent, demoAgent)
-			}
-			return func(_ context.Context, call runner.Call) int {
-				calls++
-				if call.Event != demoEvent {
-					t.Fatalf("runner got event %q, want %q", call.Event, demoEvent)
-				}
-				return 2
-			}, true
-		},
-		GetHooks:  func(string) []hooks.Hook { return nil },
-		Stdout:    &stdout,
-		Stderr:    &stderr,
-		SetResult: func(code int) { commands.result = code },
-	})
-
-	code := run([]string{cmdHook, flagAgent, demoAgent, flagEvent, demoEvent}, commands, &stdout, &stderr)
-
-	if code != 2 || stdout.Len() != 0 || stderr.Len() != 0 || calls != 1 {
-		t.Fatalf("exit = %d, stdout = %q, stderr = %q, runner calls = %d, want exit 2 and one call", code, &stdout, &stderr, calls)
-	}
-}
-
 func TestRun_aFailedLoadStopsProjectCommands(t *testing.T) {
 	loadErr := errors.New(`.wat.json: no module named "nope"`)
-	hookArgs := []string{cmdHook, flagAgent, demoAgent, flagEvent, demoEvent}
 	tests := []struct {
 		name string
 		args []string
@@ -141,7 +101,6 @@ func TestRun_aFailedLoadStopsProjectCommands(t *testing.T) {
 		{name: cmdCheck, args: []string{cmdCheck}},
 		{name: cmdInit, args: []string{cmdInit}},
 		{name: "install", args: []string{"install"}},
-		{name: cmdHook, args: hookArgs},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

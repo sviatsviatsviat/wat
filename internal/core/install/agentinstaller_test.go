@@ -91,7 +91,7 @@ func testAgentInstaller() agentInstaller {
 	return agentInstaller{agent: testAgent, config: hooks.HookConfig{Path: "alpha/hooks.json", Reconcile: reconcileTestConfig}}
 }
 
-func reconcileTestConfig(file *hooks.JSONObject, managed func(string) bool, _ map[string]string) error {
+func reconcileTestConfig(file *hooks.JSONObject, managed func(string) bool) error {
 	var byEvent map[string][]string
 	if err := file.Get("hooks", &byEvent); err != nil {
 		return err

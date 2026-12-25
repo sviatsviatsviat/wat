@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/alecthomas/kong"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
@@ -15,9 +14,12 @@ func parseHookCommand(command string) (hooks.HookCommand, bool) {
 	if len(fields) == 0 {
 		return hooks.HookCommand{}, false
 	}
-	// Kong parses the flags of wat hook as it does when the agent runs the command.
+	// Kong parses the flags of wat hook as it did when an agent ran the command.
 	var parsed struct {
-		Hook hookcmd.Cmd `cmd:""`
+		Hook struct {
+			Agent string
+			Event string
+		} `cmd:""`
 	}
 	// Releases up to v0.10.0 had this flag, so an entry to remove can hold it.
 	args := slices.DeleteFunc(fields[1:], func(arg string) bool { return arg == "--fail-closed" })

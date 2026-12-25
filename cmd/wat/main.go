@@ -8,7 +8,6 @@ import (
 	"github.com/alecthomas/kong"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/checkcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/doctorcmd"
-	"github.com/sviatsviatsviat/wat/cmd/wat/internal/hookcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/initcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/installcmd"
 	"github.com/sviatsviatsviat/wat/cmd/wat/internal/versioncmd"
@@ -16,25 +15,23 @@ import (
 )
 
 func main() {
-	commands := newCLI(os.Getwd, initRegistry, os.Stdout, os.Stderr)
+	commands := newCLI(os.Getwd, initRegistry, os.Stdout)
 	os.Exit(run(os.Args[1:], commands, os.Stdout, os.Stderr))
 }
 
-const rootDescription = `wat — repository checks and hooks, configured in one file.
+const rootDescription = `wat — repository checks, configured in one file.
 
-Commands read .wat.json in the current directory, which configures the checks and hooks of every module; without it every module runs with its defaults. Run them in the repository root.
+Commands read .wat.json in the current directory, which configures the checks of every module; without it every module runs with its defaults. Run them in the repository root.
 
 Exit codes:
 
 	0  success
-	1  invalid usage, a command error, a wat check with findings,
-	   or a commit that wat hook rejects
+	1  invalid usage, a command error or a wat check with findings
 	4  at least one wat doctor check failed`
 
 type cli struct {
 	Init    initcmd.Cmd    `cmd:"" help:"create or update .wat.json with every module's effective settings"`
 	Install installcmd.Cmd `cmd:"" help:"remove the old wat hook entries from agent configs"`
-	Hook    hookcmd.Cmd    `cmd:"" help:"run the enabled modules' hooks for one agent event"`
 	Check   checkcmd.Cmd   `cmd:"" help:"run the checks enabled in .wat.json"`
 	Doctor  doctorcmd.Cmd  `cmd:"" noproject:"" help:"verify the .wat.json project and report old wat hook entries in agent configs"`
 	Version versioncmd.Cmd `cmd:"" noproject:"" help:"print the wat module / CLI version"`

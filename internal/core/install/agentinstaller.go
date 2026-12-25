@@ -36,7 +36,7 @@ func (i agentInstaller) install(in Call) error {
 		c, ok := in.ParseHookCommand(command)
 		return ok && c.ManagedFor(i.agent, in.WatPath)
 	}
-	if err := i.config.Reconcile(&file, managed, nil); err != nil {
+	if err := i.config.Reconcile(&file, managed); err != nil {
 		return fmt.Errorf("parse %s: %w", path, err)
 	}
 	return writeConfig(path, file, in)

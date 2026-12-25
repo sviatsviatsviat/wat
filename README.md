@@ -1,6 +1,6 @@
 # wat
 
-`wat` ships repository checks, and a git hook, as modules compiled into the CLI. A repository configures them in one `.wat.json` file at its root; the same checks run in CI and locally. A check fails on a finding, or only warns of what a reviewer should judge, such as a new inline exemption. wat's Go packages are internal: modules are added to wat itself rather than imported from outside.
+`wat` ships repository checks as modules compiled into the CLI. A repository configures them in one `.wat.json` file at its root; the same checks run in CI and locally. A check fails on a finding, or only warns of what a reviewer should judge, such as a new inline exemption. wat's Go packages are internal: modules are added to wat itself rather than imported from outside.
 
 The checks read the repository through git, so run them in a git checkout.
 
@@ -30,7 +30,7 @@ From the repository where you want the checks:
 wat init
 ```
 
-`wat init` writes `.wat.json` with every module compiled into wat and the settings in effect, and rewrites an existing valid file with the values it holds merged into the defaults; it leaves an invalid file untouched. The top-level keys of the file are module names, except `base`, which [names a branch](#the-base-of-a-branch). Every module is on and every check of a module is on until the file sets `"enabled": false` for it. A check's object also holds the settings that check declares; a key the object omits keeps its default, and an unknown key or an invalid value is a configuration error. The hooks of a module share the settings in its `hooks` object, which follows the same rules:
+`wat init` writes `.wat.json` with every module compiled into wat and the settings in effect, and rewrites an existing valid file with the values it holds merged into the defaults; it leaves an invalid file untouched. The top-level keys of the file are module names, except `base`, which [names a branch](#the-base-of-a-branch). Every module is on and every check of a module is on until the file sets `"enabled": false` for it. A check's object also holds the settings that check declares; a key the object omits keeps its default, and an unknown key or an invalid value is a configuration error.:
 
 ```json
 {
@@ -79,23 +79,22 @@ Run commands in the repository root: wat reads `.wat.json` from the current dire
 
 ## Commands
 
-`wat init`, `wat install`, `wat hook`, `wat check`, `wat doctor` and `wat version`. A git hook script invokes `wat hook`; you run the others. `wat --help` lists them and describes where it looks for `.wat.json` and the exit codes; `wat <command> --help` gives a command's behavior and flags.
+`wat init`, `wat install`, `wat check`, `wat doctor` and `wat version`. `wat --help` lists them and describes where it looks for `.wat.json` and the exit codes; `wat <command> --help` gives a command's behavior and flags.
 
 ## Modules
 
-The one hook is git's commit-msg, which a script in the repository runs. The checks marked with * only warn.
+The checks marked with * only warn.
 
-| Module | Checks | Hooks | What it guards |
-|---|---|---|---|
-| [`agentContext`](docs/modules/agentContext.md) | `agentsImport`, `skills` | | `CLAUDE.md` imports `@AGENTS.md`; skills in the configured directories are valid |
-| [`docs`](docs/modules/docs.md) | `links` | | Relative Markdown links point to files of the repository |
-| [`files`](docs/modules/files.md) | `size` | | Tracked files stay under a size limit |
-| [`versions`](docs/modules/versions.md) | `actions`, `node` | | GitHub Actions, and the dependencies and tools of a Node project, are pinned to exact versions |
-| [`commits`](docs/modules/commits.md) | | commit-msg | Commit messages are conventional commits |
-| [`guard`](docs/modules/guard.md) | `exemptions`* | | Suppressing or weakening a check is reported |
-| [`dependencies`](docs/modules/dependencies.md) | `added`* | | Adding a dependency is reported |
+| Module | Checks | What it guards |
+|---|---|---|
+| [`agentContext`](docs/modules/agentContext.md) | `agentsImport`, `skills` | `CLAUDE.md` imports `@AGENTS.md`; skills in the configured directories are valid |
+| [`docs`](docs/modules/docs.md) | `links` | Relative Markdown links point to files of the repository |
+| [`files`](docs/modules/files.md) | `size` | Tracked files stay under a size limit |
+| [`versions`](docs/modules/versions.md) | `actions`, `node` | GitHub Actions, and the dependencies and tools of a Node project, are pinned to exact versions |
+| [`guard`](docs/modules/guard.md) | `exemptions`* | Suppressing or weakening a check is reported |
+| [`dependencies`](docs/modules/dependencies.md) | `added`* | Adding a dependency is reported |
 
-Each module's page explains its checks, hooks and settings; `wat init` writes every setting, with its default, into `.wat.json`.
+Each module's page explains its checks and settings; `wat init` writes every setting, with its default, into `.wat.json`.
 
 ## Contributing
 

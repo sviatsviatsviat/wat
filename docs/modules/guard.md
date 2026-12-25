@@ -12,10 +12,6 @@ Warns when a branch suppresses or weakens a check. wat ships no language pattern
 
 A warning fails nothing: whether the exemption is justified is for the reviewer of the pull request to judge.
 
-## Hooks
-
-None.
-
 ## Settings
 
 Patterns are Go regular expressions.

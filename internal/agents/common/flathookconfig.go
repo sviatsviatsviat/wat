@@ -13,8 +13,6 @@ import (
 type FlatHookConfig struct {
 	// File is the HookConfig's Path.
 	File string
-	// Cwd is the "cwd" of each written handler; empty omits it.
-	Cwd string
 }
 
 const (
@@ -46,7 +44,7 @@ func (FlatHookConfig) Commands(file hooks.JSONObject) ([]hooks.InstalledCommand,
 }
 
 // Reconcile also sets "version" to 1 when file has none.
-func (c FlatHookConfig) Reconcile(file *hooks.JSONObject, managed func(string) bool, commands map[string]string) error {
+func (c FlatHookConfig) Reconcile(file *hooks.JSONObject, managed func(string) bool) error {
 	var version int
 	var byEvent map[string][]json.RawMessage
 	if err := errors.Join(file.Get(flatVersionKey, &version), file.Get(flatHooksKey, &byEvent)); err != nil {
@@ -70,21 +68,6 @@ func (c FlatHookConfig) Reconcile(file *hooks.JSONObject, managed func(string) b
 			continue
 		}
 		byEvent[event] = kept
-	}
-	for event, command := range commands {
-		var added hooks.JSONObject
-		err := errors.Join(added.Set("type", commandHandlerType), added.Set("command", command))
-		if c.Cwd != "" {
-			err = errors.Join(err, added.Set("cwd", c.Cwd))
-		}
-		if err != nil {
-			return err
-		}
-		raw, err := added.MarshalJSON()
-		if err != nil {
-			return err
-		}
-		byEvent[event] = append(byEvent[event], raw)
 	}
 	return file.Set(flatHooksKey, byEvent)
 }

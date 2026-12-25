@@ -6,10 +6,6 @@ Keeps the files a repository tracks small: a large file stays in git history aft
 
 - `size`: reports each regular file git tracks that is larger than `maxKib` KiB, except those matching a glob in `exempt`.
 
-## Hooks
-
-None.
-
 ## Settings
 
 | Key | Default | Meaning |

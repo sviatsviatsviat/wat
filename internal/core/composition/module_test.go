@@ -3,7 +3,6 @@ package composition
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,7 +11,6 @@ import (
 
 	"github.com/sviatsviatsviat/wat/internal/core/branch"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
 
@@ -20,19 +18,7 @@ type ghSettings struct {
 	settings.Switch
 }
 
-func hookOf(agent, event string) hooks.Hook {
-	return hooks.Hook{Target: hooks.Target{Agent: agent, Event: event}}
-}
-
-func targets(hs []hooks.Hook) []string {
-	var got []string
-	for _, h := range hs {
-		got = append(got, fmt.Sprintf("%s %s", h.Target.Agent, h.Target.Event))
-	}
-	return got
-}
-
-func TestRegistryModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
+func TestRegistryModule_appliesTheMergedSwitchToChecks(t *testing.T) {
 	for content, want := range map[string]int{`{}`: 1, `{"gh": {"enabled": false}}`: 0} {
 		cfg, err := settings.Parse([]byte(content))
 		if err != nil {
@@ -45,10 +31,9 @@ func TestRegistryModule_appliesTheMergedSwitchToChecksAndHooks(t *testing.T) {
 		m.AddCheck(false, "off", "", nil)
 		m.AddBranchCheck(true, "added", "", nil)
 		m.AddBranchCheck(false, "off", "", nil)
-		m.AddHook(hookOf("alpha", "Stop"))
 
-		if s.Enabled != (want == 1) || len(r.Checks()) != 2*want || len(r.Hooks("alpha")) != want {
-			t.Errorf("%s: settings = %+v, checks = %+v, hooks = %v, want %d of each kind", content, *s, r.Checks(), r.Hooks("alpha"), want)
+		if s.Enabled != (want == 1) || len(r.Checks()) != 2*want {
+			t.Errorf("%s: settings = %+v, checks = %+v, want %d checks", content, *s, r.Checks(), 2*want)
 		}
 	}
 }
@@ -85,16 +70,5 @@ func TestModuleAddBranchCheck_judgesTheChangesSinceTheBase(t *testing.T) {
 	want := []branch.Change{{Path: "new.txt", New: "x", NewExists: true}}
 	if !check.Branch || check.Name != "gh.added" || !errors.Is(err, boom) || !slices.Equal(got, want) {
 		t.Fatalf("check = %+v, Run = %v, changes = %+v, want the branch check gh.added to judge %+v", check, err, got, want)
-	}
-}
-
-func TestModuleAddHook_addsHooksInOrderOnlyWhenOn(t *testing.T) {
-	r := NewRegistry(nil)
-
-	Module{registry: r, on: true}.AddHook(hookOf("alpha", "Stop"), hookOf("beta", "PreTool"))
-	Module{registry: r}.AddHook(hookOf("gamma", "Stop"))
-
-	if got := targets(r.hooks); !slices.Equal(got, []string{"alpha Stop", "beta PreTool"}) {
-		t.Fatalf("hooks = %v, want the two hooks of the module that is on, in order", got)
 	}
 }

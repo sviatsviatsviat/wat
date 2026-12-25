@@ -54,50 +54,9 @@ func TestRegistry_Installers(t *testing.T) {
 func TestRegistry_returnsCopies(t *testing.T) {
 	r := NewRegistry(nil)
 	r.checks = append(r.checks, checks.New("gh", "x", "", nil))
-	r.hooks = append(r.hooks, hooks.Hook{Target: hooks.Target{Agent: "alpha", Event: "Stop"}})
 	r.Checks()[0].Name = "changed"
-	r.Hooks("alpha")[0] = hooks.Hook{}
-	if r.Checks()[0].Name != "gh.x" || len(r.Hooks("alpha")) != 1 || r.Hooks("alpha")[0].Target.Event != "Stop" {
+	if r.Checks()[0].Name != "gh.x" {
 		t.Fatal("a caller's change to its copy reached the Registry")
-	}
-}
-
-func TestRegistry_Runner_ignoresCase(t *testing.T) {
-	var r Registry
-	r.Register("Alpha", hooks.HookConfig{})
-
-	_, known := r.Runner("ALPHA")
-	_, unknown := r.Runner("beta")
-
-	if !known || unknown {
-		t.Fatalf("Runner found alpha = %t and beta = %t, want only alpha", known, unknown)
-	}
-}
-
-func TestRegistry_RegisterRunner_addsNoInstallerOrDoctor(t *testing.T) {
-	var r Registry
-	r.RegisterRunner("Alpha", nil, nil)
-
-	_, runs := r.Runner("alpha")
-	_, installs := r.Installers("alpha")
-
-	if all, _ := r.Installers(""); !runs || installs || len(all) != 0 || len(r.Doctors()) != 0 {
-		t.Fatalf("runner = %t, installer = %t, %d installers, %d doctors, want only the runner", runs, installs, len(all), len(r.Doctors()))
-	}
-}
-
-func TestRegistry_Hooks_returnsTheHooksOfTheAgentInOrder(t *testing.T) {
-	r := NewRegistry(nil)
-	Module{registry: r, on: true}.AddHook(hookOf("alpha", "Stop"), hookOf("gamma", "Stop"), hookOf("alpha", "PreTool"))
-
-	for agent, want := range map[string][]string{
-		"Alpha": {"alpha Stop", "alpha PreTool"},
-		"gamma": {"gamma Stop"},
-		"delta": nil,
-	} {
-		if got := targets(r.Hooks(agent)); !slices.Equal(got, want) {
-			t.Errorf("Hooks(%q) = %v, want %v", agent, got, want)
-		}
 	}
 }
 
