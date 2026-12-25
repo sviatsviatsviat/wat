@@ -128,3 +128,15 @@ func TestMentionsWatCommand(t *testing.T) {
 		}
 	}
 }
+
+func TestDoctorDiagnose_unparsableEntriesAreNotFixedByInstall(t *testing.T) {
+	for _, file := range []string{
+		`{"hooks":{"preToolUse":[{"command":"wat hook --agent alpha"}]}}`,
+		`{"hooks":{"preToolUse":[{"command":"wat hook --agent beta --event preToolUse"}]}}`,
+	} {
+		got := diagnose(func(string) ([]byte, error) { return []byte(file), nil })
+		if len(got) != 1 || got[0].Fix != "fix or remove the command in the config file" {
+			t.Fatalf("diagnoses = %#v, want one with the fix to edit the file", got)
+		}
+	}
+}

@@ -62,7 +62,7 @@ func (d Doctor) checkHookEntries(file hooks.JSONObject, in Installation) []Diagn
 }
 
 func (d Doctor) checkInstalledEntry(entry hooks.InstalledCommand, in Installation) []Diagnosis {
-	const editFix = "re-run wat install or fix the command in the config file"
+	const editFix = "fix or remove the command in the config file"
 	c, ok := in.ParseHookCommand(entry.Command)
 	if !ok {
 		line, _, _ := strings.Cut(entry.Command, "\n")
