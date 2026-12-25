@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 ### Changed
 
 - The commit message check that replaces the `commits` module, `conventional-commits check`, accepts the subjects that git writes itself: `fixup! `, `squash! `, `amend! `, `Revert "` and `Reapply "`, and a merge that names a quoted ref, such as `Merge branch 'topic'`. The `commits` module refused them. The six types and the rule about the trailing period are the same.
-- `wat doctor` no longer suggests running `wat install` again when wat is not on PATH, since `wat install` writes no command any more; it says `put wat on PATH`.
+- `wat doctor` no longer suggests running `wat install` again when wat is not on PATH, or for an entry whose command does not parse or names another agent, since `wat install` keeps those and writes no command any more; it says `put wat on PATH`, or `fix or remove the command in the config file`.
 
 ### Removed
 
