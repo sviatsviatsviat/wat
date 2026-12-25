@@ -63,7 +63,8 @@ run_quietly go run "$opinionated_commands/deadexport@$opinionated_version" .
 run_quietly go run "$opinionated_commands/cohesion@$opinionated_version" -min-helpers 2 -min-lines 40 .
 run_quietly pnpm dlx jscpd@5.4.3 --config .jscpd.json .
 run_quietly ./scripts/build.sh
-run_quietly ./wat check
+# Keep the warnings of wat visible on success.
+./wat check --base origin/main
 run_quietly go run github.com/sviatsviatsviat/opinionated/changelog@v0.1.0 check
 # Keep commentchurn warnings visible on success.
 go run "$opinionated_commands/commentchurn@$opinionated_version" .

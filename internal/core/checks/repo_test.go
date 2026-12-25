@@ -41,6 +41,26 @@ func TestRepo_Fail(t *testing.T) {
 	}
 }
 
+func TestRepo_Warn(t *testing.T) {
+	repo := NewRepo("/r")
+	if got := repo.Warnings(); got != nil {
+		t.Fatalf("Warnings before Warn = %v, want nil", got)
+	}
+
+	repo.Warn("a.md", 1, "first")
+	repo.Warn("b.md", 0, "second")
+	want := []Warning{{File: "a.md", Line: 1, Message: "first"}, {File: "b.md", Message: "second"}}
+	got := repo.Warnings()
+	if !reflect.DeepEqual(got, want) || repo.Findings() != nil {
+		t.Fatalf("Warnings = %v, Findings = %v, want %v and no finding", got, repo.Findings(), want)
+	}
+
+	got[0].Message = "changed"
+	if repo.Warnings()[0] != want[0] {
+		t.Fatal("modifying the returned slice changed the repo's warnings")
+	}
+}
+
 func runGit(t *testing.T, root string, args ...string) {
 	t.Helper()
 	if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {

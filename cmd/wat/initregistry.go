@@ -1,9 +1,6 @@
 package main
 
 import (
-	"github.com/sviatsviatsviat/wat/internal/adapters/portableclaude"
-	"github.com/sviatsviatsviat/wat/internal/adapters/portablecopilot"
-	"github.com/sviatsviatsviat/wat/internal/adapters/portablecursor"
 	"github.com/sviatsviatsviat/wat/internal/agents/claude"
 	"github.com/sviatsviatsviat/wat/internal/agents/copilot"
 	"github.com/sviatsviatsviat/wat/internal/agents/cursor"
@@ -26,9 +23,6 @@ func initRegistry(cfg *settings.Config) *composition.Registry {
 	copilot.Register(r)
 	cursor.Register(r)
 	git.Register(r)
-	portableclaude.Register(r)
-	portablecopilot.Register(r)
-	portablecursor.Register(r)
 	// Without a config there are no modules, but wat doctor still needs the agents.
 	if cfg == nil {
 		return r

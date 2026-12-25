@@ -20,7 +20,7 @@ type hookSettings struct {
 // the module, enabled by default.
 func Register(r *composition.Registry) {
 	s, m := r.Module(moduleName, moduleSettings{Enabled: true, Hooks: hookSettings{Scopes: []string{}}}, nil)
-	m.AddHook(hooks.NewHook(git.CommitMsg.Target(), commitMsgRun(&s.Hooks)))
+	m.AddHook(hooks.NewHook(git.CommitMsg, commitMsgRun(&s.Hooks)))
 }
 
 const moduleName = "commits"

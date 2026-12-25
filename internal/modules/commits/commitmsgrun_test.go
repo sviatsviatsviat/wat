@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/sviatsviatsviat/wat/internal/agents/git"
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 )
 
 func TestCommitMsgRun(t *testing.T) {
@@ -40,13 +39,13 @@ commit message: subject must not end with a period`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			out, err := commitMsgRun(&hookSettings{Scopes: tt.scopes})(context.Background(), hooks.Env{}, git.CommitMsgEvent{Message: tt.message})
+			out, err := commitMsgRun(&hookSettings{Scopes: tt.scopes})(context.Background(), git.CommitMsgEvent{Message: tt.message})
 			if err != nil {
 				t.Fatal(err)
 			}
 			var got string
 			if out != nil {
-				got = out.Reason()
+				got = out.Reason
 			}
 			if got != tt.want || (out == nil) != (tt.want == "") {
 				t.Errorf("output = %+v with reason %q, want %q", out, got, tt.want)

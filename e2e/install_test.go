@@ -1,7 +1,6 @@
 package e2e_test
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,7 +38,7 @@ func TestWatInstall_keepsForeignEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	stdout, stderr, code := runWat(t, binary, dir, "install", flagAgent, "cursor")
+	stdout, stderr, code := runWat(t, binary, dir, "install", flagAgent, agentCursor)
 	if code != 0 {
 		t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
@@ -52,48 +51,49 @@ func TestWatInstall_keepsForeignEntries(t *testing.T) {
 	}
 }
 
-func TestWatInstall_copilotEntriesRunBareWatInTheRepository(t *testing.T) {
+func TestWatInstall_removesTheHooksOfEarlierReleases(t *testing.T) {
 	binary := buildWat(t)
+	const foreign = "echo keep-me"
+	tests := []struct{ agent, file, seed string }{
+		{
+			agent: agentClaude, file: filepath.Join(".claude", "settings.json"),
+			seed: `{"hooks": {
+  "PreToolUse": [{"hooks": [{"type": "command", "command": "wat hook --agent claude --event PreToolUse"}]}],
+  "Stop": [{"hooks": [{"type": "command", "command": "echo keep-me"}, {"type": "command", "command": "wat hook --agent claude --event Stop"}]}]
+}}`,
+		},
+		{
+			agent: agentCopilot, file: filepath.Join(".github", "hooks", "wat.json"),
+			seed: `{"version": 1, "hooks": {
+  "PreToolUse": [{"type": "command", "command": "wat hook --agent copilot --event PreToolUse", "cwd": "."}],
+  "Stop": [{"type": "command", "command": "echo keep-me"}, {"type": "command", "command": "wat hook --agent copilot --event Stop", "cwd": "."}]
+}}`,
+		},
+		{
+			agent: agentCursor, file: filepath.Join(".cursor", "hooks.json"),
+			seed: `{"version": 1, "hooks": {
+  "preToolUse": [{"type": "command", "command": "wat hook --agent cursor --event preToolUse"}],
+  "stop": [{"type": "command", "command": "echo keep-me"}, {"type": "command", "command": "wat hook --agent cursor --event stop --fail-closed"}]
+}}`,
+		},
+	}
 	dir := t.TempDir()
+	for _, tt := range tests {
+		writeTree(t, dir, map[string]string{filepath.ToSlash(tt.file): tt.seed})
+	}
 
-	stdout, stderr, code := runWat(t, binary, dir, "install", flagAgent, "copilot")
+	stdout, stderr, code := runWat(t, binary, dir, cmdInstall)
+
 	if code != 0 {
 		t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	got, err := os.ReadFile(filepath.Join(dir, ".github", "hooks", "wat.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// runWat puts the built wat first on PATH, so the entries name it bare.
-	for _, want := range []string{`"cwd": "."`, `"command": "wat hook --agent copilot --event Stop"`} {
-		if !strings.Contains(string(got), want) {
-			t.Fatalf("wat.json after install misses %s:\n%s", want, got)
-		}
-	}
-}
-
-func TestWatInstall_writesThePostToolEntry(t *testing.T) {
-	binary := buildWat(t)
-	tests := []struct{ agent, file, event string }{
-		{agent: agentClaude, file: filepath.Join(".claude", "settings.json"), event: "PostToolUse"},
-		{agent: agentCopilot, file: filepath.Join(".github", "hooks", "wat.json"), event: "PostToolUse"},
-		{agent: agentCursor, file: filepath.Join(".cursor", "hooks.json"), event: "postToolUse"},
-	}
 	for _, tt := range tests {
-		t.Run(tt.agent, func(t *testing.T) {
-			dir := t.TempDir()
-
-			stdout, stderr, code := runWat(t, binary, dir, "install", flagAgent, tt.agent)
-			if code != 0 {
-				t.Fatalf("exit = %d, want 0\nstdout:\n%s\nstderr:\n%s", code, stdout, stderr)
-			}
-			got, err := os.ReadFile(filepath.Join(dir, tt.file))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if want := fmt.Sprintf("wat hook --agent %s --event %s", tt.agent, tt.event); !strings.Contains(string(got), want) {
-				t.Fatalf("%s after install misses %q:\n%s", tt.file, want, got)
-			}
-		})
+		got, err := os.ReadFile(filepath.Join(dir, tt.file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(got), "wat hook") || !strings.Contains(string(got), foreign) {
+			t.Errorf("%s after install, want no wat hook and %q:\n%s", tt.file, foreign, got)
+		}
 	}
 }

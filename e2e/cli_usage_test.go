@@ -45,8 +45,8 @@ func TestWat_help(t *testing.T) {
 		{name: "root -h", args: []string{"-h"}, want: []string{"Commands:", cmdVersion}},
 		{name: cmdInit, args: []string{cmdInit, "-h"}, want: []string{"Usage: wat init", ".wat.json"}},
 		{name: cmdInstall, args: []string{cmdInstall, "-h"}, want: []string{"Usage: wat install"}},
-		{name: cmdHook, args: []string{cmdHook, "-h"}, want: []string{"Usage: wat hook", flagAgent, flagEvent, "--fail-closed", "both are required"}},
-		{name: cmdCheck, args: []string{cmdCheck, "-h"}, want: []string{"Usage: wat check [<module.check | module.*> ...]", "Exit codes"}},
+		{name: cmdHook, args: []string{cmdHook, "-h"}, want: []string{"Usage: wat hook", flagAgent, flagEvent, "both are required"}},
+		{name: cmdCheck, args: []string{cmdCheck, "-h"}, want: []string{"Usage: wat check [<module.check | module.*> ...]", "--base", "Exit codes"}},
 		{name: cmdDoctor, args: []string{cmdDoctor, "-h"}, want: []string{"Usage: wat doctor"}},
 		{name: cmdVersion, args: []string{cmdVersion, "-h"}, want: []string{"Usage: wat version", "module version"}},
 	}
@@ -107,6 +107,13 @@ var usageCases = []usageCase{
 		wantErr:    true,
 		wantCode:   1,
 		wantOutput: "unknown flag",
+	},
+	{
+		name:       "fail_closed_is_gone",
+		args:       []string{cmdHook, flagAgent, agentClaude, flagEvent, stopEvent, "--fail-closed"},
+		wantErr:    true,
+		wantCode:   1,
+		wantOutput: "unknown flag --fail-closed",
 	},
 	{
 		name:       "test_is_gone",

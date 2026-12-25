@@ -36,7 +36,7 @@ Categories:
 - **scope**: a change the request does not need: a drive-by refactor, rename or reformat, unrequested work, or another package's design "fixed" in passing.
 - **design**: a structure that makes the code harder to change, test or reason about, with that cost stated: a unit with several responsibilities, coupling through shared mutable state, an abstraction that leaks its implementation, a misleading name, or logic that should be tested with injected dependencies entangled with process, file system or environment access. "Could be cleaner" is not a finding.
 - **overengineering**: an abstraction, option or generic parameter without a concrete responsibility or two call sites today; speculative events or extensibility; code the change made dead but kept.
-- **convention**: breaks a rule in AGENTS.md or a package's godoc, for example a native agent package importing `internal/agents/portable`, wire behavior outside its owning agent package, a CLI event list not derived from the enabled hooks' `Targets`, or godoc that restates the name instead of giving meaning.
+- **convention**: breaks a rule in AGENTS.md or a package's godoc, for example wire behavior outside its owning agent package, a CLI event list not derived from the enabled hooks' `Targets`, or godoc that restates the name instead of giving meaning.
 - **check-gaming**: a check suppressed, skipped or loosened; a test that cannot fail or only mirrors the implementation; an exemption the user did not consent to; or code changed to get past a check instead of to fix what the check reports (see "Gaming a check by reshaping code").
 - **tests**: a requested or changed behavior without a behavior test at the right layer (unit with injected dependencies, or `e2e/` for the public CLI and hook flow); a bug fix whose test would pass without the fix.
 - **docs**: docs that disagree with what ships, planned behavior documented as shipped, godoc, help, a guide or the README not updated with what it describes, a change users can observe without a `CHANGELOG.md` entry, or a document that restates the code.
@@ -46,7 +46,6 @@ Failures this codebase is prone to, which vet, lint and the tests do not catch:
 
 - Comment churn. For each comment reworded where the code it describes did not change, ask what became false or misleading in the old wording. For new prose, ask what a caller or maintainer could get wrong without it. No answer is a **scope** finding.
 - The same explanation repeated across packages, instead of once on the declaration that owns the behavior.
-- A portable API that fakes parity: an adapter that invents a field, or maps one agent's outcome to a different one (ask to deny, block to continue) without a documented downgrade.
 - Wire details copied from another agent: field casing, event names, which stream carries output, exit code 2 versus a JSON decision.
 - `nil` and empty confused: a `nil` output means no opinion; an empty one may still encode and change what the agent does.
 - A merge or combine that mutates the caller's maps or slices, or depends on map iteration order.

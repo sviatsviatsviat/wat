@@ -8,13 +8,13 @@ import (
 
 type moduleSettings struct {
 	settings.Switch
-	Records recordsSettings `json:"records"`
-	Hooks   guardSettings   `json:"hooks"`
+	Records  recordsSettings  `json:"records"`
+	Accepted acceptedSettings `json:"accepted"`
 }
 
 func (s *moduleSettings) Validate() error {
 	return errors.Join(
 		settings.Field("records", s.Records.Validate()),
-		settings.Field("hooks", s.Hooks.Validate()),
+		settings.Field("accepted", s.Accepted.Validate()),
 	)
 }

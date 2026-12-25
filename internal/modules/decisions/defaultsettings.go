@@ -1,11 +1,11 @@
 package decisions
 
 func defaultSettings() moduleSettings {
-	return moduleSettings{Enabled: true, Records: defaultRecordsSettings(), Hooks: defaultGuardSettings()}
+	return moduleSettings{Enabled: true, Records: defaultRecordsSettings(), Accepted: defaultAcceptedSettings()}
 }
 
-func defaultGuardSettings() guardSettings {
-	return guardSettings{Base: "main", Records: []string{defaultDir + "/*.md"}}
+func defaultAcceptedSettings() acceptedSettings {
+	return acceptedSettings{Enabled: true, Records: []string{defaultDir + "/*.md"}}
 }
 
 func defaultRecordsSettings() recordsSettings {

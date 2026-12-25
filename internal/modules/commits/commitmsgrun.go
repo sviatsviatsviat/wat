@@ -7,17 +7,16 @@ import (
 	"strings"
 
 	"github.com/sviatsviatsviat/wat/internal/agents/git"
-	"github.com/sviatsviatsviat/wat/internal/core/hooks"
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
 
-func commitMsgRun(s *hookSettings) func(context.Context, hooks.Env, git.CommitMsgEvent) (*git.CommitMsgOutput, error) {
-	return func(_ context.Context, _ hooks.Env, e git.CommitMsgEvent) (*git.CommitMsgOutput, error) {
+func commitMsgRun(s *hookSettings) func(context.Context, git.CommitMsgEvent) (*git.CommitMsgOutput, error) {
+	return func(_ context.Context, e git.CommitMsgEvent) (*git.CommitMsgOutput, error) {
 		problems := subjectProblems(subjectOf(e.Message), s.Scopes)
 		if len(problems) == 0 {
 			return nil, nil
 		}
-		return git.CommitMsg.Output(fmt.Sprintf("commit message: %s", strings.Join(problems, "\ncommit message: "))), nil
+		return &git.CommitMsgOutput{Reason: fmt.Sprintf("commit message: %s", strings.Join(problems, "\ncommit message: "))}, nil
 	}
 }
 

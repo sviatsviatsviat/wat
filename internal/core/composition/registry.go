@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sviatsviatsviat/wat/internal/core/adapters"
 	"github.com/sviatsviatsviat/wat/internal/core/checks"
 	"github.com/sviatsviatsviat/wat/internal/core/doctor"
 	"github.com/sviatsviatsviat/wat/internal/core/hooks"
@@ -14,28 +13,38 @@ import (
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
 )
 
-// Registry holds the agents, the adapters and the modules' checks and hooks.
+// Registry holds the agents and the modules' checks and hooks.
 type Registry struct {
 	config     *settings.Config
+	base       string
 	doctors    []doctor.Doctor
 	installers map[string]install.Installer
 	runners    map[string]runner.Runner
-	adapters   []adapters.Adapter
 	checks     []checks.Check
 	hooks      []hooks.Hook
 }
 
 // NewRegistry returns an empty Registry whose Module binds the settings of
-// modules from config.
+// modules from config, and whose Base is "base" of config, by default "main".
 func NewRegistry(config *settings.Config) *Registry {
-	return &Registry{config: config}
+	r := &Registry{config: config}
+	if config != nil {
+		r.base = "main"
+		config.BindSettings("base", &r.base, func() error { return settings.NotEmpty(r.base) })
+	}
+	return r
 }
 
-// Register adds agent name (its --agent value) with its events' decoders and
-// responders. failClosedExit makes it deny when wat or a hook fails; settings is
-// its Doctor's, nil for none.
-func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit int, settings func(file hooks.JSONObject) []doctor.Diagnosis, decoders map[hooks.Target]hooks.Decoder, responders map[hooks.Target]hooks.Responder) {
-	r.RegisterRunner(name, failClosedExit, decoders, responders)
+// Base returns the revision that the checks of a branch compare it with when
+// wat check gets none. It is empty without a config.
+func (r *Registry) Base() string {
+	return r.base
+}
+
+// Register adds agent name (its --agent value), without an event that a hook
+// can handle. settings is its Doctor's, nil for none.
+func (r *Registry) Register(name string, config hooks.HookConfig, settings func(file hooks.JSONObject) []doctor.Diagnosis) {
+	r.RegisterRunner(name, nil, nil)
 	if r.installers == nil {
 		r.installers = map[string]install.Installer{}
 	}
@@ -43,18 +52,13 @@ func (r *Registry) Register(name string, config hooks.HookConfig, failClosedExit
 	r.doctors = append(r.doctors, doctor.Doctor{Agent: name, Config: config, Settings: settings})
 }
 
-// RegisterRunner is Register for an agent whose hooks wat runs but does not
-// install: it has no Installer and no Doctor.
-func (r *Registry) RegisterRunner(name string, failClosedExit int, decoders map[hooks.Target]hooks.Decoder, responders map[hooks.Target]hooks.Responder) {
+// RegisterRunner adds agent name with its events' decoders and responders. wat
+// runs its hooks but does not install them: it has no Installer and no Doctor.
+func (r *Registry) RegisterRunner(name string, decoders map[hooks.Target]hooks.Decoder, responders map[hooks.Target]hooks.Responder) {
 	if r.runners == nil {
 		r.runners = map[string]runner.Runner{}
 	}
-	r.runners[strings.ToLower(name)] = runner.New(failClosedExit, decoders, responders)
-}
-
-// RegisterAdapter adds a, whatever agents are registered.
-func (r *Registry) RegisterAdapter(a adapters.Adapter) {
-	r.adapters = append(r.adapters, a)
+	r.runners[strings.ToLower(name)] = runner.New(decoders, responders)
 }
 
 // Module binds object name of .wat.json over defaults and returns the merged
@@ -106,17 +110,12 @@ func (r *Registry) Checks() []checks.Check {
 }
 
 // Hooks returns the hooks that target agent, ignoring case, in the order added,
-// each followed by what the adapters to agent make of it, in a new slice.
+// in a new slice.
 func (r *Registry) Hooks(agent string) []hooks.Hook {
 	var out []hooks.Hook
 	for _, h := range r.hooks {
 		if strings.EqualFold(h.Target.Agent, agent) {
 			out = append(out, h)
-		}
-		for _, a := range r.adapters {
-			if a.From == h.Target.Agent && strings.EqualFold(a.To, agent) {
-				out = append(out, a.Adapt(h)...)
-			}
 		}
 	}
 	return out

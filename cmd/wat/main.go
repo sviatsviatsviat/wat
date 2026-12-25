@@ -20,7 +20,7 @@ func main() {
 	os.Exit(run(os.Args[1:], commands, os.Stdout, os.Stderr))
 }
 
-const rootDescription = `wat — repository checks and agent hooks for Claude Code, GitHub Copilot and Cursor.
+const rootDescription = `wat — repository checks and hooks, configured in one file.
 
 Commands read .wat.json in the current directory, which configures the checks and hooks of every module; without it every module runs with its defaults. Run them in the repository root.
 
@@ -29,8 +29,6 @@ Exit codes:
 	0  success
 	1  invalid usage, a command error, a wat check with findings,
 	   or a commit that wat hook rejects
-	2  a wat hook --fail-closed failure for Claude Code or Cursor,
-	   or a host denial that uses exit 2
 	4  at least one wat doctor check failed`
 
 type cli struct {

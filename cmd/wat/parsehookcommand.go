@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/alecthomas/kong"
@@ -18,8 +19,10 @@ func parseHookCommand(command string) (hooks.HookCommand, bool) {
 	var parsed struct {
 		Hook hookcmd.Cmd `cmd:""`
 	}
+	// Releases up to v0.10.0 had this flag, so an entry to remove can hold it.
+	args := slices.DeleteFunc(fields[1:], func(arg string) bool { return arg == "--fail-closed" })
 	parser := kong.Must(&parsed, kong.NoDefaultHelp(), kong.Writers(io.Discard, io.Discard))
-	if _, err := parser.Parse(fields[1:]); err != nil {
+	if _, err := parser.Parse(args); err != nil {
 		return hooks.HookCommand{}, false
 	}
 	agent, event := parsed.Hook.Agent, parsed.Hook.Event

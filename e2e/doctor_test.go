@@ -24,6 +24,10 @@ func TestWatDoctor_freshInit(t *testing.T) {
 func TestWatDoctor_passesAfterInstall(t *testing.T) {
 	binary := buildWat(t)
 	dir := t.TempDir()
+	writeTree(t, dir, map[string]string{".cursor/hooks.json": `{"version": 1, "hooks": {"stop": [{"command": "wat hook --agent cursor --event stop"}]}}`})
+	if stdout, _, code := runWat(t, binary, dir, "doctor"); code != 4 || !strings.Contains(stdout, `unregistered --event "stop" is still installed`) {
+		t.Fatalf("wat doctor before the install: exit = %d, stdout = %q, want 4 and the entry of an earlier release", code, stdout)
+	}
 	if _, stderr, code := runWat(t, binary, dir, "install", "--wat-path", binary); code != 0 {
 		t.Fatalf("wat install exit = %d, stderr = %q", code, stderr)
 	}
@@ -32,9 +36,6 @@ func TestWatDoctor_passesAfterInstall(t *testing.T) {
 
 	if code != 0 || stderr != "" || strings.Contains(stdout, "FAIL") || strings.Contains(stdout, "WARN") {
 		t.Fatalf("wat doctor exit = %d, stdout = %q, stderr = %q", code, stdout, stderr)
-	}
-	if got := strings.Count(stdout, "hook entries present"); got != 3 {
-		t.Fatalf("wat doctor passed %d agent configs, want 3\n%s", got, stdout)
 	}
 }
 

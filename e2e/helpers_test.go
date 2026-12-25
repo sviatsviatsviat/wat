@@ -19,7 +19,11 @@ var (
 	watBinaryErr  error
 )
 
+const gitHubActions = "GITHUB_ACTIONS"
+
 func TestMain(m *testing.M) {
+	// The tests also run in GitHub Actions, where wat check prints more.
+	_ = os.Unsetenv(gitHubActions)
 	code := m.Run()
 	if watBinaryDir != "" {
 		_ = os.RemoveAll(watBinaryDir)

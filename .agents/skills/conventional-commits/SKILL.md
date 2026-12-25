@@ -20,7 +20,7 @@ The `commit-msg` git hook in `.githooks` checks the form of the subject, its typ
 - A change that breaks a public CLI contract adds a `BREAKING CHANGE:` footer.
 
 ```text
-feat(hook): add portable pre-compact hook
+feat(hook): reject an empty commit message
 fix(wat): preserve unrelated installed handlers
 chore(deps): bump golangci-lint to v2.12.2
 ```

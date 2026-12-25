@@ -1,4 +1,5 @@
 {
+  "base": "main",
   "agentContext": {
     "enabled": true,
     "agentsImport": {
@@ -28,8 +29,8 @@
       "enabled": true,
       "dir": "docs/decisions"
     },
-    "hooks": {
-      "base": "main",
+    "accepted": {
+      "enabled": true,
       "records": [
         "docs/decisions/*.md",
         "AGENTS.md"
@@ -48,7 +49,8 @@
   },
   "guard": {
     "enabled": true,
-    "hooks": {
+    "exemptions": {
+      "enabled": true,
       "cite": "(AGENTS.md \"Exemptions need the user's consent\")",
       "code": [
         "*.go"
@@ -75,18 +77,6 @@
           "compare": "lines"
         },
         {
-          "glob": ".claude/settings.json",
-          "protect": "hook --agent "
-        },
-        {
-          "glob": ".github/hooks/wat.json",
-          "protect": "hook --agent "
-        },
-        {
-          "glob": ".cursor/hooks.json",
-          "protect": "hook --agent "
-        },
-        {
           "glob": ".golangci.yml",
           "compare": "lines"
         },
@@ -107,11 +97,9 @@
   },
   "dependencies": {
     "enabled": true,
-    "hooks": {
+    "added": {
+      "enabled": true,
       "cite": "(AGENTS.md \"Dependencies\")",
-      "commands": [
-        "\\bgo\\s+get\\s"
-      ],
       "manifest": [
         {
           "glob": "go.mod",

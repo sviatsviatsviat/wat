@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
-	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
+	"github.com/sviatsviatsviat/wat/internal/modules/internal/rules"
 )
 
 type configEntry struct {
@@ -20,8 +20,8 @@ func (e configEntry) validate() error {
 	}
 	return errors.Join(
 		settings.Field("glob", settings.NotEmpty(e.Glob)),
-		settings.Field("glob", consent.GlobCheck(e.Glob)),
+		settings.Field("glob", rules.GlobCheck(e.Glob)),
 		settings.Field("compare", compare),
-		settings.Field("protect", consent.PatternCheck(e.Protect)),
+		settings.Field("protect", rules.PatternCheck(e.Protect)),
 	)
 }

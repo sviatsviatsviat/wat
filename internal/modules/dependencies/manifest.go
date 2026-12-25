@@ -1,11 +1,11 @@
 package dependencies
 
 import (
-	"encoding/json"
-	"fmt"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/sviatsviatsviat/wat/internal/core/branch"
 )
 
 type manifest struct {
@@ -14,50 +14,36 @@ type manifest struct {
 	line *regexp.Regexp
 }
 
-func (m manifest) gain(path, before, after string) string {
-	was, ok := m.names(before)
-	if !ok {
-		return ""
+func (m manifest) added(c branch.Change) ([]dependency, error) {
+	if !c.NewExists {
+		return nil, nil
 	}
-	now, ok := m.names(after)
-	if !ok {
-		return ""
+	now, err := m.dependencies(c.New)
+	if err != nil {
+		return nil, err
 	}
-	var added []string
-	for _, name := range now {
-		if !slices.Contains(was, name) {
-			added = append(added, name)
+	// A manifest that is new, or that the branch repaired, had no dependency that
+	// could be read: each one it has now is reported.
+	was, _ := m.dependencies(c.Old)
+	var added []dependency
+	for _, d := range now {
+		same := func(other dependency) bool { return other.name == d.name }
+		if !slices.ContainsFunc(was, same) && !slices.ContainsFunc(added, same) {
+			added = append(added, d)
 		}
 	}
-	if len(added) == 0 {
-		return ""
-	}
-	return fmt.Sprintf("%s gains %s", path, strings.Join(added, ", "))
+	return added, nil
 }
 
-func (m manifest) names(text string) ([]string, bool) {
-	var found []string
-	if m.line != nil {
-		for line := range strings.SplitSeq(text, "\n") {
-			if g := m.line.FindStringSubmatch(line); len(g) > 1 && g[1] != "" {
-				found = append(found, g[1])
-			}
-		}
-	} else {
-		var top map[string]json.RawMessage
-		if err := json.Unmarshal([]byte(text), &top); err != nil || top == nil {
-			return nil, false
-		}
-		for _, key := range m.keys {
-			// A field that is missing or is not an object declares nothing.
-			var deps map[string]json.RawMessage
-			if json.Unmarshal(top[key], &deps) == nil {
-				for name := range deps {
-					found = append(found, name)
-				}
-			}
+func (m manifest) dependencies(text string) ([]dependency, error) {
+	if m.line == nil {
+		return jsonDependencies(text, m.keys)
+	}
+	var found []dependency
+	for i, line := range strings.Split(text, "\n") {
+		if g := m.line.FindStringSubmatch(line); len(g) > 1 && g[1] != "" {
+			found = append(found, dependency{name: g[1], line: i + 1})
 		}
 	}
-	slices.Sort(found)
-	return slices.Compact(found), true
+	return found, nil
 }

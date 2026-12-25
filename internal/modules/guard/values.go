@@ -1,33 +1,36 @@
 package guard
 
-import "slices"
+import "strings"
 
-func values(lines bool, text string) []string {
-	var all []string
+func values(lines bool, text string) []value {
+	all := quoted(text)
 	if lines {
-		all = slices.DeleteFunc(trimmedLines(text), func(l string) bool { return l == "" })
-	} else {
-		all = quoted(text)
+		all = nil
+		for i, l := range trimmedLines(text) {
+			if l != "" {
+				all = append(all, value{text: l, line: i + 1})
+			}
+		}
 	}
-	var out []string
+	var out []value
 	for _, v := range all {
-		if !slices.Contains(out, v) {
+		if !holds(out, v) {
 			out = append(out, v)
 		}
 	}
 	return out
 }
 
-func quoted(text string) []string {
+func quoted(text string) []value {
 	// Written by hand: RE2 lacks the backreference a pattern would need.
-	var out []string
+	var out []value
 	for i := 0; i < len(text); i++ {
 		q := text[i]
 		if q != '"' && q != '\'' && q != '`' {
 			continue
 		}
 		if end := closingQuote(text, i); end > 0 {
-			out = append(out, text[i+1:end])
+			out = append(out, value{text: text[i+1 : end], line: 1 + strings.Count(text[:i], "\n")})
 			i = end
 		}
 	}

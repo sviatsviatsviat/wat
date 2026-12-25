@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Added
+
+- A check can report a warning beside its findings. `wat check` prints it as `module.check: warning: where: message`, and a run with only warnings exits 0. In GitHub Actions each warning is also printed as a `::warning` workflow command, which shows it on the pull request without a token.
+- Three checks judge what a branch changed since it left its base, uncommitted and untracked files included, and only warn: `guard.exemptions` (inline exemptions, weakened or removed config values, values added near a skip list and changed protected files), `dependencies.added` (names added to a manifest) and `decisions.accepted` (accepted records changed or deleted). Each warning names the file, the line where there is one, what was found and what it may indicate. The checks are on by default and fail when the base names no commit.
+- `wat check --base <ref>` and the top-level `base` key of `.wat.json`, `main` by default, name the base that these checks compare the branch with; in CI, fetch the history and pass the base of the pull request, such as `origin/main`. Whether the checks run, and their settings, come from the `.wat.json` of the base, so a branch cannot switch off its own warnings; it can change its `base` key, which `--base` overrides. When that file is not valid for the wat that runs, the branch is judged by its own `.wat.json`, and a warning says so.
+
+### Removed
+
+- **Breaking:** the hooks of the `guard`, `dependencies` and `decisions` modules are gone, and with them every hook that wat had for Claude Code, Copilot and Cursor: nothing asks before a change, blocks a stop or a commit, or informs the agent any more. The three new checks report the same changes in `wat check`. First update `.wat.json`: rename the `hooks` object, which is now an error, to `exemptions` in `guard`, to `added` in `dependencies` and to `accepted` in `decisions`; delete `commands` from the one of `dependencies`, and move `base` from the one of `decisions` to the top level of the file. Then run `wat install` once to remove the `wat hook` entries from the agent configs; it does not run while `.wat.json` holds a setting that is an error.
+- **Breaking:** the `--fail-closed` flag of `wat hook` is gone, and with it exit code 2: no hook for a coding agent is left that could deny. Remove the flag from a command that passes it; `wat install` still removes such an entry of an agent config.
+- The default `config` entries of the `guard` module no longer list `.claude/settings.json`, `.github/hooks/wat.json` and `.cursor/hooks.json`, since wat writes no hook entries there any more. A `.wat.json` that lists them keeps them; delete them to avoid a warning when `wat install` removes the entries.
+
 ## [v0.10.0] - 2026-12-24
 
 ### Removed

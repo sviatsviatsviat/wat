@@ -25,19 +25,19 @@ func TestNewHook_interfaceOutput(t *testing.T) {
 	boom := errors.New("boom")
 	tests := []struct {
 		name    string
-		run     func(context.Context, Env, string) (any, error)
+		run     func(context.Context, string) (any, error)
 		event   any
 		wantOut any
 		wantErr error
 		anyErr  bool
 	}{
-		{name: "success returns the output", run: func(context.Context, Env, string) (any, error) { return response, nil }, event: input, wantOut: response},
-		{name: "nil output is a nil interface", run: func(context.Context, Env, string) (any, error) { return nil, nil }, event: input},
-		{name: "run error drops the output", run: func(context.Context, Env, string) (any, error) { return response, boom }, event: input, wantErr: boom},
+		{name: "success returns the output", run: func(context.Context, string) (any, error) { return response, nil }, event: input, wantOut: response},
+		{name: "nil output is a nil interface", run: func(context.Context, string) (any, error) { return nil, nil }, event: input},
+		{name: "run error drops the output", run: func(context.Context, string) (any, error) { return response, boom }, event: input, wantErr: boom},
 		{name: "nil run is an error", event: input, anyErr: true},
 		{
 			name: "another event type is an error",
-			run: func(context.Context, Env, string) (any, error) {
+			run: func(context.Context, string) (any, error) {
 				t.Fatal("run must not be called")
 				return nil, nil
 			},
@@ -51,12 +51,12 @@ func TestNewHook_interfaceOutput(t *testing.T) {
 			run := tt.run
 			if run != nil && tt.wantOut != nil {
 				inner := tt.run
-				run = func(ctx context.Context, env Env, e string) (any, error) {
+				run = func(ctx context.Context, e string) (any, error) {
 					got = e
-					return inner(ctx, env, e)
+					return inner(ctx, e)
 				}
 			}
-			out, err := NewHook(testTarget, run).Run(context.Background(), Env{Root: "/repo"}, tt.event)
+			out, err := NewHook(testTarget, run).Run(context.Background(), tt.event)
 			checkErr(t, err, tt.wantErr, tt.anyErr)
 			if out != tt.wantOut {
 				t.Fatalf("output = %#v, want %#v", out, tt.wantOut)
@@ -70,8 +70,8 @@ func TestNewHook_interfaceOutput(t *testing.T) {
 
 func TestNewHook_pointerOutput(t *testing.T) {
 	invoke := func(out *string) (any, error) {
-		run := func(context.Context, Env, string) (*string, error) { return out, nil }
-		return NewHook(testTarget, run).Run(context.Background(), Env{Root: "/repo"}, input)
+		run := func(context.Context, string) (*string, error) { return out, nil }
+		return NewHook(testTarget, run).Run(context.Background(), input)
 	}
 	text := response
 	out, err := invoke(&text)

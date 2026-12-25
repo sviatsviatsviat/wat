@@ -80,9 +80,10 @@ func TestWatCheck_unknownModuleConfig(t *testing.T) {
 func TestWatCheck_invalidSettings(t *testing.T) {
 	binary := buildWat(t)
 	dir := writeProject(t, `{
-  "decisions": {"hooks": {"base": ""}},
-  "dependencies": {"hooks": {"commands": ["("]}},
-  "guard": {"hooks": {"inline": ["("]}},
+  "base": "",
+  "decisions": {"accepted": {"records": ["["]}},
+  "dependencies": {"added": {"manifest": [{"glob": "go.mod", "line": "("}]}},
+  "guard": {"exemptions": {"inline": ["("]}},
   "files": {"size": {"maxKib": 0}}
 }`)
 
@@ -91,9 +92,10 @@ func TestWatCheck_invalidSettings(t *testing.T) {
 		t.Fatalf("exit = %d, stdout = %q, want 1 and empty\nstderr:\n%s", code, stdout, stderr)
 	}
 	for _, want := range []string{
-		"decisions.hooks.base: must not be empty",
-		`dependencies.hooks.commands: bad pattern "("`,
-		`guard.hooks.inline: bad pattern "("`,
+		"base: must not be empty",
+		`decisions.accepted.records: bad glob "["`,
+		`dependencies.added.manifest[1].line: bad pattern "("`,
+		`guard.exemptions.inline: bad pattern "("`,
 		"files.size.maxKib: must be at least 1",
 	} {
 		if !strings.Contains(stderr, want) {
@@ -126,6 +128,11 @@ func TestWatCheck_withoutConfigFile(t *testing.T) {
 	}
 	if !strings.Contains(stdout, "agentContext.agentsImport: ") {
 		t.Fatalf("stdout = %q, want the findings of the default checks", stdout)
+	}
+	for _, check := range []string{"decisions.accepted", "guard.exemptions", "dependencies.added"} {
+		if want := fmt.Sprintf("%s: could not check: ", check); !strings.Contains(stderr, want) {
+			t.Errorf("stderr of a repository without commits = %q, want %q", stderr, want)
+		}
 	}
 }
 
@@ -208,7 +215,7 @@ func TestWatCheck_agentContextDecisionsAndVersionsModules(t *testing.T) {
 	binary := buildWat(t)
 	dir := moduleProject(t, map[string]string{
 		"agentContext":  "{}",
-		moduleDecisions: "{}",
+		moduleDecisions: `{"accepted": {"enabled": false}}`,
 		"versions":      "{}",
 	})
 	record := strings.Join([]string{

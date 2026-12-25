@@ -6,7 +6,7 @@ import (
 	"regexp"
 
 	"github.com/sviatsviatsviat/wat/internal/core/settings"
-	"github.com/sviatsviatsviat/wat/internal/modules/internal/consent"
+	"github.com/sviatsviatsviat/wat/internal/modules/internal/rules"
 )
 
 type manifestEntry struct {
@@ -25,7 +25,7 @@ func (m manifestEntry) validate() error {
 	}
 	return errors.Join(
 		settings.Field("glob", settings.NotEmpty(m.Glob)),
-		settings.Field("glob", consent.GlobCheck(m.Glob)),
+		settings.Field("glob", rules.GlobCheck(m.Glob)),
 		settings.Field("line", checkLine(m.Line)),
 		both,
 	)
