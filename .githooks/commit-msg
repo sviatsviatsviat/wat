@@ -1,2 +1,2 @@
 #!/bin/sh
-exec go run ./cmd/wat hook --agent git --event commit-msg <"$1"
+exec go run github.com/sviatsviatsviat/opinionated/conventional-commits@v0.1.0 check <"$1"

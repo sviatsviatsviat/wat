@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ## [Unreleased]
 
+### Changed
+
+- The commit message check that replaces the `commits` module, `conventional-commits check`, accepts the subjects that git writes itself: `fixup! `, `squash! `, `amend! `, `Revert "` and `Reapply "`, and a merge that names a quoted ref, such as `Merge branch 'topic'`. The `commits` module refused them. The six types and the rule about the trailing period are the same.
+
+### Removed
+
+- **Breaking:** the `commits` module and its `commit-msg` check are gone. Delete the `commits` key from `.wat.json`, which is now an error (`no module named "commits"`). Its `scopes` option has no counterpart in `.wat.json`: pass the scopes to the new check as `--scopes=a,b` in the hook script.
+- **Breaking:** the `wat hook` command is gone, with `--agent git` and the whole hook runner, since the `commits` module was the last one that used it. `wat install` and `wat doctor` still remove and report the old `wat hook` entries of Claude Code, Copilot and Cursor.
+- **Breaking:** a `commit-msg` script that runs `wat hook --agent git --event commit-msg <"$1"` now fails. Replace that line by `exec conventional-commits check <"$1"` with the `conventional-commits` tool of the opinionated repository installed, or by `exec go run github.com/sviatsviatsviat/opinionated/conventional-commits@v0.1.0 check <"$1"` with Go; `--scopes=a,b` limits the scopes.
+
 ## [v0.12.0] - 2026-12-25
 
 ### Removed
